@@ -453,10 +453,99 @@ AUSGABE
 - Die komplette HTML-Datei in EINEM Codeblock (oder als Datei „app.html“), ohne Text davor oder danach.`;
 }
 
-/** Korrektur-Prompt, wenn der Probe-Check Fehler findet: an dieselbe KI zurückgeben */
+/* ---------- Bestehende App ändern: Prompt mit dem VOLLSTÄNDIGEN Code, Antwort als Änderungsblöcke (kein Neubau, wenig KI-Kosten) ---------- */
+const EDIT_FORMAT = `ANTWORTFORMAT – nur Änderungsblöcke, NICHT die ganze Datei (spart Zeit und Kosten):
+<<<<<<< SUCHEN
+(zusammenhängende Zeilen, exakt aus dem aktuellen Code kopiert – mit denselben Einrückungen, so viele, dass die Stelle eindeutig ist)
+=======
+(die neuen Zeilen an ihrer Stelle)
+>>>>>>> ERSETZEN
+- So viele Blöcke wie nötig, jeder ändert genau eine Stelle; der SUCHEN-Teil kommt im Code genau einmal vor.
+- Einfügen: eine Nachbarzeile suchen und zusammen mit den neuen Zeilen ersetzen. Löschen: den ERSETZEN-Teil leer lassen.
+- Alle Blöcke zusammen in EINEM Codeblock; davor höchstens ein Satz, was du geändert hast.
+- Nur wenn sich mehr als etwa die Hälfte der Datei ändern müsste: stattdessen die komplette Datei in einem Codeblock.`;
+
+/** Prompt für eine andere KI: eine bestehende Probe-App gezielt ändern. Enthält den kompletten Code, damit die KI nichts neu erfinden muss. */
+export function appEditPrompt(html, wunsch = '') {
+  const fence = '`'.repeat(Math.max(4, ...[...String(html).matchAll(/`{3,}/g)].map(x => x[0].length + 1)));
+  return `Du überarbeitest eine bestehende PROBE-APP: eine kleine Lern-App als EINE HTML-Datei für iPads, die im Unterricht neben einem Lernpfad läuft.
+Unten steht der VOLLSTÄNDIGE aktuelle Code. Ändere NUR, was für den Wunsch der Lehrkraft nötig ist – alles andere bleibt Zeichen für Zeichen gleich.
+Baue die App NICHT neu und räume nichts „nebenbei“ auf.
+
+ÄNDERUNGSWUNSCH DER LEHRKRAFT:
+${String(wunsch).trim() || '(bitte hier eintragen)'}
+
+DAS MUSS SO BLEIBEN (sonst lehnt der Probe-Check die App ab):
+- Eine Datei, nichts aus dem Internet (keine http-Adressen in src/href/url(), kein fetch/XMLHttpRequest/WebSocket), kein localStorage/IndexedDB/Cookies, kein window.open, kein alert/confirm/prompt.
+- Das Probe-Protokoll (postMessage mit type 'probe-app': ready, load, state, flush, event, task, solved) und das readonly-Verhalten bleiben, wie sie sind.
+- Steckbrief <script type="application/json" id="probe-app">: Ereignisnamen nicht umbenennen und nicht entfernen – vorhandene Lernpfade benutzen sie; neue Ereignisse dürfen dazukommen (dann auch in „events“ eintragen). Erhöhe „version“ um 1.
+- Gespeicherte Stände der bisherigen Fassung müssen weiter geladen werden können: neue Felder im Stand bekommen einen Standardwert, alte Felder werden weiter verstanden.
+- Wenn sich Bedienung oder Ereignisse ändern, passe den Demo-Lernpfad („demo“ im Steckbrief) mit an. Der Steckbrief bleibt gültiges JSON.
+
+${EDIT_FORMAT}
+
+AKTUELLER CODE (vollständig):
+${fence}html
+${html}
+${fence}`;
+}
+
+/** Korrektur-Prompt, wenn der Probe-Check Fehler findet: an dieselbe KI zurückgeben (sie kennt den Code aus der Unterhaltung) */
 export function appFixPrompt(res) {
   return `Der Probe-Check hat deine Probe-App geprüft und diese Punkte gefunden. Korrigiere GENAU diese Punkte und halte dich weiter an alle
 Regeln aus meiner ersten Nachricht (eine Datei, nichts aus dem Internet, Probe-Protokoll mit ready/load/state/flush/event, readonly, Steckbrief).
+Ändere nichts anderes – baue die App nicht neu.
 ${res.errors.length ? `\nFEHLER (müssen weg):\n${res.errors.map(e => '- ' + e).join('\n')}\n` : ''}${res.warnings.length ? `\nHINWEISE (bitte auch beheben):\n${res.warnings.map(e => '- ' + e).join('\n')}\n` : ''}
-Gib wieder die komplette HTML-Datei in EINEM Codeblock aus, ohne Text davor oder danach.`;
+Beziehe dich auf die zuletzt von dir ausgegebene Fassung der Datei.
+${EDIT_FORMAT}`;
+}
+
+/** Rückfrage, wenn Änderungsblöcke nicht passen */
+export function appBlocksFixPrompt(errors) {
+  return `Einige deiner Änderungsblöcke ließen sich nicht anwenden, deshalb wurde KEINE Änderung übernommen:
+${errors.map(e => '- ' + e).join('\n')}
+Gib bitte ALLE Änderungsblöcke noch einmal aus – der SUCHEN-Teil muss jeweils genau so (gleiche Zeilen, gleiche Einrückung) und genau einmal im
+aktuellen Code vorkommen. Beziehe dich auf den Code aus meiner ersten Nachricht (nicht auf eine geänderte Fassung).
+${EDIT_FORMAT}`;
+}
+
+/** Antwort einer KI lesen: komplette Datei oder Änderungsblöcke (SUCHEN/ERSETZEN) auf base anwenden → { html, kind: 'datei'|'bloecke', n, errors } */
+export function readAppAnswer(text, base = '') {
+  let t = String(text || '').replace(/\r\n?/g, '\n');
+  if (/^<{5,}\s*SUCHEN/m.test(t)) return applyEdits(base, t);
+  t = t.replace(/^[\s\S]*?^`{3,}[\w-]*[ \t]*\n(?=[\s\S]*<(?:!doctype|html))/im, '').replace(/\n`{3,}[\s\S]*$/, '').trim();
+  return { html: t, kind: 'datei', n: 0, errors: t ? [] : ['Die Antwort ist leer.'] };
+}
+/** Änderungsblöcke anwenden – alles oder nichts */
+export function applyEdits(base, text) {
+  const B = [...String(text).replace(/\r\n?/g, '\n').matchAll(/^<{5,}[ \t]*SUCHEN[ \t]*\n([\s\S]*?)\n?^={5,}[ \t]*\n([\s\S]*?)\n?^>{5,}[ \t]*ERSETZEN[ \t]*$/gm)];
+  if (!B.length) return { html: '', kind: 'bloecke', n: 0, errors: ['Keine vollständigen Änderungsblöcke gefunden (<<<<<<< SUCHEN … ======= … >>>>>>> ERSETZEN).'] };
+  if (!base) return { html: '', kind: 'bloecke', n: B.length, errors: ['Änderungsblöcke brauchen die bisherige Fassung der App – füge zuerst die komplette Datei ein.'] };
+  let html = String(base).replace(/\r\n?/g, '\n'); const errors = [];
+  const count = (h, s) => { let n = 0, i = -1; while ((i = h.indexOf(s, i + 1)) >= 0) n++; return n; };
+  B.forEach(([, find, repl], i) => {
+    const first = (find.split('\n').find(l => l.trim()) || '').trim().slice(0, 70);
+    if (!find.trim()) { errors.push(`Block ${i + 1}: der SUCHEN-Teil ist leer.`); return; }
+    let n = count(html, find);
+    if (n === 1) { html = repl === '' && count(html, find + '\n') === 1 ? html.replace(find + '\n', '') : html.replace(find, () => repl); return; }
+    if (n === 0) { // Ersatz: Zeilen ohne Leerzeichen am Ende vergleichen und Einrückung tolerieren
+      const lines = html.split('\n'), F = find.split('\n').map(l => l.trim()), hits = [];
+      for (let k = 0; k + F.length <= lines.length; k++) if (F.every((f, j) => lines[k + j].trim() === f)) hits.push(k);
+      if (hits.length === 1) { const k = hits[0], ind = (lines[k].match(/^\s*/) || [''])[0], ind0 = (find.match(/^[ \t]*/) || [''])[0];
+        const R = repl === '' ? [] : repl.split('\n').map(l => l.startsWith(ind0) ? ind + l.slice(ind0.length) : l);
+        lines.splice(k, F.length, ...R); html = lines.join('\n'); return; }
+      n = hits.length;
+    }
+    errors.push(n === 0 ? `Block ${i + 1} („${first}“): der SUCHEN-Teil kommt im Code nicht vor.` : `Block ${i + 1} („${first}“): der SUCHEN-Teil kommt ${n}-mal vor – nicht eindeutig.`);
+  });
+  return errors.length ? { html: '', kind: 'bloecke', n: B.length, errors } : { html, kind: 'bloecke', n: B.length, errors: [] };
+}
+/** Steckbrief in der App-Datei ändern (Felder überschreiben; undefined löscht ein Feld) */
+export function setManifest(html, patch) {
+  const re = /(<script[^>]*id=["']probe-app["'][^>]*>)([\s\S]*?)(<\/script>)/i, g = String(html).match(re);
+  if (!g) throw new Error('Der Steckbrief fehlt.');
+  const raw = JSON.parse(g[2]);
+  for (const [k, v] of Object.entries(patch)) { if (v === undefined) delete raw[k]; else raw[k] = v; }
+  const json = JSON.stringify(raw, null, 2).replace(/<\/(script)/gi, '<\\/$1');
+  return String(html).replace(re, (x, a, b, c) => a + '\n' + json + '\n' + c);
 }

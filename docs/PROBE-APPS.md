@@ -77,3 +77,24 @@ Im KI-Dialog von PathFinder (Schritt 2) erscheinen passende Apps (Fach/Jahrgangs
   und `createAppHost`. Gespeichert wird `{ app: {state, summary}, sum, prog }`.
 - Beendete Einheiten öffnet der Player mit `readonly: true` (nichts lösen, nichts melden); private Kopien mit `progress: …` und eigener
   Dokument-ID, damit sich der Stand nicht mit dem der Einheit mischt.
+
+## Apps anpassen (Änderungsblöcke statt Neubau)
+
+Damit eine kleine Änderung nicht zum Neubau der App führt (und KI-Kosten spart), arbeitet „App anpassen“ mit dem **vollständigen Code**:
+
+- `appEditPrompt(html, wunsch)` – Prompt für eine andere KI: Änderungswunsch, was gleich bleiben muss (Protokoll, keine Netzwerkzugriffe,
+  Ereignisnamen, ladbare alte Stände, `version` + 1, Demo mitpflegen) und der **komplette aktuelle Code**. Die KI antwortet nur mit
+  Änderungsblöcken; die komplette Datei nur, wenn sich mehr als etwa die Hälfte ändern müsste:
+
+  ```
+  <<<<<<< SUCHEN
+  (exakt kopierte Zeilen aus dem aktuellen Code)
+  =======
+  (neue Zeilen)
+  >>>>>>> ERSETZEN
+  ```
+- `readAppAnswer(text, base)` erkennt komplette Datei oder Blöcke; `applyEdits(base, text)` setzt die Blöcke ein – alles oder nichts.
+  Jeder SUCHEN-Teil muss genau einmal vorkommen (Ersatz: zeilenweise ohne Einrückung verglichen). Passen Blöcke nicht, liefert
+  `appBlocksFixPrompt(errors)` die Rückfrage an die KI.
+- `appFixPrompt(res)` (Probe-Check-Fehler) verlangt ebenfalls nur Änderungsblöcke.
+- `setManifest(html, patch)` ändert Felder des Steckbriefs (`undefined` löscht ein Feld) – für Steckbrief-Formular und Demo-Editor.
