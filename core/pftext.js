@@ -6,6 +6,8 @@
  * env: { emptyDoc, palettes, figures, uid, plugins }
  * Läuft komplett im Browser, schickt nichts weg. */
 
+import { texSpan, texReplace, TEX_RE } from './pftex.js';
+
 const INFO = { merke: 'merke', tipp: 'tipp', achtung: 'achtung', begriff: 'begriff', regel: 'regel', abschluss: 'abschluss', hinweis: 'tipp', wichtig: 'achtung', definition: 'begriff' };
 // Figuren: ohne Zusatz das Kugelwesen Pfadi (Standard), mit „Smiley …“ bzw. „Pixel …“ die anderen Stile
 const FIG = { ente: 'ente', pfadi: 'pfadiAha', nachdenken: 'pfadiDenken', denken: 'pfadiDenken', aha: 'pfadiAha', achtung: 'pfadiAchtung', 'pass gut auf': 'pfadiAchtung', 'pass auf': 'pfadiAchtung',
@@ -22,6 +24,7 @@ const escH = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': 
 export function subSup(s) {
   return String(s)
     .replace(/([\p{L}\p{N})\]])_\{([^{}]{1,24})\}/gu, '$1<sub>$2</sub>')
+    .replace(/(^|[^\p{L}\p{N}_\\&#;])(\p{L})_(\p{L}[\p{L}\p{N}]{1,23})(?![\p{L}\p{N}_])/gu, '$1$2<sub>$3</sub>') // Formelzeichen mit Wort-Index: v_Anfang, E_kin (snake_case wie max_wert bleibt)
     .replace(/([\p{L}\p{N})])_([\p{L}\p{N}])(?![\p{L}\p{N}])/gu, '$1<sub>$2</sub>')
     .replace(/([\p{L}\p{N})\]])\^\{([^{}]{1,24})\}/gu, '$1<sup>$2</sup>')
     .replace(/([\p{L}\p{N})])\^(-?\p{N}+|\p{L})(?![\p{L}\p{N}])/gu, '$1<sup>$2</sup>');
@@ -38,6 +41,7 @@ const fmtSpan = (txt, toks) => {
 };
 export function inline(s) {
   const codes = []; s = String(s).replace(/`([^`]+)`/g, (m, c) => `\u0000${codes.push(c) - 1}\u0000`);
+  const texs = []; s = texReplace(s, (t, d) => `\u0003${texs.push([t, d]) - 1}\u0003`); // Formeln $…$ / $$…$$
   const gaps = []; s = s.replace(/\[\[[^\]]*\]\]/g, m => `\u0001${gaps.push(m) - 1}\u0001`);
   const links = []; s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (m, t, u) => `\u0002${links.push([t, u]) - 1}\u0002`);
   s = subSup(escH(s)
@@ -45,7 +49,8 @@ export function inline(s) {
     .replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, '$1<i>$2</i>')
     .replace(/\[([^\[\]]+)\]\{([^{}]+)\}/g, (m, t, k) => fmtSpan(t, k) ?? m));
   return s.replace(/\u0002(\d+)\u0002/g, (m, i) => `<a href="${escH(links[i][1])}" target="_blank" rel="noopener">${escH(links[i][0])}</a>`)
-    .replace(/\u0001(\d+)\u0001/g, (m, i) => escH(gaps[i])).replace(/\u0000(\d+)\u0000/g, (m, i) => `<code>${escH(codes[i])}</code>`);
+    .replace(/\u0001(\d+)\u0001/g, (m, i) => escH(gaps[i])).replace(/\u0000(\d+)\u0000/g, (m, i) => `<code>${escH(codes[i])}</code>`)
+    .replace(/\u0003(\d+)\u0003/g, (m, i) => texSpan(texs[i][0], texs[i][1]));
 }
 export function mdToHtml(lines) {
   const out = []; let list = null, para = [];
@@ -68,6 +73,7 @@ export function htmlToMd(html) {
     if (t === 'b' || t === 'strong') return `**${inner().trim()}**`;
     if (t === 'i' || t === 'em') return `*${inner().trim()}*`;
     if (t === 'code') return '`' + n.textContent + '`';
+    if (t === 'span' && n.classList.contains('pf-tex')) { const x = n.getAttribute('data-tex') || ''; return n.hasAttribute('data-display') ? `$$${x}$$` : `$${x}$`; }
     if (t === 'u' || t === 'span') {
       const ks = t === 'u' ? ['unterstrichen'] : [...n.classList].map(c => FMT_NAME[c.replace(/^pf-/, '')]).filter(Boolean);
       let x = inner(); if (!ks.length || !x.trim()) return x;
@@ -756,7 +762,10 @@ Animation: einblenden          (optional, direkt nach der Stationszeile: Animati
 Aufdecken: schrittweise        (optional, direkt nach der Stationszeile: nur in dieser Station Schritt für Schritt aufdecken)
 Normaler Text. Leerzeile = neuer Absatz. **fett**, *kursiv*, \`Code\`, Listen mit „- “.
 Sparsam hervorheben: [Text]{rot} (auch orange, grün, blau, lila, grau), [Text]{markiert} (auch markiert-grün, -blau, -rosa), [Text]{groß} (auch klein, sehr-groß), [Text]{unterstrichen} – kombinierbar: [Text]{rot groß}.
-Indizes und Hochzahlen: v_A, v_{End}, m/s^2, 10^{-3}   (ein Zeichen ohne Klammern, mehrere in { })
+Indizes und Hochzahlen: v_A, v_{Anfang}, m/s^2, 10^{-3}   (ein Zeichen ohne Klammern, mehrere IMMER in { }: v_{Anfang}, E_{kin}, nicht v_Anfang)
+Formeln (LaTeX): $v = \\frac{\\Delta s}{\\Delta t}$ im Text, $$F = m \\cdot a$$ als eigene, zentrierte Zeile.
+  Befehle: \\frac{Zähler}{Nenner}, \\sqrt{x}, \\sqrt[3]{x}, x^{2}, x_{1}, \\cdot, \\times, \\pm, \\approx, \\neq, \\le, \\ge, \\Rightarrow, \\to,
+  griechische Buchstaben (\\alpha, \\Delta, \\varphi, \\Omega …), \\vec{v}, \\overline{AB}, \\text{m/s}, 30^\\circ, \\infty, \\sum_{i=1}^{n}, \\int_a^b, \\lim_{x \\to 0}, \\left( … \\right), \\mathbb{R}, \\sin.
 [Überschrift 1] Zwischenüberschrift   (auch [Überschrift 2] und [Überschrift 3]: kleinere Überschriften innerhalb einer Station)
 
 [Merke] Wichtiger Merksatz.          (auch: [Tipp], [Achtung], [Begriff: Wort], [Regel], [Abschluss])
@@ -1021,6 +1030,7 @@ UMFANG: ${f('umfang', 'etwa 4 Stationen, ca. 45 Minuten')}
 REGELN
 - WICHTIG – alles in EINEN kopierbaren Textblock: Der komplette Lernpfad samt Anhang mit allen Grafiken steht in einem einzigen Codeblock, damit die Lehrkraft nur einmal kopieren und einfügen muss. Beginne den Block mit vier Backticks und „text“ (\`\`\`\`text) und beende ihn mit vier Backticks (\`\`\`\`), damit Code-Beispiele darin den Block nicht vorzeitig schließen. Kein Text davor oder danach, nichts auf mehrere Blöcke oder Nachrichten verteilen.
 - Halte dich exakt an das unten beschriebene PathFinder-Textformat, damit der Lernpfad ohne Nacharbeit eingelesen werden kann.
+- Formelzeichen und Rechnungen immer echt setzen: Indizes und Hochzahlen mit _ und ^ (mehrere Zeichen IMMER in { }: v_{Anfang}, E_{kin}, m/s^2, 10^{-3}); Brüche, Wurzeln und Rechenterme als LaTeX in $…$ (z. B. $v = \\frac{\\Delta s}{\\Delta t}$, $F = m \\cdot a$). Nie „v_Anfang“ ohne Klammern, nie „m/s2“ oder „x2“ statt einer Hochzahl, nie „a/b“ für einen Bruch in einer Formel. Prüfe vor der Ausgabe jede Formel und jedes Formelzeichen daraufhin – auch in Quiz-Antworten, Tipps und Lösungen.
 - Wenn du Dateien zum Herunterladen erzeugen kannst, liefere denselben Inhalt zusätzlich als eine Textdatei „${sv ? 'befragung' : ex ? 'pruefung' : ch ? 'challenge' : 'lernpfad'}.txt“.
 - Sprache: Deutsch, Schüler werden mit „du“ angesprochen, kurze Sätze.${/englisch|französisch|franzoesisch|spanisch|italienisch|russisch|latein|griechisch/i.test(info.fach || '') ? ` Ausnahme Fremdsprache (${info.fach.trim()}): Texte, Beispiele, Sätze und Wörter der Aufgaben stehen in der Zielsprache (Latein/Griechisch: Originalsprache mit deutscher Übersetzung, wo nötig); Arbeitsanweisungen auf Deutsch, ab der Mittelstufe gern in der Zielsprache.` : ''}
 ${info.ask ? '- Schreibe im Kopf die Zeile „Kopfzeile: <Fach> · <Jahrgangsstufe>“ (mit den Angaben der Lehrkraft).\n' : ''}${(info.kopf || [info.fach, info.klasse].map(x => (x || '').trim()).filter(Boolean).join(' · ')) ? `- Schreibe im Kopf die Zeile „Kopfzeile: ${info.kopf || [info.fach, info.klasse].map(x => (x || '').trim()).filter(Boolean).join(' · ')}“.` : ''}${info.lehrplan ? '- Bleib beim Lehrplanbezug: Inhalte, Fachbegriffe und Schwierigkeit passend zu dieser Jahrgangsstufe, nichts vorwegnehmen, was erst später im Lehrplan kommt.\n' : ''}${artRules}${sv ? '' : `- Aufgaben mit eindeutiger Lösung bekommen eine „Antwort:“-Zeile, damit sie automatisch geprüft werden.

@@ -48,6 +48,7 @@ THEMA, FACH, ZIELGRUPPE, UMFANG: laut Antwort der Lehrkraft auf deine Rückfrage
 REGELN
 - WICHTIG – alles in EINEN kopierbaren Textblock: Der komplette Lernpfad samt Anhang mit allen Grafiken steht in einem einzigen Codeblock, damit die Lehrkraft nur einmal kopieren und einfügen muss. Beginne den Block mit vier Backticks und „text“ (````text) und beende ihn mit vier Backticks (````), damit Code-Beispiele darin den Block nicht vorzeitig schließen. Kein Text davor oder danach, nichts auf mehrere Blöcke oder Nachrichten verteilen.
 - Halte dich exakt an das unten beschriebene PathFinder-Textformat, damit der Lernpfad ohne Nacharbeit eingelesen werden kann.
+- Formelzeichen und Rechnungen immer echt setzen: Indizes und Hochzahlen mit _ und ^ (mehrere Zeichen IMMER in { }: v_{Anfang}, E_{kin}, m/s^2, 10^{-3}); Brüche, Wurzeln und Rechenterme als LaTeX in $…$ (z. B. $v = \frac{\Delta s}{\Delta t}$, $F = m \cdot a$). Nie „v_Anfang“ ohne Klammern, nie „m/s2“ oder „x2“ statt einer Hochzahl, nie „a/b“ für einen Bruch in einer Formel. Prüfe vor der Ausgabe jede Formel und jedes Formelzeichen daraufhin – auch in Quiz-Antworten, Tipps und Lösungen.
 - Wenn du Dateien zum Herunterladen erzeugen kannst, liefere denselben Inhalt zusätzlich als eine Textdatei „pruefung.txt“.
 - Sprache: Deutsch, Schüler werden mit „du“ angesprochen, kurze Sätze.
 - Schreibe im Kopf die Zeile „Kopfzeile: <Fach> · <Jahrgangsstufe>“ (mit den Angaben der Lehrkraft).
@@ -116,7 +117,10 @@ Animation: einblenden          (optional, direkt nach der Stationszeile: Animati
 Aufdecken: schrittweise        (optional, direkt nach der Stationszeile: nur in dieser Station Schritt für Schritt aufdecken)
 Normaler Text. Leerzeile = neuer Absatz. **fett**, *kursiv*, `Code`, Listen mit „- “.
 Sparsam hervorheben: [Text]{rot} (auch orange, grün, blau, lila, grau), [Text]{markiert} (auch markiert-grün, -blau, -rosa), [Text]{groß} (auch klein, sehr-groß), [Text]{unterstrichen} – kombinierbar: [Text]{rot groß}.
-Indizes und Hochzahlen: v_A, v_{End}, m/s^2, 10^{-3}   (ein Zeichen ohne Klammern, mehrere in { })
+Indizes und Hochzahlen: v_A, v_{Anfang}, m/s^2, 10^{-3}   (ein Zeichen ohne Klammern, mehrere IMMER in { }: v_{Anfang}, E_{kin}, nicht v_Anfang)
+Formeln (LaTeX): $v = \frac{\Delta s}{\Delta t}$ im Text, $$F = m \cdot a$$ als eigene, zentrierte Zeile.
+  Befehle: \frac{Zähler}{Nenner}, \sqrt{x}, \sqrt[3]{x}, x^{2}, x_{1}, \cdot, \times, \pm, \approx, \neq, \le, \ge, \Rightarrow, \to,
+  griechische Buchstaben (\alpha, \Delta, \varphi, \Omega …), \vec{v}, \overline{AB}, \text{m/s}, 30^\circ, \infty, \sum_{i=1}^{n}, \int_a^b, \lim_{x \to 0}, \left( … \right), \mathbb{R}, \sin.
 [Überschrift 1] Zwischenüberschrift   (auch [Überschrift 2] und [Überschrift 3]: kleinere Überschriften innerhalb einer Station)
 
 [Merke] Wichtiger Merksatz.          (auch: [Tipp], [Achtung], [Begriff: Wort], [Regel], [Abschluss])

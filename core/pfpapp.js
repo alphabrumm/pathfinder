@@ -404,6 +404,9 @@ DIE APP MUSS
    der ganzen Seite nötig, keine Information nur per Mausüber.
 7. Deutsch, Schüler werden mit „du“ angesprochen, kurze Texte; die App erklärt nur das Nötigste (Erklärungen stehen im Lernpfad).
    Klare, freundliche Gestaltung, gut lesbar, auch für Farbenblinde unterscheidbar (nicht nur Rot/Grün).
+   Formelzeichen und Einheiten ECHT setzen: in der App mit HTML <sub>/<sup> (v<sub>Anfang</sub>, m/s<sup>2</sup>, E<sub>kin</sub>), Brüche und
+   Formeln als MathML (<math><mi>v</mi><mo>=</mo><mfrac><mrow><mi mathvariant="normal">Δ</mi><mi>s</mi></mrow><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow></mfrac></math>) –
+   nie „v_Anfang“, „m/s2“ oder „Δs/Δt“ als bloßen Text. Auch in Beschriftungen von SVG-Grafiken: <tspan baseline-shift="sub" font-size="70%">.
 8. Robust: keine Fehler in der Konsole; unbekannte oder leere Stände führen zu einem sauberen Neustart statt zu einem Absturz.
 9. Den Steckbrief im HTML (genau so, gültiges JSON):
    <script type="application/json" id="probe-app">
@@ -425,6 +428,8 @@ DIE APP MUSS
    Art: Lernpfad
    Kopfbild: anhang:kopf
    Kopfbild-Art: klein          (oder: Hintergrund)
+   (Formelzeichen im Demo-Text: v_{Anfang}, E_{kin}, m/s^2 – mehrere Zeichen IMMER in { }; Formeln als LaTeX in $…$, z. B. $v = \\frac{\\Delta s}{\\Delta t}$;
+    im JSON-Text des Steckbriefs wird jeder Backslash verdoppelt: "$v = \\\\frac{s}{t}$")
    ## Station: Titel der Station
    Kurzer Erklärtext (Markdown, **fett** erlaubt).
    ### App-Aufgabe: Titel
@@ -448,6 +453,7 @@ BEVOR DU ANTWORTEST – prüfe selbst:
 - Jede Änderung ruft speichern() auf; zeigeStand() baut aus einem geladenen Stand die komplette Ansicht.
 - readonly sperrt alles; alle Ereignisnamen stehen genau so im Steckbrief.
 - Der Demo-Lernpfad steht im Steckbrief („demo“), ist gültiges JSON (Zeilenumbrüche als \\n, Anführungszeichen maskiert) und benutzt nur Ereignisse aus „events“.
+- Kein Formelzeichen steht als „v_Anfang“, „m/s2“ oder „a/b“ da – in der App <sub>/<sup>/MathML, im Demo-Text v_{Anfang} und $…$.
 
 AUSGABE
 - Die komplette HTML-Datei in EINEM Codeblock (oder als Datei „app.html“), ohne Text davor oder danach.`;

@@ -971,3 +971,25 @@ label.lp-btn { display: inline-flex; align-items: center; justify-content: cente
 /* nur ansehen (eingebettet, z. B. beendete Einheit): Bausteine nicht bedienbar, Scrollen geht */
 .lp.pf-ro .blk { pointer-events: none; }
 .lp.pf-ro .blk details, .lp.pf-ro .blk summary { pointer-events: auto; }
+
+/* ---------- Formeln (LaTeX → MathML, core/pftex.js) ---------- */
+.pf-tex { display: inline-block; white-space: nowrap; vertical-align: middle; max-width: 100%; overflow-x: auto; }
+.pf-tex math { font-size: 1.12em; font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", math, serif; }
+.pf-tex.pf-texb { display: block; text-align: center; margin: .45em 0; }
+.pf-tex merror { color: #c0392b; }
+[data-rich] .pf-tex { cursor: pointer; border-radius: 4px; padding: 0 2px; }
+[data-rich] .pf-tex:hover { background: var(--a1s, #dfe6fb); }
+.pf-texbd { position: fixed; inset: 0; z-index: 90; background: rgba(10, 14, 30, .4); display: grid; place-items: center; padding: 14px; }
+.pf-texdlg { width: min(620px, 100%); max-height: 92vh; overflow: auto; background: var(--surface, #fff); color: var(--ink, #1d1a2e); border-radius: 14px; padding: 14px 16px; box-shadow: 0 12px 40px rgba(0,0,0,.3); display: flex; flex-direction: column; gap: 10px; font: 15px/1.4 system-ui, sans-serif; }
+.pf-texdlg header, .pf-texdlg footer { display: flex; align-items: center; gap: 8px; }
+.pf-texdlg header b { flex: 1; font-size: 16px; }
+.pf-texdlg button { min-height: 38px; padding: 0 12px; border-radius: 9px; border: 1.5px solid var(--line, #dde1ee); background: var(--surface, #fff); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.pf-texdlg button.pri { background: var(--a1, #3b63c4); border-color: var(--a1, #3b63c4); color: #fff; }
+.pf-texin { width: 100%; box-sizing: border-box; font: 16px/1.4 ui-monospace, Menlo, monospace; padding: 8px 10px; border-radius: 9px; border: 1.5px solid var(--line, #dde1ee); background: var(--surface-2, #f4f5fa); color: inherit; resize: vertical; }
+.pf-texprev { min-height: 54px; display: grid; place-items: center; padding: 8px; border-radius: 9px; background: var(--surface-2, #f4f5fa); font-size: 20px; overflow-x: auto; }
+.pf-texph { color: var(--ink-2, #777); font-size: 14px; }
+.pf-texchips { display: flex; flex-wrap: wrap; gap: 4px; }
+.pf-texchips button { min-width: 44px; min-height: 36px; padding: 0 8px; font-weight: 500; }
+.pf-texhelp { margin: 0; font-size: 13px; color: var(--ink-2, #666); }
+.pf-texhelp code { font-size: 12px; }
+.pf-texdlg footer label { display: flex; align-items: center; gap: 6px; font-size: 14px; }

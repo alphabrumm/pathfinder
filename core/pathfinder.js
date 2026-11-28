@@ -168,10 +168,13 @@ function expFormulaCore(f, vars) {
 const LITE_TOK = { rot: 'c-rot', orange: 'c-orange', 'grün': 'c-gruen', gruen: 'c-gruen', blau: 'c-blau', lila: 'c-lila', grau: 'c-grau', markiert: 'h-gelb', 'markiert-grün': 'h-gruen', 'markiert-gruen': 'h-gruen', 'markiert-blau': 'h-blau', 'markiert-rosa': 'h-rosa', klein: 'fs-klein', 'groß': 'fs-gross', gross: 'fs-gross', 'sehr-groß': 'fs-xgross', unterstrichen: 'u' };
 const LITE_NAME = Object.fromEntries(Object.entries(LITE_TOK).filter(([k]) => !/gruen$|^gross$/.test(k)).map(([k, v]) => [v, k]));
 const liteSpan = (m, x, k) => { const ks = k.toLowerCase().split(/[\s,]+/).map(t => LITE_TOK[t]).filter(Boolean); if (!ks.length) return m; const cl = ks.filter(c => c !== 'u'), h = ks.includes('u') ? `<u>${x}</u>` : x; return cl.length ? `<span class="${cl.map(c => 'pf-' + c).join(' ')}">${h}</span>` : h; };
-const mdLite = t => String(t || '').split(/\n+/).map(x => x.trim()).filter(Boolean).map(x => esc(x).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, '$1<i>$2</i>')
+const mdLite0 = t => String(t || '').split(/\n+/).map(x => x.trim()).filter(Boolean).map(x => esc(x).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, '$1<i>$2</i>')
   .replace(/([\p{L}\p{N})\]])_\{([^{}]{1,24})\}/gu, '$1<sub>$2</sub>').replace(/([\p{L}\p{N})])_([\p{L}\p{N}])(?![\p{L}\p{N}])/gu, '$1<sub>$2</sub>')
   .replace(/([\p{L}\p{N})\]])\^\{([^{}]{1,24})\}/gu, '$1<sup>$2</sup>').replace(/([\p{L}\p{N})])\^(-?\p{N}+|\p{L})(?![\p{L}\p{N}])/gu, '$1<sup>$2</sup>').replace(/\[([^\[\]]+)\]\{([^{}]+)\}/g, liteSpan)).join('<br>');
-const unLite = h => String(h || '').replace(/<br\s*\/?>|<\/p>\s*<p>/gi, '\n').replace(/<sub>([^<]*)<\/sub>/gi, (m, x) => x.length === 1 ? '_' + x : `_{${x}}`).replace(/<sup>([^<]*)<\/sup>/gi, (m, x) => x.length === 1 || /^-?\d+$/.test(x) ? '^' + x : `^{${x}}`)
+/* Formeln ($…$) in Formularfeldern: pftex.js wird nur im Editor geladen */
+let TEXM = null;
+const mdLite = t => { if (!TEXM) return mdLite0(t); const tx = []; return mdLite0(TEXM.texReplace(String(t || ''), (x, d) => `\u0003${tx.push([x, d]) - 1}\u0003`)).replace(/\u0003(\d+)\u0003/g, (m, i) => TEXM.texSpan(tx[i][0], tx[i][1])); };
+const unLite = h => String(h || '').replace(/<span class="pf-tex[^"]*" data-tex="([^"]*)"( data-display="1")?[^>]*>[\s\S]*?<\/math><\/span>/g, (m, x, d) => d ? `$$${x}$$` : `$${x}$`).replace(/<br\s*\/?>|<\/p>\s*<p>/gi, '\n').replace(/<sub>([^<]*)<\/sub>/gi, (m, x) => x.length === 1 ? '_' + x : `_{${x}}`).replace(/<sup>([^<]*)<\/sup>/gi, (m, x) => x.length === 1 || /^-?\d+$/.test(x) ? '^' + x : `^{${x}}`)
   .replace(/<span class="([^"]*)">(?:<u>)?([^<]*)(<\/u>)?<\/span>/gi, (m, c, x, u) => { const ks = c.split(/\s+/).map(k => LITE_NAME[k.replace(/^pf-/, '')]).filter(Boolean); if (u) ks.push('unterstrichen'); return ks.length ? `[${x}]{${ks.join(' ')}}` : x; }).replace(/<u>([^<]*)<\/u>/gi, '[$1]{unterstrichen}')
   .replace(/<\/?b>/gi, '**').replace(/<\/?i>/gi, '*').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 const APP_INFO = { jpad: ['JPad', '☕', 'java'], qpad: ['QPad', '🗄', 'sql'], flowpad: ['FlowPad', '🔀', 'text'] };
@@ -332,6 +335,7 @@ export function startPathFinder(opts = {}) {
   const P = opts.storage || 'pathfinder';
   const DOCS = P + '.docs', CUR = P + '.cur', DOCKEY = id => P + '.doc.' + id;
   const appName = opts.appName || 'PathFinder';
+  if (!opts.player && !TEXM) import(modUrl('pftex.js')).then(m => { TEXM = m; }, () => { }); // Formeln nur im Editor erzeugen; der Player zeigt die gespeicherte MathML
   const T = { ...CORE }, FIELDS = {};
   for (const p of plugins) { Object.assign(T, p.blocks || {}); Object.assign(FIELDS, p.fields || {}); if (p.css) { const st = document.createElement('style'); st.textContent = p.css; document.head.appendChild(st); } }
   const def = b => T[b.type];
@@ -518,6 +522,11 @@ export function startPathFinder(opts = {}) {
       for (const c of [...n.childNodes]) {
         if (c.nodeType === 3) continue;
         if (c.nodeType !== 1) { c.remove(); continue; }
+        if (c.tagName === 'SPAN' && c.classList.contains('pf-tex')) { // Formel: MathML immer neu aus data-tex erzeugen
+          const x = c.getAttribute('data-tex') || '', dsp = c.hasAttribute('data-display');
+          if (TEXM) { const t = document.createElement('template'); t.innerHTML = TEXM.texSpan(x, dsp); c.replaceWith(t.content.firstChild); } else c.replaceWith(document.createTextNode(dsp ? `$$${x}$$` : `$${x}$`));
+          continue;
+        }
         walk(c);
         if (c.tagName === 'DIV' || c.tagName === 'P') { c.before(document.createElement('br')); c.replaceWith(...c.childNodes); continue; }
         if (c.tagName === 'FONT' || c.tagName === 'SPAN') {
@@ -1768,7 +1777,7 @@ export function startPathFinder(opts = {}) {
     if (cmd === 'hiliteColor') document.execCommand('styleWithCSS', false, false);
     fmtState();
   }
-  const FMT_BTNS = [['bold', '<b>B</b>', 'Fett (⌘/Strg+B)'], ['italic', '<i>I</i>', 'Kursiv (⌘/Strg+I)'], ['underline', '<u>U</u>', 'Unterstrichen (⌘/Strg+U)'], ['subscript', '<span>x<sub>2</sub></span>', 'Tiefgestellt (⌘/Strg+,)'], ['superscript', '<span>x<sup>2</sup></span>', 'Hochgestellt (⌘/Strg+.)'], ['|'],
+  const FMT_BTNS = [['bold', '<b>B</b>', 'Fett (⌘/Strg+B)'], ['italic', '<i>I</i>', 'Kursiv (⌘/Strg+I)'], ['underline', '<u>U</u>', 'Unterstrichen (⌘/Strg+U)'], ['subscript', '<span>x<sub>2</sub></span>', 'Tiefgestellt (⌘/Strg+,)'], ['superscript', '<span>x<sup>2</sup></span>', 'Hochgestellt (⌘/Strg+.)'], ['tex', '∑', 'Formel (LaTeX) einfügen'], ['|'],
     ['insertUnorderedList', '•≡', 'Stichpunkte (⌘/Strg+⇧+8)'], ['insertOrderedList', '1.≡', 'Aufzählung (⌘/Strg+⇧+7)'], ['|'],
     ['m:c', '<span class="fc">A</span>', 'Textfarbe'], ['m:h', '<span class="fh">A</span>', 'Hervorheben'], ['m:s', 'aA', 'Schriftgrad'], ['|'], ['removeFormat', '⌫', 'Formatierung entfernen']];
   function fmtShow(el) {
@@ -1780,12 +1789,52 @@ export function startPathFinder(opts = {}) {
       fmtBar.addEventListener('pointerdown', e => e.preventDefault()); // Fokus und Markierung im Text behalten
       fmtBar.addEventListener('click', e => {
         const b = e.target.closest('[data-fmt]'); if (!b) return; e.stopPropagation(); const c = b.dataset.fmt;
-        if (c.startsWith('m:')) fmtOpen(b, c.slice(2)); else { fmtClose(); fmtCmd(c); }
+        if (c.startsWith('m:')) fmtOpen(b, c.slice(2)); else if (c === 'tex') { fmtClose(); openTex(); } else { fmtClose(); fmtCmd(c); }
       });
     }
     if (fmtBar.parentElement !== host) { if (getComputedStyle(host).position === 'static') host.style.position = 'relative'; host.prepend(fmtBar); }
     fmtBar.hidden = false; fmtState(); fmtStick();
   }
+  /* ---------- Formel-Dialog (∑): LaTeX eintippen oder per Knopf, Vorschau, an der Schreibmarke einfügen; Antippen einer Formel ändert sie ---------- */
+  async function openTex(span = null) {
+    const field = span?.closest('[data-rich]') || fmtEl || document.activeElement?.closest?.('[data-rich]'); if (!field) return;
+    if (!TEXM) { try { TEXM = await import(modUrl('pftex.js')); } catch (e) { toast('Der Formel-Editor konnte nicht geladen werden.'); return; } }
+    const sel = getSelection(), range = !span && sel.rangeCount && field.contains(sel.getRangeAt(0).commonAncestorContainer) ? sel.getRangeAt(0).cloneRange() : null;
+    const bd = document.createElement('div'); bd.className = 'pf-texbd';
+    bd.innerHTML = `<div class="pf-texdlg" role="dialog" aria-label="Formel"><header><b>∑ Formel</b><button type="button" data-x aria-label="Schließen">✕</button></header>
+      <textarea class="pf-texin" rows="3" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="z. B. v = \\frac{\\Delta s}{\\Delta t}"></textarea>
+      <div class="pf-texprev" aria-live="polite"></div>
+      <div class="pf-texchips">${TEXM.TEX_CHIPS.map(([ins, l, t], i) => `<button type="button" data-c="${i}" title="${esc(t)}">${esc(l)}</button>`).join('')}</div>
+      <p class="pf-texhelp">LaTeX wie im Schulbuch: <code>\\frac{Zähler}{Nenner}</code>, <code>x^{2}</code>, <code>v_{Anfang}</code>, <code>\\cdot</code>, <code>\\sqrt{…}</code>, <code>\\alpha</code>, <code>\\text{m/s}</code>. Im Textformat steht die Formel zwischen <code>$…$</code>.</p>
+      <footer><label><input type="checkbox" class="pf-texblk"> eigene Zeile (zentriert)</label><span style="flex:1"></span>${span ? '<button type="button" data-del>Entfernen</button>' : ''}<button type="button" data-x>Abbrechen</button><button type="button" class="pri" data-ok>${span ? 'Übernehmen' : 'Einfügen'}</button></footer></div>`;
+    document.body.appendChild(bd);
+    const ta = $('.pf-texin', bd), pv = $('.pf-texprev', bd), blk = $('.pf-texblk', bd);
+    ta.value = span?.getAttribute('data-tex') || (range && !range.collapsed ? range.toString() : ''); blk.checked = !!span?.hasAttribute('data-display');
+    const prev = () => { pv.innerHTML = ta.value.trim() ? TEXM.tex2mml(ta.value, blk.checked) : '<span class="pf-texph">Vorschau</span>'; };
+    prev(); ta.addEventListener('input', prev); blk.addEventListener('change', prev); setTimeout(() => ta.focus(), 30);
+    const close = () => { bd.remove(); field.focus(); };
+    const done = node => {
+      field.focus();
+      if (span) { if (node) span.replaceWith(node); else span.remove(); }
+      else if (node) {
+        let r = range; if (!r) { r = document.createRange(); r.selectNodeContents(field); r.collapse(false); }
+        r.deleteContents(); const sp = document.createTextNode(' '); r.insertNode(sp); r.insertNode(node);
+        const s2 = getSelection(); s2.removeAllRanges(); const r2 = document.createRange(); r2.setStartAfter(sp); r2.collapse(true); s2.addRange(r2);
+      }
+      field.dispatchEvent(new Event('input', { bubbles: true })); bd.remove();
+    };
+    bd.addEventListener('click', e => {
+      if (e.target === bd || e.target.closest('[data-x]')) return close();
+      if (e.target.closest('[data-del]')) return done(null);
+      const c = e.target.closest('[data-c]');
+      if (c) { const ins = TEXM.TEX_CHIPS[+c.dataset.c][0], a = ta.selectionStart, z = ta.selectionEnd, inner = ta.value.slice(a, z), k = ins.indexOf('{}');
+        const txt = k >= 0 && inner ? ins.slice(0, k + 1) + inner + ins.slice(k + 1) : ins; ta.setRangeText(txt, a, z, 'end');
+        if (k >= 0 && !inner) ta.setSelectionRange(a + k + 1, a + k + 1); ta.focus(); prev(); return; }
+      if (e.target.closest('[data-ok]')) { const v = ta.value.trim(); if (!v) return done(null); const t = document.createElement('template'); t.innerHTML = TEXM.texSpan(v, blk.checked); done(t.content.firstChild); }
+    });
+    bd.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') close(); if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) $('[data-ok]', bd).click(); });
+  }
+  lp.addEventListener('click', ev => { const t = ev.target.closest?.('[data-rich] .pf-tex'); if (!t || !E()) return; ev.preventDefault(); ev.stopPropagation(); openTex(t); }, true);
   function fmtHide() { fmtClose(); if (fmtBar) fmtBar.hidden = true; fmtEl = null; }
   function fmtOpen(btn, kind) {
     fmtClose(); fmtMenu = document.createElement('div'); fmtMenu.className = 'pf-fmt-menu';
