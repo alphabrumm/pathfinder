@@ -115,3 +115,14 @@ export const TEX_CHIPS = [
   ['\\sum_{i=1}^{n} ', '∑', 'Summe \\sum_{i=1}^{n}'], ['\\int_{a}^{b} ', '∫', 'Integral \\int_{a}^{b}'], ['\\lim_{x \\to \\infty} ', 'lim', 'Grenzwert \\lim_{x \\to \\infty}'], ['\\left( \\right)', '( )', 'große Klammern \\left( … \\right)'],
   ['\\mathbb{R}', 'ℝ', 'Zahlenmenge \\mathbb{R}'], ['\\sin ', 'sin', '\\sin, \\cos, \\tan, \\log, \\ln'],
 ];
+
+/** Spickzettel neben dem Formel-Dialog: [Gruppe, [[Anzeige-LaTeX, Erklärung, Einfügen?], …], kompakt?]
+ *  Jeder Eintrag ist EIN Befehl und wird per Antippen eingefügt (Einfügen: mit leeren { } – die Schreibmarke landet in der ersten Klammer). */
+export const TEX_SHEET = [
+  ['Grundrechnen', [['a \\cdot b', 'mal (Punkt)', '\\cdot '], ['a \\times b', 'mal (Kreuz)', '\\times '], ['a \\div b', 'geteilt', '\\div '], ['\\frac{a}{b}', 'Bruch', '\\frac{}{}'], ['a \\pm b', 'plus/minus', '\\pm '], ['\\left( \\frac{a}{b} \\right)', 'große Klammern', '\\left( \\right)'], ['\\%', 'Prozent', '\\%']]],
+  ['Potenzen & Wurzeln', [['x^{2}', 'Hochzahl', '^{}'], ['x_{1}', 'Index', '_{}'], ['v_{Anfang}', 'Wort-Index', '_{}'], ['\\sqrt{x}', 'Wurzel', '\\sqrt{}'], ['\\sqrt[3]{x}', 'n-te Wurzel', '\\sqrt[3]{}']]],
+  ['Vergleichen & Pfeile', [['\\neq', 'ungleich', '\\neq '], ['\\approx', 'ungefähr', '\\approx '], ['\\le', 'kleiner gleich', '\\le '], ['\\ge', 'größer gleich', '\\ge '], ['\\Rightarrow', 'daraus folgt', '\\Rightarrow '], ['\\Leftrightarrow', 'genau dann', '\\Leftrightarrow '], ['\\to', 'Pfeil, gegen', '\\to '], ['\\sim', 'proportional', '\\sim ']]],
+  ['Griechisch', ['alpha', 'beta', 'gamma', 'delta', 'Delta', 'varepsilon', 'eta', 'vartheta', 'lambda', 'mu', 'pi', 'rho', 'sigma', 'tau', 'varphi', 'omega', 'Omega', 'Sigma'].map(n => ['\\' + n, '', '\\' + n + ' ']), true],
+  ['Physik', [['\\vec{F}', 'Vektor', '\\vec{}'], ['\\Delta t', 'Differenz', '\\Delta '], ['\\text{m/s}', 'Einheit als Text', '\\text{}'], ['30^\\circ', 'Grad', '^\\circ'], ['\\overline{AB}', 'Strecke', '\\overline{}'], ['\\infty', 'unendlich', '\\infty ']]],
+  ['Mehr', [['\\sum_{i=1}^{n}', 'Summe', '\\sum_{}^{} '], ['\\int_{a}^{b}', 'Integral', '\\int_{}^{} '], ['\\lim_{x \\to 0}', 'Grenzwert', '\\lim_{} '], ['\\mathbb{R}', 'Zahlenmenge', '\\mathbb{}'], ['\\sin', 'Winkelfunktion', '\\sin '], ['\\cos', '', '\\cos '], ['\\tan', '', '\\tan '], ['\\log', 'Logarithmus', '\\log '], ['\\ln', '', '\\ln ']]],
+];

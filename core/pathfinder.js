@@ -1801,12 +1801,14 @@ export function startPathFinder(opts = {}) {
     if (!TEXM) { try { TEXM = await import(modUrl('pftex.js')); } catch (e) { toast('Der Formel-Editor konnte nicht geladen werden.'); return; } }
     const sel = getSelection(), range = !span && sel.rangeCount && field.contains(sel.getRangeAt(0).commonAncestorContainer) ? sel.getRangeAt(0).cloneRange() : null;
     const bd = document.createElement('div'); bd.className = 'pf-texbd';
-    bd.innerHTML = `<div class="pf-texdlg" role="dialog" aria-label="Formel"><header><b>∑ Formel</b><button type="button" data-x aria-label="Schließen">✕</button></header>
+    const sheetOpen = (() => { try { const v = localStorage.getItem('pf-texsheet'); return v == null ? innerWidth >= 900 : v === '1'; } catch (e) { return innerWidth >= 900; } })();
+    bd.innerHTML = `<div class="pf-texwrap${sheetOpen ? ' sheet' : ''}"><div class="pf-texdlg" role="dialog" aria-label="Formel"><header><b>∑ Formel</b><button type="button" data-sheet aria-pressed="${sheetOpen}" title="Spickzettel mit den wichtigsten LaTeX-Befehlen">? Spickzettel</button><button type="button" data-x aria-label="Schließen">✕</button></header>
       <textarea class="pf-texin" rows="3" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="z. B. v = \\frac{\\Delta s}{\\Delta t}"></textarea>
       <div class="pf-texprev" aria-live="polite"></div>
       <div class="pf-texchips">${TEXM.TEX_CHIPS.map(([ins, l, t], i) => `<button type="button" data-c="${i}" title="${esc(t)}">${esc(l)}</button>`).join('')}</div>
       <p class="pf-texhelp">LaTeX wie im Schulbuch: <code>\\frac{Zähler}{Nenner}</code>, <code>x^{2}</code>, <code>v_{Anfang}</code>, <code>\\cdot</code>, <code>\\sqrt{…}</code>, <code>\\alpha</code>, <code>\\text{m/s}</code>. Im Textformat steht die Formel zwischen <code>$…$</code>.</p>
-      <footer><label><input type="checkbox" class="pf-texblk"> eigene Zeile (zentriert)</label><span style="flex:1"></span>${span ? '<button type="button" data-del>Entfernen</button>' : ''}<button type="button" data-x>Abbrechen</button><button type="button" class="pri" data-ok>${span ? 'Übernehmen' : 'Einfügen'}</button></footer></div>`;
+      <footer><label><input type="checkbox" class="pf-texblk"> eigene Zeile (zentriert)</label><span style="flex:1"></span>${span ? '<button type="button" data-del>Entfernen</button>' : ''}<button type="button" data-x>Abbrechen</button><button type="button" class="pri" data-ok>${span ? 'Übernehmen' : 'Einfügen'}</button></footer></div>
+      <aside class="pf-texsheet" aria-label="LaTeX-Spickzettel"><b>LaTeX-Spickzettel</b><span class="pf-texph">antippen zum Einfügen</span>${TEXM.TEX_SHEET.map(([g, L, k]) => `<h4>${esc(g)}</h4><div class="${k ? 'pf-texgrid' : 'pf-texlist'}">${L.map(([t, x, ins]) => `<button type="button" data-s="${esc(ins || t)}" title="${esc((x ? x + ': ' : '') + (ins || t).trim())} – antippen zum Einfügen"><span class="r">${TEXM.tex2mml(t)}</span>${k ? '' : `<code>${esc((ins || t).trim())}</code>${x ? `<small>${esc(x)}</small>` : ''}`}</button>`).join('')}</div>`).join('')}</aside></div>`;
     document.body.appendChild(bd);
     const ta = $('.pf-texin', bd), pv = $('.pf-texprev', bd), blk = $('.pf-texblk', bd);
     ta.value = span?.getAttribute('data-tex') || (range && !range.collapsed ? range.toString() : ''); blk.checked = !!span?.hasAttribute('data-display');
@@ -1824,7 +1826,14 @@ export function startPathFinder(opts = {}) {
       field.dispatchEvent(new Event('input', { bubbles: true })); bd.remove();
     };
     bd.addEventListener('click', e => {
-      if (e.target === bd || e.target.closest('[data-x]')) return close();
+      if (e.target === bd || e.target.classList.contains('pf-texwrap') || e.target.closest('[data-x]')) return close();
+      const sh = e.target.closest('[data-sheet]'); if (sh) { const w = $('.pf-texwrap', bd), on = !w.classList.contains('sheet'); w.classList.toggle('sheet', on); sh.setAttribute('aria-pressed', on); try { localStorage.setItem('pf-texsheet', on ? '1' : '0'); } catch (er) { } ta.focus(); return; }
+      const sc = e.target.closest('[data-s]'); if (sc) { // Befehl an der Schreibmarke einfügen; markierter Text kommt in die erste { }
+        const ins = sc.dataset.s, a = ta.selectionStart, z = ta.selectionEnd, inner = ta.value.slice(a, z), k = ins.indexOf('{}');
+        const pre = a && /^\\[a-zA-Z]/.test(ins) && /[a-zA-Z]$/.test(ta.value.slice(0, a)) ? ' ' : ''; // \alpha nicht an ein Wort kleben
+        const txt = pre + (k >= 0 && inner ? ins.slice(0, k + 1) + inner + ins.slice(k + 1) : ins); ta.setRangeText(txt, a, z, 'end');
+        if (k >= 0 && !inner) ta.setSelectionRange(a + pre.length + k + 1, a + pre.length + k + 1);
+        ta.focus(); prev(); return; }
       if (e.target.closest('[data-del]')) return done(null);
       const c = e.target.closest('[data-c]');
       if (c) { const ins = TEXM.TEX_CHIPS[+c.dataset.c][0], a = ta.selectionStart, z = ta.selectionEnd, inner = ta.value.slice(a, z), k = ins.indexOf('{}');
