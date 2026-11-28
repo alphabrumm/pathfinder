@@ -512,6 +512,7 @@ export function parseText(src, env) {
     }
     if (inHead && goalsMode && (m = l.match(/^[-•*]\s+(.+)$/))) { doc.goals.push(inline(m[1])); continue; }
     if (st && !sec && !st.blocks.length && !para.length && (m = l.match(/^aufdecken:\s*(.+)$/i))) { if (/schritt/i.test(m[1])) st.step = true; else if (!/^(nein|aus|alles|sofort)$/i.test(m[1].trim())) H.warn(n, 'Aufdecken: „schrittweise“ (nächster Baustein erst, wenn die Aufgabe davor gelöst ist) oder weglassen.'); continue; }
+    if (st && !sec && !st.blocks.length && !para.length && (m = l.match(/^app:\s*(.+)$/i))) { const v = norm(m[1]); if (/^(aus|ausblenden|verbergen|verstecken|nein|volle breite)/.test(v)) st.appView = 'aus'; else if (/^(ein|einblenden|zeigen|ja|an)/.test(v)) st.appView = 'ein'; else H.warn(n, 'App: „ausblenden“ oder „einblenden“.'); continue; }
     if (st && !sec && !st.blocks.length && !para.length && (m = l.match(/^animation:\s*(.+)$/i))) { const a = ANIM[norm(m[1])]; if (a) st.anim = a; else H.warn(n, 'Animation: tippen, einblenden, glitch oder leuchten.'); continue; }
     if (/^\{\s*(ausgeblendet|verborgen|versteckt)\s*\}$/i.test(l)) { closeSec(); flushPara(); pendHide = true; continue; } // nächster Baustein für Schüler unsichtbar
     if (!sec && (m = l.match(/^\{\s*(tippen|schreibmaschine|einblenden|glitch|leuchten)\s*\}\s*(.*)$/i))) { flushPara(); pendAnim = ANIM[norm(m[1])]; if (!m[2]) continue; lines[i] = m[2]; i--; continue; }
@@ -606,6 +607,7 @@ export function docToText(doc, env, out = {}) {
   for (const s of doc.stations) {
     L.push('', `## Station: ${md(s.title)}${s.sub ? ' | ' + md(s.sub) : ''}`);
     if (s.anim) L.push(`Animation: ${s.anim}`);
+    if (s.appView) L.push(`App: ${s.appView === 'aus' ? 'ausblenden' : 'einblenden'}`);
     if (s.step) L.push('Aufdecken: schrittweise');
     for (const b of s.blocks) {
       L.push('');

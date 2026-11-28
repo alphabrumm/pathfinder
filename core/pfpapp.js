@@ -337,6 +337,7 @@ ${m.vorlageBeispiel.split('\n').map(l => '    ' + l).join('\n')}` : ''}
 ${m.pruefung ? `- PRÜFUNG: Die App prüft selbst, ob eine App-Aufgabe gelöst ist („Prüfung:“-Zeile). Format: ${m.pruefung}${m.pruefungBeispiel ? ` – Beispiel: Prüfung: ${m.pruefungBeispiel}` : ''}
 - App-Aufgaben mit „Prüfung:“ brauchen kein „Ereignis:“. Die Prüfung muss zur Vorlage und zum Arbeitsauftrag passen und eindeutig erfüllbar sein.` : ''}
 - Erkläre im Lernpfad, was die Schüler in der App tun sollen (die App selbst erklärt wenig); ergänze Quiz, Lückentexte und Zuordnungen zum Verständnis.
+- Stationen ohne App-Aufgabe, in denen konzentriert etwas anderes bearbeitet wird (Zuordnen, Sortieren, Lückentext …), bekommen direkt unter der Stationszeile „App: ausblenden“ – der Lernpfad nutzt dann die volle Breite. Sobald eine Station mit App-Aufgabe beginnt, erscheint die App von selbst; „App: einblenden“ zeigt sie auch ohne App-Aufgabe (z. B. wenn die App erklärt wird).
 ${m.regeln ? m.regeln.split('\n').map(l => l.trim() ? `- ${l.replace(/^[-•]\s*/, '')}` : '').filter(Boolean).join('\n') + '\n' : ''}`;
 }
 
@@ -400,8 +401,11 @@ DIE APP MUSS
       Der Stand jeder Aufgabe bleibt erhalten (z. B. state.aufgaben[task.id]), damit man zurückkehren kann.
 5. Einen sichtbaren „Neu beginnen“-Knopf (setzt den Stand zurück, mit Rückfrage IN der App).
 6. iPad-tauglich: Bedienung mit dem Finger (Pointer-Events: pointerdown/pointermove/pointerup, touch-action: none auf Zieh-Flächen), große
-   Ziele (mind. 44 px), passt sich der Breite an (die App bekommt etwa die halbe Bildschirmbreite, 400–700 px, Höhe 600–900 px), kein Scrollen
-   der ganzen Seite nötig, keine Information nur per Mausüber.
+   Ziele (mind. 44 px), kein Scrollen der ganzen Seite nötig, keine Information nur per Mausüber.
+   FLEXIBLE GRÖSSE: Die Breite ändert sich während der Arbeit – Schüler und Lehrkraft ziehen die Trennlinie zum Lernpfad zwischen etwa
+   320 px und voller Bildschirmbreite (bis 1400 px), Höhe 500–1000 px. Alles muss dann sichtbar und bedienbar bleiben: Grafiken als SVG mit
+   viewBox (skalieren mit), Layout mit Flexbox/Grid und Umbruch (schmal: untereinander, breit: nebeneinander), keine festen Pixelbreiten
+   über 320 px, auf „resize“ reagieren statt Größen nur beim Start zu berechnen (Canvas neu zeichnen). Der Stand bleibt dabei erhalten.
 7. Deutsch, Schüler werden mit „du“ angesprochen, kurze Texte; die App erklärt nur das Nötigste (Erklärungen stehen im Lernpfad).
    Klare, freundliche Gestaltung, gut lesbar, auch für Farbenblinde unterscheidbar (nicht nur Rot/Grün).
    Formelzeichen und Einheiten ECHT setzen: in der App mit HTML <sub>/<sup> (v<sub>Anfang</sub>, m/s<sup>2</sup>, E<sub>kin</sub>), Brüche und

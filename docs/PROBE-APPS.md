@@ -98,3 +98,16 @@ Damit eine kleine Änderung nicht zum Neubau der App führt (und KI-Kosten spart
   `appBlocksFixPrompt(errors)` die Rückfrage an die KI.
 - `appFixPrompt(res)` (Probe-Check-Fehler) verlangt ebenfalls nur Änderungsblöcke.
 - `setManifest(html, patch)` ändert Felder des Steckbriefs (`undefined` löscht ein Feld) – für Steckbrief-Formular und Demo-Editor.
+
+## Geteilte Ansicht: App ein-/ausblenden, Breite ziehen
+
+- Je Station im Textformat direkt unter der Stationszeile: `App: ausblenden` (Lernpfad in voller Breite, z. B. für Zuordnen oder
+  Lückentexte) oder `App: einblenden`. Ohne Angabe erscheint die App von selbst, sobald eine Station mit App-Aufgabe beginnt.
+  Im Editor: ⚙ der Station → „App links in dieser Station“. Gespeichert als `station.appView` (`'aus'` | `'ein'`).
+- PathFinder meldet eingebettet jede neue aktuelle Station über `host.onStation({ id, app, hasApp }, { editing })`; gibt der Host `true`
+  zurück (Breite geändert), bleibt die Station an ihrer Stelle stehen.
+- Probe (`app/split.js`): Trennlinie mit Griff zwischen App und Lernpfad – ziehen (App mind. 320 px, Lernpfad mind. 300 px, an den Rand
+  gezogen = ausblenden), Doppeltippen = zurück auf 55 %, Pfeiltasten; Knöpfe ‹ / › blenden App bzw. Lernpfad aus, eine Lasche holt sie
+  zurück. Nach Handbedienung ändert der Lernpfad 4 s lang nichts von selbst; „In der App öffnen“ blendet die App immer ein.
+- Deshalb verlangt der App-Prompt eine **flexible Größe** (320 px bis volle Breite, SVG mit viewBox, Flexbox/Grid mit Umbruch, auf
+  `resize` reagieren).

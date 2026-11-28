@@ -714,6 +714,7 @@ export function startPathFinder(opts = {}) {
     if (selId && !findBlock(selId)) selId = null;
     markSel();
     tipGate();
+    if (host.onStation) setTimeout(() => announce(curSid), 0);
   }
   /* Tipps nacheinander: der nächste Tipp öffnet sich frühestens TIP_GAP nach dem vorigen (nicht im Editor, nicht in der gelösten Vorschau) */
   const TIP_GAP = 120000;
@@ -1958,8 +1959,18 @@ export function startPathFinder(opts = {}) {
   const stopIntoView = a => { if (!a) return; let c = a.parentElement; while (c && c !== lp && !(c.scrollWidth > c.clientWidth + 1)) c = c.parentElement; if (!c || c === lp) return; const ar = a.getBoundingClientRect(), cr = c.getBoundingClientRect(); if (ar.left < cr.left + 8) c.scrollLeft -= cr.left + 8 - ar.left; else if (ar.right > cr.right - 8) c.scrollLeft += ar.right - cr.right + 8; };
   let jumpUntil = 0;
   let hereT = 0;
+  /* eingebettet neben einer App (Probe): Station melden – die Seite blendet die App passend ein/aus; Lage der Station bleibt dabei stehen */
+  let lastAnn = null;
+  function announce(sid) {
+    if (!host.onStation || !sid || sid === lastAnn) return; const st = doc.stations.find(s => s.id === sid); if (!st) return; lastAnn = sid;
+    const el = $(`#st-${sid}`, lp), b = el?.getBoundingClientRect().top, jumping = Date.now() < jumpUntil;
+    let ch = false; try { ch = host.onStation({ id: st.id, app: st.appView || '', hasApp: st.blocks.some(x => x.type === 'apptask') }, { editing: E() }); } catch (e) { }
+    if (ch && el && b != null) requestAnimationFrame(() => { // nach dem Umbruch: dieselbe Station bleibt an ihrer Stelle (bei einem Sprung: oben)
+      const e2 = $(`#st-${sid}`, lp); if (!e2) return; jumpUntil = Date.now() + 350;
+      if (jumping) scroller.scrollTo({ top: e2.offsetTop - ($('.lp-trail, .pf-skin.editing .trail', lp)?.offsetHeight || 0) - 4 }); else scroller.scrollTop += e2.getBoundingClientRect().top - b; });
+  }
   function goStation(sid, smooth) {
-    curSid = sid; jumpUntil = Date.now() + (smooth ? 1200 : 150); stopIntoView($(`#stops a[data-sid="${sid}"]`, lp));
+    curSid = sid; setTimeout(() => announce(sid), 0); jumpUntil = Date.now() + (smooth ? 1200 : 150); stopIntoView($(`#stops a[data-sid="${sid}"]`, lp));
     if (single) { render(); scroller.scrollTop = 0; return; }
     const PG = pagesNow(); if (PG) { const k = pageOfSid(PG, sid); if (k >= 0 && k !== pageNo) { pageNo = k; render(); if (PG[k][0].s.id === sid) { scroller.scrollTop = 0; return; } } }
     $$('.lp-station', lp).forEach(s => s.classList.toggle('cur', s.dataset.sid === sid));
@@ -1972,7 +1983,7 @@ export function startPathFinder(opts = {}) {
     let cur = null; for (const s of $$('.lp-station', lp)) { if (s.getBoundingClientRect().top <= top) cur = s.dataset.sid; }
     cur = cur || $('.lp-station', lp)?.dataset.sid || doc.stations[0]?.id; // ganz oben: erste Station dieser Seite
     if (Date.now() < jumpUntil) return; // während eines Sprungs nicht dazwischenfunken
-    if (cur && cur !== curSid) { curSid = cur; if (mode === 'preview') prog.visited[cur] = 1; if (PLAYER && host.onProgress) { clearTimeout(hereT); hereT = setTimeout(progSave, 1500); } /* eingebettet: Station melden (Live-Ansicht der Lehrkraft) */ $$('.lp-station', lp).forEach(s => s.classList.toggle('cur', s.dataset.sid === cur)); $$('#stops a', lp).forEach(a => a.classList.toggle('cur', a.dataset.sid === cur)); stopIntoView($('#stops a.cur', lp)); }
+    if (cur && cur !== curSid) { curSid = cur; announce(cur); if (mode === 'preview') prog.visited[cur] = 1; if (PLAYER && host.onProgress) { clearTimeout(hereT); hereT = setTimeout(progSave, 1500); } /* eingebettet: Station melden (Live-Ansicht der Lehrkraft) */ $$('.lp-station', lp).forEach(s => s.classList.toggle('cur', s.dataset.sid === cur)); $$('#stops a', lp).forEach(a => a.classList.toggle('cur', a.dataset.sid === cur)); stopIntoView($('#stops a.cur', lp)); }
   }, { passive: true });
 
   /* ---------- Einstellungen (⚙) ---------- */
@@ -2070,8 +2081,9 @@ export function startPathFinder(opts = {}) {
       apply = () => { doc.cert = b; commit(); render(); };
     } else if (id.startsWith('st:')) {
       const s = doc.stations.find(x => x.id === id.slice(3)); b = live ? s : { title: s.title, sub: s.sub, nr: s.nr || '', check: s.check, step: !!s.step, anim: s.anim || '' }; title = '⚙ Station';
-      fields = [{ k: 'title', l: 'Titel', t: 'text' }, { k: 'sub', l: 'Untertitel', t: 'text' }, { k: 'nr', l: 'Eigenes Zeichen statt Nummer (z. B. ✂)', t: 'text', help: 'leer = automatische Nummer' }, { k: 'check', l: 'Haken „Station erledigt“ am Ende', t: 'check' }, { k: 'step', l: 'Schrittweise aufdecken: nach jeder Aufgabe geht es erst weiter, wenn sie gelöst ist', t: 'check', show: () => !EXAMF() }, { k: 'anim', l: 'Animation des Stationstitels', t: 'select', o: ANIM_OPTS }];
-      apply = () => { Object.assign(s, b); commit(); render(); };
+      fields = [{ k: 'title', l: 'Titel', t: 'text' }, { k: 'sub', l: 'Untertitel', t: 'text' }, { k: 'nr', l: 'Eigenes Zeichen statt Nummer (z. B. ✂)', t: 'text', help: 'leer = automatische Nummer' }, { k: 'check', l: 'Haken „Station erledigt“ am Ende', t: 'check' }, { k: 'step', l: 'Schrittweise aufdecken: nach jeder Aufgabe geht es erst weiter, wenn sie gelöst ist', t: 'check', show: () => !EXAMF() }, { k: 'anim', l: 'Animation des Stationstitels', t: 'select', o: ANIM_OPTS },
+        { k: 'appView', l: 'App links in dieser Station', t: 'select', show: () => plugins.some(p => p.id === 'papp'), o: [['', 'automatisch – erscheint, sobald eine App-Aufgabe kommt'], ['aus', 'ausblenden – Lernpfad in voller Breite'], ['ein', 'einblenden']] }];
+      apply = () => { Object.assign(s, b); if (!s.appView) delete s.appView; commit(); render(); };
     } else {
       const r = findBlock(id); b = live ? r.b : clone(r.b); const t = def(b);
       fields = [...(t?.form || FORMS[b.type] || []), ...(doc.skin ? [] : [{ k: 'hide', l: 'Ausblenden', t: 'switch', help: 'Für Schüler nicht sichtbar' }])];
