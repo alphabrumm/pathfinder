@@ -71,7 +71,7 @@ Die Antwort (HTML) wird in Probe eingefügt, geprüft und als eigene App der Leh
 Im KI-Dialog von PathFinder (Schritt 2) erscheinen passende Apps (Fach/Jahrgangsstufe) als „Als …-Projekt realisieren“
 (`opts.kiApps`), die Regeln der App kommen über `appPromptRules` in den Lernpfad-Prompt.
 
-## Im PathFinder Player (Probe, `l.html`)
+## Im PathFinder Play (Probe, `play.html`)
 
 - **Lernpfad + App** (`form: 'papp'`, `{ app: {id, m, html}, lernpfad }`): links `mountApp`, rechts `startPathFinder` mit `pappPlugin`
   und `createAppHost`. Gespeichert wird `{ app: {state, summary}, sum, prog }`.

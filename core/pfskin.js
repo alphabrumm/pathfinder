@@ -191,7 +191,7 @@ export const doneRow = (doc, n) => fillHolders(doc.skin.done, { nr: String(n) })
 const tipsHtml = b => (b.tips || []).map((t, i) => `<details class="reveal" data-pftip="${i}"><summary>Tipp${b.tips.length > 1 ? ' ' + (i + 1) : ''}<span class="pf-tipwait"></span></summary><div class="answer">${t}</div></details>`).join('') + (b.solution ? `<details class="reveal"><summary>Lösung anzeigen</summary><div class="answer">${b.solution}</div></details>` : '');
 export const keyOf = b => b.skinKey || 'pf_' + b.id;
 
-/* Tipps nacheinander, frühestens 2 Minuten nach dem vorigen (wie im PathFinder-Player; Zeiten nur für diesen Seitenaufruf) */
+/* Tipps nacheinander, frühestens 2 Minuten nach dem vorigen (wie im PathFinder Play; Zeiten nur für diesen Seitenaufruf) */
 const TIP_GATE = `\n<style>.pf-tipwait:not(:empty){margin-left:10px;font-size:.85em;opacity:.75}details[data-lock]>summary{cursor:not-allowed}</style>
 <script>(function(){var G=120000,T={};function grp(d){return d.parentElement?Array.prototype.filter.call(d.parentElement.children,function(x){return x.hasAttribute('data-pftip')}):[d]}
 function upd(){var n=Date.now();document.querySelectorAll('details[data-pftip]').forEach(function(d){var g=grp(d),j=g.indexOf(d),p=j>0?g[j-1]:null,t='',l='';
