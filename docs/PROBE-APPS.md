@@ -23,7 +23,10 @@ Steht in der App-Datei:
 
 - `fach`: Komma-Liste (leer = alle Fächer), `jg`: „5-8“, „ab 11“, „7“ (leer = alle).
 - **Demo-Lernpfad (Pflicht):** `demo` (früher `lernpfadText`; Textformat mit `### App-Aufgabe`, `Ereignis:`, `Anzahl:`, ```` ```vorlage ```` und `Prüfung:`)
-  oder `lernpfad` (Dokument). 1–2 Stationen, die die Grundfunktionen der App vorstellen; probe zeigt ihn mit „▶ Demo“
+  oder `lernpfad` (Dokument). 1–2 Stationen, die **alle Funktionen** der App kurz vorstellen (jede Art von Bedienung, Ansicht bzw. Modus,
+  Vorlagen und Prüfung, falls vorhanden; gleichartige Ereignisse vertritt ein Beispiel). Der probe-Check verlangt mindestens eine App-Aufgabe
+  mit Ereignis, mit Vorlage bzw. mit Prüfung (je nachdem, was die App kann) und nennt Ereignis-Arten ohne Beispiel als Hinweis.
+  Die App-Aufgaben der Demo (`appDemoTasks`, höchstens 4) stehen als **Beispiele** in jedem KI-Prompt für Lernpfade mit der App; probe zeigt ihn mit „▶ Demo“
   (links die App, rechts die Demo, nichts wird gespeichert). Der probe-Check meldet einen Fehler, wenn die Demo fehlt, sich nicht lesen
   lässt oder Ereignisse benutzt, die nicht im Steckbrief stehen; `demoDoc(m)` liefert sie als PathFinder-Dokument.
 

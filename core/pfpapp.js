@@ -157,6 +157,13 @@ export async function checkApp(html, { timeout = 7000 } = {}) {
     if (!D.doc) errors.push('Der Demo-Lernpfad („demo“) lässt sich nicht lesen: ' + D.errors.slice(0, 3).join(' · '));
     else {
       const T = D.doc.stations.flatMap(s => s.blocks).filter(b => b.type === 'apptask');
+      // alle Funktionen vorstellen: Vorlagen und Prüfung (falls vorhanden) mindestens einmal; Ereignisse, die nirgends vorkommen, als Hinweis
+      if (m.events.length && T.length && !T.some(b => b.event)) errors.push('Der Demo-Lernpfad zeigt kein Ereignis der App – mindestens eine App-Aufgabe mit „Ereignis:“ gehört hinein.');
+      if (m.vorlagen && !T.some(b => b.vorlage)) errors.push('Die App kann Vorlagen, aber der Demo-Lernpfad zeigt keine – eine App-Aufgabe mit ```vorlage-Block gehört hinein.');
+      if (m.pruefung && !T.some(b => b.pruefung)) errors.push('Die App kann selbst prüfen, aber der Demo-Lernpfad zeigt es nicht – eine App-Aufgabe mit „Prüfung:“ gehört hinein.');
+      const kinds = new Set(m.events.map(e => (e.name.match(/[-_]([a-zäöüß]+)$/i) || [, e.name])[1])), usedK = new Set(T.filter(b => b.event).map(b => (b.event.match(/[-_]([a-zäöüß]+)$/i) || [, b.event])[1]));
+      const missK = [...kinds].filter(k => !usedK.has(k));
+      if (missK.length) warnings.push(`Der Demo-Lernpfad stellt nicht alle Funktionen vor – keine App-Aufgabe zu: ${m.events.filter(e => missK.includes((e.name.match(/[-_]([a-zäöüß]+)$/i) || [, e.name])[1])).map(e => e.name).slice(0, 6).join(', ')}. Jede Art von Ereignis gehört (kurz) in die Demo.`);
       if (!D.doc.design?.heroImg) warnings.push('Der Demo-Lernpfad hat kein Kopfbild („Kopfbild: anhang:kopf“ mit einem SVG im „## Anhang“).');
       if (!T.length) warnings.push('Der Demo-Lernpfad hat keine „### App-Aufgabe“ – er sollte zeigen, wie die App mit dem Lernpfad zusammenarbeitet.');
       const bad = [...new Set(T.filter(b => b.event && !m.events.some(e => e.name === b.event)).map(b => b.event))];
@@ -323,7 +330,28 @@ Prüfung: …                      (Bedingung im Format der App; die App meldet 
 
 /** Regeln für die KI, die zu einer App den Lernpfad schreibt (kommt in den Prompt) */
 export function appPromptRules(m) {
-  return appPromptRaw(m).replace(/\n{2,}/g, '\n');
+  const ex = m?.demoTasks ?? appDemoTasks(m);
+  return appPromptRaw(m).replace(/\n{2,}/g, '\n') + (ex ? `- BEISPIELE aus der Demo der App (so sehen gute App-Aufgaben für „${m.name}“ aus – Format und Ereignisse übernehmen, Inhalte zum Thema neu schreiben):\n${ex.split('\n').map(l => '    ' + l).join('\n')}\n` : '');
+}
+/** App-Aufgaben aus dem Demo-Lernpfad als kurzer Text (Beispiele für den KI-Prompt; höchstens 4 und etwa 2500 Zeichen, ohne Bilder) */
+export function appDemoTasks(m) {
+  let secs = [];
+  if (m?.lernpfadText) {
+    const L = String(m.lernpfadText).split('\n'); let cur = null, fence = false;
+    for (const l of L) {
+      if (/^```/.test(l)) fence = !fence;
+      if (!fence && /^###\s*App-Aufgabe/i.test(l)) { cur = [l]; secs.push(cur); continue; }
+      if (cur && !fence && (/^##/.test(l) || /^\[/.test(l) || /^!\[/.test(l))) { cur = null; continue; }
+      if (cur && !/^XP:/i.test(l)) cur.push(l);
+    }
+    secs = secs.map(s => s.join('\n').trim());
+  } else if (m?.lernpfad?.stations) {
+    const md = t => String(t || '').replace(/<[^>]+>/g, '').trim();
+    secs = m.lernpfad.stations.flatMap(s => s.blocks).filter(b => b.type === 'apptask').map(b => [`### App-Aufgabe: ${md(b.title)}`, md(b.html), b.event ? `Ereignis: ${b.event}` : '', b.vorlage ? '```vorlage\n' + b.vorlage + '\n```' : '', b.pruefung ? `Prüfung: ${b.pruefung}` : ''].filter(Boolean).join('\n'));
+  }
+  let out = '', n = 0;
+  for (const s of secs) { if (n >= 4 || out.length + s.length > 2500) break; out += (out ? '\n\n' : '') + s; n++; }
+  return out;
 }
 function appPromptRaw(m) {
   return `APP-LERNUMGEBUNG „${m.name}“: Links neben dem Lernpfad läuft die interaktive App „${m.name}“${m.beschreibung ? ` – ${m.beschreibung}` : ''}.
@@ -429,8 +457,10 @@ DIE APP MUSS
    </script>
    Felder, die nicht zutreffen, weglassen. Der probe-Check lädt das Vorlage-Beispiel und den Demo-Lernpfad zur Probe.
 10. Einen kleinen DEMO-LERNPFAD mitbringen (Pflicht, Feld „demo“): Lehrkräfte öffnen ihn mit „Demo“, um die App kennenzulernen.
-   1–2 Stationen, die die Grundfunktionen der App vorstellen: kurz erklären, was man in der App tut, dann 2–4 „### App-Aufgabe“-Abschnitte,
-   die genau die Ereignisse (und ggf. Vorlagen/Prüfungen) der App nutzen, dazu höchstens ein kurzes Quiz. Format (PathFinder-Textformat):
+   Die Demo stellt ALLE Funktionen der App vor – kurz und knapp: jede Art von Bedienung und jedes Werkzeug, jede Ansicht bzw. jeden Modus,
+   Vorlagen und Prüfung (falls die App sie kann) mindestens einmal; gleichartige Ereignisse (z. B. „zellkern-richtig“, „zellwand-richtig“)
+   vertritt EIN Beispiel. 1–2 Stationen: je Funktion ein, zwei Sätze Erklärung und eine „### App-Aufgabe“ (meist 3–6), höchstens ein kurzes
+   Quiz. Die Demo ist zugleich das Vorbild, nach dem die KI später Lernpfade für die App baut. Format (PathFinder-Textformat):
    # Titel der Demo
    Art: Lernpfad
    Kopfbild: anhang:kopf
