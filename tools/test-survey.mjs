@@ -2,7 +2,7 @@
 import * as T from '../core/pftext.js';
 import { surveySpec, answersFromSvy, surveyStats } from '../core/pfsurvey.js';
 let n = 0, ok = 0; const t = (name, c) => { n++; if (c) ok++; else console.log('✗ ' + name); };
-let k = 0; const env = { emptyDoc: f => ({ form: f, stations: [], design: {}, cert: { on: true }, kicker: '', goals: [] }), palettes: [{ n: 'Pastell' }], figures: [], uid: () => 'b' + (++k), plugins: [], isCheck: () => false, appName: 'Probe' };
+let k = 0; const env = { emptyDoc: f => ({ form: f, stations: [], design: {}, cert: { on: true }, kicker: '', goals: [] }), palettes: [{ n: 'Pastell' }], figures: [], uid: () => 'b' + (++k), plugins: [], isCheck: () => false, appName: 'probe' };
 const src = `# Selbstreflexion kompakt
 Art: Befragung
 

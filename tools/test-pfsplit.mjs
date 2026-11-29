@@ -6,7 +6,7 @@ let n = 0;
 const test = (name, fn) => { fn(); n++; console.log('✓', name); };
 
 const doc = {
-  v: 2, id: 'd1', form: 'pruefung', title: 'Probe <b>Physik</b>', design: { pal: 0 }, pointsOn: true, cert: { on: true },
+  v: 2, id: 'd1', form: 'pruefung', title: 'probe <b>Physik</b>', design: { pal: 0 }, pointsOn: true, cert: { on: true },
   stations: [{
     id: 's1', title: 'Teil A', blocks: [
       { id: 't0', type: 'text', html: 'Einleitung' },

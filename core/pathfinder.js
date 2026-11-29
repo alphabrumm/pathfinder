@@ -357,7 +357,7 @@ export function startPathFinder(opts = {}) {
   const EXAMF = () => doc?.form === 'pruefung';
   /* Befragung: Fragen ohne richtig/falsch, keine Punkte, keine Sperren; NOLEARN = weder Lernpfad noch Challenge */
   const SURVEYF = () => doc?.form === 'befragung';
-  const heroNoLogo = () => opts.heroLogo === false && !EXAMF() && !SURVEYF(); // Probe: Lernpfade und Challenges ohne Bild zeigen kein App-Logo im Kopf
+  const heroNoLogo = () => opts.heroLogo === false && !EXAMF() && !SURVEYF(); // probe: Lernpfade und Challenges ohne Bild zeigen kein App-Logo im Kopf
   const NOLEARN = () => EXAMF() || SURVEYF();
   const svy = {}; // Antworten in der Vorschau einer Befragung (nur im Speicher)
   const EXAM = () => EXAMF() && !E();
@@ -394,9 +394,9 @@ export function startPathFinder(opts = {}) {
   const saveDocList = l => LS.set(DOCS, JSON.stringify(l));
   const loadDoc = id => { try { const d = JSON.parse(LS.get(DOCKEY(id))); return d ? migrate(d) : null; } catch (e) { return null; } };
   const PLAYER = !!opts.player; // exportierter Lernpfad: nur abspielen, kein Editor
-  const RO = !PLAYER && !!opts.readOnly; // schreibgeschützt (z. B. Prüfung nach dem Start in Probe): ansehen mit Lösungen, Vorschau ausprobieren, nichts ändern
+  const RO = !PLAYER && !!opts.readOnly; // schreibgeschützt (z. B. Prüfung nach dem Start in probe): ansehen mit Lösungen, Vorschau ausprobieren, nichts ändern
   let doc = null;
-  // Erlaubte Formate (z. B. nur 'pruefung', wenn PathFinder in Probe eingebettet ist)
+  // Erlaubte Formate (z. B. nur 'pruefung', wenn PathFinder in probe eingebettet ist)
   const FORMS_OK = Array.isArray(opts.forms) && opts.forms.length ? opts.forms : ['lernpfad', 'challenge', 'pruefung', 'befragung'];
   const formOk = f => FORMS_OK.includes(f || 'lernpfad');
   let startHere = false, convertNext = false; // convertNext: das nächste geöffnete Dokument wird zur Prüfung
@@ -443,7 +443,7 @@ export function startPathFinder(opts = {}) {
     let saved = null;
     try { saved = JSON.parse((scorm && scorm.get('cmi.suspend_data')) || LS.get(PROGKEY) || 'null'); } catch (e) { }
     if (saved) prog = { ...freshProg(), ...saved };
-    if (opts.progress) prog = { ...freshProg(), ...clone(opts.progress) }; // eingebettet (Probe): Stand kommt von der Plattform (z. B. private Kopie)
+    if (opts.progress) prog = { ...freshProg(), ...clone(opts.progress) }; // eingebettet (probe): Stand kommt von der Plattform (z. B. private Kopie)
     if (opts.answers) prog.ans = clone(opts.answers); // Prüfung: Antworten kommen von der Plattform (z. B. nach dem Neuladen)
     if (opts.answers && doc.form === 'befragung') Object.assign(svy, clone(opts.answers)); // Befragung: Entwurf der Plattform
   }
@@ -461,7 +461,7 @@ export function startPathFinder(opts = {}) {
     if (txt.length > 4000) { delete keep.quiz; txt = JSON.stringify(keep); } // SCORM 1.2 erlaubt höchstens 4096 Zeichen
     LS.set(PROGKEY, txt);
     if (scorm) scorm.report(txt);
-    if (host.onProgress) try { host.onProgress(progSummary(), clone(keep)); } catch (e) { } // eingebettet (Probe, Modul Unterricht): Stand an die Lehrkraft
+    if (host.onProgress) try { host.onProgress(progSummary(), clone(keep)); } catch (e) { } // eingebettet (probe, Modul Unterricht): Stand an die Lehrkraft
   }
   /** Bearbeitungsstand in Kurzform (für Dashboards): je Station gelöst/gesamt, Tipps, Lösungen; insgesamt Prozent und aktive Zeit */
   function progSummary() {
@@ -478,7 +478,7 @@ export function startPathFinder(opts = {}) {
     if (PLAYER || RO) return;
     const ok = LS.set(DOCKEY(doc.id), JSON.stringify(doc));
     LS.set(CUR, doc.id);
-    host.saved?.(clone(doc)); // eingebettet (Probe): Entwurf beim Server sichern
+    host.saved?.(clone(doc)); // eingebettet (probe): Entwurf beim Server sichern
     const l = docList(), i = l.findIndex(x => x.id === doc.id), e = { id: doc.id, title: doc.title || 'ohne Titel', form: doc.form, t: Date.now() };
     if (i >= 0) l[i] = e; else l.unshift(e); saveDocList(l);
     $('#saved').textContent = ok ? '✓ gesichert' : '⚠ zu groß zum Sichern';
@@ -1238,7 +1238,7 @@ export function startPathFinder(opts = {}) {
     const N = appN(b.app), mode = (b.rubric || []).length ? 'rubric' : (b.expect || (b.needs || []).some(Boolean)) ? 'auto' : 'free';
     const checks = [b.expect ? `Ausgabe ${b.compare === 'gleich' ? 'genau' : 'enthält'} <code>${esc(b.expect.length > 60 ? b.expect.slice(0, 60) + '…' : b.expect)}</code>` : '', ...(b.needs || []).filter(Boolean).map(n => `im Code: <code>${esc(n)}</code>`)].filter(Boolean);
     const hint = mode === 'auto' ? `Wird automatisch bewertet: ${checks.join(' · ')} (Punkte × Anteil erfüllter Prüfungen).`
-      : mode === 'rubric' ? `Du bewertest mit dem Erwartungshorizont${checks.length ? '; als Hilfe prüft Probe: ' + checks.join(' · ') : ''}.` : '⚙ → erwartete Ausgabe, Pflicht-Code oder Erwartungshorizont eintragen – sonst bewertest du ganz von Hand.';
+      : mode === 'rubric' ? `Du bewertest mit dem Erwartungshorizont${checks.length ? '; als Hilfe prüft probe: ' + checks.join(' · ') : ''}.` : '⚙ → erwartete Ausgabe, Pflicht-Code oder Erwartungshorizont eintragen – sonst bewertest du ganz von Hand.';
     const files = (b.files || []).filter(f => (f.text || '').trim());
     return `<div class="lp-card lp-task lp-app"><div class="hd">${ce('title', b.title, `${N}-Aufgabe`, { tag: 'b', cls: 'lp-ctitle' })}<span class="where">${appIc(b.app)} ${esc(N)}</span></div>${imgHtml(b.img, '', 'klein')}${ce('html', b.html, 'Arbeitsauftrag …', { rich: true })}`
       + files.map(f => `<div class="lp-app-file"><b>${esc(f.name)}</b> <span class="help">Startcode</span><pre class="hl">${highlightCode(f.text, appLang(b.app))}</pre></div>`).join('')
@@ -1508,7 +1508,7 @@ export function startPathFinder(opts = {}) {
     return false;
   }
 
-  /* Vorschau einer Befragung: Antworten im Speicher halten (gehen erst an Probe) */
+  /* Vorschau einer Befragung: Antworten im Speicher halten (gehen erst an probe) */
   lp.addEventListener('change', ev => {
     const hi = ev.target.closest?.('[data-handin]');
     if (hi) { document.documentElement.removeAttribute('data-pf-camera'); const f = hi.files?.[0]; hi.value = ''; if (f && EXAM() && !EXAM_DONE()) handTake(hi.closest('.blk').dataset.id, f); return; }
@@ -1523,9 +1523,9 @@ export function startPathFinder(opts = {}) {
   const svyDone = b => { const v = svy[b.id]; return v != null && v !== '' && !(Array.isArray(v) && !v.length) && !(typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length); };
   const svyCount = () => { const B = svyBlocks(); return `${B.filter(svyDone).length} von ${B.length} Fragen beantwortet`; };
   function svyChanged(id) { host.onAnswer?.(id, svy[id], clone(svy)); const f = $('#svFootCount', lp); if (f) f.textContent = svyCount(); }
-  /** Ende einer Befragung: im Editor ein Hinweis, eingebettet (Probe) der Knopf „Abschicken“ */
+  /** Ende einer Befragung: im Editor ein Hinweis, eingebettet (probe) der Knopf „Abschicken“ */
   function surveyFootHtml() {
-    if (E()) return `<div class="lp-cert lp-examfoot" id="st-cert"><div class="seal">✓</div><div><b>Abschicken</b><br>Am Ende schicken die Teilnehmenden ihre Antworten ab – in Probe verschlüsselt, nur du kannst sie lesen. Niemand muss alle Fragen beantworten.</div></div>`;
+    if (E()) return `<div class="lp-cert lp-examfoot" id="st-cert"><div class="seal">✓</div><div><b>Abschicken</b><br>Am Ende schicken die Teilnehmenden ihre Antworten ab – in probe verschlüsselt, nur du kannst sie lesen. Niemand muss alle Fragen beantworten.</div></div>`;
     if (!host.submit) return '';
     return `<div class="lp-cert lp-examfoot" id="st-cert"><div class="seal">📨</div><div><b>Fertig?</b><br><span id="svFootCount">${svyCount()}</span>${host.submitNote ? `<br><span class="help">${esc(host.submitNote)}</span>` : ''}<br><button class="lp-btn" data-act="svsubmit">Abschicken</button></div></div>`;
   }
@@ -1959,7 +1959,7 @@ export function startPathFinder(opts = {}) {
   const stopIntoView = a => { if (!a) return; let c = a.parentElement; while (c && c !== lp && !(c.scrollWidth > c.clientWidth + 1)) c = c.parentElement; if (!c || c === lp) return; const ar = a.getBoundingClientRect(), cr = c.getBoundingClientRect(); if (ar.left < cr.left + 8) c.scrollLeft -= cr.left + 8 - ar.left; else if (ar.right > cr.right - 8) c.scrollLeft += ar.right - cr.right + 8; };
   let jumpUntil = 0;
   let hereT = 0;
-  /* eingebettet neben einer App (Probe): Station melden – die Seite blendet die App passend ein/aus; Lage der Station bleibt dabei stehen */
+  /* eingebettet neben einer App (probe): Station melden – die Seite blendet die App passend ein/aus; Lage der Station bleibt dabei stehen */
   let lastAnn = null;
   function announce(sid) {
     if (!host.onStation || !sid || sid === lastAnn) return; const st = doc.stations.find(s => s.id === sid); if (!st) return; lastAnn = sid;
@@ -2239,7 +2239,7 @@ export function startPathFinder(opts = {}) {
       <datalist id="metaFaecher">${(LPL?.FAECHER || []).map(f => `<option value="${esc(f)}">`).join('')}</datalist>
       ${lbs.length ? `<label>Lernbereich im LehrplanPLUS<select id="metaLb"><option value="">– keiner –</option>${lbs.map(x => `<option value="${esc(x.id)}"${m.lb === x.id ? ' selected' : ''}>${esc((x.nr !== '–' ? x.nr + ' ' : '') + x.t)}</option>`).join('')}</select></label>`
         : m.lbt ? `<span class="help">Lernbereich: ${esc(m.lbt)}</span>` : m.fach && m.jg ? '<span class="help">Für dieses Fach und diese Jahrgangsstufe ist kein Lehrplan hinterlegt.</span>' : ''}
-      <span class="help">Wird im Lernpfad gespeichert, aber nicht angezeigt – z. B. damit Probe deine Lernpfade nach Fach und Jahrgangsstufe ordnet. Der KI-Dialog trägt die Angaben selbst ein.</span></fieldset>`;
+      <span class="help">Wird im Lernpfad gespeichert, aber nicht angezeigt – z. B. damit probe deine Lernpfade nach Fach und Jahrgangsstufe ordnet. Der KI-Dialog trägt die Angaben selbst ein.</span></fieldset>`;
   }
   /** Einordnung ändern; true, wenn die Auswahl der Lernbereiche neu gezeichnet werden muss */
   function metaSet(id, v) {
@@ -2260,7 +2260,7 @@ export function startPathFinder(opts = {}) {
       el.innerHTML = `${live ? '<div class="pf-ptitle">Allgemein</div>' : '<header><b>Allgemein</b><button class="ok" data-x="ok">Fertig</button></header>'}<div class="ed-form">
         <fieldset><legend>Art</legend>
         ${seg('form', [['lernpfad', 'Lernpfad'], ['challenge', 'Challenge'], ['pruefung', 'Digitale Prüfung'], ['befragung', 'Befragung']].filter(([v]) => formOk(v)), doc.form)}
-        <span class="help">${doc.form === 'challenge' ? 'Challenge: mit XP-Leiste und Rang – spielerisch.' : SURVEYF() ? 'Befragung: Umfrage, Fragebogen oder Gesprächsbogen – Fragen ohne richtig oder falsch (Skala, Auswahl, Raster, offene Frage, Datum). Ausgefüllt wird in Probe; jede Station ist ein Abschnitt.' : EXAMF() ? 'Digitale Prüfung: Punkte für jede Aufgabe, keine Tipps, Lösungen oder Sperren. Schüler sehen keine Rückmeldung; bewertet wird nach der Abgabe. Aufgaben ohne Ergebnis und Freitexte bewertest du selbst.' : 'Lernpfad: Stationen der Reihe nach, ruhig und übersichtlich.'}</span>
+        <span class="help">${doc.form === 'challenge' ? 'Challenge: mit XP-Leiste und Rang – spielerisch.' : SURVEYF() ? 'Befragung: Umfrage, Fragebogen oder Gesprächsbogen – Fragen ohne richtig oder falsch (Skala, Auswahl, Raster, offene Frage, Datum). Ausgefüllt wird in probe; jede Station ist ein Abschnitt.' : EXAMF() ? 'Digitale Prüfung: Punkte für jede Aufgabe, keine Tipps, Lösungen oder Sperren. Schüler sehen keine Rückmeldung; bewertet wird nach der Abgabe. Aufgaben ohne Ergebnis und Freitexte bewertest du selbst.' : 'Lernpfad: Stationen der Reihe nach, ruhig und übersichtlich.'}</span>
         ${NOLEARN() ? '' : `<label class="chk"><input type="checkbox" id="ptsIn"${doc.pointsOn ? ' checked' : ''}>Punkte für Aufgaben vergeben</label><span class="help">Die Punkte stehen links neben jeder Aufgabe, lassen sich dort anpassen und zählen im SCORM-Lernpaket.</span>`}
         <label class="chk"><input type="checkbox" id="pagesIn"${doc.pages === 'stationen' ? ' checked' : ''}>Stationen auf eigene Seiten</label><span class="help">Schüler sehen jede Station auf einer eigenen Seite und blättern mit „Weiter“ und „Zurück“. Weitere Seitenumbrüche: Baustein „Nächste Seite“ (＋ unter einem Baustein).</span>
         </fieldset>
@@ -2359,7 +2359,7 @@ ${d.theme === 'lumi' ? `<span class="help">„Lumi“: Nachthimmel mit Pixel-Ste
   /* ---------- Vorlage für KI (Textformat) ---------- */
   let pftext = null;
   const loadText = async () => pftext || (pftext = await import(modUrl('pftext.js')));
-  // opts.kiApp (Probe, „App-Lernpfad“): der Lernpfad gehört zu dieser App – ihre Regeln und Ereignisse stehen in jedem KI-Prompt
+  // opts.kiApp (probe, „App-Lernpfad“): der Lernpfad gehört zu dieser App – ihre Regeln und Ereignisse stehen in jedem KI-Prompt
   const textEnv = () => ({ emptyDoc, palettes: PALETTES, figures: FIGURES, uid, plugins, isCheck, appName, ...(opts.kiApp?.rules ? { appRules: opts.kiApp.rules } : {}) });
   async function copyText(t) {
     try { await navigator.clipboard.writeText(t); return true; } catch (e) {
@@ -2830,7 +2830,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const p1 = info.p1 ?? 40, p2 = info.p2 ?? 80;
     return {
       art: ['challenge', 'pruefung', 'befragung'].includes(info.art) ? info.art : 'lernpfad',
-      // Umsetzung mit einer App (Probe): JPad (Java-Regeln) bzw. Probe-App (Regeln und Ereignisse aus dem Steckbrief)
+      // Umsetzung mit einer App (probe): JPad (Java-Regeln) bzw. probe-App (Regeln und Ereignisse aus dem Steckbrief)
       jpad: !!kiAppOf(info) && info.proj === 'jpad',
       ...(kiAppOf(info) && info.proj !== 'jpad' && !opts.kiApp ? { appRules: kiAppOf(info).rules || '' } : {}),
       mix: [p1, p2 - p1, 100 - p2],
@@ -2850,7 +2850,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   /**
    * KI-Dialog als Assistent in vier Schritten – 1 Art, Klasse, Fach und Lernbereich, 2 Aufgaben (Anforderungsbereiche,
    * Aufgabenstile), 3 Hinweise, Material und Prompt, 4 Antwort der KI einfügen. Es bleiben dieselben Felder mit derselben
-   * Logik; sie werden nur auf Seiten verteilt. Der API-Key steht im Menü „KI-Tools“. EX1: nur Prüfungen (in Probe).
+   * Logik; sie werden nur auf Seiten verteilt. Der API-Key steht im Menü „KI-Tools“. EX1: nur Prüfungen (in probe).
    * Gibt go(n) zurück.
    */
   function kiWizard(el, EX1) {
@@ -2988,11 +2988,11 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const { el, bd } = dialog('ki-dlg'); bd.onclick = () => closeDlg(false); dlg = { el, bd, apply: () => { } };
     const KK = (opts.storage || 'pathfinder') + '.ki';
     let info = {}; try { info = JSON.parse(LS.get(KK)) || {}; } catch (e) { }
-    // Vorgaben von außen (Probe bzw. URL ?fach=…&jg=…&min=…): Art, Fach, Jahrgangsstufe und Umfang schon ausgefüllt
+    // Vorgaben von außen (probe bzw. URL ?fach=…&jg=…&min=…): Art, Fach, Jahrgangsstufe und Umfang schon ausgefüllt
     const pre = { ...(opts.ki || {}), ...preset };
     if (pre.art) info.art = pre.art;
     if (info.art === 'befragung') info.art = 'lernpfad'; // Befragungen: eigener Dialog „Umfrage erstellen“
-    const JP = !!(opts.kiApps || []).length; // Host bietet Apps als Umsetzung an (Probe, Modul Unterricht): JPad, Probe-Apps …
+    const JP = !!(opts.kiApps || []).length; // Host bietet Apps als Umsetzung an (probe, Modul Unterricht): JPad, probe-Apps …
     if (info.art === 'jpad') { info.art = 'lernpfad'; info.proj = 'jpad'; } // ältere Angaben
     if (info.proj === 'java') info.proj = 'jpad';
     if (!formOk(info.art || 'lernpfad')) info.art = FORMS_OK.find(f => f !== 'befragung') || 'lernpfad';
@@ -3002,7 +3002,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (hit !== info.fsel || (hit === '*' && info.ffrei !== f)) { info.lb = ''; info.inh = []; }
       info.fsel = hit; if (hit === '*') info.ffrei = f;
     }
-    if (pre.proj !== undefined) info.proj = pre.proj; // Probe: „＋ Neuer Unterricht → JPad-Challenge“ usw.: App schon gewählt
+    if (pre.proj !== undefined) info.proj = pre.proj; // probe: „＋ Neuer Unterricht → JPad-Challenge“ usw.: App schon gewählt
     if (+pre.jg >= 5 && +pre.jg <= 13) { if (String(info.jg) !== String(+pre.jg)) { info.lb = ''; info.inh = []; } info.jg = String(+pre.jg); }
     if (+pre.min > 0) info.min = L.UMFANG.reduce((a, b) => Math.abs(b - pre.min) < Math.abs(a - pre.min) ? b : a);
     if (pre.thema) info.thema = pre.thema;
@@ -3015,7 +3015,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const save = () => { const p = kiPromptInfo(info, L); info.fach = p.fach; info.klasse = info.jg ? info.jg + '. Klasse' : ''; LS.set(KK, JSON.stringify(info)); };
     let parsed = null, lastAtt = {}, fileAtt = {}, tok = 0, matFiles = []; // matFiles: Arbeitsmaterial für Claude (nur mit API-Key, nicht gespeichert)
     const opt = (v, t, sel) => `<option value="${esc(v)}"${String(sel) === String(v) ? ' selected' : ''}>${esc(t)}</option>`;
-    const EX1 = FORMS_OK.length === 1 && FORMS_OK[0] === 'pruefung'; // nur Prüfungen (eingebettet in Probe): Beschriftungen sprechen von der Prüfung
+    const EX1 = FORMS_OK.length === 1 && FORMS_OK[0] === 'pruefung'; // nur Prüfungen (eingebettet in probe): Beschriftungen sprechen von der Prüfung
     const SV1 = FORMS_OK.length === 1 && FORMS_OK[0] === 'befragung';
     const W = EX1 ? { a: 'Prüfung', den: 'die Prüfung', neu: 'neue Prüfung', head: 'Prüfung generieren', file: 'pruefung.txt' } : { a: 'Lernpfad', den: 'den Lernpfad', neu: 'neuen Lernpfad', head: 'Lernpfad, Challenge oder Prüfung erstellen', file: 'lernpfad.txt' };
     el.innerHTML = `<header><b>${KI_ICON} ${W.head}</b><button class="ok" data-x="1">Schließen</button></header>
@@ -3515,10 +3515,10 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     return { d, from, tasks, removed };
   }
   const examTakenMsg = r => `Aus „${esc(r.from || 'Lernpfad')}“ übernommen: ${r.tasks} Aufgabe${r.tasks === 1 ? '' : 'n'}${r.removed ? `, ${r.removed} App-Baustein${r.removed === 1 ? '' : 'e'} weggelassen` : ''}. Lösche Erklärungen, die nicht in die Prüfung gehören, und prüfe die Punkte.`;
-  /** Neue Prüfung: aus einem Lernpfad, mit KI oder leer beginnen. Eingebettet nur für Befragungen (Probe-Umfragen): gleicher Dialog für Befragungen */
+  /** Neue Prüfung: aus einem Lernpfad, mit KI oder leer beginnen. Eingebettet nur für Befragungen (probe-Umfragen): gleicher Dialog für Befragungen */
   function examStart(view = 'start') {
-    const SV = FORMS_OK.length === 1 && FORMS_OK[0] === 'befragung', LPM = !SV && !formOk('pruefung'); // LPM: nur Lernpfade/Challenges (Probe, Modul Unterricht)
-    const CH = LPM && opts.newArt === 'challenge'; // Probe: „＋ Neuer Unterricht → Einfache Challenge“
+    const SV = FORMS_OK.length === 1 && FORMS_OK[0] === 'befragung', LPM = !SV && !formOk('pruefung'); // LPM: nur Lernpfade/Challenges (probe, Modul Unterricht)
+    const CH = LPM && opts.newArt === 'challenge'; // probe: „＋ Neuer Unterricht → Einfache Challenge“
     const F = SV ? 'befragung' : CH ? 'challenge' : LPM ? 'lernpfad' : 'pruefung', W = SV ? 'Befragung' : CH ? 'Challenge' : LPM ? 'Lernpfad' : 'Prüfung';
     const fitForm = d => { if (LPM && !formOk(d.form)) { d.form = 'lernpfad'; delete d.exam; } return d; };
     const svN = d => (d.stations || []).flatMap(s => s.blocks || []).filter(b => def(b)?.survey).length;
@@ -3526,7 +3526,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     if (pending) commit();
     closeDlg(false);
     const { el, bd } = dialog('ex-start'); bd.onclick = () => closeDlg(false); dlg = { el, bd, apply: () => { } };
-    const SRC = opts.lernpfadStorage || P; // eingebettet in Probe: die Lernpfade aus PathFinder (gleiche Adresse)
+    const SRC = opts.lernpfadStorage || P; // eingebettet in probe: die Lernpfade aus PathFinder (gleiche Adresse)
     const list = () => { try { return (JSON.parse(LS.get(SRC + '.docs')) || []).filter(d => d.form !== 'pruefung').sort((a, b) => b.t - a.t); } catch (e) { return []; } };
     const load = id => { try { return JSON.parse(LS.get(SRC + '.doc.' + id)); } catch (e) { return null; } };
     let sel = null;
@@ -3680,8 +3680,8 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     h += '<div class="grp">Neu</div>'
       + (formOk('lernpfad') ? '<button data-new="lernpfad"><b>＋ Neuer Lernpfad</b><span>leer beginnen</span></button>' : '')
       + (formOk('challenge') ? '<button data-new="challenge"><b>＋ Neue Challenge</b><span>leer beginnen</span></button>' : '')
-      + (formOk('befragung') ? '<button data-new="befragung"><b>＋ Neue Befragung</b><span>Umfrage, Fragebogen, Gesprächsbogen – für Probe</span></button>' : '')
-      + (formOk('pruefung') ? '<button data-exstart="1"><b>＋ Neue digitale Prüfung</b><span>leer, aus einem Lernpfad oder mit KI – für Probe</span></button>' : '')
+      + (formOk('befragung') ? '<button data-new="befragung"><b>＋ Neue Befragung</b><span>Umfrage, Fragebogen, Gesprächsbogen – für probe</span></button>' : '')
+      + (formOk('pruefung') ? '<button data-exstart="1"><b>＋ Neue digitale Prüfung</b><span>leer, aus einem Lernpfad oder mit KI – für probe</span></button>' : '')
       + '<div class="grp">Datei</div><button data-imp="1"><b>⤒ Datei öffnen</b><span>HTML-Lernpfad, SCORM-Paket (.zip) oder Prüfungsdatei (.json) aus PathFinder · fremde Lernpfad-Seiten behalten ihr Design</span></button>';
     const more = ex.filter(e => !(e.pin && e.id));
     if (more.length) h += `<div class="grp">${esc(opts.examplesTitle || 'Beispiele')}</div>` + more.map(e => `<button data-ex="${esc(e.file)}"><b>${esc(e.title)}</b><span>${esc(e.note || '')}</span></button>`).join('');
@@ -3867,7 +3867,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     render();
     if (tBid) jumpToBlock(tBid, tSid); else toAnchor(anchor);
     if (prep && (tBid || nPrep)) { toast(tBid ? (nPrep ? '▶ Vorschau bei deinem Baustein – alles davor ist als erledigt markiert, der Baustein selbst ist frisch.' : '▶ Vorschau bei deinem Baustein – frisch zum Ausprobieren.') : '▶ Vorschau an dieser Stelle – alles davor ist als erledigt markiert.', 4500); return; }
-    toast(solvedView ? (solvedTo(upto) + ' – richtig gelöst, Sperren dort offen. Dein Vorschau-Fortschritt bleibt erhalten.') : m === 'preview' ? (EXAMF() ? '▶ Vorschau – so sehen es die Schüler, ohne Rückmeldung. „Abgeben“ zeigt eine Probe-Auswertung.' : '▶ Vorschau – so sehen es die Schüler. Dein Fortschritt bleibt auch nach dem Neuladen; zurücksetzen über ⋯') : RO ? (EXAMF() ? '👁 Mit Lösungen' : '👁 Ansicht') : '✎ Bearbeiten');
+    toast(solvedView ? (solvedTo(upto) + ' – richtig gelöst, Sperren dort offen. Dein Vorschau-Fortschritt bleibt erhalten.') : m === 'preview' ? (EXAMF() ? '▶ Vorschau – so sehen es die Schüler, ohne Rückmeldung. „Abgeben“ zeigt eine probe-Auswertung.' : '▶ Vorschau – so sehen es die Schüler. Dein Fortschritt bleibt auch nach dem Neuladen; zurücksetzen über ⋯') : RO ? (EXAMF() ? '👁 Mit Lösungen' : '👁 Ansicht') : '✎ Bearbeiten');
   }
   if (!PLAYER) {
   $('#modeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.mode === 'solved') { e.stopPropagation(); askSolved(b); } else setMode(b.dataset.mode); });
@@ -3879,7 +3879,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   $('#bDesign').onclick = openDesign;
   $('#bOpen').onclick = e => openChooser(e.currentTarget);
   if (RO) roSetup();
-  if (host.done) { // eingebettet (Probe): nur diese eine Prüfung; „Fertig“ gibt sie zurück
+  if (host.done) { // eingebettet (probe): nur diese eine Prüfung; „Fertig“ gibt sie zurück
     $('#bOpen').style.display = 'none';
     const bDone = document.createElement('button'); bDone.className = 'ed-btn ed-lbl ed-done'; bDone.id = 'bDone';
     bDone.textContent = '✓ ' + (host.doneLabel || 'Fertig'); bDone.title = host.doneTitle || 'Prüfung fertigstellen'; $('#bMore').before(bDone);
@@ -3892,7 +3892,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   }
   if ($('#bKI')) $('#bKI').onclick = e => { // nur in der eigenständigen WebApp: Auswahl der KI-Prompts
     closePop(); pop = document.createElement('div'); pop.className = 'ed-pop ki-menu';
-    const ONLY_EXAM = FORMS_OK.length === 1 && FORMS_OK[0] === 'pruefung', ONLY_SV = FORMS_OK.length === 1 && FORMS_OK[0] === 'befragung'; // eingebettet in Probe
+    const ONLY_EXAM = FORMS_OK.length === 1 && FORMS_OK[0] === 'pruefung', ONLY_SV = FORMS_OK.length === 1 && FORMS_OK[0] === 'befragung'; // eingebettet in probe
     pop.innerHTML = `<h3>KI-Tools</h3><div class="ed-pal ed-pal1">
       ${ONLY_SV ? `<button data-k="sv"><b>${KI_ICON} Umfrage erstellen</b><span>einen Fragebogen von einer KI schreiben lassen</span></button>` : ONLY_EXAM ? `<button data-k="ki"><b>${KI_ICON} Prüfung generieren</b><span>eine digitale Prüfung Schritt für Schritt von einer KI erstellen lassen</span></button>`
         : `<button data-k="ki"><b>${KI_ICON} Lernpfad, Challenge oder Prüfung erstellen</b><span>einen neuen Lernpfad, eine Challenge oder eine digitale Prüfung von einer KI schreiben lassen</span></button>`}
@@ -4042,7 +4042,7 @@ ${SC}
     if (pending) commit();
     const { el, bd } = dialog(); bd.onclick = () => closeDlg(false); dlg = { el, bd, apply: () => { } };
     if (EXAMF()) { // eine exportierte Datei enthielte die Lösungen
-      el.innerHTML = `<header><b>⇩ Export</b><button class="ok" data-x="1">Schließen</button></header><div class="ed-form"><span class="help"><b>Digitale Prüfungen</b> werden nicht als HTML-Datei oder Lernpaket exportiert: Die Datei enthielte die Lösungen. Sie laufen über die Prüfungsplattform, die den Schülern nur eine Fassung ohne Lösungen schickt.</span><button class="lp-btn" data-json="1">⇩ Prüfungsdatei für Probe (.json)</button><span class="help">Die vollständige Prüfung mit Lösungen – nur für dich: In Probe lädst du sie in deine Prüfung (oder öffnest sie hier über 📂 Dokumente → Datei öffnen). Nicht an Schüler weitergeben.</span><span class="help">Für Moodle: ⋯ → „Fragensammlung für ByCS generieren“ erstellt Fragen für Moodle/ByCS (Moodle-XML).</span></div>`;
+      el.innerHTML = `<header><b>⇩ Export</b><button class="ok" data-x="1">Schließen</button></header><div class="ed-form"><span class="help"><b>Digitale Prüfungen</b> werden nicht als HTML-Datei oder Lernpaket exportiert: Die Datei enthielte die Lösungen. Sie laufen über die Prüfungsplattform, die den Schülern nur eine Fassung ohne Lösungen schickt.</span><button class="lp-btn" data-json="1">⇩ Prüfungsdatei für probe (.json)</button><span class="help">Die vollständige Prüfung mit Lösungen – nur für dich: In probe lädst du sie in deine Prüfung (oder öffnest sie hier über 📂 Dokumente → Datei öffnen). Nicht an Schüler weitergeben.</span><span class="help">Für Moodle: ⋯ → „Fragensammlung für ByCS generieren“ erstellt Fragen für Moodle/ByCS (Moodle-XML).</span></div>`;
       el.onclick = e => { if (e.target.closest('[data-x]')) closeDlg(false); if (e.target.closest('[data-json]')) { download(new Blob([JSON.stringify(doc, null, 1)], { type: 'application/json' }), fileName('.probe.json')); closeDlg(false); toast('⇩ Prüfungsdatei erstellt'); } };
       return;
     }
@@ -4136,7 +4136,7 @@ ${SC}
     E, esc, plain, uid, ce, toast, imgHtml, xpTag, taskCard, shuffled, findBlock, blockLabel, host,
     get prog() { return prog; }, get doc() { return doc; }, get mode() { return mode; },
     solve: id => solve(id), render: () => render(),
-    /** Live-Ansicht (Probe): Stand einer Schülerin, eines Schülers zeigen; follow = zur Station springen, in der sie gerade ist */
+    /** Live-Ansicht (probe): Stand einer Schülerin, eines Schülers zeigen; follow = zur Station springen, in der sie gerade ist */
     setProgress: (p, follow = false) => { const s = scroller.scrollTop; prog = { ...freshProg(), ...clone(p || {}) }; render(); if (follow && p?.here && doc.stations.some(x => x.id === p.here)) goStation(p.here, true); else scroller.scrollTop = s; },
     goStation: sid => goStation(sid, true),
     openDoc: d => openDoc(d), get current() { return doc; },
@@ -4157,7 +4157,7 @@ ${SC}
   save(); render(); updUndo();
   aiFloat();
   host.attach?.(ctx);
-  if (!PLAYER && opts.startDialog === 'ki') setTimeout(() => openKI({ art: 'lernpfad', ...(opts.kiPreset || {}) }), 250); // eingebettet (Probe, App-Lernpfad „Mit KI erstellen“): gleich der KI-Dialog, Art und Fach vorgewählt
+  if (!PLAYER && opts.startDialog === 'ki') setTimeout(() => openKI({ art: 'lernpfad', ...(opts.kiPreset || {}) }), 250); // eingebettet (probe, App-Lernpfad „Mit KI erstellen“): gleich der KI-Dialog, Art und Fach vorgewählt
   else if (!PLAYER && ((startHere && (formOk('pruefung') || FORMS_OK[0] === 'befragung')) || opts.startDialog)) setTimeout(() => examStart(), 250);
   return ctx;
 }

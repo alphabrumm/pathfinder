@@ -1,5 +1,5 @@
 /* JPad-Erweiterung für PathFinder (Baustein „Programmier-Aufgabe“, Brücke zu JPad) – Kopie von JPad public/editor/jpad-plugin.js,
- * damit Probe (Modul Unterricht, „JPad-Lernumgebung“) KI-Texte mit Programmier-Aufgaben einlesen und bearbeiten kann.
+ * damit probe (Modul Unterricht, „JPad-Lernumgebung“) KI-Texte mit Programmier-Aufgaben einlesen und bearbeiten kann.
  * Bei Änderungen beide Dateien gleich halten. */
 /* JPad-Erweiterung für den Lernpfad-Editor PathFinder.
  * Baustein „Programmier-Aufgabe“: JPad meldet nach jedem Programmlauf die Ausgabe; stimmt sie (und kommt im Code

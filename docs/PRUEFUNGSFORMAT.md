@@ -1,21 +1,21 @@
-# Prüfungsformat für Probe
+# Prüfungsformat für probe
 
 > Automatisch erzeugt mit `node tools/doku.mjs` aus `core/pftext.js` (PathFinder 2026-11-28e). Nicht von Hand ändern.
 
-Prüfungen für [Probe](https://github.com/alphabrumm/probe) sind Texte im **PathFinder-Textformat** mit `Art: Prüfung`.
-Jede KI kann sie schreiben; Probe liest sie ohne Nacharbeit ein. Der Claude-Skill „probe-pruefung“
+Prüfungen für [probe](https://github.com/alphabrumm/probe) sind Texte im **PathFinder-Textformat** mit `Art: Prüfung`.
+Jede KI kann sie schreiben; probe liest sie ohne Nacharbeit ein. Der Claude-Skill „probe-pruefung“
 ([docs/skill/probe-pruefung/SKILL.md](skill/probe-pruefung/SKILL.md)) enthält dieselbe Spezifikation.
 
-## In Probe laden
+## In probe laden
 
-1. In Probe eine **neue Prüfung** anlegen (Klasse, Fach, Art, Zeit) – der Editor (PathFinder) öffnet sich.
+1. In probe eine **neue Prüfung** anlegen (Klasse, Fach, Art, Zeit) – der Editor (PathFinder) öffnet sich.
 2. **Fertige Prüfung laden** wählen und den Text einfügen oder die Datei `pruefung.txt` wählen
-   (Bilder als zusätzliche Dateien oder im Abschnitt `## Anhang`). Probe prüft den Text sofort und zeigt Fehler mit Zeilennummer.
+   (Bilder als zusätzliche Dateien oder im Abschnitt `## Anhang`). probe prüft den Text sofort und zeigt Fehler mit Zeilennummer.
 3. **Als neue Prüfung öffnen**, im Editor Aufgaben und Punkte kontrollieren, fertigstellen.
 
 Weitere Wege: Im „…“-Menü des Editors sichert **Diese Prüfung sichern** eine Prüfung als `.probe.json` (mit Lösungen).
 Diese Datei lädt man ebenfalls über **Fertige Prüfung laden** – sie wird eine neue, eigenständige Prüfung (z. B. Nachschrift).
-Unter „Prompt für externe KI anzeigen“ zeigt Probe genau die Spezifikation aus diesem Dokument zum Kopieren.
+Unter „Prompt für externe KI anzeigen“ zeigt probe genau die Spezifikation aus diesem Dokument zum Kopieren.
 
 ## Aufgabenarten
 
@@ -38,10 +38,10 @@ Unter „Prompt für externe KI anzeigen“ zeigt Probe genau die Spezifikation 
 
 ## Spezifikation
 
-Identisch mit dem „Prompt für externe KI“ in Probe (dort zusätzlich mit Rückfrage nach Fach, Klasse, Thema, Zeit, Aufgabenarten, Material).
+Identisch mit dem „Prompt für externe KI“ in probe (dort zusätzlich mit Rückfrage nach Fach, Klasse, Thema, Zeit, Aufgabenarten, Material).
 
 ````text
-Du erstellst eine DIGITALE PRÜFUNG (Leistungsnachweis) für die Plattform PathFinder (App: Probe). Die Schüler bearbeiten sie am iPad ohne Rückmeldung; bewertet wird erst nach der Abgabe – geschlossene Aufgaben automatisch, Freitexte von der Lehrkraft.
+Du erstellst eine DIGITALE PRÜFUNG (Leistungsnachweis) für die Plattform PathFinder (App: probe). Die Schüler bearbeiten sie am iPad ohne Rückmeldung; bewertet wird erst nach der Abgabe – geschlossene Aufgaben automatisch, Freitexte von der Lehrkraft.
 
 THEMA, FACH, ZIELGRUPPE, UMFANG: laut Antwort der Lehrkraft auf deine Rückfrage
 
@@ -183,7 +183,7 @@ Erwartung: erster Teilaspekt der erwarteten Antwort (2)   (Erwartungshorizont, Z
 Erwartung: zweiter Teilaspekt (1)
 Zeilen: 6               (optional: Höhe des Antwortfelds)
 
-### Handschrift: Titel     (nur in Prüfungen: Lösung auf Papier – die Schüler fotografieren sie, Probe macht daraus ein Schwarz-Weiß-Bild)
+### Handschrift: Titel     (nur in Prüfungen: Lösung auf Papier – die Schüler fotografieren sie, probe macht daraus ein Schwarz-Weiß-Bild)
 Aufgabenstellung (eine kleine Aufgabe: Rechnung, Skizze, Diagramm).
 Erwartung: Teilaspekt (2)   (Erwartungshorizont wie beim Freitext, die Lehrkraft bewertet)
 Lösung: $F = m \cdot a = 2\,\text{kg} \cdot 3\,\text{m/s}^2 = 6\,\text{N}$   (Musterlösung, auch mehrere Zeilen; Formeln in LaTeX zwischen $…$ – nie in der Prüfung, nur Lehrkraft, Respizienz und Ergebnisseite)
@@ -253,9 +253,9 @@ diagramm: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 160">
 foto: data:image/png;base64,iVBORw0KGgo…
 ````
 
-## Bewertung in Probe
+## Bewertung in probe
 
-Probe bewertet nach der Abgabe; die Schüler bekommen während der Prüfung keine Rückmeldung.
+probe bewertet nach der Abgabe; die Schüler bekommen während der Prüfung keine Rückmeldung.
 
 | Aufgabenart | automatisch bewertet nach |
 | --- | --- |
@@ -275,7 +275,7 @@ Probe bewertet nach der Abgabe; die Schüler bekommen während der Prüfung kein
 Die Lehrkraft kann nachträglich weitere Antworten akzeptieren, Punkte überschreiben oder Aufgaben streichen.
 **Notenschlüssel** (Standard, anpassbar): ab 20 % Note 5, 40 % Note 4, 55 % Note 3, 70 % Note 2, 85 % Note 1.
 
-## Probe kurz erklärt
+## probe kurz erklärt
 
 - **Was:** Prüfungsplattform für iPads im Klassenzimmer (probe.pandapy.de, Repo alphabrumm/probe), PHP + SQLite auf Webspace.
   Prüfungen entstehen im eingebetteten PathFinder (nur Format „Prüfung“). Schüler brauchen kein Konto (QR-Code + Einlass-PIN).

@@ -830,7 +830,7 @@ Erwartung: erster Teilaspekt der erwarteten Antwort (2)   (Erwartungshorizont, Z
 Erwartung: zweiter Teilaspekt (1)
 Zeilen: 6               (optional: Höhe des Antwortfelds)
 
-### Handschrift: Titel     (nur in Prüfungen: Lösung auf Papier – die Schüler fotografieren sie, Probe macht daraus ein Schwarz-Weiß-Bild)
+### Handschrift: Titel     (nur in Prüfungen: Lösung auf Papier – die Schüler fotografieren sie, probe macht daraus ein Schwarz-Weiß-Bild)
 Aufgabenstellung (eine kleine Aufgabe: Rechnung, Skizze, Diagramm).
 Erwartung: Teilaspekt (2)   (Erwartungshorizont wie beim Freitext, die Lehrkraft bewertet)
 Lösung: $F = m \\cdot a = 2\\,\\text{kg} \\cdot 3\\,\\text{m/s}^2 = 6\\,\\text{N}$   (Musterlösung, auch mehrere Zeilen; Formeln in LaTeX zwischen $…$ – nie in der Prüfung, nur Lehrkraft, Respizienz und Ergebnisseite)
@@ -938,7 +938,7 @@ export function promptFor(info, env) {
   const f = (k, d) => (info[k] || '').trim() || d;
   const ch = info.art === 'challenge', ex = info.art === 'pruefung', mix = info.mix || [40, 40, 20];
   const sv = info.art === 'befragung';
-  const appR = !ex && !sv ? (info.appRules || env.appRules || '') : ''; // Lernpfad/Challenge zu einer App (Probe): Regeln und Ereignisse der App
+  const appR = !ex && !sv ? (info.appRules || env.appRules || '') : ''; // Lernpfad/Challenge zu einer App (probe): Regeln und Ereignisse der App
   const app = env.appName && env.appName !== 'PathFinder' ? ` (App: ${env.appName})` : '';
   const intro = sv
     ? `Du erstellst eine BEFRAGUNG (Umfrage, Fragebogen oder Selbstreflexion) für die Plattform PathFinder${app}. Die Teilnehmenden füllen sie am iPad aus; es gibt kein richtig oder falsch und keine Punkte. Ausgewertet wird nach Abschluss als Statistik je Frage.`

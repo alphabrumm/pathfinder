@@ -78,7 +78,7 @@ function frameFor(url, mode) {
   let f = frames.get(key);
   if (f) return f;
   const ifr = document.createElement('iframe');
-  ifr.src = url + (url.includes('?') ? '&' : '?') + 'pfapp=' + (mode || APP_PROTOCOL); // mode 'unterricht': Lernmodus (Probe, Modul Unterricht)
+  ifr.src = url + (url.includes('?') ? '&' : '?') + 'pfapp=' + (mode || APP_PROTOCOL); // mode 'unterricht': Lernmodus (probe, Modul Unterricht)
   ifr.allow = 'clipboard-read; clipboard-write; fullscreen';
   ifr.title = 'App';
   ifr.hidden = true;
@@ -102,7 +102,7 @@ function onMessage(e) {
     if (!cur || cur.frame !== f || m.task !== cur.task || cur.readonly) return;
     const files = cleanFiles(m.files), sig = filesSig(files);
     const st = { files, sig, at: Date.now() };
-    if (typeof m.lernpfadHtml === 'string' && m.lernpfadHtml.length < 2e7) { st.lernpfadHtml = m.lernpfadHtml; st.lernpfadTitle = String(m.lernpfadTitle || '').slice(0, 200); } // JPad-Lernumgebung (Probe)
+    if (typeof m.lernpfadHtml === 'string' && m.lernpfadHtml.length < 2e7) { st.lernpfadHtml = m.lernpfadHtml; st.lernpfadTitle = String(m.lernpfadTitle || '').slice(0, 200); } // JPad-Lernumgebung (probe)
     if (m.run && typeof m.run === 'object') st.run = { output: String(m.run.output ?? '').slice(0, MAX_OUT), error: !!m.run.error, at: Date.now(), sig };
     cur.onState?.(st);
     status(st);
@@ -150,7 +150,7 @@ export function appStatus(text) { const el = OV?.querySelector('[data-s]'); if (
  *   onState   (stand) => …  bei jeder Änderung: { files, sig, at, run? }
  *   onClose   () => …
  *   info      { html } – Aufgabenstellung als HTML-Seite, die die App neben dem Code anzeigt (optional)
- *   mode      'unterricht' – Lernmodus der App (Probe, Modul Unterricht: mit Lernpfad und Hilfen); sonst Prüfungsmodus
+ *   mode      'unterricht' – Lernmodus der App (probe, Modul Unterricht: mit Lernpfad und Hilfen); sonst Prüfungsmodus
  *   extra     weitere Felder der load-Meldung (Unterricht: jcode, project, observe; Lernumgebung bauen: lernpfadDoc)
  *   flushMs   so lange wartet „Fertig“ auf den letzten Stand (Standard 800 ms)
  */

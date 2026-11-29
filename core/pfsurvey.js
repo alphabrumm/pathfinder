@@ -1,4 +1,4 @@
-// PathFinder – Befragung: aus einem Dokument der Art „Befragung“ die Vorlage machen, mit der eine Plattform (Probe)
+// PathFinder – Befragung: aus einem Dokument der Art „Befragung“ die Vorlage machen, mit der eine Plattform (probe)
 // Fragebögen anzeigt, ausfüllen lässt, druckt und auswertet.
 //   surveySpec(doc) → { id, title, sub, kicker, sections:[{ title, qs:[…] }], consent, share, stats }
 // Kein DOM, keine Bibliothek: läuft im Browser und in Node (Tests).

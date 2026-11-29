@@ -31,12 +31,12 @@ die Seite später sehen. Gebaut für das iPad (mit oder ohne Tastatur).
   Baustein erscheint erst, wenn die Aufgabe davor gelöst ist.
 * **Einordnung** (⚙ Allgemein → Einordnung): Fach, Jahrgangsstufe und Lernbereich im LehrplanPLUS werden im Lernpfad gespeichert
   (`doc.meta = { fach, jg, lb, lbt }`, nicht angezeigt). Der KI-Dialog trägt sie beim Anlegen selbst ein; bei bestehenden Lernpfaden
-  lassen sie sich dort ergänzen, auch im Originaldesign. Probe nutzt sie, um „Meine Lernpfade“ zu ordnen.
-* **Java-Projekt** (Host-Option `jpad: { create(doc) }`, z. B. Probe, Modul Unterricht): Im KI-Dialog gibt es bei Art „Lernpfad“ und Fach
+  lassen sie sich dort ergänzen, auch im Originaldesign. probe nutzt sie, um „Meine Lernpfade“ zu ordnen.
+* **Java-Projekt** (Host-Option `jpad: { create(doc) }`, z. B. probe, Modul Unterricht): Im KI-Dialog gibt es bei Art „Lernpfad“ und Fach
   Informatik die Umsetzung „Als Java-Projekt realisieren“ (daneben „Als SQL-Projekt …“ und „Als Tabellen-Projekt …“, noch ohne Funktion;
   höchstens eine). Java: Prompt mit Programmier-Aufgaben, Baustein aus `core/pfjpad.js` = Kopie von JPad
   `public/editor/jpad-plugin.js`. Der fertige Lernpfad geht an `create(doc)` – der Host
-  öffnet damit JPad im Modus `?pfapp=autor` (Code und Lernpfad-Editor nebeneinander). Der Startdialog in Probe sagt jetzt „Neuer Lernpfad“
+  öffnet damit JPad im Modus `?pfapp=autor` (Code und Lernpfad-Editor nebeneinander). Der Startdialog in probe sagt jetzt „Neuer Lernpfad“
   statt „Neue Prüfung“, wenn nur Lernpfade und Challenges erlaubt sind.
 * **Tipps nacheinander:** Bei Aufgaben mit mehreren Tipps lässt sich der nächste Tipp erst öffnen, wenn der vorige offen war,
   und frühestens **2 Minuten** danach (Countdown neben „Tipp 2“). Die Zeiten werden mit dem Fortschritt gespeichert; das gilt auch
@@ -56,27 +56,27 @@ Abschnitt. Je Frage optional „Hinweis“ und „Weitergabe“ (für Gesprächs
 `### Einwilligung:`; die KI erstellt Befragungen über KI-Tools → **Umfrage erstellen** (eigener Dialog: Titel, Zielgruppe,
 was befragt werden soll, Material). Neue Befragungen bekommen den Stil **„Lumi“**
 (wie die Lumi-Coaching-App: Nachthimmel mit Pixel-Sternen, Papierblatt, animierte Pixel-Eule als Kopfbild; immer hell;
-wählbar unter ⚙ Einstellungen → Farbpalette). Eingebettet (`forms: ['befragung']`, z. B. Probe) gibt es „Abschicken“
-(`host.submit`), Vorlagen im Startdialog (`opts.vorlagen`) und in `core/pfsurvey.js` `answersFromSvy`/`surveyStats` für die Auswertung. Ausgefüllt wird in Probe: `core/pfsurvey.js` →
+wählbar unter ⚙ Einstellungen → Farbpalette). Eingebettet (`forms: ['befragung']`, z. B. probe) gibt es „Abschicken“
+(`host.submit`), Vorlagen im Startdialog (`opts.vorlagen`) und in `core/pfsurvey.js` `answersFromSvy`/`surveyStats` für die Auswertung. Ausgefüllt wird in probe: `core/pfsurvey.js` →
 `surveySpec(doc)` macht daraus die Vorlage (Fragen, Statistik-Felder, Einwilligung). Tests: `node tools/test-survey.mjs`.
 
 ## Digitale Prüfung
 
 Neben „Lernpfad“ und „Challenge“ gibt es das Format **Digitale Prüfung** (`doc.form = 'pruefung'`, 📂 Dokumente → ＋ Neue digitale Prüfung
-oder ⚙ Einstellungen → Art). Es ist die Grundlage für die Prüfungsplattform **Probe**:
+oder ⚙ Einstellungen → Art). Es ist die Grundlage für die Prüfungsplattform **probe**:
 
 * Eine neue Prüfung beginnt mit der Wahl: **aus einem Lernpfad** (Aufgaben übernehmen oder von der KI neue Aufgaben zu seinem Inhalt
   schreiben lassen), **mit KI**, **leer** oder als **fertige Prüfung laden** (Text im PathFinder-Format einfügen oder Datei wählen,
   z. B. von einer externen KI). Der Lernpfad selbst bleibt unverändert. Dort gibt es auch einen allgemeinen **Prompt für externe KI**:
   Die KI fragt zuerst nach Fach, Jahrgangsstufe, Thema, Zeit, Aufgabenarten und Material und liefert dann eine einlesbare Prüfung
   (`promptFor({ art: 'pruefung', ask: true }, env)`).
-* `index.html?nur=pruefung` zeigt PathFinder so, wie er in Probe eingebettet ist: nur Prüfungen, Lernpfade werden beim Öffnen zur Prüfung.
+* `index.html?nur=pruefung` zeigt PathFinder so, wie er in probe eingebettet ist: nur Prüfungen, Lernpfade werden beim Öffnen zur Prüfung.
 * Vorgaben für den KI-Dialog: `?fach=Physik&jg=8&min=45` (statt `jg` auch `klasse=8b`, dazu `kopf=…` für die Kopfzeile) bzw.
   `startPathFinder({ ki: { fach, jg, min, kopf } })` – Fach, Jahrgangsstufe und Umfang sind dann schon ausgefüllt.
 * Eingebettet: `startPathFinder({ forms: ['pruefung'], doc, startDialog: true, lernpfadStorage: 'pathfinder', examFromLernpfad: false (ohne Start „Aus einem Lernpfad“), host: { saved(doc), done(doc), doneLabel } })`
 * Schreibgeschützt: `readOnly: true` (optional `readOnlyLabel`) – Bearbeiten-Ansicht mit Lösungen und Punkten ohne Werkzeuge, nichts lässt sich ändern, nichts wird gespeichert; die Vorschau zum Ausprobieren bleibt
   – `saved` bekommt jede Änderung, der Knopf „✓ Fertig“ ruft `done` auf (vorher Prüfung auf fehlende Lösungen); „Dokumente“ ist dann ausgeblendet.
-* Ohne Probe: ⋯ → Export → „Prüfungsdatei für Probe (.json)“; die Datei lässt sich über 📂 Dokumente → Datei öffnen wieder laden.
+* Ohne probe: ⋯ → Export → „Prüfungsdatei für probe (.json)“; die Datei lässt sich über 📂 Dokumente → Datei öffnen wieder laden.
 
 * Punkte für jede Aufgabe, keine Tipps, Lösungen, Sperren oder Zertifikat. Neuer Baustein **Freitext** mit Erwartungshorizont
   (Teilaspekte mit Punkten). Aufgaben mit Ergebnis werden automatisch bewertet, Aufgaben ohne Ergebnis und Freitexte von der Lehrkraft.

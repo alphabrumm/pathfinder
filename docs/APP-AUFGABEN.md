@@ -1,6 +1,6 @@
 # App-Aufgaben in Prüfungen (JPad, QPad, FlowPad)
 
-Eine App-Aufgabe lässt Schüler in einer eigenen Web-App arbeiten (z. B. Java in JPad), während sie eine Prüfung in Probe
+Eine App-Aufgabe lässt Schüler in einer eigenen Web-App arbeiten (z. B. Java in JPad), während sie eine Prüfung in probe
 schreiben. Die App öffnet sich als Vollbild-Fenster über der Prüfung (iframe). Die **Prüfung hält den Stand**: Dateien und
 letzter Programmlauf sind die Antwort der Aufgabe und werden wie alle Antworten verschlüsselt gespeichert und abgegeben.
 Die App ist nur das Werkzeug und speichert nichts, was die Prüfung braucht.
@@ -13,7 +13,7 @@ Die App ist nur das Werkzeug und speichert nichts, was die Prüfung braucht.
 | Baustein `app` | `core/pathfinder.js` | Editor (⚙-Formular, „In JPad ausprobieren“), Schüleransicht, Antwort speichern, Protokoll; `appBase`: Aufgaben mit gleichem `Projekt:` starten mit einer Kopie des Stands der Aufgabe davor und haben danach ihren eigenen Stand (Hinweis + „Code von dort übernehmen“, wenn die Aufgabe davor später geändert wurde). Erst eine echte Änderung oder ein Programmlauf macht eine Aufgabe „beantwortet“ (`codeSig`). |
 | Fenster + Protokoll | `core/pfapp.js` | `APPS` (Name, Symbol, Standardadresse), `openApp`, `flushApp`, `closeApp` |
 | Bewertung | `core/pfsplit.js` | Schülerfassung ohne erwartete Ausgabe/Pflicht-Code/Musterlösung; `appParts`, `appText`, `appMode` |
-| Plattform | Probe | Adressen (`config.local.php` → `apps`), Abgabe holt den letzten Stand, Auswertung zeigt Code und öffnet ihn in der App |
+| Plattform | probe | Adressen (`config.local.php` → `apps`), Abgabe holt den letzten Stand, Auswertung zeigt Code und öffnet ihn in der App |
 
 ## Protokoll „pf-app“ (Version 1)
 
@@ -33,7 +33,7 @@ Regeln für die App im Prüfungsmodus:
 - Eigenes, verstecktes Arbeitsprojekt; das „aktuelle Projekt“ der App außerhalb der Prüfung bleibt unverändert.
 - `readonly`: Anzeigen und Ausführen erlaubt, aber keine `state`-Meldungen (Lehrkraft bei der Korrektur).
 
-## Unterricht (Probe, Modul Unterricht)
+## Unterricht (probe, Modul Unterricht)
 
 Dieselbe Anbindung dient auch dem Unterricht: `openApp({ …, mode: 'unterricht', extra })` öffnet die App mit `?pfapp=unterricht`
 (Lernmodus: Lernpfad und Hilfen bleiben) in einem eigenen iframe. `extra` wird in die `load`-Meldung übernommen:
@@ -59,8 +59,8 @@ liefert Datei, Zeile und Zeilentext), `appBar()` für eigene Knöpfe in der Kopf
    `pftext.js` um die App ergänzen und `node tools/doku.mjs` ausführen (Skill „probe-pruefung“ aktualisieren).
 5. **App**: Prüfungsmodus `?pfapp` wie in JPad (`src/jpad/App.ts`, Abschnitt „Prüfungsmodus“): `ready` senden, `load` übernehmen,
    `state` nach Änderungen und Läufen, `flush`/`stop` beantworten.
-6. **Testen**: zuerst auf der Testinstanz von Probe (`git push origin <zweig>:test`), die die Test-Fassung der App öffnet
+6. **Testen**: zuerst auf der Testinstanz von probe (`git push origin <zweig>:test`), die die Test-Fassung der App öffnet
    (Adresse über die Repository-Variable bzw. `config.deploy.php`); erst danach live.
 
 Ein Ersatz-App-Skelett zum Testen ohne echte App: eine HTML-Seite, die `ready` schickt, bei `load` die Dateien in ein Textfeld
-schreibt und bei Eingabe bzw. „Run“ `state` (mit `run`) zurückschickt – so lässt sich die ganze Kette in Probe prüfen.
+schreibt und bei Eingabe bzw. „Run“ `state` (mit `run`) zurückschickt – so lässt sich die ganze Kette in probe prüfen.

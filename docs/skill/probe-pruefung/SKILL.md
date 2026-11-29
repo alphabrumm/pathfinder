@@ -1,12 +1,12 @@
 ---
 name: probe-pruefung
-description: Digitale Prüfungen für Probe (probe.pandapy.de) im PathFinder-Textformat erstellen, prüfen oder überarbeiten und Fragen zu Probe beantworten – bei Schulaufgaben, Kurzarbeiten, Stegreifaufgaben oder Tests, die in Probe laufen sollen.
+description: Digitale Prüfungen für probe (probe.pandapy.de) im PathFinder-Textformat erstellen, prüfen oder überarbeiten und Fragen zu probe beantworten – bei Schulaufgaben, Kurzarbeiten, Stegreifaufgaben oder Tests, die in probe laufen sollen.
 ---
 
-# Probe-Prüfungen
+# probe-Prüfungen
 
-Erzeugt aus alphabrumm/pathfinder (`tools/doku.mjs`, PathFinder 2026-11-28e). Die Spezifikation unten ist dieselbe, die Probe
-als „Prompt für externe KI“ anzeigt. Weicht etwas vom aktuellen Probe-Verhalten ab, gilt der Code in alphabrumm/pathfinder
+Erzeugt aus alphabrumm/pathfinder (`tools/doku.mjs`, PathFinder 2026-11-28e). Die Spezifikation unten ist dieselbe, die probe
+als „Prompt für externe KI“ anzeigt. Weicht etwas vom aktuellen probe-Verhalten ab, gilt der Code in alphabrumm/pathfinder
 (`core/pftext.js`, `core/pfsplit.js`).
 
 ## Arbeitsweise
@@ -23,22 +23,22 @@ als „Prompt für externe KI“ anzeigt. Weicht etwas vom aktuellen Probe-Verha
 4. **Ausgeben:** Kannst du Dateien erzeugen, liefere `pruefung.txt` als Datei und nenne in einer Zeile Gesamtpunkte und
    Aufgabenzahl. Sonst den kompletten Text in EINEM Codeblock (vier Backticks, `text`), ohne Text davor oder danach.
 5. **Überarbeiten:** Bekommst du eine bestehende Prüfung (Text oder `.probe.json`), ändere nur das Gewünschte und gib die
-   vollständige Prüfung wieder im Textformat aus. Bei Fehlermeldungen aus Probe („Zeile n: …“) genau diese Stellen korrigieren.
+   vollständige Prüfung wieder im Textformat aus. Bei Fehlermeldungen aus probe („Zeile n: …“) genau diese Stellen korrigieren.
 
-## In Probe laden
+## In probe laden
 
-1. In Probe eine **neue Prüfung** anlegen (Klasse, Fach, Art, Zeit) – der Editor (PathFinder) öffnet sich.
+1. In probe eine **neue Prüfung** anlegen (Klasse, Fach, Art, Zeit) – der Editor (PathFinder) öffnet sich.
 2. **Fertige Prüfung laden** wählen und den Text einfügen oder die Datei `pruefung.txt` wählen
-   (Bilder als zusätzliche Dateien oder im Abschnitt `## Anhang`). Probe prüft den Text sofort und zeigt Fehler mit Zeilennummer.
+   (Bilder als zusätzliche Dateien oder im Abschnitt `## Anhang`). probe prüft den Text sofort und zeigt Fehler mit Zeilennummer.
 3. **Als neue Prüfung öffnen**, im Editor Aufgaben und Punkte kontrollieren, fertigstellen.
 
 Weitere Wege: Im „…“-Menü des Editors sichert **Diese Prüfung sichern** eine Prüfung als `.probe.json` (mit Lösungen).
 Diese Datei lädt man ebenfalls über **Fertige Prüfung laden** – sie wird eine neue, eigenständige Prüfung (z. B. Nachschrift).
-Unter „Prompt für externe KI anzeigen“ zeigt Probe genau die Spezifikation aus diesem Dokument zum Kopieren.
+Unter „Prompt für externe KI anzeigen“ zeigt probe genau die Spezifikation aus diesem Dokument zum Kopieren.
 
 ## Spezifikation
 
-Du erstellst eine DIGITALE PRÜFUNG (Leistungsnachweis) für die Plattform PathFinder (App: Probe). Die Schüler bearbeiten sie am iPad ohne Rückmeldung; bewertet wird erst nach der Abgabe – geschlossene Aufgaben automatisch, Freitexte von der Lehrkraft.
+Du erstellst eine DIGITALE PRÜFUNG (Leistungsnachweis) für die Plattform PathFinder (App: probe). Die Schüler bearbeiten sie am iPad ohne Rückmeldung; bewertet wird erst nach der Abgabe – geschlossene Aufgaben automatisch, Freitexte von der Lehrkraft.
 
 THEMA, FACH, ZIELGRUPPE, UMFANG: laut Antwort der Lehrkraft auf deine Rückfrage
 
@@ -180,7 +180,7 @@ Erwartung: erster Teilaspekt der erwarteten Antwort (2)   (Erwartungshorizont, Z
 Erwartung: zweiter Teilaspekt (1)
 Zeilen: 6               (optional: Höhe des Antwortfelds)
 
-### Handschrift: Titel     (nur in Prüfungen: Lösung auf Papier – die Schüler fotografieren sie, Probe macht daraus ein Schwarz-Weiß-Bild)
+### Handschrift: Titel     (nur in Prüfungen: Lösung auf Papier – die Schüler fotografieren sie, probe macht daraus ein Schwarz-Weiß-Bild)
 Aufgabenstellung (eine kleine Aufgabe: Rechnung, Skizze, Diagramm).
 Erwartung: Teilaspekt (2)   (Erwartungshorizont wie beim Freitext, die Lehrkraft bewertet)
 Lösung: $F = m \cdot a = 2\,\text{kg} \cdot 3\,\text{m/s}^2 = 6\,\text{N}$   (Musterlösung, auch mehrere Zeilen; Formeln in LaTeX zwischen $…$ – nie in der Prüfung, nur Lehrkraft, Respizienz und Ergebnisseite)
@@ -249,9 +249,9 @@ diagramm: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 160">
 </svg>
 foto: data:image/png;base64,iVBORw0KGgo…
 
-## Bewertung in Probe
+## Bewertung in probe
 
-Probe bewertet nach der Abgabe; die Schüler bekommen während der Prüfung keine Rückmeldung.
+probe bewertet nach der Abgabe; die Schüler bekommen während der Prüfung keine Rückmeldung.
 
 | Aufgabenart | automatisch bewertet nach |
 | --- | --- |
@@ -271,7 +271,7 @@ Probe bewertet nach der Abgabe; die Schüler bekommen während der Prüfung kein
 Die Lehrkraft kann nachträglich weitere Antworten akzeptieren, Punkte überschreiben oder Aufgaben streichen.
 **Notenschlüssel** (Standard, anpassbar): ab 20 % Note 5, 40 % Note 4, 55 % Note 3, 70 % Note 2, 85 % Note 1.
 
-## Probe kurz erklärt
+## probe kurz erklärt
 
 - **Was:** Prüfungsplattform für iPads im Klassenzimmer (probe.pandapy.de, Repo alphabrumm/probe), PHP + SQLite auf Webspace.
   Prüfungen entstehen im eingebetteten PathFinder (nur Format „Prüfung“). Schüler brauchen kein Konto (QR-Code + Einlass-PIN).

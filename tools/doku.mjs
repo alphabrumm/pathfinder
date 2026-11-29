@@ -10,23 +10,23 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const T = await import(join(root, 'core/pftext.js'));
 const build = (readFileSync(join(root, 'core/pathfinder.js'), 'utf8').match(/PF_BUILD = '([^']+)'/) || [])[1] || '?';
-const env = { emptyDoc: () => ({ stations: [], design: {} }), palettes: [], figures: [], uid: () => 'x', plugins: [], isCheck: () => true, appName: 'Probe' };
+const env = { emptyDoc: () => ({ stations: [], design: {} }), palettes: [], figures: [], uid: () => 'x', plugins: [], isCheck: () => true, appName: 'probe' };
 
-// Spezifikation = der „Prompt für externe KI“ aus Probe, ohne die Rückfrage am Anfang
+// Spezifikation = der „Prompt für externe KI“ aus probe, ohne die Rückfrage am Anfang
 const full = T.promptFor({ art: 'pruefung', ask: true }, env);
 const spec = full.slice(full.indexOf('Du erstellst eine DIGITALE PRÜFUNG')).trim();
 const styles = T.EXAM_STYLES.map(s => `| ${s[1]} | ${s[3].replace(/\|/g, '\\|')} |`).join('\n');
 
-const LADEN = `1. In Probe eine **neue Prüfung** anlegen (Klasse, Fach, Art, Zeit) – der Editor (PathFinder) öffnet sich.
+const LADEN = `1. In probe eine **neue Prüfung** anlegen (Klasse, Fach, Art, Zeit) – der Editor (PathFinder) öffnet sich.
 2. **Fertige Prüfung laden** wählen und den Text einfügen oder die Datei \`pruefung.txt\` wählen
-   (Bilder als zusätzliche Dateien oder im Abschnitt \`## Anhang\`). Probe prüft den Text sofort und zeigt Fehler mit Zeilennummer.
+   (Bilder als zusätzliche Dateien oder im Abschnitt \`## Anhang\`). probe prüft den Text sofort und zeigt Fehler mit Zeilennummer.
 3. **Als neue Prüfung öffnen**, im Editor Aufgaben und Punkte kontrollieren, fertigstellen.
 
 Weitere Wege: Im „…“-Menü des Editors sichert **Diese Prüfung sichern** eine Prüfung als \`.probe.json\` (mit Lösungen).
 Diese Datei lädt man ebenfalls über **Fertige Prüfung laden** – sie wird eine neue, eigenständige Prüfung (z. B. Nachschrift).
-Unter „Prompt für externe KI anzeigen“ zeigt Probe genau die Spezifikation aus diesem Dokument zum Kopieren.`;
+Unter „Prompt für externe KI anzeigen“ zeigt probe genau die Spezifikation aus diesem Dokument zum Kopieren.`;
 
-const BEWERTUNG = `Probe bewertet nach der Abgabe; die Schüler bekommen während der Prüfung keine Rückmeldung.
+const BEWERTUNG = `probe bewertet nach der Abgabe; die Schüler bekommen während der Prüfung keine Rückmeldung.
 
 | Aufgabenart | automatisch bewertet nach |
 | --- | --- |
@@ -58,15 +58,15 @@ const PROBE = `- **Was:** Prüfungsplattform für iPads im Klassenzimmer (probe.
 - **Respizienz:** Lehrkraft reicht bei der Fachleitung ein (für sie verschlüsselt) → Rückfrage ⇄ erneut eingereicht → abgezeichnet;
   Archiv-Export verschlüsselt für Fachleitung, Admins und optional eine Passphrase.`;
 
-const doc = `# Prüfungsformat für Probe
+const doc = `# Prüfungsformat für probe
 
 > Automatisch erzeugt mit \`node tools/doku.mjs\` aus \`core/pftext.js\` (PathFinder ${build}). Nicht von Hand ändern.
 
-Prüfungen für [Probe](https://github.com/alphabrumm/probe) sind Texte im **PathFinder-Textformat** mit \`Art: Prüfung\`.
-Jede KI kann sie schreiben; Probe liest sie ohne Nacharbeit ein. Der Claude-Skill „probe-pruefung“
+Prüfungen für [probe](https://github.com/alphabrumm/probe) sind Texte im **PathFinder-Textformat** mit \`Art: Prüfung\`.
+Jede KI kann sie schreiben; probe liest sie ohne Nacharbeit ein. Der Claude-Skill „probe-pruefung“
 ([docs/skill/probe-pruefung/SKILL.md](skill/probe-pruefung/SKILL.md)) enthält dieselbe Spezifikation.
 
-## In Probe laden
+## In probe laden
 
 ${LADEN}
 
@@ -78,17 +78,17 @@ ${styles}
 
 ## Spezifikation
 
-Identisch mit dem „Prompt für externe KI“ in Probe (dort zusätzlich mit Rückfrage nach Fach, Klasse, Thema, Zeit, Aufgabenarten, Material).
+Identisch mit dem „Prompt für externe KI“ in probe (dort zusätzlich mit Rückfrage nach Fach, Klasse, Thema, Zeit, Aufgabenarten, Material).
 
 \`\`\`\`text
 ${spec}
 \`\`\`\`
 
-## Bewertung in Probe
+## Bewertung in probe
 
 ${BEWERTUNG}
 
-## Probe kurz erklärt
+## probe kurz erklärt
 
 ${PROBE}
 
@@ -100,13 +100,13 @@ committet die erzeugten Dateien und aktualisiert den Skill „probe-pruefung“ 
 
 const skill = `---
 name: probe-pruefung
-description: Digitale Prüfungen für Probe (probe.pandapy.de) im PathFinder-Textformat erstellen, prüfen oder überarbeiten und Fragen zu Probe beantworten – bei Schulaufgaben, Kurzarbeiten, Stegreifaufgaben oder Tests, die in Probe laufen sollen.
+description: Digitale Prüfungen für probe (probe.pandapy.de) im PathFinder-Textformat erstellen, prüfen oder überarbeiten und Fragen zu probe beantworten – bei Schulaufgaben, Kurzarbeiten, Stegreifaufgaben oder Tests, die in probe laufen sollen.
 ---
 
-# Probe-Prüfungen
+# probe-Prüfungen
 
-Erzeugt aus alphabrumm/pathfinder (\`tools/doku.mjs\`, PathFinder ${build}). Die Spezifikation unten ist dieselbe, die Probe
-als „Prompt für externe KI“ anzeigt. Weicht etwas vom aktuellen Probe-Verhalten ab, gilt der Code in alphabrumm/pathfinder
+Erzeugt aus alphabrumm/pathfinder (\`tools/doku.mjs\`, PathFinder ${build}). Die Spezifikation unten ist dieselbe, die probe
+als „Prompt für externe KI“ anzeigt. Weicht etwas vom aktuellen probe-Verhalten ab, gilt der Code in alphabrumm/pathfinder
 (\`core/pftext.js\`, \`core/pfsplit.js\`).
 
 ## Arbeitsweise
@@ -123,9 +123,9 @@ als „Prompt für externe KI“ anzeigt. Weicht etwas vom aktuellen Probe-Verha
 4. **Ausgeben:** Kannst du Dateien erzeugen, liefere \`pruefung.txt\` als Datei und nenne in einer Zeile Gesamtpunkte und
    Aufgabenzahl. Sonst den kompletten Text in EINEM Codeblock (vier Backticks, \`text\`), ohne Text davor oder danach.
 5. **Überarbeiten:** Bekommst du eine bestehende Prüfung (Text oder \`.probe.json\`), ändere nur das Gewünschte und gib die
-   vollständige Prüfung wieder im Textformat aus. Bei Fehlermeldungen aus Probe („Zeile n: …“) genau diese Stellen korrigieren.
+   vollständige Prüfung wieder im Textformat aus. Bei Fehlermeldungen aus probe („Zeile n: …“) genau diese Stellen korrigieren.
 
-## In Probe laden
+## In probe laden
 
 ${LADEN}
 
@@ -133,11 +133,11 @@ ${LADEN}
 
 ${spec}
 
-## Bewertung in Probe
+## Bewertung in probe
 
 ${BEWERTUNG}
 
-## Probe kurz erklärt
+## probe kurz erklärt
 
 ${PROBE}
 `;

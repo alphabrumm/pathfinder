@@ -440,7 +440,7 @@ body.pf-player { background: var(--bg, #fdf8f3); }
 .ed-pop.ki-menu .ed-pal.ed-pal1 { grid-template-columns: 1fr; width: auto; }
 .ed-pop.ki-menu .ed-pal button { width: 100%; }
 .ki-menu-link { display: block; margin: 10px 4px 2px; padding: 4px 0; border: 0; background: none; color: #5b45c9; font: inherit; font-size: 14px; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
-/* KI-Dialog als Assistent (in Probe): vier Schritte */
+/* KI-Dialog als Assistent (in probe): vier Schritte */
 .ki-wiz { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 4px; }
 .ki-wstep { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1.5px solid #e3dceb; border-radius: 12px; background: #faf8fc; color: #5d5670; font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
 .ki-wstep b { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #ece9f4; color: #5d5670; font-size: 13px; flex-shrink: 0; }

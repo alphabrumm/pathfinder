@@ -1,8 +1,8 @@
-// Probe-Apps: kleine HTML-Apps (z. B. „Zellaufbau“), die links neben einem Lernpfad laufen.
-// Eine Probe-App ist EINE HTML-Datei. Sie enthält ihren Steckbrief als
+// probe-Apps: kleine HTML-Apps (z. B. „Zellaufbau“), die links neben einem Lernpfad laufen.
+// Eine probe-App ist EINE HTML-Datei. Sie enthält ihren Steckbrief als
 //   <script type="application/json" id="probe-app">{ "name": …, "events": [ … ] }</script>
 // und läuft in einem abgeschotteten Rahmen (sandbox="allow-scripts", eigener Ursprung, Content-Security-Policy ohne Netz):
-// kein Zugriff auf Probe, keine Verbindungen nach außen. Sie spricht nur per postMessage mit dem Player:
+// kein Zugriff auf probe, keine Verbindungen nach außen. Sie spricht nur per postMessage mit dem Player:
 //
 //   App → Player  { type:'probe-app', action:'ready', v:1 }                    sobald sie bereit ist (wiederholen, bis load kommt)
 //   Player → App  { type:'probe-app', action:'load', state, readonly }         gespeicherter Stand (null = neu) bzw. nur ansehen
@@ -19,7 +19,7 @@
 // events: [{ name, text }], summary (was „pct“ bedeutet), layout ('geteilt' | 'nur-app'), regeln (Hinweise für die KI, die den
 // Lernpfad dazu schreibt), lernpfad (optional: PathFinder-Dokument als eingebauter Beispiel-Lernpfad),
 // vorlagen (v2: wie eine Vorlage aussieht, z. B. „GeoGebra-Befehle, einer pro Zeile“), pruefung (v2: wie eine Prüfung geschrieben wird),
-// vorlageBeispiel / pruefungBeispiel (v2: je ein Beispiel – der Probe-Check probiert es aus).
+// vorlageBeispiel / pruefungBeispiel (v2: je ein Beispiel – der probe-Check probiert es aus).
 
 export const PAPP_VERSION = 2;
 const MAX_HTML = 3e6, MAX_STATE = 2e5;
@@ -47,9 +47,9 @@ export function normManifest(raw, errors = [], warnings = []) {
     vorlagen: s(raw?.vorlagen, 2000), pruefung: s(raw?.pruefung, 2000), vorlageBeispiel: s(raw?.vorlageBeispiel, 4000), pruefungBeispiel: s(raw?.pruefungBeispiel, 400),
   };
   if (!m.name) errors.push('Im Steckbrief fehlt „name“.');
-  if (!m.lernpfad && !m.lernpfadText) errors.push('Die App bringt keinen Demo-Lernpfad mit („demo“ im Steckbrief): Jede Probe-App braucht einen kleinen Lernpfad, der ihre Grundfunktionen vorstellt.');
+  if (!m.lernpfad && !m.lernpfadText) errors.push('Die App bringt keinen Demo-Lernpfad mit („demo“ im Steckbrief): Jede probe-App braucht einen kleinen Lernpfad, der ihre Grundfunktionen vorstellt.');
   if (!m.events.length && !m.pruefung) errors.push('Die App meldet nichts, was der Lernpfad prüfen kann: Im Steckbrief stehen weder Ereignisse („events“) noch Prüfungen („pruefung“).');
-  if (m.vorlagen && !m.vorlageBeispiel) warnings.push('Im Steckbrief steht „vorlagen“, aber kein „vorlageBeispiel“ – der Probe-Check kann das Laden einer Vorlage nicht ausprobieren.');
+  if (m.vorlagen && !m.vorlageBeispiel) warnings.push('Im Steckbrief steht „vorlagen“, aber kein „vorlageBeispiel“ – der probe-Check kann das Laden einer Vorlage nicht ausprobieren.');
   if (!m.beschreibung) warnings.push('Im Steckbrief fehlt eine „beschreibung“ – die KI weiß dann wenig über die App.');
   return { m, errors, warnings };
 }
@@ -61,7 +61,7 @@ export async function demoDoc(m) {
   const T = await import('./pftext.js'), uid = () => Math.random().toString(36).slice(2, 10);
   const emptyDoc = (form = 'lernpfad') => ({ v: 2, id: uid(), form, design: { pal: 0, font: 'pixel', shape: 'eckig', hero: 'logo', heroImg: '' }, kicker: '', title: '', subtitle: '', goals: [], rank: '', anim: {}, typeLines: [],
     stations: [{ id: uid(), title: '', sub: '', check: false, blocks: [{ id: uid(), type: 'text', html: '' }] }], cert: { on: true, need: 'immer', pct: 80, text: 'hat den Lernpfad mit folgendem Ergebnis bearbeitet:', show: { zeit: true, tipps: true, quiz: true, xp: true } } });
-  const r = T.parseText(m.lernpfadText, { plugins: [pappPlugin], palettes: [{ n: 'Standard' }], figures: {}, uid, emptyDoc, isCheck: () => false, appName: 'Probe', attachments: {}, files: {} });
+  const r = T.parseText(m.lernpfadText, { plugins: [pappPlugin], palettes: [{ n: 'Standard' }], figures: {}, uid, emptyDoc, isCheck: () => false, appName: 'probe', attachments: {}, files: {} });
   return { doc: r.errors?.length ? null : r.doc, errors: (r.errors || []).map(e => typeof e === 'string' ? e : `Zeile ${e.n}: ${e.m}`) };
 }
 /** passt die App zum Fach? (fach im Steckbrief: leer = alle Fächer, sonst Liste mit Kommas) */
@@ -81,8 +81,8 @@ export function sandboxHtml(html) {
   const head = `<meta http-equiv="Content-Security-Policy" content="${PAPP_CSP}"><meta name="viewport" content="width=device-width, initial-scale=1">`
     + `<script>(function(){var r=function(m){try{parent.postMessage({type:'probe-app',action:'error',msg:String(m)},'*')}catch(x){}};`
     + `addEventListener('error',function(e){r(e.message||e)});addEventListener('unhandledrejection',function(e){r('Unbehandelter Fehler: '+((e.reason&&e.reason.message)||e.reason))});`
-    + `addEventListener('securitypolicyviolation',function(e){r('Gesperrt (nicht erlaubt in Probe-Apps): '+(e.blockedURI||e.violatedDirective))});`
-    + `window.alert=window.confirm=window.prompt=function(){r('alert/confirm/prompt sind in Probe-Apps nicht erlaubt');return null}})();</script>`;
+    + `addEventListener('securitypolicyviolation',function(e){r('Gesperrt (nicht erlaubt in probe-Apps): '+(e.blockedURI||e.violatedDirective))});`
+    + `window.alert=window.confirm=window.prompt=function(){r('alert/confirm/prompt sind in probe-Apps nicht erlaubt');return null}})();</script>`;
   const h = String(html || '');
   if (/<head[^>]*>/i.test(h)) return h.replace(/<head[^>]*>/i, m => m + head);
   if (/<html[^>]*>/i.test(h)) return h.replace(/<html[^>]*>/i, m => m + '<head>' + head + '</head>');
@@ -136,20 +136,20 @@ export function mountApp(el, { html, state = null, readonly = false, onState, on
 }
 
 /**
- * Probe-Check: Steckbrief, Größe, Netzzugriffe (Quelltext), dann ein Probelauf im Rahmen: meldet sich die App,
+ * probe-Check: Steckbrief, Größe, Netzzugriffe (Quelltext), dann ein Probelauf im Rahmen: meldet sich die App,
  * nimmt sie einen Stand an, gibt es Fehler? → { ok, errors, warnings, m }
  */
 export async function checkApp(html, { timeout = 7000 } = {}) {
   const h = String(html || ''), { m, errors, warnings } = readManifest(h);
   if (!/<(html|body|script|div|svg|canvas)/i.test(h)) errors.push('Das sieht nicht nach einer HTML-Seite aus.');
   if (h.length > MAX_HTML) errors.push(`Die App ist zu groß (${Math.round(h.length / 1e6 * 10) / 10} MB, höchstens 3 MB).`);
-  if (/<(script|link|img|iframe|audio|video|source)[^>]+(src|href)\s*=\s*["']?(https?:)?\/\//i.test(h)) errors.push('Die App lädt etwas aus dem Internet (src/href mit http…). Probe-Apps müssen alles selbst enthalten (Bilder als data:, keine Bibliotheken von außen).');
+  if (/<(script|link|img|iframe|audio|video|source)[^>]+(src|href)\s*=\s*["']?(https?:)?\/\//i.test(h)) errors.push('Die App lädt etwas aus dem Internet (src/href mit http…). probe-Apps müssen alles selbst enthalten (Bilder als data:, keine Bibliotheken von außen).');
   if (/@import\s+url\(\s*["']?https?:/i.test(h) || /url\(\s*["']?https?:/i.test(h)) errors.push('Die App lädt Schriften oder Bilder aus dem Internet (CSS url(http…)).');
-  if (/\bfetch\s*\(|XMLHttpRequest|new\s+WebSocket|navigator\.sendBeacon|\bimport\s*\(\s*["'`]https?:|new\s+Worker\s*\(/.test(h)) errors.push('Die App versucht Netzwerkzugriffe oder lädt Code nach (fetch, XMLHttpRequest, import(…), Worker …) – in Probe-Apps ist das gesperrt.');
+  if (/\bfetch\s*\(|XMLHttpRequest|new\s+WebSocket|navigator\.sendBeacon|\bimport\s*\(\s*["'`]https?:|new\s+Worker\s*\(/.test(h)) errors.push('Die App versucht Netzwerkzugriffe oder lädt Code nach (fetch, XMLHttpRequest, import(…), Worker …) – in probe-Apps ist das gesperrt.');
   if (/localStorage|sessionStorage|indexedDB|document\.cookie/.test(h)) errors.push('Die App nutzt Browser-Speicher (localStorage, Cookies …) – den gibt es im Player nicht. Den Stand nur über „state“ an den Player melden.');
   if (/\b(alert|confirm|prompt)\s*\(/.test(h)) warnings.push('Die App ruft alert(), confirm() oder prompt() auf – das ist gesperrt; Meldungen bitte in der App selbst anzeigen.');
-  if (/window\.open\s*\(|top\.location|parent\.location|target=["']_blank/.test(h)) errors.push('Die App öffnet Fenster oder Seiten (window.open, target="_blank", top.location) – das ist in Probe-Apps gesperrt.');
-  if (!/probe-app/.test(h.replace(/<script[^>]*id=["']probe-app["'][\s\S]*?<\/script>/i, ''))) errors.push('Die App spricht das Probe-Protokoll nicht (postMessage mit type „probe-app“: ready, load, state, event).');
+  if (/window\.open\s*\(|top\.location|parent\.location|target=["']_blank/.test(h)) errors.push('Die App öffnet Fenster oder Seiten (window.open, target="_blank", top.location) – das ist in probe-Apps gesperrt.');
+  if (!/probe-app/.test(h.replace(/<script[^>]*id=["']probe-app["'][\s\S]*?<\/script>/i, ''))) errors.push('Die App spricht das probe-Protokoll nicht (postMessage mit type „probe-app“: ready, load, state, event).');
   if (errors.length && errors.some(e => /HTML-Seite|zu groß/.test(e))) return { ok: false, errors, warnings, m };
   // Demo-Lernpfad: lesbar und nur mit Ereignissen der App
   if (m && (m.lernpfad || m.lernpfadText)) {
@@ -181,7 +181,7 @@ export async function checkApp(html, { timeout = 7000 } = {}) {
     else {
       // 2. Vorlage laden (v2), falls die App Vorlagen kann
       if (m?.vorlagen && m.vorlageBeispiel) {
-        const n0 = errs.length; app.task({ id: 'probe-check', title: 'Probe-Check', vorlage: m.vorlageBeispiel, pruefung: m.pruefungBeispiel || '' }); await wait(1500);
+        const n0 = errs.length; app.task({ id: 'probe-check', title: 'probe-Check', vorlage: m.vorlageBeispiel, pruefung: m.pruefungBeispiel || '' }); await wait(1500);
         if (errs.length > n0) errors.push('Beim Laden des Vorlage-Beispiels aus dem Steckbrief meldet die App einen Fehler.');
       }
       // 3. gespeicherten Stand wieder laden – schreibgeschützt (so sieht ihn die Lehrkraft) – und erneut abfragen: muss gleich bleiben
@@ -234,7 +234,7 @@ export function createAppHost({ events = [], name = 'App', vorlagen = '' } = {})
   };
 }
 export const pappPlugin = {
-  id: 'papp', name: 'Probe-App',
+  id: 'papp', name: 'probe-App',
   css: '.pa-vorlage{font:12.5px/1.4 ui-monospace,Menlo,monospace;background:var(--surface-2,#f3f3f3);padding:8px;border-radius:8px;white-space:pre-wrap;overflow-x:auto;margin-top:8px}',
   blocks: {
     apptask: {
@@ -341,14 +341,14 @@ ${m.pruefung ? `- PRÜFUNG: Die App prüft selbst, ob eine App-Aufgabe gelöst i
 ${m.regeln ? m.regeln.split('\n').map(l => l.trim() ? `- ${l.replace(/^[-•]\s*/, '')}` : '').filter(Boolean).join('\n') + '\n' : ''}`;
 }
 
-/** Prompt für eine andere KI, die eine neue Probe-App baut („＋ Eigene Probe-App“). Enthält den vollständigen Vertrag:
+/** Prompt für eine andere KI, die eine neue probe-App baut („＋ Eigene probe-App“). Enthält den vollständigen Vertrag:
  *  was die App können MUSS und was sie NICHT darf – sonst läuft sie im Player nicht oder ist für die Lehrkraft nicht beobachtbar. */
 export function appBuildPrompt({ name = '', fach = '', jg = '', beschreibung = '', ideen = '' } = {}) {
-  return `Du baust eine PROBE-APP: eine kleine, interaktive Lern-App als EINE HTML-Datei für iPads im Unterricht (Plattform Probe/PathFinder).
+  return `Du baust eine PROBE-APP: eine kleine, interaktive Lern-App als EINE HTML-Datei für iPads im Unterricht (Plattform probe/PathFinder).
 Im Unterricht läuft sie links neben einem Lernpfad oder einer Challenge. Der Lernpfad erklärt und stellt Aufgaben („App-Aufgaben“);
 die App ist die Fläche zum Ausprobieren und meldet dem Lernpfad, was die Schüler tun. Die Lehrkraft sieht den Stand jedes Schülers live
 (die App wird bei ihr mit dem gespeicherten Stand schreibgeschützt geöffnet). Die App wird nach dem Erstellen automatisch geprüft
-(„Probe-Check“) – hält sie sich nicht an die Regeln unten, wird sie abgelehnt.
+(„probe-Check“) – hält sie sich nicht an die Regeln unten, wird sie abgelehnt.
 
 DIE APP
 - Name: ${name || '[Name der App]'}
@@ -366,7 +366,7 @@ DIE APP DARF NICHT (sie läuft in einem abgeschotteten Rahmen ohne Internet – 
 - Namen, Fotos oder andere personenbezogene Daten abfragen.
 
 DIE APP MUSS
-1. Das Probe-Protokoll sprechen (window.parent.postMessage, alle Nachrichten mit type: 'probe-app') – nimm dafür genau dieses Gerüst
+1. Das probe-Protokoll sprechen (window.parent.postMessage, alle Nachrichten mit type: 'probe-app') – nimm dafür genau dieses Gerüst
    und fülle die mit ★ markierten Stellen:
 
    <script>
@@ -424,8 +424,8 @@ DIE APP MUSS
      "pruefungBeispiel": "nur bei 4b: eine gültige Beispiel-Prüfung zur Beispiel-Vorlage",
      "demo": "PFLICHT: der Demo-Lernpfad (siehe 10.) als JSON-Text, Zeilenumbrüche als \\n" }
    </script>
-   Felder, die nicht zutreffen, weglassen. Der Probe-Check lädt das Vorlage-Beispiel und den Demo-Lernpfad zur Probe.
-10. Einen kleinen DEMO-LERNPFAD mitbringen (Pflicht, Feld „demo“): Lehrkräfte öffnen ihn mit „Demo ansehen“, um die App kennenzulernen.
+   Felder, die nicht zutreffen, weglassen. Der probe-Check lädt das Vorlage-Beispiel und den Demo-Lernpfad zur Probe.
+10. Einen kleinen DEMO-LERNPFAD mitbringen (Pflicht, Feld „demo“): Lehrkräfte öffnen ihn mit „Demo“, um die App kennenzulernen.
    1–2 Stationen, die die Grundfunktionen der App vorstellen: kurz erklären, was man in der App tut, dann 2–4 „### App-Aufgabe“-Abschnitte,
    die genau die Ereignisse (und ggf. Vorlagen/Prüfungen) der App nutzen, dazu höchstens ein kurzes Quiz. Format (PathFinder-Textformat):
    # Titel der Demo
@@ -475,7 +475,7 @@ const EDIT_FORMAT = `ANTWORTFORMAT – nur Änderungsblöcke, NICHT die ganze Da
 - Alle Blöcke zusammen in EINEM Codeblock; davor höchstens ein Satz, was du geändert hast.
 - Nur wenn sich mehr als etwa die Hälfte der Datei ändern müsste: stattdessen die komplette Datei in einem Codeblock.`;
 
-/** Prompt für eine andere KI: eine bestehende Probe-App gezielt ändern. Enthält den kompletten Code, damit die KI nichts neu erfinden muss. */
+/** Prompt für eine andere KI: eine bestehende probe-App gezielt ändern. Enthält den kompletten Code, damit die KI nichts neu erfinden muss. */
 export function appEditPrompt(html, wunsch = '') {
   const fence = '`'.repeat(Math.max(4, ...[...String(html).matchAll(/`{3,}/g)].map(x => x[0].length + 1)));
   return `Du überarbeitest eine bestehende PROBE-APP: eine kleine Lern-App als EINE HTML-Datei für iPads, die im Unterricht neben einem Lernpfad läuft.
@@ -485,9 +485,9 @@ Baue die App NICHT neu und räume nichts „nebenbei“ auf.
 ÄNDERUNGSWUNSCH DER LEHRKRAFT:
 ${String(wunsch).trim() || '(bitte hier eintragen)'}
 
-DAS MUSS SO BLEIBEN (sonst lehnt der Probe-Check die App ab):
+DAS MUSS SO BLEIBEN (sonst lehnt der probe-Check die App ab):
 - Eine Datei, nichts aus dem Internet (keine http-Adressen in src/href/url(), kein fetch/XMLHttpRequest/WebSocket), kein localStorage/IndexedDB/Cookies, kein window.open, kein alert/confirm/prompt.
-- Das Probe-Protokoll (postMessage mit type 'probe-app': ready, load, state, flush, event, task, solved) und das readonly-Verhalten bleiben, wie sie sind.
+- Das probe-Protokoll (postMessage mit type 'probe-app': ready, load, state, flush, event, task, solved) und das readonly-Verhalten bleiben, wie sie sind.
 - Steckbrief <script type="application/json" id="probe-app">: Ereignisnamen nicht umbenennen und nicht entfernen – vorhandene Lernpfade benutzen sie; neue Ereignisse dürfen dazukommen (dann auch in „events“ eintragen). Erhöhe „version“ um 1.
 - Gespeicherte Stände der bisherigen Fassung müssen weiter geladen werden können: neue Felder im Stand bekommen einen Standardwert, alte Felder werden weiter verstanden.
 - Wenn sich Bedienung oder Ereignisse ändern, passe den Demo-Lernpfad („demo“ im Steckbrief) mit an. Der Steckbrief bleibt gültiges JSON.
@@ -500,10 +500,10 @@ ${html}
 ${fence}`;
 }
 
-/** Korrektur-Prompt, wenn der Probe-Check Fehler findet: an dieselbe KI zurückgeben (sie kennt den Code aus der Unterhaltung) */
+/** Korrektur-Prompt, wenn der probe-Check Fehler findet: an dieselbe KI zurückgeben (sie kennt den Code aus der Unterhaltung) */
 export function appFixPrompt(res) {
-  return `Der Probe-Check hat deine Probe-App geprüft und diese Punkte gefunden. Korrigiere GENAU diese Punkte und halte dich weiter an alle
-Regeln aus meiner ersten Nachricht (eine Datei, nichts aus dem Internet, Probe-Protokoll mit ready/load/state/flush/event, readonly, Steckbrief).
+  return `Der probe-Check hat deine probe-App geprüft und diese Punkte gefunden. Korrigiere GENAU diese Punkte und halte dich weiter an alle
+Regeln aus meiner ersten Nachricht (eine Datei, nichts aus dem Internet, probe-Protokoll mit ready/load/state/flush/event, readonly, Steckbrief).
 Ändere nichts anderes – baue die App nicht neu.
 ${res.errors.length ? `\nFEHLER (müssen weg):\n${res.errors.map(e => '- ' + e).join('\n')}\n` : ''}${res.warnings.length ? `\nHINWEISE (bitte auch beheben):\n${res.warnings.map(e => '- ' + e).join('\n')}\n` : ''}
 Beziehe dich auf die zuletzt von dir ausgegebene Fassung der Datei.
