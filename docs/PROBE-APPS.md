@@ -30,6 +30,42 @@ Steht in der App-Datei:
   (links die App, rechts die Demo, nichts wird gespeichert). Der probe-Check meldet einen Fehler, wenn die Demo fehlt, sich nicht lesen
   lässt oder Ereignisse benutzt, die nicht im Steckbrief stehen; `demoDoc(m)` liefert sie als PathFinder-Dokument.
 
+### Design der App für ihre Lernpfade (`theme`)
+
+Lernpfade und Challenges zu einer App übernehmen ihr Design, damit Lernpfad und App wie aus einem Guss aussehen. Nur feste Angaben,
+**kein freies CSS** (das könnte Aufgaben verdecken, Lösungen sichtbar machen oder etwas nachladen):
+
+```json
+"theme": {
+  "farben": { "hell":   { "hintergrund": "#f4f7fb", "flaeche": "#ffffff", "schrift": "#1f2a37", "linien": "#d9e0ea",
+                          "akzent1": "#3157f5", "akzent2": "#2b6a1c", "knoepfe": "#3157f5", "kopf": ["#e8eeff", "#e9f6df"], "kopfschrift": "#1f2a37" },
+              "dunkel": { … } },
+  "stationen": "rund", "bausteine": "leicht rund, dünn, Fläche", "knoepfe": "rund, gefüllt",
+  "schrift": "schlicht", "trenner": "Punkte", "muster": "Punkte",
+  "deko": "Motiv für die Dekorationen, z. B. kleine Zellen an einem Faden, Pipette"
+}
+```
+
+- Statt `farben` geht `"palette": "Meer"` (oder Hack, Lumi …). Fehlt `dunkel`, erscheinen die Lernpfade immer hell (und umgekehrt).
+  Aus den sechs Grundfarben errechnet PathFinder alle Töne (`themeCols`).
+- Werte wie im Textformat: `bausteine` = Ecken (eckig | leicht rund | rund), Rahmen (ohne Rahmen | dünn | kräftig | Schatten | Pixel),
+  Fläche (Fläche | durchsichtig | getönt); `knoepfe` = Form (eckig | rund | Pille), Stil (gefüllt | umrandet | Pixel).
+- **Eigene Schrift** (für Überschriften): `"schrift": "eigene"` und `"eigeneSchrift": { "name", "datei": "data:font/woff2;base64,…", "lizenz", "quelle" }` –
+  eine eingebettete WOFF2-Datei bis 250 KB, nur mit freier Lizenz (SIL OFL, Apache 2.0, Ubuntu Font Licence, CC0, MIT) und Herkunft.
+- Der probe-Check prüft alles (`normTheme`): Hex-Farben, Kontrast Schrift/Hintergrund und Schrift/Fläche (Fehler unter 3 : 1, Hinweis unter 4,5 : 1),
+  bekannte Wörter, WOFF2-Kennung, Größe und Lizenz der Schrift; `css`/`style` ist ein Fehler. Ohne `theme` gibt es einen Hinweis.
+- Wirkung: neue Lernpfade zur App (KI, Gerüst, leer) starten im Design der App (`opts.kiApp.theme` → `themeToDesign`); im KI-Dialog ist unter
+  „Aussehen“ „Design der App“ vorgewählt, der Prompt nennt die Farben und das Deko-Motiv. Die Demo erscheint im Design der App.
+  In ⚙ Einstellungen → Aussehen passt die Lehrkraft alles an (eigene Farben, Bausteine, Knöpfe); „🧩 Design der App übernehmen“ stellt es wieder her.
+  Bestehende Lernpfade bleiben, wie sie sind.
+
+### Dekorationen
+
+`Stations-Deko: anhang:name | rechts` (unter der Stationszeile) bzw. `Deko: anhang:name | links` (vor einem Baustein) setzt ein Bild in einen
+schmalen Streifen (72 px) neben dem Inhalt; es hängt oben an der Station bzw. am Baustein (z. B. Kabel, Ranken). Angezeigt als `<img>` – ein
+SVG darin kann keine Skripte ausführen und nichts nachladen. Unter 560 px Lernpfad-Breite (z. B. neben einer App) wird der Streifen ausgeblendet.
+Nicht in Prüfungen und Befragungen. Im Editor: ⚙ der Station bzw. des Bausteins → „Deko“.
+
 ## Protokoll (postMessage, `type: 'probe-app'`)
 
 | Richtung | action | Daten |

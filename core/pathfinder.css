@@ -1021,3 +1021,44 @@ label.lp-btn { display: inline-flex; align-items: center; justify-content: cente
 .ki-look legend { padding: 0 6px; font-weight: 700; }
 .ki-look textarea::placeholder { color: var(--ink-2); opacity: .75; }
 .ed-ver-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+
+/* ---------- Gestaltung der Bausteine und Knöpfe (⚙ Einstellungen → Aussehen, Design einer App) ----------
+   Ohne Angabe gilt das Theme. Hohe Spezifität (.lp.lp.lp.lp), damit auch „Hack“, „Lumi“ und Effekt-Paletten folgen. */
+.lp[data-corner="eckig"] { --bk-r: 0px; } .lp[data-corner="leicht"] { --bk-r: 6px; } .lp[data-corner="rund"] { --bk-r: 20px; }
+.lp.lp.lp.lp[data-corner] :is(.lp-card, .lp-info, .lp-img img, .lp-code pre, .lp-tablewrap, .lp-cert, .lp-hand-empty, .lp-figur .bubble) { border-radius: var(--bk-r); }
+.lp[data-frame="keiner"] { --bk-bw: 0px; --bk-bc: transparent; --bk-sh: none; }
+.lp[data-frame="duenn"] { --bk-bw: 1px; --bk-bc: var(--line); --bk-sh: none; }
+.lp[data-frame="kraeftig"] { --bk-bw: 3px; --bk-bc: var(--ink); --bk-sh: none; }
+.lp[data-frame="schatten"] { --bk-bw: 0px; --bk-bc: transparent; --bk-sh: 0 3px 14px rgba(0, 0, 0, .13), 0 1px 3px rgba(0, 0, 0, .08); }
+.lp[data-frame="schatten"][data-scheme="dunkel"] { --bk-sh: 0 4px 18px rgba(0, 0, 0, .45); }
+.lp[data-frame="pixel"] { --bk-bw: 2px; --bk-bc: var(--ink); --bk-sh: 4px 4px 0 var(--ink); }
+.lp.lp.lp.lp[data-frame] .lp-card { border-style: solid; border-top-width: var(--bk-bw); border-right-width: var(--bk-bw); border-bottom-width: var(--bk-bw); border-top-color: var(--bk-bc); border-right-color: var(--bk-bc); border-bottom-color: var(--bk-bc); box-shadow: var(--bk-sh); }
+.lp.lp.lp.lp[data-frame] .lp-card:not(.lp-task) { border-left-width: var(--bk-bw); border-left-color: var(--bk-bc); } /* Aufgaben behalten ihre farbige Kante links */
+.lp.lp.lp.lp[data-frame] .lp-info { border-width: var(--bk-bw); box-shadow: var(--bk-sh); }
+.lp.lp.lp.lp[data-frame="keiner"] .lp-card.ok, .lp.lp.lp.lp[data-frame="schatten"] .lp-card.ok { box-shadow: var(--bk-sh), inset 0 0 0 2px var(--good); }
+.lp.lp.lp.lp[data-fill="flaeche"] .lp-card { background: var(--surface); }
+.lp.lp.lp.lp[data-fill="transparent"] .lp-card { background: transparent; }
+.lp.lp.lp.lp[data-fill="getoent"] .lp-card { background: color-mix(in srgb, var(--a1) 8%, var(--surface)); }
+.lp[data-btn="eckig"] { --bt-r: 0px; } .lp[data-btn="rund"] { --bt-r: 14px; } .lp[data-btn="pille"] { --bt-r: 999px; }
+.lp.lp.lp.lp[data-btn] .lp-btn { border-radius: var(--bt-r); }
+.lp.lp.lp.lp[data-btnstyle="gefuellt"] .lp-btn { border: 0; background: var(--a3); color: var(--a3ink); box-shadow: none; }
+.lp.lp.lp.lp[data-btnstyle="gefuellt"] .lp-btn.alt { background: var(--a1s); color: var(--ink); }
+.lp.lp.lp.lp[data-btnstyle="umrandet"] .lp-btn { border: 2px solid var(--a1); background: transparent; color: var(--a1); box-shadow: none; }
+.lp.lp.lp.lp[data-btnstyle="umrandet"] .lp-btn.alt { border-color: var(--line); color: var(--ink); }
+.lp.lp.lp.lp[data-btnstyle="pixel"] .lp-btn { border: 2px solid var(--ink); background: var(--a3); color: var(--a3ink); box-shadow: 3px 3px 0 var(--ink); }
+.lp.lp.lp.lp[data-btnstyle="pixel"] .lp-btn.alt { background: var(--surface); color: var(--ink); }
+.lp.lp.lp.lp[data-btnstyle="pixel"] .lp-btn:not(:disabled):active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+
+/* Deko: schmaler Streifen neben dem Inhalt (rechts oder links); das Bild hängt oben am Baustein bzw. an der Station.
+   Zu schmal (z. B. neben einer App) → ausgeblendet, damit die Aufgaben Platz haben. */
+.lp { --deko-w: 72px; }
+.lp.deko-r:not(.deko-off) .lp-main { padding-right: calc(18px + var(--deko-w) + 10px); max-width: calc(820px + var(--deko-w) + 10px); }
+.lp.deko-l:not(.deko-off) .lp-main { padding-left: calc(18px + var(--deko-w) + 10px); max-width: calc(820px + var(--deko-w) + 10px); }
+.lp.deko-l.deko-r:not(.deko-off) .lp-main { max-width: calc(820px + 2 * (var(--deko-w) + 10px)); }
+.lp .lp-station { position: relative; }
+.lp-deko { position: absolute; top: 0; width: var(--deko-w); height: auto; max-height: 640px; object-fit: contain; object-position: top; pointer-events: none; user-select: none; -webkit-user-select: none; z-index: 1; }
+.lp-deko.r { left: calc(100% + 10px); } .lp-deko.l { right: calc(100% + 10px); }
+.lp-deko.st { top: 22px; }
+.lp.deko-off .lp-deko, .lp:not(.deko-r):not(.deko-l) .lp-deko { display: none; }
+.ed-owncols { display: flex; flex-wrap: wrap; gap: 6px; }
+.ed-owncols .ed-color { padding: 0 10px; min-height: 34px; font-size: 13px; }

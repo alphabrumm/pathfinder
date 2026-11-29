@@ -27,7 +27,7 @@ const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return
 
 /* ---------- Design ---------- */
 /** Stand der Zusatzmodule: bei jeder Änderung an pftext/pfskin/pfexam erhöhen – sonst lädt der Browser evtl. eine alte Fassung aus dem Zwischenspeicher */
-const PF_BUILD = '2026-11-28e';
+const PF_BUILD = '2026-11-29a';
 const modUrl = f => new URL(f + (new URL(import.meta.url).search || '?v=' + PF_BUILD), import.meta.url).href;
 
 /** Farbpaletten: l = heller, d = dunkler Modus (der Lernpfad folgt dem Gerät oder dem Modus, den die Lehrkraft festlegt) */
@@ -82,6 +82,37 @@ const FONTS = {
   elegant: { n: 'Elegant', d: '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif', w: 600, ls: '.005em' },
   hand: { n: 'Handwriting', d: '"Caveat", "Bradley Hand", "Segoe Print", cursive', w: 700, ls: '0' },
 };
+/* ---------- Eigene Farben (z. B. Design einer probe-App): sechs Grundfarben → alle Farben des Lernpfads ---------- */
+export const HEX_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+const hex6 = h => { h = String(h).trim().toLowerCase(); return h.length === 4 ? '#' + [...h.slice(1)].map(c => c + c).join('') : h; };
+const rgbOf = h => { const x = hex6(h); return [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)); };
+const mixHex = (a, b, t) => { const A = rgbOf(a), B = rgbOf(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+export const lumOf = h => { const [r, g, b] = rgbOf(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+export const contrastOf = (a, b) => { const x = lumOf(a), y = lumOf(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+/** c = { bg, surface, ink, line, a1, a2, a3?, kopf?: [1–3 Farben], kopfInk? } (geprüfte Hex-Farben) → alle Farben wie in PALETTES */
+export function themeCols(c) {
+  const dark = lumOf(c.bg) < .18, a3 = c.a3 || c.a2, k = (c.kopf || []).filter(x => HEX_RE.test(x));
+  const g = k.length ? [k[0], k[1] || k[0], k[2] || k[1] || k[0]] : [c.a1, c.a2, a3].map(x => mixHex(x, c.surface, .72));
+  const hi = HEX_RE.test(c.kopfInk || '') ? c.kopfInk : contrastOf(g[1], '#ffffff') > contrastOf(g[1], c.ink) ? '#ffffff' : c.ink;
+  return { bg: c.bg, surface: c.surface, 'surface-2': mixHex(c.surface, c.a1, dark ? .12 : .06), ink: c.ink, 'ink-2': mixHex(c.ink, c.bg, .38), line: c.line,
+    a1: c.a1, a1s: mixHex(c.a1, c.surface, dark ? .62 : .72), a2: c.a2, a2s: mixHex(c.a2, c.surface, dark ? .62 : .72),
+    a3, a3d: mixHex(a3, dark ? '#ffffff' : '#000000', .22), a3s: mixHex(a3, c.surface, dark ? .7 : .8), a3ink: contrastOf(a3, '#ffffff') >= contrastOf(a3, '#1a1a1a') ? '#ffffff' : '#1a1a1a',
+    g1: g[0], g2: g[1], g3: g[2], heroink: hi, good: dark ? '#78d29d' : '#2f8a5a', bad: dark ? '#ff8a8a' : '#c23b3b' };
+}
+/** Deko-Bilder und eigene Schriften nur als eingebettete Daten (Bilder als <img>: SVG darin kann keine Skripte ausführen und nichts nachladen) */
+const DEKO_RE = /^data:image\/(svg\+xml|png|gif|webp|jpeg)[;,]/i;
+export const WOFF2_RE = /^data:font\/woff2;base64,[A-Za-z0-9+/]+=*$/;
+/** Design einer probe-App (normalisiertes „theme“ aus dem Steckbrief, siehe pfpapp.js) → Angaben für doc.design */
+export function themeToDesign(th) {
+  if (!th || typeof th !== 'object') return null;
+  const d = {};
+  if (th.colors && (th.colors.l || th.colors.d)) { d.theme = 'eigen'; d.colors = clone(th.colors); }
+  else if (th.palette === 'grid' || th.palette === 'lumi') d.theme = th.palette;
+  else if (th.palette) { const i = PALETTES.findIndex(p => p.n.toLowerCase() === String(th.palette).toLowerCase()); if (i >= 0) { d.pal = i; d.theme = 'standard'; } }
+  for (const k of ['shape', 'corner', 'frame', 'fill', 'btn', 'btnStyle', 'divider', 'pattern']) if (th[k]) d[k] = th[k];
+  if (th.font === 'eigen' && WOFF2_RE.test(th.fontFile?.src || '')) { d.font = 'eigen'; d.fontFile = clone(th.fontFile); } else if (FONTS[th.font]) d.font = th.font;
+  return Object.keys(d).length ? d : null;
+}
 /** Hefteintrag (Lückentext): Hintergrund und Schrift */
 const HEFT_BG = [['', 'liniert'], ['kariert', 'kariert'], ['blanko', 'ohne Linien']];
 const HEFT_FONT = [['', 'wie bisher (Titel in der Lernpfad-Schrift)'], ['pixel', 'Pixel'], ['schlicht', 'Standard'], ['elegant', 'Elegant'], ['hand', 'Handschrift']];
@@ -335,6 +366,7 @@ export function startPathFinder(opts = {}) {
   const P = opts.storage || 'pathfinder';
   const DOCS = P + '.docs', CUR = P + '.cur', DOCKEY = id => P + '.doc.' + id;
   const appName = opts.appName || 'PathFinder';
+  const APP_DESIGN = opts.kiApp?.theme ? themeToDesign(opts.kiApp.theme) : opts.kiApp?.design || null; // Design der App, zu der dieser Lernpfad gehört (probe)
   if (!opts.player && !TEXM) import(modUrl('pftex.js')).then(m => { TEXM = m; }, () => { }); // Formeln nur im Editor erzeugen; der Player zeigt die gespeicherte MathML
   const T = { ...CORE }, FIELDS = {};
   for (const p of plugins) { Object.assign(T, p.blocks || {}); Object.assign(FIELDS, p.fields || {}); if (p.css) { const st = document.createElement('style'); st.textContent = p.css; document.head.appendChild(st); } }
@@ -351,8 +383,15 @@ export function startPathFinder(opts = {}) {
     };
     if (form === 'pruefung') { d.pointsOn = true; d.cert.on = false; d.design.font = 'schlicht'; d.design.shape = 'rund'; }
     if (form === 'befragung') { d.pointsOn = false; d.cert.on = false; d.design.font = 'schlicht'; d.design.shape = 'eckig'; d.design.theme = 'lumi'; } // Befragung: Stil „Lumi“
+    if (APP_DESIGN && (form === 'lernpfad' || form === 'challenge')) appDesignTo(d); // Lernpfad zu einer App (probe): startet im Design der App
     return d;
   };
+  /** Design einer App (APP_DESIGN: Farben, Formen, Schrift wie doc.design) auf einen Lernpfad übertragen – Kopfbild, Muster usw. bleiben */
+  function appDesignTo(d, A = APP_DESIGN) {
+    if (!A) return;
+    for (const k of ['corner', 'frame', 'fill', 'btn', 'btnStyle', 'colors', 'fontFile']) delete d.design[k];
+    Object.assign(d.design, clone(A)); if (d.design.font === 'eigen' && !d.design.fontFile) d.design.font = 'schlicht';
+  }
   /* Digitale Prüfung: Punkte immer an, keine Rückmeldung für Schüler; EXAM() = Schüler beantworten gerade eine Prüfung */
   const EXAMF = () => doc?.form === 'pruefung';
   /* Befragung: Fragen ohne richtig/falsch, keine Punkte, keine Sperren; NOLEARN = weder Lernpfad noch Challenge */
@@ -593,10 +632,16 @@ export function startPathFinder(opts = {}) {
   const darkMQ = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
   const scheme = () => schemePrev || (doc.design.scheme === 'hell' || doc.design.scheme === 'dunkel' ? doc.design.scheme : darkMQ?.matches ? 'dunkel' : 'hell');
   darkMQ?.addEventListener?.('change', () => { if (!schemePrev) { applyDesign(); render(); } });
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => { const off = lp.clientWidth > 0 && lp.clientWidth < 560; if (off !== lp.classList.contains('deko-off')) lp.classList.toggle('deko-off', off); }).observe(lp); // Deko-Streifen nur, wenn Platz ist (z. B. nicht neben einer App)
   function applyDesign() {
-    const p = PALETTES[doc.design.pal] || PALETTES[0], f = FONTS[doc.design.font] || FONTS.pixel, st = lp.style;
-    const grid = doc.design.theme === 'grid', lumi = doc.design.theme === 'lumi', sch = grid ? 'dunkel' : lumi ? 'hell' : scheme(), cols = grid ? GRID_THEME.dunkel : lumi ? LUMI_THEME : sch === 'dunkel' ? p.d || p.l : p.l; lp.dataset.scheme = sch; // „Hack“ ist immer dunkel, „Lumi“ immer hell
-    lp.dataset.theme = grid ? 'grid' : lumi ? 'lumi' : 'standard'; lp.dataset.fx = grid || lumi ? '' : p.fx || ''; if (lumi) st.setProperty('--lumi-stars', `url(${LUMI_STARS})`); // besondere Kopf-Effekte einzelner Paletten
+    const D = doc.design, p = PALETTES[D.pal] || PALETTES[0], ownF = D.font === 'eigen' && WOFF2_RE.test(D.fontFile?.src || ''), st = lp.style;
+    const f = ownF ? { d: `"PF Eigen", ${FONTS.schlicht.d}`, w: D.fontFile.w || 400, ls: '0' } : FONTS[D.font] || FONTS.pixel;
+    if (ownF) { let fs = document.getElementById('pf-font-eigen'); if (!fs) { fs = document.createElement('style'); fs.id = 'pf-font-eigen'; document.head.appendChild(fs); } if (fs._src !== D.fontFile.src) { fs._src = D.fontFile.src; fs.textContent = `@font-face { font-family: "PF Eigen"; src: url("${D.fontFile.src}") format("woff2"); font-display: swap; }`; } }
+    const own = D.theme === 'eigen' && (D.colors?.l || D.colors?.d); // eigene Farben (z. B. aus einer App): fehlt ein Modus, gilt immer der andere
+    const grid = D.theme === 'grid', lumi = D.theme === 'lumi', sch = grid ? 'dunkel' : lumi ? 'hell' : own && !D.colors.d ? 'hell' : own && !D.colors.l ? 'dunkel' : scheme();
+    const cols = grid ? GRID_THEME.dunkel : lumi ? LUMI_THEME : own ? themeCols(sch === 'dunkel' ? D.colors.d : D.colors.l) : sch === 'dunkel' ? p.d || p.l : p.l; lp.dataset.scheme = sch; // „Hack“ ist immer dunkel, „Lumi“ immer hell
+    lp.dataset.theme = grid ? 'grid' : lumi ? 'lumi' : 'standard'; lp.dataset.fx = grid || lumi || own ? '' : p.fx || '';
+    for (const [a, k] of [['corner', 'corner'], ['frame', 'frame'], ['fill', 'fill'], ['btn', 'btn'], ['btnstyle', 'btnStyle']]) { if (D[k]) lp.dataset[a] = D[k]; else delete lp.dataset[a]; } // Gestaltung der Bausteine und Knöpfe (leer = wie das Theme) if (lumi) st.setProperty('--lumi-stars', `url(${LUMI_STARS})`); // besondere Kopf-Effekte einzelner Paletten
     for (const k in cols) st.setProperty('--' + k, cols[k]);
     st.setProperty('--font-display', f.d); st.setProperty('--display-weight', f.w); st.setProperty('--display-ls', f.ls); st.setProperty('--fz', fz);
     lp.dataset.shape = doc.design.shape; lp.dataset.form = doc.form;
@@ -656,12 +701,14 @@ export function startPathFinder(opts = {}) {
       + (E() && !SURVEYF() && (!goals.length || !doc.rank) ? `<div class="ed-hint" style="display:inline-block">Lernziele und Rang: ⚙ Einstellungen → Kopf</div>` : '')
       + `</div></header><div class="lp-divider" aria-hidden="true"></div>`;
     h += `<nav class="lp-trail"><div class="lp-trail-in"><div class="lp-stops" id="stops">${doc.stations.map((s, i) => `<a data-sid="${s.id}" class="${!SURVEYF() && stationDone(s) ? 'done' : ''}${s.id === curSid ? ' cur' : ''}" title="${esc(s.title)}">${!SURVEYF() && stationDone(s) ? '✓' : esc(s.nr || i + 1)}</a>`).join('')}${doc.cert.on || EXAMF() ? `<a data-sid="cert" title="${EXAMF() ? 'Abgabe' : 'Abschluss'}">🏁</a>` : ''}</div>${SURVEYF() ? '' : `<span class="lp-count">${doc.stations.filter(stationDone).length} / ${doc.stations.length}</span>`}</div></nav>`;
+    { const on = (x, side) => x?.src && (x.side === 'links') === (side === 'l'), dk = side => !NOLEARN() && doc.stations.some(s => on(s.deko, side) || s.blocks.some(b => on(b.deko, side) && (E() || !b.hide)));
+      lp.classList.toggle('deko-r', dk('r')); lp.classList.toggle('deko-l', dk('l')); lp.classList.toggle('deko-off', lp.clientWidth > 0 && lp.clientWidth < 560); } // Deko-Streifen neben dem Inhalt; zu schmal → ausblenden
     gridNo = null; if (d.theme === 'grid') { gridNo = new Map(); let n = 0; for (const st of doc.stations) for (const b of st.blocks) if (isCheck(b)) gridNo.set(b.id, ++n); }
     h += `<main class="lp-main">`;
     if (doc.form === 'challenge') { const x = xpNow(), mx = xpMax() || 1; h += `<div class="lp-hud"><span>⚡ ${x} XP</span><span class="bar"><i style="width:${Math.round(100 * x / mx)}%"></i></span><span>von ${mx}</span></div>`; }
     (PG ? PG[pageNo] : doc.stations.map(s => ({ s, blocks: s.blocks, first: true, last: true }))).forEach(sg => {
       const s = sg.s, si = doc.stations.indexOf(s);
-      h += `<section class="lp-station${s.id === curSid ? ' cur' : ''}${sg.first ? '' : ' lp-cont'}" id="st-${s.id}" data-sid="${s.id}">`;
+      h += `<section class="lp-station${s.id === curSid ? ' cur' : ''}${sg.first ? '' : ' lp-cont'}" id="st-${s.id}" data-sid="${s.id}">` + (sg.first ? dekoImg(s.deko, ' st') : '');
       h += `<div class="lp-sh"><span class="lp-nr">${esc(s.nr || si + 1)}</span><div style="flex:1;min-width:0">${ce('$st.sub', s.sub, 'Untertitel der Station', { tag: 'small' })}${ce('$st.title', s.title, 'Titel der Station', { tag: 'h2', anim: s.anim, key: 'st:' + s.id })}</div>`
         + `<span class="ed-station-tools"><button data-sact="cfg" title="Station einstellen">⚙</button><button data-sact="up" title="Station nach oben">↑</button><button data-sact="down" title="Station nach unten">↓</button><button data-sact="del" title="Station löschen">🗑</button></span></div>`;
       let open = false, stepHidden = false;
@@ -840,8 +887,9 @@ export function startPathFinder(opts = {}) {
     if (!t) t = b.type === 'quiz' ? { k: 'quiz', l: 'Quiz' } : b.type === 'gap' ? { k: 'fill', l: 'Lückentext' } : b.type === 'match' ? { k: 'quiz', l: 'Zuordnen' } : b.type === 'essay' ? { k: 'lesen', l: 'Freitext' } : { k: 'quiz', l: 'Aufgabe' };
     return t;
   }
+  const dekoImg = (dk, cls = '') => dk?.src && !NOLEARN() && DEKO_RE.test(dk.src) ? `<img class="lp-deko ${dk.side === 'links' ? 'l' : 'r'}${cls}" src="${String(dk.src).replace(/"/g, '%22')}" alt="" aria-hidden="true" draggable="false">` : '';
   const wrap = (b, inner, cls = '') => {
-    const n = gridNo?.get(b.id);
+    const n = gridNo?.get(b.id); inner = dekoImg(b.deko) + inner;
     if (E() && b.hide) { cls += ' pf-off'; inner = `<span class="pf-eye" title="Ausgeblendet – für Schüler nicht sichtbar" aria-label="ausgeblendet">${EYE_OFF}</span>` + inner; }
     if (!n) return `<div class="blk ${cls}" data-id="${b.id}">${E() ? tools(b) : ''}${ptsTag(b)}${inner}</div>`;
     const t = gridTag(b), row = `<div class="lp-tagrow"><span class="lp-tag">#${n} · ${esc(t.l)}</span>${t.where ? `<span class="where">${esc(t.where)}</span>` : ''}${b.xp && doc.form === 'challenge' ? `<span class="txp">${+b.xp} XP</span>` : ''}</div>`;
@@ -2053,6 +2101,10 @@ export function startPathFinder(opts = {}) {
     uml: [{ k: 'name', l: 'Klassenname', t: 'text' }, { k: 'attrs', l: 'Attribute', t: 'list', ph: 'Attribut' }, { k: 'methods', l: 'Methoden', t: 'list', ph: 'Methode' }],
   };
   const getP = (o, p) => p.split('.').reduce((a, k) => a?.[k], o);
+  /** Deko im schmalen Streifen neben Baustein bzw. Station (nicht in Prüfungen, Befragungen und fremden Designs) */
+  const DEKO_FIELDS = wo => doc.skin || NOLEARN() ? [] : [{ k: 'deko.src', l: 'Deko ' + wo, t: 'image' },
+    { k: 'deko.side', l: 'Deko-Streifen', t: 'select', o: [['rechts', 'rechts'], ['links', 'links']], show: x => !!x.deko?.src, help: 'Schmuck neben dem Inhalt, z. B. herunterhängende Kabel oder Ranken (am besten ein schmales, hochkantes SVG). Auf schmalen Bildschirmen wird er ausgeblendet.' }];
+  const dekoTidy = x => { if (x && x.deko && !x.deko.src) delete x.deko; else if (x?.deko && !x.deko.side) x.deko.side = 'rechts'; };
   let dlg = null;
   function closeDlg(apply) { if (!dlg) return; if (apply) dlg.apply(); dlg.el.remove(); dlg.bd.remove(); dlg = null; }
   function dialog(cls = '') {
@@ -2082,15 +2134,16 @@ export function startPathFinder(opts = {}) {
     } else if (id.startsWith('st:')) {
       const s = doc.stations.find(x => x.id === id.slice(3)); b = live ? s : { title: s.title, sub: s.sub, nr: s.nr || '', check: s.check, step: !!s.step, anim: s.anim || '' }; title = '⚙ Station';
       fields = [{ k: 'title', l: 'Titel', t: 'text' }, { k: 'sub', l: 'Untertitel', t: 'text' }, { k: 'nr', l: 'Eigenes Zeichen statt Nummer (z. B. ✂)', t: 'text', help: 'leer = automatische Nummer' }, { k: 'check', l: 'Haken „Station erledigt“ am Ende', t: 'check' }, { k: 'step', l: 'Schrittweise aufdecken: nach jeder Aufgabe geht es erst weiter, wenn sie gelöst ist', t: 'check', show: () => !EXAMF() }, { k: 'anim', l: 'Animation des Stationstitels', t: 'select', o: ANIM_OPTS },
-        { k: 'appView', l: 'App links in dieser Station', t: 'select', show: () => plugins.some(p => p.id === 'papp'), o: [['', 'automatisch – erscheint, sobald eine App-Aufgabe kommt'], ['aus', 'ausblenden – Lernpfad in voller Breite'], ['ein', 'einblenden']] }];
-      apply = () => { Object.assign(s, b); if (!s.appView) delete s.appView; commit(); render(); };
+        { k: 'appView', l: 'App links in dieser Station', t: 'select', show: () => plugins.some(p => p.id === 'papp'), o: [['', 'automatisch – erscheint, sobald eine App-Aufgabe kommt'], ['aus', 'ausblenden – Lernpfad in voller Breite'], ['ein', 'einblenden']] }, ...DEKO_FIELDS('neben der Station')];
+      if (!live) b.deko = s.deko ? clone(s.deko) : undefined;
+      apply = () => { Object.assign(s, b); if (!s.appView) delete s.appView; dekoTidy(s); commit(); render(); };
     } else {
       const r = findBlock(id); b = live ? r.b : clone(r.b); const t = def(b);
-      fields = [...(t?.form || FORMS[b.type] || []), ...(doc.skin ? [] : [{ k: 'hide', l: 'Ausblenden', t: 'switch', help: 'Für Schüler nicht sichtbar' }])];
+      fields = [...(t?.form || FORMS[b.type] || []), ...(doc.skin ? [] : [{ k: 'hide', l: 'Ausblenden', t: 'switch', help: 'Für Schüler nicht sichtbar' }]), ...DEKO_FIELDS('neben dem Baustein')];
       title = b.type === 'info' ? (INFO_KINDS[b.kind]?.[0] + ' ' + INFO_KINDS[b.kind]?.[1]) : b.type === 'widget' && b.kind !== 'experiment' ? '🧩 Eigenes Widget' : (t?.ic || '') + ' ' + (t?.n || b.type);
-      apply = () => { const rr = findBlock(id); if (rr) rr.st.blocks[rr.i] = b; commit(); render(); };
+      apply = () => { dekoTidy(b); const rr = findBlock(id); if (rr) rr.st.blocks[rr.i] = b; commit(); render(); };
     }
-    if (live) apply = () => { softCommit(); render(); };
+    if (live) apply = () => { dekoTidy(b); softCommit(); render(); };
     const changed = () => { if (live) apply(); };
     const takeBtn = (kind, k) => host.selectedCell ? `<button class="take" data-take="${kind}" data-tk="${k}">${kind === 'cell' ? '▦ gewählte Zelle' : 'fx aus ' + esc(host.name || 'App')}</button>` : '';
     const draw = () => {
@@ -2257,6 +2310,8 @@ export function startPathFinder(opts = {}) {
     const draw = () => {
       const d = doc.design;
       const pat = d.pattern || 'punkte', custom = !PATTERNS.some(x => x[0] === pat);
+      const own = d.theme === 'eigen' && !!(d.colors?.l || d.colors?.d), oneMode = own && !(d.colors.l && d.colors.d) ? (d.colors.l ? 'hell' : 'dunkel') : '';
+      const ownK = own ? (oneMode ? (d.colors.l ? 'l' : 'd') : scheme() === 'dunkel' ? 'd' : 'l') : 'l', ownC = own ? d.colors[ownK] : {};
       el.innerHTML = `${live ? '<div class="pf-ptitle">Allgemein</div>' : '<header><b>Allgemein</b><button class="ok" data-x="ok">Fertig</button></header>'}<div class="ed-form">
         <fieldset><legend>Art</legend>
         ${seg('form', [['lernpfad', 'Lernpfad'], ['challenge', 'Challenge'], ['pruefung', 'Digitale Prüfung'], ['befragung', 'Befragung']].filter(([v]) => formOk(v)), doc.form)}
@@ -2266,13 +2321,22 @@ export function startPathFinder(opts = {}) {
         </fieldset>
         ${metaUI()}
         <fieldset><legend>Aussehen</legend>
-        <label>Farbpalette <span class="help">${d.theme === 'lumi' ? 'Lumi · immer hell' : d.theme === 'grid' ? 'Hack · immer dunkel' : esc(PALETTES[d.pal].n) + ' · ' + (scheme() === 'dunkel' ? 'dunkler' : 'heller') + ' Modus'}</span></label><div class="ed-sw">${PALETTES.map((p, i) => { const c = scheme() === 'dunkel' ? p.d || p.l : p.l, on = d.theme !== 'grid' && i === d.pal; return PAL_ICONS[p.fx] ? `<button class="ic" data-pal="${i}" title="${esc(p.n)}" aria-pressed="${on}">${PAL_ICONS[p.fx]}</button>` : `<button data-pal="${i}" title="${esc(p.n)}" aria-pressed="${on}" style="background:${c.bg}"><span style="background:${c.a1}"></span><span style="background:${c.a2}"></span><span style="background:${c.a3}"></span></button>`; }).join('')}<button class="ic" data-hack="1" title="Hack (immer dunkel)" aria-pressed="${d.theme === 'grid'}">${PAL_ICONS.hack}</button><button class="ic lumi" data-lumi="1" title="Lumi (Eule, Nachthimmel, Papier – immer hell)" aria-pressed="${d.theme === 'lumi'}"><img src="${LUMI_OWL}" alt="Lumi" style="image-rendering:pixelated;width:100%;height:100%;background:#221e44;border-radius:4px"></button></div>
-${d.theme === 'lumi' ? `<span class="help">„Lumi“: Nachthimmel mit Pixel-Sternen, Inhalt auf einem Papierblatt, als Kopfbild die animierte Eule Lumi (eigenes Bild unter Kopf möglich). Standard für Befragungen.</span>` : d.theme === 'grid' ? `<span class="help">„Hack“: immer dunkel, Raster-Kopf mit grünem Pixel-Totenkopf (eigenes Bild unter Kopf möglich), Aufgaben mit farbiger Kante und Schild (#1 · FORMEL).</span>` : `
+        ${APP_DESIGN ? `<button class="add" data-appdesign="1" title="Farben, Formen und Schrift wieder wie in der App">🧩 Design der App ${esc(opts.kiApp.name || '')} übernehmen</button>` : ''}
+        <label>Farbpalette <span class="help">${d.theme === 'lumi' ? 'Lumi · immer hell' : d.theme === 'grid' ? 'Hack · immer dunkel' : own ? 'eigene Farben · ' + (oneMode ? 'immer ' + oneMode : (scheme() === 'dunkel' ? 'dunkler' : 'heller') + ' Modus') : esc(PALETTES[d.pal].n) + ' · ' + (scheme() === 'dunkel' ? 'dunkler' : 'heller') + ' Modus'}</span></label><div class="ed-sw">${PALETTES.map((p, i) => { const c = scheme() === 'dunkel' ? p.d || p.l : p.l, on = !['grid', 'lumi', 'eigen'].includes(d.theme) && i === d.pal; return PAL_ICONS[p.fx] ? `<button class="ic" data-pal="${i}" title="${esc(p.n)}" aria-pressed="${on}">${PAL_ICONS[p.fx]}</button>` : `<button data-pal="${i}" title="${esc(p.n)}" aria-pressed="${on}" style="background:${c.bg}"><span style="background:${c.a1}"></span><span style="background:${c.a2}"></span><span style="background:${c.a3}"></span></button>`; }).join('')}${d.colors ? (c => `<button data-own="1" title="eigene Farben${APP_DESIGN ? ' (aus der App)' : ''}" aria-pressed="${own}" style="background:${c.bg};outline:2px dashed ${c.a1};outline-offset:-5px"><span style="background:${c.a1}"></span><span style="background:${c.a2}"></span><span style="background:${c.a3 || c.a2}"></span></button>`)(d.colors[scheme() === 'dunkel' && d.colors.d ? 'd' : 'l'] || d.colors.d) : ''}<button class="ic" data-hack="1" title="Hack (immer dunkel)" aria-pressed="${d.theme === 'grid'}">${PAL_ICONS.hack}</button><button class="ic lumi" data-lumi="1" title="Lumi (Eule, Nachthimmel, Papier – immer hell)" aria-pressed="${d.theme === 'lumi'}"><img src="${LUMI_OWL}" alt="Lumi" style="image-rendering:pixelated;width:100%;height:100%;background:#221e44;border-radius:4px"></button></div>
+${own ? `<div class="ed-owncols">${[['bg', 'Hintergrund'], ['surface', 'Fläche'], ['ink', 'Schrift'], ['line', 'Linien'], ['a1', 'Akzent 1'], ['a2', 'Akzent 2'], ['a3', 'Knöpfe']].map(([k, n]) => `<label class="ed-color"><input type="color" data-col="${k}" value="${esc(hex6(ownC[k] || ownC.a2))}"><span>${n}</span></label>`).join('')}</div><span class="help">Eigene Farben${APP_DESIGN ? ' aus dem Design der App' : ''} (${ownK === 'd' ? 'dunkler' : 'heller'} Modus) – zum Anpassen antippen. Daraus entstehen alle weiteren Farbtöne.</span>` : ''}
+${d.theme === 'lumi' ? `<span class="help">„Lumi“: Nachthimmel mit Pixel-Sternen, Inhalt auf einem Papierblatt, als Kopfbild die animierte Eule Lumi (eigenes Bild unter Kopf möglich). Standard für Befragungen.</span>` : d.theme === 'grid' ? `<span class="help">„Hack“: immer dunkel, Raster-Kopf mit grünem Pixel-Totenkopf (eigenes Bild unter Kopf möglich), Aufgaben mit farbiger Kante und Schild (#1 · FORMEL).</span>` : oneMode ? '' : `
         <label>Vorschau</label>${seg('preview', [['hell', '☀ Hell'], ['dunkel', '☾ Dunkel']], scheme())}
         <label>Für Schüler</label>${seg('scheme', [['auto', 'wie das Gerät'], ['hell', 'immer hell'], ['dunkel', 'immer dunkel']], d.scheme || 'auto')}
         <span class="help">„wie das Gerät“: Der Lernpfad erscheint hell oder dunkel, je nachdem, wie das iPad eingestellt ist. Prüfe mit der Vorschau beide Modi – vor allem Bilder und Grafiken.</span>`}
-        <label>Schrift</label>${seg('font', Object.entries(FONTS).map(([k, f]) => [k, f.n]), d.font)}
+        <label>Schrift</label>${seg('font', [...Object.entries(FONTS).map(([k, f]) => [k, f.n]), ...(d.fontFile?.src ? [['eigen', d.fontFile.name || 'eigene']] : [])], d.font)}
+        ${d.font === 'eigen' && d.fontFile ? `<span class="help">Eigene Schrift für Überschriften: ${esc(d.fontFile.name || '')} · Lizenz: ${esc(d.fontFile.lizenz || '–')}${d.fontFile.quelle ? ' · ' + esc(d.fontFile.quelle) : ''}</span>` : ''}
         <label>Stationen</label>${seg('shape', [['eckig', '▢ eckig'], ['rund', '◯ rund'], ['skizze', '✎ skizziert']], d.shape)}
+        <label>Bausteine <span class="help">Ecken · Rahmen · Fläche</span></label>${seg('corner', [['', 'wie Theme'], ['eckig', 'eckig'], ['leicht', 'leicht rund'], ['rund', 'rund']], d.corner || '')}
+        ${seg('frame', [['', 'wie Theme'], ['keiner', 'ohne Rahmen'], ['duenn', 'dünn'], ['kraeftig', 'kräftig'], ['schatten', 'Schatten'], ['pixel', 'Pixel']], d.frame || '')}
+        ${seg('fill', [['', 'wie Theme'], ['flaeche', 'Fläche'], ['transparent', 'durchsichtig'], ['getoent', 'getönt']], d.fill || '')}
+        <label>Knöpfe <span class="help">Form · Stil</span></label>${seg('btn', [['', 'wie Theme'], ['eckig', 'eckig'], ['rund', 'rund'], ['pille', 'Pille']], d.btn || '')}
+        ${seg('btnStyle', [['', 'wie Theme'], ['gefuellt', 'gefüllt'], ['umrandet', 'umrandet'], ['pixel', 'Pixel']], d.btnStyle || '')}
+        ${NOLEARN() ? '' : '<span class="help">Deko neben Stationen und Bausteinen: ⚙ der Station bzw. des Bausteins.</span>'}
         <div class="row"><label>Animation Titel${sel('title', doc.anim?.title)}</label><label>Animation Untertitel${sel('subtitle', doc.anim?.subtitle)}</label></div>
         <label>Stil Trennstrich <span class="help">unter dem Kopf</span></label>${seg('divider', [['linie', 'Linie'], ['doppelt', 'Doppelt'], ['gestrichelt', 'Gestrichelt'], ['punkte', 'Punkte'], ['welle', 'Welle'], ['keiner', 'keiner']], d.divider || 'linie')}
         ${(d.divider || 'linie') !== 'keiner' ? `<label>Farbe Trennstrich</label><div class="ed-divc"><button data-divpal="1" aria-pressed="${!d.divColor}">wie Farbpalette</button><label class="ed-color" aria-pressed="${!!d.divColor}"><input type="color" id="divColIn" value="${esc(d.divColor || paletteDiv(d))}"><span>eigene Farbe</span></label></div>` : ''}
@@ -2294,12 +2358,14 @@ ${d.theme === 'lumi' ? `<span class="help">„Lumi“: Nachthimmel mit Pixel-Ste
       if (t.dataset.x) { closeDlg(true); return; }
       if (t.dataset.pal) { doc.design.pal = +t.dataset.pal; doc.design.theme = 'standard'; }
       if (t.dataset.hack) doc.design.theme = 'grid';
+      if (t.dataset.own) doc.design.theme = 'eigen';
+      if (t.dataset.appdesign) { appDesignTo(doc); toast('Design der App übernommen'); }
       if (t.dataset.lumi) doc.design.theme = 'lumi';
       if (t.dataset.pat) doc.design.pattern = t.dataset.pat;
       if (t.dataset.divpal) delete doc.design.divColor;
       if (t.dataset.gadd) doc.goals.push('');
       if (t.dataset.gdel) doc.goals.splice(+t.dataset.gdel, 1);
-      const sg = t.closest('[data-seg]'); if (sg) { const k = sg.dataset.seg; if (k === 'form') { doc.form = t.dataset.v; if (EXAMF()) doc.pointsOn = true; } else if (k === 'preview') schemePrev = t.dataset.v; else if (k === 'scheme') { doc.design.scheme = t.dataset.v; schemePrev = null; } else doc.design[k] = t.dataset.v; }
+      const sg = t.closest('[data-seg]'); if (sg) { const k = sg.dataset.seg; if (k === 'form') { doc.form = t.dataset.v; if (EXAMF()) doc.pointsOn = true; } else if (k === 'preview') schemePrev = t.dataset.v; else if (k === 'scheme') { doc.design.scheme = t.dataset.v; schemePrev = null; } else if (t.dataset.v) doc.design[k] = t.dataset.v; else delete doc.design[k]; }
       draw(); render(); if (live) softCommit(); if (t.dataset.gadd) $$('[data-goal]', el).pop()?.focus();
     });
     el.addEventListener('input', e => {
@@ -2314,6 +2380,7 @@ ${d.theme === 'lumi' ? `<span class="help">„Lumi“: Nachthimmel mit Pixel-Ste
       if (t.id === 'patK') { doc.design.patDensity = +t.value; applyDesign(); }
       if (t.id === 'divColIn') { doc.design.divColor = t.value; applyDesign(); $$('[data-divpal]', el).forEach(x => x.setAttribute('aria-pressed', 'false')); t.closest('.ed-color')?.setAttribute('aria-pressed', 'true'); }
       if (t.id === 'patO') { doc.design.patOpacity = +t.value; applyDesign(); }
+      if (t.dataset.col && doc.design.colors) { const D = doc.design, k = D.colors.l && D.colors.d ? (scheme() === 'dunkel' ? 'd' : 'l') : D.colors.l ? 'l' : 'd'; D.colors[k] = { ...D.colors[k], [t.dataset.col]: t.value }; applyDesign(); }
       if (live) softCommit();
     });
     el.addEventListener('change', async e => {
@@ -2879,13 +2946,14 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   function lookHtml(look = {}, T, { keep = false } = {}) {
     const o = (v, t, cur) => `<option value="${esc(v)}"${v === (cur || '') ? ' selected' : ''}>${esc(t)}</option>`;
     return `<fieldset class="ki-look" id="kiLook"><legend>🎨 Aussehen</legend>
-      <div class="row"><label>Theme<select data-look="theme">${o('', keep ? 'beibehalten' : 'KI wählt passend zum Thema', look.theme)}<optgroup label="Farbpalette">${PALETTES.map(p => o(p.n, p.n, look.theme)).join('')}</optgroup><optgroup label="Design">${T.LOOK_THEMES.map(([k, n]) => o(k, n, look.theme)).join('')}</optgroup></select></label>
+      <div class="row"><label>Theme<select data-look="theme">${o('', keep ? 'beibehalten' : 'KI wählt passend zum Thema', look.theme)}${APP_DESIGN || (opts.kiApps || []).some(a => a.theme) ? `<optgroup label="App">${o('app', APP_DESIGN ? 'Design der App ' + (opts.kiApp.name || '') : 'Design der gewählten App', look.theme)}</optgroup>` : ''}<optgroup label="Farbpalette">${PALETTES.map(p => o(p.n, p.n, look.theme)).join('')}</optgroup><optgroup label="Design">${T.LOOK_THEMES.map(([k, n]) => o(k, n, look.theme)).join('')}</optgroup></select></label>
         <label>Schrift<select data-look="font">${o('', keep ? 'beibehalten' : 'KI wählt passend', look.font)}${T.LOOK_FONTS.map(([k, n]) => o(k, n, look.font)).join('')}</select></label></div>
       <label>Optionale Hinweise für das Aussehen<textarea data-look="hint" rows="3" placeholder="${esc(LOOK_PH)}">${esc(look.hint || '')}</textarea></label>
       <span class="help">Verbindlich ist für die KI nur das Format für ${esc(appName)} – bei der Gestaltung (Kopfbild, Bilder, Figuren, Animationen) hat sie Freiheit.</span></fieldset>`;
   }
   /** gewähltes Theme und Schrift fest übernehmen (die KI schreibt sie zwar in den Kopf – sicher ist sicher) */
-  function applyLook(d, look = {}) {
+  function applyLook(d, look = {}, info = null) {
+    if (look.theme === 'app') { const A = appLook(info); if (A) { appDesignTo(d, A.d); if (look.font) d.design.font = look.font; } return; }
     if (look.theme === 'grid' || look.theme === 'lumi') d.design.theme = look.theme;
     else if (look.theme) { const i = PALETTES.findIndex(p => p.n === look.theme); if (i >= 0) { d.design.pal = i; delete d.design.theme; } }
     if (look.font) d.design.font = look.font;
@@ -2911,7 +2979,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       inhalte: lb ? (info.inh || []).filter(k => lb.k.includes(k)) : [],
       alleInhalte: lb ? lb.k : [],
       extra: info.extra || '',
-      look: info.look || {},
+      look: lookFor(info.look, info),
       ...(info.art === 'pruefung' || info.art === 'challenge' ? { types: (Array.isArray(info.types) ? info.types : ['quiz', 'gapbank', 'gap', 'match', 'short', 'essay']).filter(k => info.art === 'pruefung' || (k !== 'essay' && k !== 'hand')) } : {}),
       ...(basisOf() ? { basis: basisOf().text, basisTitle: basisOf().title } : {})
     };
@@ -2967,6 +3035,20 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const nav = (i, last) => `<div class="ki-btns ki-wnav">${i > 1 ? `<button type="button" class="lp-btn alt" data-wgo="${i - 1}">‹ Zurück</button>` : ''}<span class="sp"></span>${i < last ? `<button type="button" class="lp-btn${i === last - 1 ? ' alt' : ''}" data-wgo="${i + 1}">${i === last - 1 ? 'Weiter: Antwort einfügen' : 'Weiter'} ›</button>` : ''}</div>`;
     return { bar, go, nav };
   }
+  /** Aussehen für den Prompt: beim Design der App auch ihre Farben und ihr Deko-Motiv; vorgewählt ist es bei Lernpfaden einer App */
+  /** Design der App zum Lernpfad: fest (opts.kiApp, App-Lernpfad in probe) oder die im KI-Dialog gewählte Umsetzung (opts.kiApps) */
+  function appLook(info) {
+    if (APP_DESIGN) return { d: APP_DESIGN, name: opts.kiApp.name || 'App', motiv: opts.kiApp.theme?.motiv || '' };
+    const a = info ? kiAppOf(info) : null, d = a?.theme ? themeToDesign(a.theme) : null;
+    return d ? { d, name: a.name || 'App', motiv: a.theme.motiv || '' } : null;
+  }
+  function lookFor(look = {}, info = null) {
+    const L = appLook(info); if (look.theme !== 'app') return look; if (!L) return { ...look, theme: '' };
+    const A = L.d, c = A.theme === 'eigen' ? A.colors?.l || A.colors?.d : null, p = !c && A.pal != null ? PALETTES[A.pal] : null;
+    const farben = c ? `Hintergrund ${c.bg}, Fläche ${c.surface}, Schrift ${c.ink}, Akzente ${[...new Set([c.a1, c.a2, c.a3].filter(Boolean))].join(', ')}` : A.theme === 'grid' ? 'dunkel mit Neon-Grün (Design „Hack“)' : A.theme === 'lumi' ? 'Nachtblau, Lila und Gelb (Design „Lumi“)' : p ? `Farbpalette „${p.n}“ (${p.l.a1}, ${p.l.a2}, ${p.l.a3})` : '';
+    return { ...look, app: { name: L.name, motiv: L.motiv, farben, font: !!A.font } };
+  }
+  const lookPre = (look, info = null) => APP_DESIGN ? (!look?.theme ? { ...(look || {}), theme: 'app' } : look) : look?.theme === 'app' && !appLook(info) ? { ...look, theme: '' } : look || {};
   const kiStore = () => { const KK = (opts.storage || 'pathfinder') + '.ki'; let info = {}; try { info = JSON.parse(LS.get(KK)) || {}; } catch (e) { } return { info, save: () => LS.set(KK, JSON.stringify(info)) }; };
 
   /**
@@ -3071,7 +3153,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   async function openKIImport(pre = {}) {
     const T = await loadText(), env = textEnv(), { el, bd } = dialog('ki-dlg'); bd.onclick = () => closeDlg(false); dlg = { el, bd, apply: () => { } };
     const S = kiStore(), info = S.info; let src = null, parsed = null, fileAtt = {};
-    const look = { ...(info.look || {}) }, imp = { art: pre.art || (formOk('lernpfad') ? 'lernpfad' : 'challenge'), extra: '' };
+    const look = lookPre(info.look), imp = { art: pre.art || (formOk('lernpfad') ? 'lernpfad' : 'challenge'), extra: '' };
     const { bar, go, nav } = wizNav(el, ['Datei hochladen', 'Hinweise & Prompt', 'Antwort einfügen']);
     const o = (v, t, cur) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(t)}</option>`;
     el.innerHTML = `<header><b>⤒ Fremden Lernpfad für ${esc(appName)} importieren</b><button class="ok" data-x="1">Schließen</button></header><div class="ed-form">${bar}
@@ -3121,7 +3203,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (t.dataset.icopy) {
         if (!src) { go(1); toast('Bitte zuerst die Datei wählen'); return; }
         const fach = $('#kiFach', el).value.trim(), jg = $('#kiJg', el).value;
-        const p = T.promptConvert({ name: src.name, text: src.text, extern: src.extern, art: imp.art, extra: $('#kiExtra', el).value, look, fach, jg }, env);
+        const p = T.promptConvert({ name: src.name, text: src.text, extern: src.extern, art: imp.art, extra: $('#kiExtra', el).value, look: lookFor(look), fach, jg }, env);
         if (await copyText(p)) kiCopiedPopup('mit dem Umbau fertig ist', src.extern ? `<p><b>Lade dort auch die Datei „${esc(src.name)}“ hoch.</b></p>` : '', () => go(3)); else toast('Kopieren ging nicht');
         return;
       }
@@ -3247,6 +3329,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       info.fsel = hit; if (hit === '*') info.ffrei = f;
     }
     if (pre.proj !== undefined) info.proj = pre.proj; // probe: „＋ Neuer Unterricht → JPad-Challenge“ usw.: App schon gewählt
+    info.look = lookPre(info.look, info); if (pre.proj && appLook(info) && !info.look.theme) info.look = { ...info.look, theme: 'app' }; // Lernpfad zu einer App: Design der App vorgewählt
     if (+pre.jg >= 5 && +pre.jg <= 13) { if (String(info.jg) !== String(+pre.jg)) { info.lb = ''; info.inh = []; } info.jg = String(+pre.jg); }
     if (+pre.min > 0) info.min = L.UMFANG.reduce((a, b) => Math.abs(b - pre.min) < Math.abs(a - pre.min) ? b : a);
     if (pre.thema) info.thema = pre.thema;
@@ -3416,7 +3499,9 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       }
       if (t.dataset.kmat != null) { info.matExt = t.checked; save(); }
       if (t.dataset.look) { info.look = { ...(info.look || {}), [t.dataset.look]: t.value }; save(); }
-      if (t.dataset.kproj) { info.proj = t.checked ? t.dataset.kproj : ''; $$('[data-kproj]', el).forEach(x => { if (x !== t) x.checked = false; }); save(); } // höchstens eine Umsetzung
+      if (t.dataset.kproj) { info.proj = t.checked ? t.dataset.kproj : ''; $$('[data-kproj]', el).forEach(x => { if (x !== t) x.checked = false; });
+        const ls = $('#kiLook [data-look="theme"]', el), A = appLook(info); if (ls) { if (A && !info.look?.theme) { info.look = { ...(info.look || {}), theme: 'app' }; ls.value = 'app'; } else if (!A && info.look?.theme === 'app') { info.look = { ...info.look, theme: '' }; ls.value = ''; } } // App mit eigenem Design gewählt: vorwählen
+        save(); } // höchstens eine Umsetzung
       if (t.dataset.kty != null) { info.types = $$('[data-kty]', el).filter(x => x.checked).map(x => x.dataset.kty); save(); }
       if (t.id === 'kiP1' || t.id === 'kiP2') {
         let p1 = +$('#kiP1', el).value, p2 = +$('#kiP2', el).value;
@@ -3460,7 +3545,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (t.dataset.copy === 'doc') toast(await copyText('Überarbeite diesen Lernpfad. Behalte das Format genau bei und antworte nur mit dem vollständigen Lernpfad in einem Codeblock. Verweise wie anhang:bild1 ohne Eintrag im Anhang einfach stehen lassen.\n\n' + T.formatHelp(env) + '\nLERNPFAD:\n' + T.docToText(doc, env)) ? `📋 ${W.a} als Text kopiert (mit Formatbeschreibung)` : 'Kopieren ging nicht');
       if (t.dataset.copy === 'show') { const pre = document.createElement('pre'); pre.className = 'ki-fmt'; pre.textContent = T.formatHelp(env); t.closest('.ki-btns').after(pre); t.remove(); }
       if (t.id === 'kiOpen' && parsed && !parsed.errors.length) {
-        const d = parsed.doc, pi = kiPromptInfo(info, L); if (!plain(d.kicker || '').trim()) d.kicker = esc(pi.kopf); applyLook(d, info.look);
+        const d = parsed.doc, pi = kiPromptInfo(info, L); if (!plain(d.kicker || '').trim()) d.kicker = esc(pi.kopf); applyLook(d, info.look, info);
         const app = asApp(); if (app) { d.form = 'lernpfad'; delete d.exam; }
         if (d.form !== 'pruefung' && d.form !== 'befragung' && (pi.fach || info.jg)) { // Einordnung aus dem KI-Dialog übernehmen
           const lb = L.lernbereiche(info.fsel, +info.jg || 0).find(x => x.id === info.lb);

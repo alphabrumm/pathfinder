@@ -6,7 +6,9 @@ die Seite später sehen. Gebaut für das iPad (mit oder ohne Tastatur).
 
 * **Alles lokal:** kein Login, kein Server, keine Daten an Dritte. Lernpfade werden im Browser gespeichert.
 * **Design zum Zusammenklicken:** Lernpfad oder Challenge, 10 Farbpaletten, 3 Schriftstile, runde oder eckige Stationen,
-  eigenes Kopfbild, Textanimationen.
+  eigenes Kopfbild, Textanimationen; Bausteine mit eckigen, leicht oder stark runden Ecken, ohne Rahmen, dünn, kräftig, mit Schatten oder
+  Pixel-Schatten, Knöpfe als Pille, gefüllt, umrandet oder im Pixel-Stil; eigene Farben (z. B. aus dem Design einer probe-App);
+  **Deko** in einem schmalen Streifen neben Stationen und Bausteinen (z. B. herunterhängende Kabel, von der KI gezeichnet).
 * **KI-Tools:** Lernpfad, Challenge oder Prüfung erstellen (mit Bereich **Aussehen**: Theme, Schrift, freie Wünsche – verbindlich ist für
   die KI nur das Format, gestalten darf sie frei), **Lernpfad mit KI anpassen** (ganzer Lernpfad, eine Station oder ein Inhalt; die Fremd-KI
   schickt nur Änderungen – ERSETZE/ÄNDERE/NEU/LÖSCHE/NEUE STATION/KOPFBILD wie beim KI-Assistenten; vorher wird die bisherige Fassung als

@@ -5,7 +5,7 @@ description: Digitale Prüfungen für probe (probe.pandapy.de) im PathFinder-Tex
 
 # probe-Prüfungen
 
-Erzeugt aus alphabrumm/pathfinder (`tools/doku.mjs`, PathFinder 2026-11-28e). Die Spezifikation unten ist dieselbe, die probe
+Erzeugt aus alphabrumm/pathfinder (`tools/doku.mjs`, PathFinder 2026-11-29a). Die Spezifikation unten ist dieselbe, die probe
 als „Prompt für externe KI“ anzeigt. Weicht etwas vom aktuellen probe-Verhalten ab, gilt der Code in alphabrumm/pathfinder
 (`core/pftext.js`, `core/pfsplit.js`).
 
@@ -105,6 +105,9 @@ Untertitel: kurze Unterzeile
 Art: Lernpfad            (oder: Challenge, Prüfung)
 Farbe: Pastell | Meer | Wald | Sonnenuntergang | Lavendel | Bonbon | Papier | Schiefer | Retro-Arcade | Nacht | Tafel | Terminal
 Schrift: Pixel | schlicht | elegant | Handwriting
+Stationen: eckig | rund | skizziert   (optional: Form der Stationsnummern)
+Bausteine: leicht rund, Schatten     (optional, kombinierbar: Ecken eckig | leicht rund | rund · Rahmen ohne Rahmen | dünn | kräftig | Schatten | Pixel · Fläche Fläche | durchsichtig | getönt)
+Knöpfe: Pille, gefüllt               (optional: Form eckig | rund | Pille · Stil gefüllt | umrandet | Pixel)
 Ziele:
 - Lernziel 1
 - Lernziel 2
@@ -118,6 +121,7 @@ Aufdecken: schrittweise        (optional, nicht in Prüfungen: in allen Statione
 ## Station: Titel der Station | kurze Unterzeile
 Animation: einblenden          (optional, direkt nach der Stationszeile: Animation des Stationstitels)
 Aufdecken: schrittweise        (optional, direkt nach der Stationszeile: nur in dieser Station Schritt für Schritt aufdecken)
+Stations-Deko: anhang:ranke | rechts   (optional, nicht in Prüfungen und Befragungen: Schmuck im schmalen Streifen neben der Station – rechts oder links)
 Normaler Text. Leerzeile = neuer Absatz. **fett**, *kursiv*, `Code`, Listen mit „- “.
 Sparsam hervorheben: [Text]{rot} (auch orange, grün, blau, lila, grau), [Text]{markiert} (auch markiert-grün, -blau, -rosa), [Text]{groß} (auch klein, sehr-groß), [Text]{unterstrichen} – kombinierbar: [Text]{rot groß}.
 Indizes und Hochzahlen: v_A, v_{Anfang}, m/s^2, 10^{-3}   (ein Zeichen ohne Klammern, mehrere IMMER in { }: v_{Anfang}, E_{kin}, nicht v_Anfang)
@@ -130,6 +134,7 @@ Formeln (LaTeX): $v = \frac{\Delta s}{\Delta t}$ im Text, $$F = m \cdot a$$ als 
 [Figur: Aha] Eine Figur sagt etwas.  (Figuren: Nachdenken, Aha, Achtung – davor optional „Smiley“ oder „Pixel“ für einen anderen Stil – und Ente)
 [Figur: anhang:roboter | Robo] Eigene Figur mit Bild aus dem Anhang und Namen.
 {ausgeblendet}           (eigene Zeile vor einem Baustein: Schüler sehen ihn nicht, er zählt nicht)
+Deko: anhang:kabel | rechts   (eigene Zeile vor einem Baustein, nicht in Prüfungen und Befragungen: Schmuck im schmalen Streifen neben diesem Baustein)
 {tippen} Text mit Animation (vor einem Absatz oder Infokasten: {tippen}, {einblenden}, {glitch}, {leuchten})
 
 ![Bildunterschrift](anhang:diagramm)        Bild aus dem Anhang (mit „| klein“ nach der Unterschrift kleiner)

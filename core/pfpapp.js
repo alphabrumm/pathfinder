@@ -28,6 +28,111 @@ export const PAPP_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-s
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+/* ---------- Design der App („theme“ im Steckbrief): Lernpfade zur App sehen aus wie die App ----------
+ * Nur feste Bausteine, kein freies CSS (das könnte Aufgaben verdecken, Lösungen zeigen oder etwas nachladen).
+ *   "theme": { "palette": "Meer" | "Hack" | "Lumi"            (statt eigener Farben) oder
+ *              "farben": { "hell": { "hintergrund", "flaeche", "schrift", "linien", "akzent1", "akzent2", "knoepfe"?, "kopf"?: [1–3], "kopfschrift"? }, "dunkel": { … }? },
+ *              "stationen": "eckig | rund | skizziert", "bausteine": "leicht rund, Schatten, getönt", "knoepfe": "Pille, gefüllt",
+ *              "schrift": "Pixel | schlicht | elegant | Handwriting | eigene",
+ *              "eigeneSchrift": { "name", "datei": "data:font/woff2;base64,…" (≤ 250 KB), "lizenz": freie Lizenz (z. B. SIL Open Font License 1.1), "quelle", "gewicht"? },
+ *              "trenner": "Linie | Doppelt | Gestrichelt | Punkte | Welle | keiner", "muster": "Punkte | Raster | keins | ein Zeichen",
+ *              "deko": "Motiv für die Dekorationen der KI, z. B. herunterhängende Kabel, Platinen" }
+ * → m.theme (Werte wie doc.design; PathFinder: themeToDesign) */
+const nrm = s => String(s || '').trim().toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
+const TW = { // wie DESIGN_WORDS in pftext.js
+  shape: { eckig: 'eckig', rund: 'rund', skizziert: 'skizze', skizze: 'skizze' },
+  corner: { eckig: 'eckig', 'leicht rund': 'leicht', leicht: 'leicht', rund: 'rund', 'stark rund': 'rund' },
+  frame: { 'ohne rahmen': 'keiner', 'kein rahmen': 'keiner', keiner: 'keiner', ohne: 'keiner', duenn: 'duenn', kraeftig: 'kraeftig', schatten: 'schatten', pixel: 'pixel' },
+  fill: { flaeche: 'flaeche', weiss: 'flaeche', durchsichtig: 'transparent', transparent: 'transparent', getoent: 'getoent' },
+  btn: { eckig: 'eckig', rund: 'rund', pille: 'pille' }, btnStyle: { gefuellt: 'gefuellt', umrandet: 'umrandet', pixel: 'pixel' },
+};
+const twords = (v, keys, bad) => { const o = {}; for (const w of String(v || '').split(/\s*[,;·]\s*|\s+und\s+/)) { const x = nrm(w); if (!x) continue; const k = keys.find(k => TW[k][x] && !(k in o)) || keys.find(k => TW[k][x]); if (k) o[k] = TW[k][x]; else bad.push(w.trim()); } return o; };
+/** Namen der Farbpaletten (wie PALETTES in pathfinder.js) */
+export const PAL_NAMES = ['Pastell', 'Meer', 'Wald', 'Sonnenuntergang', 'Lavendel', 'Bonbon', 'Papier', 'Schiefer', 'Retro-Arcade', 'Nacht', 'Tafel', 'Terminal', 'Comic', 'Bauplan', 'Synthwave', 'Aquarell', 'Weihnachten'];
+const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+const rgb = h => { h = h.length === 4 ? '#' + [...h.slice(1)].map(c => c + c).join('') : h; return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); };
+const lum = h => { const [r, g, b] = rgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+export const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const FONT_LIC = /open font licen[cs]e|\bofl\b|apache|ubuntu font licen[cs]e|\bcc0\b|public domain|gemeinfrei|\bmit\b|bitstream vera|gust font/i;
+/** normalisiertes Design der App → Angaben für doc.design (wie themeToDesign in pathfinder.js; PAL_NAMES hat die Reihenfolge von PALETTES) */
+export function themeDesign(th) {
+  if (!th) return null; const d = {};
+  if (th.colors) { d.theme = 'eigen'; d.colors = JSON.parse(JSON.stringify(th.colors)); }
+  else if (th.palette === 'grid' || th.palette === 'lumi') d.theme = th.palette;
+  else if (th.palette && PAL_NAMES.includes(th.palette)) { d.pal = PAL_NAMES.indexOf(th.palette); d.theme = 'standard'; }
+  for (const k of ['shape', 'corner', 'frame', 'fill', 'btn', 'btnStyle', 'divider', 'pattern', 'font']) if (th[k]) d[k] = th[k];
+  if (th.fontFile) d.fontFile = { ...th.fontFile };
+  return Object.keys(d).length ? d : null;
+}
+export const MAX_FONT = 256000; // eigene Schrift: höchstens 250 KB (steckt in jedem Lernpfad mit der App)
+export function normTheme(t, errors = [], warnings = []) {
+  if (t == null) return null;
+  const E = x => errors.push('Design der App („theme“): ' + x), W = x => warnings.push('Design der App („theme“): ' + x);
+  if (typeof t !== 'object' || Array.isArray(t)) { E('muss ein Objekt { … } sein.'); return null; }
+  const th = {}, bad = [];
+  const F = t.farben || t.colors;
+  if (F && typeof F === 'object') {
+    const KEYS = [['hintergrund', 'bg'], ['flaeche', 'surface'], ['schrift', 'ink'], ['linien', 'line'], ['akzent1', 'a1'], ['akzent2', 'a2']];
+    const one = (c, mode) => {
+      if (!c || typeof c !== 'object') return null;
+      const g = k => { const v = c[k] ?? c[k.replace('ae', 'ä').replace('oe', 'ö')]; return typeof v === 'string' ? v.trim() : v; }, o = {};
+      for (const [k, ik] of KEYS) { const v = g(k) ?? c[ik]; if (!HEX.test(v || '')) { E(`Farbe „${k}“ (${mode}) fehlt oder ist keine Hex-Farbe wie #1f6f8b.`); return null; } o[ik] = v.toLowerCase(); }
+      const kn = g('knoepfe') ?? c.a3; if (kn != null) { if (HEX.test(kn)) o.a3 = kn.toLowerCase(); else W(`„knoepfe“ (${mode}) ist keine Hex-Farbe – Akzent 2 wird genommen.`); }
+      const kp = c.kopf; if (kp != null) { const L = (Array.isArray(kp) ? kp : [kp]).filter(x => HEX.test(x)).slice(0, 3); if (L.length) o.kopf = L.map(x => x.toLowerCase()); else W(`„kopf“ (${mode}) braucht 1–3 Hex-Farben.`); }
+      const ks = g('kopfschrift') ?? c.kopfInk; if (ks != null && HEX.test(ks)) o.kopfInk = ks.toLowerCase();
+      // Lesbarkeit: Schrift auf Hintergrund und Fläche (WCAG: 4,5 : 1)
+      for (const [x, n] of [['bg', 'Hintergrund'], ['surface', 'Fläche']]) { const k = contrast(o.ink, o[x]); if (k < 3) E(`Schrift und ${n} (${mode}) haben zu wenig Kontrast (${k.toFixed(1)} : 1, mindestens 4,5 : 1) – Schüler können das kaum lesen.`); else if (k < 4.5) W(`Schrift und ${n} (${mode}) haben wenig Kontrast (${k.toFixed(1)} : 1, empfohlen mindestens 4,5 : 1).`); }
+      if (contrast(o.a1, o.surface) < 3) W(`Akzent 1 (${mode}, für Überschriften und Links) hebt sich kaum von der Fläche ab.`);
+      if (o.kopf && o.kopfInk && contrast(o.kopfInk, o.kopf[1] || o.kopf[0]) < 3) W(`Kopfschrift und Kopf (${mode}) haben wenig Kontrast.`);
+      return o;
+    };
+    const l = F.hell ? one(F.hell, 'hell') : null, d = F.dunkel ? one(F.dunkel, 'dunkel') : null;
+    if (!F.hell && !F.dunkel) E('„farben“ braucht „hell“ und/oder „dunkel“.');
+    if (l && lum(l.bg) < .18) W('„hell“ hat einen dunklen Hintergrund – gemeint ist der helle Modus.');
+    if (d && lum(d.bg) > .4) W('„dunkel“ hat einen hellen Hintergrund – gemeint ist der dunkle Modus.');
+    if (l || d) th.colors = { ...(l ? { l } : {}), ...(d ? { d } : {}) };
+  } else if (t.palette) {
+    const p = nrm(t.palette);
+    if (p === 'hack') th.palette = 'grid'; else if (p === 'lumi') th.palette = 'lumi';
+    else { const n = PAL_NAMES.find(x => nrm(x) === p); if (n) th.palette = n; else E(`Farbpalette „${t.palette}“ gibt es nicht. Möglich: ${PAL_NAMES.join(', ')}, Hack, Lumi – oder eigene „farben“.`); }
+  }
+  if (t.stationen) Object.assign(th, twords(t.stationen, ['shape'], bad));
+  if (t.bausteine) Object.assign(th, twords(t.bausteine, ['corner', 'frame', 'fill'], bad));
+  const kn = t.knoepfe ?? t['knöpfe']; if (kn) Object.assign(th, twords(kn, ['btn', 'btnStyle'], bad));
+  if (bad.length) W(`unbekannte Angaben (werden nicht beachtet): ${bad.join(', ')}. Möglich – stationen: eckig | rund | skizziert; bausteine: eckig | leicht rund | rund, ohne Rahmen | dünn | kräftig | Schatten | Pixel, Fläche | durchsichtig | getönt; knoepfe: eckig | rund | Pille, gefüllt | umrandet | Pixel.`);
+  const tr = nrm(t.trenner); if (tr) { if (['linie', 'doppelt', 'gestrichelt', 'punkte', 'welle', 'keiner'].includes(tr)) th.divider = tr; else W('„trenner“: Linie, Doppelt, Gestrichelt, Punkte, Welle oder keiner.'); }
+  if (t.muster) { const mu = nrm(t.muster); th.pattern = ['punkte', 'raster', 'keins'].includes(mu) ? mu : [...String(t.muster).trim()].slice(0, 2).join(''); }
+  const sf = nrm(t.schrift);
+  if (sf) {
+    const FN = { pixel: 'pixel', schlicht: 'schlicht', elegant: 'elegant', handwriting: 'hand', handschrift: 'hand', hand: 'hand', eigene: 'eigen', eigen: 'eigen' };
+    if (!FN[sf]) E('„schrift“: Pixel, schlicht, elegant, Handwriting oder eigene.'); else th.font = FN[sf];
+  }
+  const es = t.eigeneSchrift;
+  if (es || th.font === 'eigen') {
+    const src = String(es?.datei || es?.src || '').trim(), lic = String(es?.lizenz || '').trim(), q = String(es?.quelle || '').trim();
+    const ok = [];
+    if (!es) E('„schrift“: eigene – dann gehört „eigeneSchrift“ mit Datei, Lizenz und Quelle in den Steckbrief.');
+    else if (!/^data:font\/woff2;base64,[A-Za-z0-9+/]+=*$/.test(src)) E('„eigeneSchrift.datei“ muss eine eingebettete WOFF2-Schrift sein: data:font/woff2;base64,…');
+    else {
+      const b64 = src.slice(src.indexOf(',') + 1), bytes = Math.floor(b64.length * 3 / 4) - (b64.match(/=*$/)[0].length);
+      let magic = ''; try { magic = atob(b64.slice(0, 8)).slice(0, 4); } catch (e) { }
+      if (magic !== 'wOF2') E('„eigeneSchrift.datei“ ist keine WOFF2-Schrift.');
+      else if (bytes > MAX_FONT) E(`Die eigene Schrift ist zu groß (${Math.round(bytes / 1024)} KB, höchstens 250 KB) – sie steckt in jedem Lernpfad mit der App. Tipp: nur lateinische Zeichen samt Umlauten (Subset) und nur eine Schriftstärke.`);
+      else ok.push(1);
+      if (!lic) E('Bei der eigenen Schrift fehlt die Lizenz („eigeneSchrift.lizenz“). Erlaubt sind nur freie Schriften (z. B. SIL Open Font License) – gekaufte Schriften dürfen nicht weitergegeben werden.');
+      else if (!FONT_LIC.test(lic)) E(`Die Lizenz der eigenen Schrift („${lic.slice(0, 60)}“) ist keine bekannte freie Lizenz. Erlaubt sind z. B. SIL Open Font License, Apache 2.0, Ubuntu Font Licence, CC0, MIT.`);
+      else ok.push(1);
+      if (!q) E('Bei der eigenen Schrift fehlt die Herkunft („eigeneSchrift.quelle“, z. B. die Seite des Schriftprojekts).'); else ok.push(1);
+    }
+    if (ok.length === 3) { th.font = 'eigen'; th.fontFile = { name: String(es.name || 'eigene Schrift').trim().slice(0, 40), src, lizenz: lic.slice(0, 120), quelle: q.slice(0, 200), ...(+es.gewicht >= 100 && +es.gewicht <= 900 ? { w: Math.round(+es.gewicht / 100) * 100 } : {}) }; }
+    else if (th.font === 'eigen') delete th.font;
+  }
+  if (t.deko) th.motiv = String(t.deko).trim().slice(0, 300);
+  for (const k of Object.keys(t)) if (!['palette', 'farben', 'colors', 'stationen', 'bausteine', 'knoepfe', 'knöpfe', 'schrift', 'eigeneSchrift', 'trenner', 'muster', 'deko', 'css', 'style'].includes(k)) W(`unbekanntes Feld „${k}“ – wird nicht beachtet.`);
+  if (t.css || t.style) E('freies CSS („css“/„style“) ist nicht erlaubt – nur die festen Angaben (farben, stationen, bausteine, knoepfe, schrift, trenner, muster, deko).');
+  return Object.keys(th).length ? th : null;
+}
+
 /** Steckbrief aus dem HTML lesen und prüfen → { m, errors, warnings } */
 export function readManifest(html) {
   const errors = [], warnings = [];
@@ -46,6 +151,7 @@ export function normManifest(raw, errors = [], warnings = []) {
     ...(typeof (raw?.demo ?? raw?.lernpfadText) === 'string' && (raw.demo ?? raw.lernpfadText).trim() ? { lernpfadText: (raw.demo ?? raw.lernpfadText).slice(0, 60000) } : {}), // Demo-Lernpfad im PathFinder-Textformat („demo“, früher „lernpfadText“)
     vorlagen: s(raw?.vorlagen, 2000), pruefung: s(raw?.pruefung, 2000), vorlageBeispiel: s(raw?.vorlageBeispiel, 4000), pruefungBeispiel: s(raw?.pruefungBeispiel, 400),
   };
+  { const th = normTheme(raw?.theme, errors, warnings); if (th) m.theme = th; }
   if (!m.name) errors.push('Im Steckbrief fehlt „name“.');
   if (!m.lernpfad && !m.lernpfadText) errors.push('Die App bringt keinen Demo-Lernpfad mit („demo“ im Steckbrief): Jede probe-App braucht einen kleinen Lernpfad, der ihre Grundfunktionen vorstellt.');
   if (!m.events.length && !m.pruefung) errors.push('Die App meldet nichts, was der Lernpfad prüfen kann: Im Steckbrief stehen weder Ereignisse („events“) noch Prüfungen („pruefung“).');
@@ -62,6 +168,7 @@ export async function demoDoc(m) {
   const emptyDoc = (form = 'lernpfad') => ({ v: 2, id: uid(), form, design: { pal: 0, font: 'pixel', shape: 'eckig', hero: 'logo', heroImg: '' }, kicker: '', title: '', subtitle: '', goals: [], rank: '', anim: {}, typeLines: [],
     stations: [{ id: uid(), title: '', sub: '', check: false, blocks: [{ id: uid(), type: 'text', html: '' }] }], cert: { on: true, need: 'immer', pct: 80, text: 'hat den Lernpfad mit folgendem Ergebnis bearbeitet:', show: { zeit: true, tipps: true, quiz: true, xp: true } } });
   const r = T.parseText(m.lernpfadText, { plugins: [pappPlugin], palettes: [{ n: 'Standard' }], figures: {}, uid, emptyDoc, isCheck: () => false, appName: 'probe', attachments: {}, files: {} });
+  const D = themeDesign(m.theme); if (D && r.doc && !r.errors?.length) Object.assign(r.doc.design, D); // die Demo zeigt das Design der App
   return { doc: r.errors?.length ? null : r.doc, errors: (r.errors || []).map(e => typeof e === 'string' ? e : `Zeile ${e.n}: ${e.m}`) };
 }
 /** passt die App zum Fach? (fach im Steckbrief: leer = alle Fächer, sonst Liste mit Kommas) */
@@ -150,6 +257,7 @@ export async function checkApp(html, { timeout = 7000 } = {}) {
   if (/\b(alert|confirm|prompt)\s*\(/.test(h)) warnings.push('Die App ruft alert(), confirm() oder prompt() auf – das ist gesperrt; Meldungen bitte in der App selbst anzeigen.');
   if (/window\.open\s*\(|top\.location|parent\.location|target=["']_blank/.test(h)) errors.push('Die App öffnet Fenster oder Seiten (window.open, target="_blank", top.location) – das ist in probe-Apps gesperrt.');
   if (!/probe-app/.test(h.replace(/<script[^>]*id=["']probe-app["'][\s\S]*?<\/script>/i, ''))) errors.push('Die App spricht das probe-Protokoll nicht (postMessage mit type „probe-app“: ready, load, state, event).');
+  if (m && !m.theme && !errors.some(e => /„theme“/.test(e))) warnings.push('Die App bringt kein Design für ihre Lernpfade mit („theme“ im Steckbrief: Farben, Formen, Deko-Motiv) – Lernpfade dazu sehen dann anders aus als die App.');
   if (errors.length && errors.some(e => /HTML-Seite|zu groß/.test(e))) return { ok: false, errors, warnings, m };
   // Demo-Lernpfad: lesbar und nur mit Ereignissen der App
   if (m && (m.lernpfad || m.lernpfadText)) {
@@ -369,6 +477,35 @@ ${m.pruefung ? `- PRÜFUNG: Die App prüft selbst, ob eine App-Aufgabe gelöst i
 ${m.regeln ? m.regeln.split('\n').map(l => l.trim() ? `- ${l.replace(/^[-•]\s*/, '')}` : '').filter(Boolean).join('\n') + '\n' : ''}`;
 }
 
+/** Beschreibung von „theme“ (Design der App für ihre Lernpfade) – für den Bau- und den Änderungs-Prompt */
+export const THEME_SPEC = `DESIGN DER APP FÜR IHRE LERNPFADE (Feld „theme“ im Steckbrief, empfohlen): Lernpfade und Challenges zu dieser App übernehmen es,
+damit Lernpfad und App wie aus einem Guss aussehen (die Lehrkraft kann es danach anpassen). Nur diese festen Angaben – KEIN freies CSS:
+   "theme": {
+     "farben": {
+       "hell":   { "hintergrund": "#…", "flaeche": "#…", "schrift": "#…", "linien": "#…", "akzent1": "#…", "akzent2": "#…",
+                   "knoepfe": "#…", "kopf": ["#…", "#…"], "kopfschrift": "#…" },
+       "dunkel": { … dieselben Felder … }
+     },
+     "stationen": "eckig | rund | skizziert",
+     "bausteine": "Ecken, Rahmen, Fläche – z. B. \"leicht rund, Schatten, Fläche\" (Ecken: eckig | leicht rund | rund; Rahmen: ohne Rahmen | dünn | kräftig | Schatten | Pixel; Fläche: Fläche | durchsichtig | getönt)",
+     "knoepfe": "Form, Stil – z. B. \"Pille, gefüllt\" (Form: eckig | rund | Pille; Stil: gefüllt | umrandet | Pixel)",
+     "schrift": "Pixel | schlicht | elegant | Handwriting | eigene",
+     "trenner": "Linie | Doppelt | Gestrichelt | Punkte | Welle | keiner",
+     "muster": "Punkte | Raster | keins | ein Emoji",
+     "deko": "Motiv für Dekorationen neben Stationen und Bausteinen, z. B. \"herunterhängende Kabel, kleine Platinen, Lötstellen\""
+   }
+   - Farben als Hex (#1f6f8b), passend zu den Farben der App. „hintergrund“ = Seite, „flaeche“ = Aufgabenkarten, „schrift“ = Text (Kontrast zu
+     hintergrund und flaeche mindestens 4,5 : 1), „linien“ = Rahmen, „akzent1“ = Überschriften und Links, „akzent2“ = zweite Akzentfarbe,
+     „knoepfe“ = Knöpfe (optional), „kopf“ = 1–3 Farben für den Verlauf im Kopf (optional), „kopfschrift“ = Schrift im Kopf (optional).
+     „dunkel“ ist optional – fehlt es, erscheinen die Lernpfade immer hell (fehlt „hell“, immer dunkel).
+   - Statt eigener Farben geht auch eine Palette: "palette": "Meer" (oder Hack, Lumi, Pastell, Wald, Nacht, Terminal, Bauplan …).
+   - Alle Felder sind optional; weglassen, was nicht passt.
+   - Eigene Schrift (nur wenn sie wirklich zur App gehört): "schrift": "eigene" und
+     "eigeneSchrift": { "name": "…", "datei": "data:font/woff2;base64,…", "lizenz": "SIL Open Font License 1.1", "quelle": "https://…" } –
+     EINE eingebettete WOFF2-Datei, höchstens 250 KB (nur lateinische Zeichen samt Umlauten, eine Schriftstärke), nur mit freier Lizenz
+     (SIL Open Font License, Apache 2.0, Ubuntu Font Licence, CC0, MIT) und mit Herkunft – sonst lehnt der probe-Check sie ab.
+     Sie gilt für Überschriften. Kein ausgedachtes Base64: Wenn du die Schriftdatei nicht wirklich hast, lass die eigene Schrift weg.`;
+
 /** Prompt für eine andere KI, die eine neue probe-App baut („＋ Eigene probe-App“). Enthält den vollständigen Vertrag:
  *  was die App können MUSS und was sie NICHT darf – sonst läuft sie im Player nicht oder ist für die Lehrkraft nicht beobachtbar. */
 export function appBuildPrompt({ name = '', fach = '', jg = '', beschreibung = '', ideen = '' } = {}) {
@@ -453,7 +590,8 @@ DIE APP MUSS
      "vorlageBeispiel": "nur bei 4b: eine vollständige, gültige Beispiel-Vorlage",
      "pruefung": "nur bei 4b: Format der Prüfung",
      "pruefungBeispiel": "nur bei 4b: eine gültige Beispiel-Prüfung zur Beispiel-Vorlage",
-     "demo": "PFLICHT: der Demo-Lernpfad (siehe 10.) als JSON-Text, Zeilenumbrüche als \\n" }
+     "demo": "PFLICHT: der Demo-Lernpfad (siehe 10.) als JSON-Text, Zeilenumbrüche als \\n",
+     "theme": { … siehe 11. … } }
    </script>
    Felder, die nicht zutreffen, weglassen. Der probe-Check lädt das Vorlage-Beispiel und den Demo-Lernpfad zur Probe.
 10. Einen kleinen DEMO-LERNPFAD mitbringen (Pflicht, Feld „demo“): Lehrkräfte öffnen ihn mit „Demo“, um die App kennenzulernen.
@@ -483,6 +621,9 @@ DIE APP MUSS
    kopf: <svg viewBox="0 0 200 200" …>…</svg>
    Das Kopfbild ist Pflicht: ein selbst gezeichnetes SVG, das zur App passt – bei „klein“ ein klares quadratisches Motiv (viewBox 0 0 200 200),
    bei „Hintergrund“ eine breite, ruhige Szene (viewBox 0 0 1200 400, gedeckte Farben); kein Logo, keine Schrift, keine externen Quellen.
+   Gern 1–2 Dekorationen im Motiv der App: „Stations-Deko: anhang:name | rechts“ unter der Stationszeile oder „Deko: anhang:name | rechts“ vor
+   einem Baustein, als schmales, hochkantes SVG im Anhang (viewBox="0 0 80 300", oben bündig, ohne Text).
+11. ${THEME_SPEC}
 
 BEVOR DU ANTWORTEST – prüfe selbst:
 - Kein „http“ in src, href oder url(); kein fetch/XMLHttpRequest/localStorage/alert in deinem Code.
@@ -491,6 +632,7 @@ BEVOR DU ANTWORTEST – prüfe selbst:
 - readonly sperrt alles; alle Ereignisnamen stehen genau so im Steckbrief.
 - Der Demo-Lernpfad steht im Steckbrief („demo“), ist gültiges JSON (Zeilenumbrüche als \\n, Anführungszeichen maskiert) und benutzt nur Ereignisse aus „events“.
 - Kein Formelzeichen steht als „v_Anfang“, „m/s2“ oder „a/b“ da – in der App <sub>/<sup>/MathML, im Demo-Text v_{Anfang} und $…$.
+- „theme“ passt zu den Farben der App, Schrift hat genug Kontrast, kein freies CSS darin.
 
 AUSGABE
 - Die komplette HTML-Datei in EINEM Codeblock (oder als Datei „app.html“), ohne Text davor oder danach.`;
@@ -524,7 +666,7 @@ DAS MUSS SO BLEIBEN (sonst lehnt der probe-Check die App ab):
 - Steckbrief <script type="application/json" id="probe-app">: Ereignisnamen nicht umbenennen und nicht entfernen – vorhandene Lernpfade benutzen sie; neue Ereignisse dürfen dazukommen (dann auch in „events“ eintragen). Erhöhe „version“ um 1.
 - Gespeicherte Stände der bisherigen Fassung müssen weiter geladen werden können: neue Felder im Stand bekommen einen Standardwert, alte Felder werden weiter verstanden.
 - Wenn sich Bedienung oder Ereignisse ändern, passe den Demo-Lernpfad („demo“ im Steckbrief) mit an. Der Steckbrief bleibt gültiges JSON.
-
+${/design|theme|farbe|deko|schrift|aussehen|einheitlich/i.test(wunsch) ? '\n' + THEME_SPEC + '\n   Die Demo („demo“) übernimmt das Design automatisch – darin keine Zeilen „Farbe:“, „Schrift:“, „Bausteine:“, „Knöpfe:“; gern 1–2 Dekorationen („Deko: anhang:name | rechts“, SVG im „## Anhang“ der Demo).\n' : ''}
 ${EDIT_FORMAT}
 
 AKTUELLER CODE (vollständig):

@@ -16,6 +16,25 @@ const FIG = { ente: 'ente', pfadi: 'pfadiAha', nachdenken: 'pfadiDenken', denken
 const FIG_NAME = { ente: 'Ente', pfadiAha: 'Aha', pfadiDenken: 'Nachdenken', pfadiAchtung: 'Achtung', smileyAha: 'Smiley Aha', smileyDenken: 'Smiley Nachdenken', smileyAchtung: 'Smiley Achtung', aha: 'Pixel Aha', denken: 'Pixel Nachdenken', achtung: 'Pixel Achtung' };
 const FONTS = { pixel: 'pixel', schlicht: 'schlicht', elegant: 'elegant', hand: 'hand', handwriting: 'hand', handschrift: 'hand' };
 const norm = s => String(s || '').trim().toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
+/** Gestaltung von Stationen, Bausteinen und Knöpfen: Wörter im Textformat und im Steckbrief einer App → Werte in doc.design */
+export const DESIGN_WORDS = {
+  shape: { eckig: 'eckig', rund: 'rund', skizziert: 'skizze', skizze: 'skizze' },
+  corner: { eckig: 'eckig', 'leicht rund': 'leicht', leicht: 'leicht', rund: 'rund', 'stark rund': 'rund' },
+  frame: { 'ohne rahmen': 'keiner', 'kein rahmen': 'keiner', keiner: 'keiner', ohne: 'keiner', duenn: 'duenn', kraeftig: 'kraeftig', schatten: 'schatten', pixel: 'pixel', 'pixel-schatten': 'pixel' },
+  fill: { flaeche: 'flaeche', weiss: 'flaeche', durchsichtig: 'transparent', transparent: 'transparent', getoent: 'getoent' },
+  btn: { eckig: 'eckig', rund: 'rund', pille: 'pille' },
+  btnStyle: { gefuellt: 'gefuellt', umrandet: 'umrandet', pixel: 'pixel' },
+};
+/** Werte in doc.design → Wörter (für docToText, Doku und den Editor) */
+export const DESIGN_NAMES = { shape: { eckig: 'eckig', rund: 'rund', skizze: 'skizziert' }, corner: { eckig: 'eckig', leicht: 'leicht rund', rund: 'rund' },
+  frame: { keiner: 'ohne Rahmen', duenn: 'dünn', kraeftig: 'kräftig', schatten: 'Schatten', pixel: 'Pixel' }, fill: { flaeche: 'Fläche', transparent: 'durchsichtig', getoent: 'getönt' },
+  btn: { eckig: 'eckig', rund: 'rund', pille: 'Pille' }, btnStyle: { gefuellt: 'gefüllt', umrandet: 'umrandet', pixel: 'Pixel' } };
+/** „leicht rund, Schatten, getönt“ → { corner: 'leicht', frame: 'schatten', fill: 'getoent' }; unbekannte Wörter in bad */
+export function designWords(v, keys) {
+  const out = {}, bad = [];
+  for (const w of String(v || '').split(/\s*[,;·]\s*|\s+und\s+/)) { const x = norm(w); if (!x) continue; const k = keys.find(k => DESIGN_WORDS[k][x] && !(k in out)) || keys.find(k => DESIGN_WORDS[k][x]); if (k) out[k] = DESIGN_WORDS[k][x]; else bad.push(w.trim()); }
+  return { out, bad };
+}
 
 /* ---------- kleine Formatierung: **fett**, *kursiv*, `Code`, [Link](url), Listen ---------- */
 const escH = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -435,10 +454,10 @@ export function parseText(src, env) {
       for (;;) { const t = lines.length ? lines[lines.length - 1].trim() : null; if (t === '') { lines.pop(); continue; } if (t !== null && /^(`{3,}|~{3,})(text|markdown|md|txt)$/i.test(t)) { lines.pop(); continue; } if (t !== null && isF(t) && lines.filter(isF).length % 2 === 1) { lines.pop(); continue; } break; }
     } }
   Object.assign(att, env.files || {}); // mitgelieferte Dateien haben Vorrang
-  let st = null, sec = null, para = [], i = 0, inHead = true, goalsMode = false, pendAnim = '', stepAll = false, pendHide = false;
+  let st = null, sec = null, para = [], i = 0, inHead = true, goalsMode = false, pendAnim = '', stepAll = false, pendHide = false, pendDeko = null;
   const uid = env.uid;
   const station = (n) => { if (!st) { H.warn(n, 'Inhalt vor der ersten Station – eine Station „Start“ wurde angelegt.'); st = { id: uid(), title: 'Start', sub: '', check: false, blocks: [] }; doc.stations.push(st); } return st; };
-  const push = (b, n) => { b.id = b.id || uid(); if (pendAnim && (b.type === 'text' || b.type === 'info')) b.anim = pendAnim; pendAnim = ''; if (pendHide) b.hide = true; pendHide = false; station(n).blocks.push(b); };
+  const push = (b, n) => { b.id = b.id || uid(); if (pendAnim && (b.type === 'text' || b.type === 'info')) b.anim = pendAnim; pendAnim = ''; if (pendHide) b.hide = true; pendHide = false; if (pendDeko) { b.deko = pendDeko; pendDeko = null; } station(n).blocks.push(b); };
   const flushPara = () => {
     if (!para.length) return; const n = para[0][1]; const L = para.map(x => x[0]); para = [];
     if (!L.join('').trim()) return;
@@ -500,8 +519,13 @@ export function parseText(src, env) {
       if (k === 'kopfzeile') { doc.kicker = v; continue; }
       if (k === 'aufdecken') { if (/schritt/i.test(v)) stepAll = true; continue; }
       if (k === 'seiten') { if (/station/i.test(v)) doc.pages = 'stationen'; else if (!/^(nein|aus|keine|eine)$/i.test(v.trim())) H.warn(n, 'Seiten: „Stationen“ (jede Station auf einer eigenen Seite) oder weglassen.'); continue; }
-      if (k === 'farbe' || k === 'farben') { const p = env.palettes.findIndex(x => norm(x.n) === norm(v)); if (p >= 0) doc.design.pal = p; else H.warn(n, `Farbe „${v}“ gibt es nicht. Möglich: ${env.palettes.map(x => x.n).join(', ')}.`); continue; }
+      if ((k === 'farbe' || k === 'farben') && /^eigene?$/.test(norm(v))) { if (doc.design.theme !== 'eigen') H.warn(n, 'Farbe: eigene – dieser Lernpfad hat keine eigenen Farben (z. B. aus einer App); Farbpalette bleibt.'); continue; }
+      if (k === 'farbe' || k === 'farben') { const p = env.palettes.findIndex(x => norm(x.n) === norm(v)); if (p >= 0) { doc.design.pal = p; if (doc.design.theme === 'eigen') delete doc.design.theme; } else H.warn(n, `Farbe „${v}“ gibt es nicht. Möglich: ${env.palettes.map(x => x.n).join(', ')}.`); continue; }
+      if (k === 'schrift' && /^eigene?$/.test(norm(v))) { if (doc.design.fontFile) doc.design.font = 'eigen'; else H.warn(n, 'Schrift: eigene – dieser Lernpfad hat keine eigene Schrift (z. B. aus einer App).'); continue; }
       if (k === 'schrift') { const f = FONTS[norm(v)]; if (f) doc.design.font = f; else H.warn(n, 'Schrift: Pixel, schlicht, elegant oder Handwriting.'); continue; }
+      if (k === 'stationen') { const r = designWords(v, ['shape']); if (r.out.shape) doc.design.shape = r.out.shape; else H.warn(n, 'Stationen: eckig, rund oder skizziert.'); continue; }
+      if (k === 'bausteine') { const r = designWords(v, ['corner', 'frame', 'fill']); Object.assign(doc.design, r.out); if (r.bad.length) H.warn(n, `Bausteine: „${r.bad.join(', ')}“ nicht erkannt. Möglich: Ecken eckig | leicht rund | rund, Rahmen ohne Rahmen | dünn | kräftig | Schatten | Pixel, Fläche Fläche | durchsichtig | getönt.`); continue; }
+      if (k === 'knoepfe' || k === 'knopfe' || k === 'buttons' || k === 'knopf') { const r = designWords(v, ['btn', 'btnStyle']); Object.assign(doc.design, r.out); if (r.bad.length) H.warn(n, `Knöpfe: „${r.bad.join(', ')}“ nicht erkannt. Möglich: eckig | rund | Pille, gefüllt | umrandet | Pixel.`); continue; }
       if (k === 'kopfbild') { const src = H.img(v, n); if (src) { doc.design.heroImg = src; doc.design.hero = doc.design.hero === 'logo' ? 'bild' : doc.design.hero; } continue; }
       if (k === 'kopfbild-art' || k === 'kopfbild art') { const a = { klein: 'bild', gross: 'gross', 'groß': 'gross', hintergrund: 'hintergrund', kein: 'keins', keins: 'keins', ohne: 'keins', 'kein bild': 'keins' }[norm(v)] || { gross: 'gross' }[norm(v)]; if (a) doc.design.hero = a; else H.warn(n, 'Kopfbild-Art: klein, groß oder Hintergrund.'); continue; }
       if (k === 'titel-animation' || k === 'untertitel-animation') { const a = ANIM[norm(v)]; if (a) doc.anim[k.startsWith('titel') ? 'title' : 'subtitle'] = a; else H.warn(n, 'Animation: tippen, einblenden, glitch oder leuchten.'); continue; }
@@ -514,7 +538,14 @@ export function parseText(src, env) {
     if (st && !sec && !st.blocks.length && !para.length && (m = l.match(/^aufdecken:\s*(.+)$/i))) { if (/schritt/i.test(m[1])) st.step = true; else if (!/^(nein|aus|alles|sofort)$/i.test(m[1].trim())) H.warn(n, 'Aufdecken: „schrittweise“ (nächster Baustein erst, wenn die Aufgabe davor gelöst ist) oder weglassen.'); continue; }
     if (st && !sec && !st.blocks.length && !para.length && (m = l.match(/^app:\s*(.+)$/i))) { const v = norm(m[1]); if (/^(aus|ausblenden|verbergen|verstecken|nein|volle breite)/.test(v)) st.appView = 'aus'; else if (/^(ein|einblenden|zeigen|ja|an)/.test(v)) st.appView = 'ein'; else H.warn(n, 'App: „ausblenden“ oder „einblenden“.'); continue; }
     if (st && !sec && !st.blocks.length && !para.length && (m = l.match(/^animation:\s*(.+)$/i))) { const a = ANIM[norm(m[1])]; if (a) st.anim = a; else H.warn(n, 'Animation: tippen, einblenden, glitch oder leuchten.'); continue; }
-    if (/^\{\s*(ausgeblendet|verborgen|versteckt)\s*\}$/i.test(l)) { closeSec(); flushPara(); pendHide = true; continue; } // nächster Baustein für Schüler unsichtbar
+    if (/^\{\s*(ausgeblendet|verborgen|versteckt)\s*\}$/i.test(l)) { closeSec(); flushPara(); pendHide = true; continue; }
+    if (st && (m = l.match(/^(stations?-?deko|deko)\s*:\s*(.+)$/i))) { // Schmuck im schmalen Streifen neben einer Station oder dem nächsten Baustein
+      closeSec(); flushPara();
+      if (doc.form === 'pruefung' || doc.form === 'befragung') { H.warn(n, 'Deko gibt es nur in Lernpfaden und Challenges – weggelassen.'); continue; }
+      const [ref, side] = m[2].split(/\s*\|\s*/), src = H.img(ref, n);
+      if (src) { const dk = { src, side: /links/i.test(side || '') ? 'links' : 'rechts' }; if (/station/i.test(m[1])) st.deko = dk; else pendDeko = dk; }
+      continue;
+    } // nächster Baustein für Schüler unsichtbar
     if (!sec && (m = l.match(/^\{\s*(tippen|schreibmaschine|einblenden|glitch|leuchten)\s*\}\s*(.*)$/i))) { flushPara(); pendAnim = ANIM[norm(m[1])]; if (!m[2]) continue; lines[i] = m[2]; i--; continue; }
     if (inHead && l && !st) { if (/^[-•*]\s/.test(l) || /^[A-Za-zÄÖÜäöüß ]{3,20}:/.test(l)) { H.warn(n, `Kopf: „${l.slice(0, 40)}“ nicht erkannt.`); continue; } }
     if ((m = l.match(/^###\s+(.+)$/))) {
@@ -595,7 +626,11 @@ export function docToText(doc, env, out = {}) {
   L.push(`Art: ${doc.form === 'challenge' ? 'Challenge' : doc.form === 'pruefung' ? 'Prüfung' : doc.form === 'befragung' ? 'Befragung' : 'Lernpfad'}`);
   if (doc.kicker) L.push(`Kopfzeile: ${md(doc.kicker)}`);
   if (doc.pages === 'stationen') L.push('Seiten: Stationen');
-  L.push(`Farbe: ${env.palettes[doc.design.pal]?.n || 'Pastell'}`, `Schrift: ${doc.design.font}`);
+  const DS = doc.design;
+  L.push(`Farbe: ${DS.theme === 'eigen' && DS.colors ? 'eigene' : env.palettes[DS.pal]?.n || 'Pastell'}`, `Schrift: ${DS.font === 'eigen' ? 'eigene' : DS.font}`);
+  if (DS.shape && DS.shape !== 'eckig') L.push(`Stationen: ${DESIGN_NAMES.shape[DS.shape] || DS.shape}`);
+  { const w = ['corner', 'frame', 'fill'].map(k => DESIGN_NAMES[k][DS[k]]).filter(Boolean); if (w.length) L.push(`Bausteine: ${w.join(', ')}`); }
+  { const w = ['btn', 'btnStyle'].map(k => DESIGN_NAMES[k][DS[k]]).filter(Boolean); if (w.length) L.push(`Knöpfe: ${w.join(', ')}`); }
   if (doc.goals?.length) { L.push('Ziele:'); doc.goals.forEach(g => L.push('- ' + md(g))); }
   if (doc.rank) L.push(`Rang: ${md(doc.rank)}`);
   if (doc.design.hero === 'keins') L.push('Kopfbild-Art: kein');
@@ -607,11 +642,13 @@ export function docToText(doc, env, out = {}) {
   for (const s of doc.stations) {
     L.push('', `## Station: ${md(s.title)}${s.sub ? ' | ' + md(s.sub) : ''}`);
     if (s.anim) L.push(`Animation: ${s.anim}`);
+    if (s.deko?.src) L.push(`Stations-Deko: ${ref(s.deko.src, 'deko')} | ${s.deko.side || 'rechts'}`);
     if (s.appView) L.push(`App: ${s.appView === 'aus' ? 'ausblenden' : 'einblenden'}`);
     if (s.step) L.push('Aufdecken: schrittweise');
     for (const b of s.blocks) {
       L.push('');
       if (b.hide) L.push('{ausgeblendet}');
+      if (b.deko?.src) L.push(`Deko: ${ref(b.deko.src, 'deko')} | ${b.deko.side || 'rechts'}`);
       if (b.anim && (b.type === 'text' || b.type === 'info')) L.push(`{${b.anim}}`);
       const key = Object.entries(env.figures).find(([k, F]) => F.src === b.img)?.[0];
       const figName = FIG_NAME[key] || 'Aha';
@@ -749,6 +786,9 @@ Untertitel: kurze Unterzeile
 Art: Lernpfad            (oder: Challenge, Prüfung)
 Farbe: ${env.palettes.map(p => p.n).join(' | ')}
 Schrift: Pixel | schlicht | elegant | Handwriting
+Stationen: eckig | rund | skizziert   (optional: Form der Stationsnummern)
+Bausteine: leicht rund, Schatten     (optional, kombinierbar: Ecken eckig | leicht rund | rund · Rahmen ohne Rahmen | dünn | kräftig | Schatten | Pixel · Fläche Fläche | durchsichtig | getönt)
+Knöpfe: Pille, gefüllt               (optional: Form eckig | rund | Pille · Stil gefüllt | umrandet | Pixel)
 Ziele:
 - Lernziel 1
 - Lernziel 2
@@ -762,6 +802,7 @@ Aufdecken: schrittweise        (optional, nicht in Prüfungen: in allen Statione
 ## Station: Titel der Station | kurze Unterzeile
 Animation: einblenden          (optional, direkt nach der Stationszeile: Animation des Stationstitels)
 Aufdecken: schrittweise        (optional, direkt nach der Stationszeile: nur in dieser Station Schritt für Schritt aufdecken)
+Stations-Deko: anhang:ranke | rechts   (optional, nicht in Prüfungen und Befragungen: Schmuck im schmalen Streifen neben der Station – rechts oder links)
 Normaler Text. Leerzeile = neuer Absatz. **fett**, *kursiv*, \`Code\`, Listen mit „- “.
 Sparsam hervorheben: [Text]{rot} (auch orange, grün, blau, lila, grau), [Text]{markiert} (auch markiert-grün, -blau, -rosa), [Text]{groß} (auch klein, sehr-groß), [Text]{unterstrichen} – kombinierbar: [Text]{rot groß}.
 Indizes und Hochzahlen: v_A, v_{Anfang}, m/s^2, 10^{-3}   (ein Zeichen ohne Klammern, mehrere IMMER in { }: v_{Anfang}, E_{kin}, nicht v_Anfang)
@@ -774,6 +815,7 @@ Formeln (LaTeX): $v = \\frac{\\Delta s}{\\Delta t}$ im Text, $$F = m \\cdot a$$ 
 [Figur: Aha] Eine Figur sagt etwas.  (Figuren: Nachdenken, Aha, Achtung – davor optional „Smiley“ oder „Pixel“ für einen anderen Stil – und Ente)
 [Figur: anhang:roboter | Robo] Eigene Figur mit Bild aus dem Anhang und Namen.
 {ausgeblendet}           (eigene Zeile vor einem Baustein: Schüler sehen ihn nicht, er zählt nicht)
+Deko: anhang:kabel | rechts   (eigene Zeile vor einem Baustein, nicht in Prüfungen und Befragungen: Schmuck im schmalen Streifen neben diesem Baustein)
 {tippen} Text mit Animation (vor einem Absatz oder Infokasten: {tippen}, {einblenden}, {glitch}, {leuchten})
 
 ![Bildunterschrift](anhang:diagramm)        Bild aus dem Anhang (mit „| klein“ nach der Unterschrift kleiner)
@@ -1056,19 +1098,22 @@ export const LOOK_THEMES = [['grid', 'Hack – dunkel, Pixel-Totenkopf'], ['lumi
  * look = { theme: '' | Palettenname | 'grid' | 'lumi', font: '' | 'pixel' | …, hint: freier Wunsch der Lehrkraft }
  */
 export function lookRules(look = {}, env = {}, art = 'lernpfad') {
-  const pal = (env.palettes || []).map(p => p.n), th = look.theme || '', fo = look.font || '';
+  const pal = (env.palettes || []).map(p => p.n), app = look.theme === 'app' && look.app ? look.app : null, th = look.theme === 'app' && !app ? '' : look.theme || '', fo = look.font || '';
   const was = art === 'pruefung' ? 'die Prüfung' : art === 'challenge' ? 'die Challenge' : 'der Lernpfad';
-  const thLine = th === 'grid' ? 'Design „Hack“ (dunkel, Pixel-Stil) – stellt PathFinder selbst ein; schreibe keine Zeile „Farbe:“. Passe Bilder an: dunkler Hintergrund, Neon- und Pixel-Optik.'
+  const thLine = app ? `Design der App „${app.name || 'App'}“ (Farben, Formen${app.font ? ', Schrift' : ''}) – stellt PathFinder selbst ein, damit Lernpfad und App einheitlich aussehen; schreibe KEINE Zeilen „Farbe:“, ${app.font ? '„Schrift:“, ' : ''}„Stationen:“, „Bausteine:“, „Knöpfe:“.${app.farben ? ` Halte Kopfbild, Bilder und Deko in den Farben der App: ${app.farben}.` : ''}`
+    : th === 'grid' ? 'Design „Hack“ (dunkel, Pixel-Stil) – stellt PathFinder selbst ein; schreibe keine Zeile „Farbe:“. Passe Bilder an: dunkler Hintergrund, Neon- und Pixel-Optik.'
     : th === 'lumi' ? 'Design „Lumi“ (hell, freundlich, Eule) – stellt PathFinder selbst ein; schreibe keine Zeile „Farbe:“. Bilder hell und freundlich.'
     : th ? `Farbe genau „${th}“: Schreibe im Kopf die Zeile „Farbe: ${th}“ und halte deine Bilder in dazu passenden Farben.`
     : `Farbe: Wähle die Farbpalette, die am besten zum Thema passt, und schreibe sie im Kopf als „Farbe: …“${pal.length ? ` (möglich: ${pal.join(', ')})` : ''}.`;
-  const foLine = fo ? `Schrift genau „${(LOOK_FONTS.find(x => x[0] === fo) || [fo, fo])[1]}“: Schreibe im Kopf „Schrift: ${(LOOK_FONTS.find(x => x[0] === fo) || [fo, fo])[1]}“.`
+  const foLine = app?.font && !fo ? 'Schrift: kommt aus dem Design der App.' : fo ? `Schrift genau „${(LOOK_FONTS.find(x => x[0] === fo) || [fo, fo])[1]}“: Schreibe im Kopf „Schrift: ${(LOOK_FONTS.find(x => x[0] === fo) || [fo, fo])[1]}“.`
     : 'Schrift: Wähle die passende Schrift (Pixel, schlicht, elegant oder Handwriting) und schreibe sie im Kopf als „Schrift: …“.';
   return `AUSSEHEN – den Lehrkräften und Schülern ist ein ansprechendes Aussehen wichtig
 - Verbindlich ist nur, was in den REGELN und im Format unten steht (welche Elemente in welchem Format) – sonst wird ${was} nicht korrekt eingelesen.
 - Darüber hinaus hast du bei der Gestaltung FREIHEIT und sollst sie nutzen: ${art === 'pruefung' ? 'passende Farben und Schrift, ein ruhiges Kopfbild und klare, sachliche Abbildungen (SVG) – in einer Prüfung aber keine Figuren, Infokästen oder Geschichten, die ablenken oder etwas verraten' : 'ein Kopfbild mit Wiedererkennungswert, eigene SVG-Bilder und Animationen, eine wiederkehrende Figur oder ein Motiv (z. B. an jedem Stationsanfang), Sprechblasen-Figuren, Infokästen, Animationen der Stationstitel, eine kleine Rahmengeschichte'} – passend zum Thema und zum Alter.
 - ${thLine}
-- ${foLine}${(look.hint || '').trim() ? `
+- ${foLine}${app || art === 'pruefung' ? '' : `
+- Formen (optional, im Kopf, passend zum Thema): „Stationen: eckig | rund | skizziert“, „Bausteine: …“ (Ecken, Rahmen, Fläche) und „Knöpfe: …“ (Form, Stil) – siehe Format.`}${art === 'pruefung' || art === 'befragung' ? '' : `
+- DEKO: Schmücke ${art === 'challenge' ? 'die Challenge' : 'den Lernpfad'} mit wenigen Dekorationen, die in einem schmalen Streifen neben dem Inhalt stehen – „Stations-Deko: anhang:name | rechts“ direkt unter der Stationsüberschrift oder „Deko: anhang:name | rechts“ (bzw. links) direkt vor einem Baustein. Zeichne jede Deko als schmales, hochkantes SVG im Anhang (viewBox="0 0 80 H" mit H zwischen 120 und 600, oben bündig, weil sie oben am Baustein „hängt“), z. B. herunterhängende Kabel, Ranken, eine Kette mit Schild, Sterne, Werkzeug – rein schmückend, ohne Text und ohne Information, die man für die Aufgabe braucht (auf schmalen Bildschirmen wird sie ausgeblendet). Höchstens eine Deko je Station, gern dasselbe Motiv in Varianten.${app?.motiv ? ` Motiv der App für die Deko: ${app.motiv}.` : ''}`}${(look.hint || '').trim() ? `
 - WÜNSCHE DER LEHRKRAFT ZUM AUSSEHEN (umsetzen, soweit das Format es erlaubt – Motive als SVG im Anhang zeichnen): ${look.hint.trim()}` : ''}
 `;
 }
