@@ -7,6 +7,11 @@ die Seite später sehen. Gebaut für das iPad (mit oder ohne Tastatur).
 * **Alles lokal:** kein Login, kein Server, keine Daten an Dritte. Lernpfade werden im Browser gespeichert.
 * **Design zum Zusammenklicken:** Lernpfad oder Challenge, 10 Farbpaletten, 3 Schriftstile, runde oder eckige Stationen,
   eigenes Kopfbild, Textanimationen.
+* **KI-Tools:** Lernpfad, Challenge oder Prüfung erstellen (mit Bereich **Aussehen**: Theme, Schrift, freie Wünsche – verbindlich ist für
+  die KI nur das Format, gestalten darf sie frei), **Lernpfad mit KI anpassen** (ganzer Lernpfad, eine Station oder ein Inhalt; die Fremd-KI
+  schickt nur Änderungen – ERSETZE/ÄNDERE/NEU/LÖSCHE/NEUE STATION/KOPFBILD wie beim KI-Assistenten; vorher wird die bisherige Fassung als
+  Version gesichert, ⋯ → Versionen, höchstens drei, nicht in Exporten) und **Fremden Lernpfad importieren** (HTML, Text, Markdown direkt im
+  Prompt; PDF, Word oder sehr große Dateien lädt die Lehrkraft in der KI hoch). „Fertigen Lernpfad laden“ leitet Fremdes dorthin weiter.
 * **Export** (⋯ → Export) als eigenständige HTML-Datei für Moodle/ByCS (läuft offline, Fortschritt im Browser) und als
   **SCORM-1.2-Lernpaket** für die Aktivität „Lernpaket“: Moodle speichert den Fortschritt und erhält Punkte, Bestanden/nicht bestanden,
   Bearbeitungszeit und die gelösten Aufgaben. App-Bausteine (z. B. FlowPad-Aufgaben) werden dabei zur Selbstkontrolle umgewandelt.

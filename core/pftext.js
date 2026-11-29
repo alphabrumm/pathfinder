@@ -1044,6 +1044,66 @@ ${info.ask ? '- Schreibe im Kopf die Zeile „Kopfzeile: <Fach> · <Jahrgangsstu
 ${ex || sv ? '' : `- KOPFBILD (Pflicht): Zeichne ein zum Thema passendes Titelbild als SVG und setze es im Kopf ein – im Anhang als „kopf: <svg …>“, im Kopf „Kopfbild: anhang:kopf“ und dazu entweder „Kopfbild-Art: klein“ (ein klares, quadratisches Motiv, viewBox="0 0 200 200", ohne Text) oder „Kopfbild-Art: Hintergrund“ (eine breite, ruhige Szene, viewBox="0 0 1200 400", gedeckte Farben und wenig Details, damit Titel und Untertitel darauf gut lesbar bleiben). Kein Logo, keine Schrift im Bild.
 `}- Innerhalb eines ###-Abschnitts (Aufgabe, Quiz, Lückentext, Zuordnen …) keine Bild-Zeilen und keine Infokästen: Sie beenden den Abschnitt. Bilder und Kästen gehören davor oder dahinter (bei Aufgaben stattdessen „Bild: anhang:name“). Normaler Text nach einem Abschnitt steht nach einer Leerzeile.
 - Im Lückentext ist JEDE [[Lücke]] eine Antwort, die Schüler einsetzen müssen – Arbeitsanweisungen ohne Lücken als normalen Text vor den Abschnitt schreiben.
-
+${sv ? '' : '\n' + lookRules(info.look, env, info.art)}
 ${formatHelp({ ...env, appRules: '' }, info.art || 'lernpfad')}`;
+}
+
+/** Schriften und Designs für den Bereich „Aussehen“ im KI-Dialog (Werte wie im Dokument) */
+export const LOOK_FONTS = [['pixel', 'Pixel'], ['schlicht', 'schlicht'], ['elegant', 'elegant'], ['hand', 'Handwriting']];
+export const LOOK_THEMES = [['grid', 'Hack – dunkel, Pixel-Totenkopf'], ['lumi', 'Lumi – hell, Eule']];
+/**
+ * Abschnitt „AUSSEHEN“ im Prompt: Pflicht ist nur das Format (siehe REGELN); bei der Gestaltung hat die KI Freiheit.
+ * look = { theme: '' | Palettenname | 'grid' | 'lumi', font: '' | 'pixel' | …, hint: freier Wunsch der Lehrkraft }
+ */
+export function lookRules(look = {}, env = {}, art = 'lernpfad') {
+  const pal = (env.palettes || []).map(p => p.n), th = look.theme || '', fo = look.font || '';
+  const was = art === 'pruefung' ? 'die Prüfung' : art === 'challenge' ? 'die Challenge' : 'der Lernpfad';
+  const thLine = th === 'grid' ? 'Design „Hack“ (dunkel, Pixel-Stil) – stellt PathFinder selbst ein; schreibe keine Zeile „Farbe:“. Passe Bilder an: dunkler Hintergrund, Neon- und Pixel-Optik.'
+    : th === 'lumi' ? 'Design „Lumi“ (hell, freundlich, Eule) – stellt PathFinder selbst ein; schreibe keine Zeile „Farbe:“. Bilder hell und freundlich.'
+    : th ? `Farbe genau „${th}“: Schreibe im Kopf die Zeile „Farbe: ${th}“ und halte deine Bilder in dazu passenden Farben.`
+    : `Farbe: Wähle die Farbpalette, die am besten zum Thema passt, und schreibe sie im Kopf als „Farbe: …“ (möglich: ${pal.join(', ')}).`;
+  const foLine = fo ? `Schrift genau „${(LOOK_FONTS.find(x => x[0] === fo) || [fo, fo])[1]}“: Schreibe im Kopf „Schrift: ${(LOOK_FONTS.find(x => x[0] === fo) || [fo, fo])[1]}“.`
+    : 'Schrift: Wähle die passende Schrift (Pixel, schlicht, elegant oder Handwriting) und schreibe sie im Kopf als „Schrift: …“.';
+  return `AUSSEHEN – den Lehrkräften und Schülern ist ein ansprechendes Aussehen wichtig
+- Verbindlich ist nur, was in den REGELN und im Format unten steht (welche Elemente in welchem Format) – sonst wird ${was} nicht korrekt eingelesen.
+- Darüber hinaus hast du bei der Gestaltung FREIHEIT und sollst sie nutzen: ein Kopfbild mit Wiedererkennungswert, eigene SVG-Bilder und Animationen, eine wiederkehrende Figur oder ein Motiv (z. B. an jedem Stationsanfang), Sprechblasen-Figuren, Infokästen, Animationen der Stationstitel, eine kleine Rahmengeschichte – passend zum Thema und zum Alter.
+- ${thLine}
+- ${foLine}${(look.hint || '').trim() ? `
+- WÜNSCHE DER LEHRKRAFT ZUM AUSSEHEN (umsetzen, soweit das Format es erlaubt – Motive als SVG im Anhang zeichnen): ${look.hint.trim()}` : ''}
+`;
+}
+
+/**
+ * Prompt: einen fremden Lernpfad (HTML, Text, Markdown von einer anderen Plattform oder KI) ins PathFinder-Textformat umbauen.
+ * info = { name, text (Inhalt oder ''), extern (Datei lädt die Lehrkraft in der KI hoch), art, extra, look, fach, jg }
+ */
+export function promptConvert(info, env) {
+  const art = ['challenge', 'pruefung'].includes(info.art) ? info.art : 'lernpfad', W = art === 'challenge' ? 'CHALLENGE' : art === 'pruefung' ? 'DIGITALE PRÜFUNG' : 'LERNPFAD';
+  const app = env.appName && env.appName !== 'PathFinder' ? ` (App: ${env.appName})` : '';
+  return `Du baust einen vorhandenen Lernpfad bzw. ein Unterrichtsmaterial (von einer anderen Plattform oder einer anderen KI) in einen ${W} für die Plattform PathFinder${app} um. Die Schüler arbeiten am iPad.
+
+AUFTRAG
+- Übernimm Inhalte, Erklärungen, Aufgaben, Lösungen, Tipps und Rückmeldungen VOLLSTÄNDIG und fachlich korrekt – nichts weglassen, nichts erfinden, was dem Original widerspricht.
+- Gliedere in Stationen wie im Original (Abschnitte, Kapitel, Seiten); Überschriften werden Stationstitel.
+- Interaktive Elemente des Originals (Quiz, Lückentexte, Zuordnungen, Drag-and-Drop, Eingabefelder, aufklappbare Lösungen) werden zu den passenden PathFinder-Bausteinen (Quiz, Lückentext, Zuordnen, Sortieren, Aufgabe mit Lösung …). Wo das Original keine Übung hat, darfst du kurze passende Übungen ergänzen.
+- Bilder des Originals: Zeichne sie als SVG nach, wenn sie für das Verständnis wichtig sind; sonst einen Bild-Platzhalter mit Beschreibung.
+- Skripte, Menüs, Fußzeilen, Werbung und Navigation des Originals gehören nicht in den Lernpfad.
+${info.fach || info.jg ? `- Einordnung: ${[info.fach, info.jg ? info.jg + '. Jahrgangsstufe' : ''].filter(Boolean).join(', ')} – schreibe im Kopf „Kopfzeile: ${[info.fach, info.jg ? info.jg + '. Klasse' : ''].filter(Boolean).join(' · ')}“.
+` : ''}${(info.extra || '').trim() ? `- Hinweise der Lehrkraft: ${info.extra.trim()}
+` : ''}
+REGELN
+- WICHTIG – alles in EINEN kopierbaren Textblock: der komplette ${art === 'pruefung' ? 'Prüfung' : 'Lernpfad'} samt Anhang mit allen Grafiken in einem einzigen Codeblock (beginne mit vier Backticks und „text“, ende mit vier Backticks), davor und danach höchstens ein Satz.
+- Halte dich exakt an das unten beschriebene PathFinder-Textformat, damit es ohne Nacharbeit eingelesen werden kann. Beginne mit „# Titel“ und „Art: ${art === 'challenge' ? 'Challenge' : art === 'pruefung' ? 'Prüfung' : 'Lernpfad'}“.
+- Formelzeichen und Rechnungen echt setzen: Indizes und Hochzahlen mit _ und ^ (mehrere Zeichen in { }: v_{Anfang}, m/s^2), Brüche und Rechenterme als LaTeX in $…$.
+- Bilder als SVG im Abschnitt ## Anhang („name: <svg …>“), oben mit anhang:name einbinden; keine Bilder aus dem Internet, kein ausgedachtes Base64.
+${art === 'pruefung' ? '' : '- KOPFBILD: ein zum Thema passendes SVG im Anhang („kopf“), im Kopf „Kopfbild: anhang:kopf“ und „Kopfbild-Art: klein“ oder „Hintergrund“.\n'}- Sprache: Deutsch (außer das Original ist fremdsprachiger Unterricht), Schüler mit „du“ ansprechen.
+
+${lookRules(info.look, env, art)}
+${formatHelp({ ...env, appRules: '' }, art)}
+${info.text ? `
+DAS ORIGINAL („${info.name || 'Datei'}“) – vollständig:
+\`\`\`\`
+${info.text}
+\`\`\`\`` : `
+DAS ORIGINAL: Die Datei „${info.name || 'Datei'}“ lade ich hier im Chat mit hoch. Lies sie vollständig, bevor du beginnst – falls sie fehlt, frag danach.`}`;
 }

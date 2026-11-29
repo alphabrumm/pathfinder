@@ -2536,22 +2536,45 @@ ${d.theme === 'lumi' ? `<span class="help">„Lumi“: Nachthimmel mit Pixel-Ste
   const ent = t => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const htmlGet = h => { const m = IFR.exec(h || ''); return m ? unent(m[2]) : h; };
   const htmlSet = (b, code) => { const m = IFR.exec(b.html || ''); b.html = m ? m[1] + ent(code) + m[3] : code; };
-  /**
-   * Sparsamer KI-Assistent: Claude bekommt nur den gewählten Baustein (oder die Station) und schickt
-   * nur zurück, was sich ändert – als Ersetzen, Neu, Löschen oder Suchen/Ersetzen in großem Code.
-   */
-  async function aiRun() {
-    const wish = $('#aiIn', aiEl).value.trim(); if (!wish) { toast('Schreib zuerst, was geändert werden soll'); return; }
-    if (doc.skin) { toast('Lernpfade im Originaldesign kann der KI-Assistent nicht ändern'); return; }
+  /* ---------- Versionen: vor einer KI-Anpassung die bisherige Fassung im Dokument sichern (höchstens 3; nicht in Exporten) ---------- */
+  const docEmpty = d => !plain(d.title || '').trim() && d.stations.every(s => s.blocks.every(b => b.type === 'text' && !plain(b.html || '').trim()));
+  function saveVersion(note) {
     if (pending) commit();
-    if (!(aiSt === '*' || (aiSt && aiBk))) return;
-    const scope = aiSt === '*' ? '' : aiBk === '*' ? aiSt : 'b:' + aiBk;
-    const [T2, A] = await Promise.all([loadText(), loadApi()]); const env = textEnv();
+    if (docEmpty(doc)) return false;
+    const snap = clone(doc); delete snap.versions;
+    doc.versions = [{ at: Date.now(), note, doc: snap }, ...(doc.versions || [])].slice(0, 3);
+    return true;
+  }
+  function versionsDlg() {
+    const { el, bd } = dialog(); bd.onclick = () => closeDlg(false); dlg = { el, bd, apply: () => { } };
+    const draw = () => {
+      const V = doc.versions || [], dt = t => new Date(t).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+      el.innerHTML = `<header><b>↶ Versionen</b><button class="ok" data-x="1">Schließen</button></header><div class="ed-form">
+        <span class="help">Vor jeder Anpassung mit KI sichert ${esc(appName)} die bisherige Fassung (die letzten drei). Wiederherstellen sichert die aktuelle Fassung ebenfalls als Version.</span>
+        ${V.length ? V.map((v, i) => `<div class="ed-ver-row"><span><b>${esc(dt(v.at))}</b><br><span class="help">${esc(v.note || '')} · „${esc(plain(v.doc.title || '') || 'ohne Titel')}“, ${v.doc.stations.length} Station${v.doc.stations.length === 1 ? '' : 'en'}</span></span>
+          <span><button class="lp-btn sm" data-vr="${i}">↶ Wiederherstellen</button> <button class="lp-btn alt sm" data-vd="${i}" title="Version löschen">🗑</button></span></div>`).join('') : '<p class="help">Noch keine Versionen.</p>'}</div>`;
+    };
+    draw();
+    el.onclick = ev => {
+      const t = ev.target.closest('button'); if (!t) return;
+      if (t.dataset.x) { closeDlg(false); return; }
+      if (t.dataset.vd != null) { doc.versions.splice(+t.dataset.vd, 1); commit(); draw(); return; }
+      if (t.dataset.vr != null) {
+        const v = doc.versions[+t.dataset.vr]; if (!v || !confirm('Diese Fassung wiederherstellen? Die jetzige wird als Version gesichert.')) return;
+        const rest = doc.versions.filter(x => x !== v), now = clone(doc); delete now.versions;
+        for (const k of Object.keys(doc)) delete doc[k];
+        Object.assign(doc, clone(v.doc)); doc.versions = [{ at: Date.now(), note: 'vor dem Wiederherstellen', doc: now }, ...rest].slice(0, 3);
+        commit(); render(); drawPanel?.(); closeDlg(false); toast('↶ Fassung wiederhergestellt');
+      }
+    };
+  }
+  /** Bereich und Text für eine KI-Änderung: scope '' = alles, Stations-ID oder 'b:'+Baustein-ID; ext = Prompt für eine Fremd-KI (Antwort in einem Codeblock) */
+  function aiCtx(scope, T2, env, ext = false) {
     // Bereich bestimmen: ein Baustein (b:ID), eine Station (ID) oder alles ('')
     let items = []; // { label, st, b }
     const one = scope.startsWith('b:') ? findBlock(scope.slice(2)) : null;
     const stSel = !one && scope ? doc.stations.find(s => s.id === scope) : null;
-    if (scope && !one && !stSel) { toast('Der gewählte Bereich existiert nicht mehr'); aiDraw(); return; }
+    if (scope && !one && !stSel) return { error: 'Der gewählte Bereich existiert nicht mehr' };
     const stations = one ? [one.st] : stSel ? [stSel] : doc.stations;
     let n = 0;
     for (const st of stations) for (const b of st.blocks) if (!one || b === one.b) items.push({ label: 'B' + (++n), st, b });
@@ -2573,7 +2596,7 @@ ${d.theme === 'lumi' ? `<span class="help">„Lumi“: Nachthimmel mit Pixel-Ste
       let body = L.slice(i + 1); const j = body.findIndex(l => /^## (Anhang|Bilder)\s*$/.test(l)); if (j >= 0) body = body.slice(0, j);
       return body.join('\n').trim() + (svg != null ? '\n(Bild/Animation als großes SVG – zum Ändern bitte einzeln oder nur seine Station auswählen)' : '');
     };
-    if (one && !['html', 'image'].includes(one.b.type) && /%% (Baustein|Datei) /.test(blockText(one.st, one.b))) { toast('Diesen Baustein kann der KI-Assistent nicht bearbeiten'); return; }
+    if (one && !['html', 'image'].includes(one.b.type) && /%% (Baustein|Datei) /.test(blockText(one.st, one.b))) return { error: 'Diesen Baustein kann die KI nicht bearbeiten' };
     let ctx = `LERNPFAD: „${plain(doc.title)}“${doc.kicker ? ' (' + plain(doc.kicker) + ')' : ''}\n`;
     let lastSt = null;
     for (const x of items) {
@@ -2603,8 +2626,25 @@ REGELN
 - In HTML-Experimenten und SVG-Animationen nur die nötigen Stellen per ÄNDERE ersetzen; Suchtext muss genau einmal vorkommen (Leerzeichen und Zeilenumbrüche exakt übernehmen). Physikalisch und fachlich korrekt bleiben.
 - Bilder stehen als Verweise wie „anhang:bild1“: Verweise unverändert lassen.
 - Bausteine im PathFinder-Textformat beginnen mit ### (z. B. „### Quiz“) – außer normalem Text, Kästen [Merke] … und Bildern ![…](…).
-- Keine Erklärungen außerhalb von HINWEIS. Kein Codeblock um die ganze Antwort.
+${scope ? '' : `=== NEUE STATION NACH S2 danach eine komplette neue Station im PathFinder-Textformat („## Station: Titel | Untertitel“ und ihre Bausteine); „NACH S0“ = ganz vorne
+=== KOPFBILD            danach ein \`\`\`svg … \`\`\` (neues Kopfbild des Lernpfads), optional davor eine Zeile „Art: klein“ oder „Art: Hintergrund“
+`}- Keine Erklärungen außerhalb von HINWEIS. ${ext ? 'Gib alle Anweisungen zusammen in EINEM Codeblock aus (beginne mit vier Backticks, ende mit vier Backticks), damit die Lehrkraft nur einmal kopieren muss; davor höchstens ein Satz.' : 'Kein Codeblock um die ganze Antwort.'}
 ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich ÄNDERE mit möglichst kurzen, eindeutigen Suchtexten. Niemals den ganzen Code wiederholen.' : '\n' + T2.formatHelp(env)}`;
+    return { items, byLabel, stLabel, att, ctx, system, big, codeOnly };
+  }
+  /**
+   * Sparsamer KI-Assistent: Claude bekommt nur den gewählten Baustein (oder die Station) und schickt
+   * nur zurück, was sich ändert – als Ersetzen, Neu, Löschen oder Suchen/Ersetzen in großem Code.
+   */
+  async function aiRun() {
+    const wish = $('#aiIn', aiEl).value.trim(); if (!wish) { toast('Schreib zuerst, was geändert werden soll'); return; }
+    if (doc.skin) { toast('Lernpfade im Originaldesign kann der KI-Assistent nicht ändern'); return; }
+    if (pending) commit();
+    if (!(aiSt === '*' || (aiSt && aiBk))) return;
+    const scope = aiSt === '*' ? '' : aiBk === '*' ? aiSt : 'b:' + aiBk;
+    const [T2, A] = await Promise.all([loadText(), loadApi()]); const env = textEnv();
+    const C = aiCtx(scope, T2, env); if (C.error) { toast(C.error); aiDraw(); return; }
+    const { byLabel, stLabel, att, ctx, big, system } = C;
     const prompt = `ÄNDERUNGSWUNSCH: ${wish}\n\n${ctx}`;
     aiDraft = wish; aiEl.dataset.busy = '1'; aiDraw();
     const box = $('#aiWait', aiEl), sink = document.createElement('textarea');
@@ -2627,8 +2667,9 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   /** Antwort mit Änderungsanweisungen prüfen; liefert { errors, notes, ops, apply } */
   function aiPatch(ans, { byLabel, stLabel, att, T2, env }) {
     const errors = [], notes = [], ops = [];
-    const txt = ans.replace(/^\s*```+[\w-]*\s*\n/, '').replace(/\n```+\s*$/, '');
-    const parts = txt.split(/^===\s+(?=(?:ERSETZE|ÄNDERE|AENDERE|NEU NACH|NEU VOR|LÖSCHE|LOESCHE|STATION|HINWEIS)\b)/m).slice(1);
+    const fence = ans.match(/(`{4,})[\w-]*[ \t]*\n([\s\S]*?)\n\1/); // Fremd-KI: alles in einem Codeblock mit vier Backticks, davor evtl. ein Satz
+    const txt = fence ? fence[2] : ans.replace(/^\s*```+[\w-]*\s*\n/, '').replace(/\n```+\s*$/, '');
+    const parts = txt.split(/^===\s+(?=(?:ERSETZE|ÄNDERE|AENDERE|NEUE STATION NACH|NEU NACH|NEU VOR|LÖSCHE|LOESCHE|STATION|KOPFBILD|HINWEIS)\b)/m).slice(1);
     if (!parts.length) { errors.push('Keine Anweisung (=== ERSETZE …, === NEU NACH … usw.) gefunden.'); return { errors, notes, ops: 0, apply: () => { } }; }
     const penv = { ...env, attachments: att };
     const parseBlocks = (body, label) => {
@@ -2642,9 +2683,21 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const stByLabel = Object.fromEntries([...stLabel].map(([s, l]) => [l, s]));
     for (const part of parts) {
       const nl = part.indexOf('\n'), head = (nl < 0 ? part : part.slice(0, nl)).trim(), body = nl < 0 ? '' : part.slice(nl + 1).trim();
-      const m = head.match(/^(ERSETZE|ÄNDERE|AENDERE|NEU NACH|NEU VOR|LÖSCHE|LOESCHE|STATION|HINWEIS)\s*([BS]\d+)?/);
+      const m = head.match(/^(ERSETZE|ÄNDERE|AENDERE|NEUE STATION NACH|NEU NACH|NEU VOR|LÖSCHE|LOESCHE|STATION|KOPFBILD|HINWEIS)\s*([BS]\d+)?/);
       const op = m[1].replace('AENDERE', 'ÄNDERE').replace('LOESCHE', 'LÖSCHE'), lab = m[2];
       if (op === 'HINWEIS') { if (body || head.slice(7).trim()) notes.push((head.slice(7).trim() + ' ' + body).trim()); continue; }
+      if (op === 'KOPFBILD') { // neues Kopfbild (SVG), optional „Art: klein | Hintergrund“
+        const code = body.match(/```svg\s*\n([\s\S]*?)\n```/), art = (body.match(/^Art:\s*(\S+)/mi) || [])[1] || '';
+        if (!code || !/<svg[\s>]/i.test(code[1])) { errors.push('KOPFBILD: kein SVG erkannt.'); continue; }
+        ops.push(() => { doc.design.heroImg = svgSrc(code[1]); doc.design.hero = /hinter/i.test(art) ? 'hintergrund' : /gro/i.test(art) ? 'gross' : 'bild'; }); continue;
+      }
+      if (op === 'NEUE STATION NACH') { // neue Station(en), nach S2 bzw. ganz vorne (S0)
+        const k = lab === 'S0' ? 0 : (() => { const st = stByLabel[lab]; return st ? doc.stations.indexOf(st) + 1 : -1; })();
+        if (k < 0) { errors.push(`${head}: Station ${lab || '?'} gibt es nicht.`); continue; }
+        const r = T2.parseText(`# X\n\n${body}`, penv); if (r.errors.length) { r.errors.forEach(e => errors.push(`${head}: ${e.m}`)); continue; }
+        const nst = r.doc.stations.filter(s => s.blocks.length || plain(s.title)); if (!nst.length) { errors.push(`${head}: keine Station erkannt.`); continue; }
+        ops.push(() => { const at = Math.min(k, doc.stations.length); doc.stations.splice(at, 0, ...nst); }); continue;
+      }
       if (op === 'STATION') {
         const st = stByLabel[lab]; const t = body.match(/^##\s*Station:\s*([^|\n]+?)(?:\s*\|\s*(.+))?$/m);
         if (!st || !t) { errors.push(`${head}: Station oder Titelzeile nicht erkannt.`); continue; }
@@ -2821,6 +2874,22 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const r = s.match(/(\d{1,2})\s*[-–]\s*(\d{1,2})/); if (r) return n >= +r[1] && n <= +r[2];
     const b = s.match(/ab\s*(\d{1,2})/i); return b ? n >= +b[1] : true;
   }
+  /* ---------- Aussehen im KI-Dialog (neu, anpassen, importieren): Theme, Schrift, freie Hinweise ---------- */
+  const LOOK_PH = 'z. B. Thema ist Regenwald – wähle passende Farben, jede Station beginnt mit einem kleinen Pixelfrosch, das Kopfbild zeigt ein Blätterdach als Hintergrund.';
+  function lookHtml(look = {}, T, { keep = false } = {}) {
+    const o = (v, t, cur) => `<option value="${esc(v)}"${v === (cur || '') ? ' selected' : ''}>${esc(t)}</option>`;
+    return `<fieldset class="ki-look" id="kiLook"><legend>🎨 Aussehen</legend>
+      <div class="row"><label>Theme<select data-look="theme">${o('', keep ? 'beibehalten' : 'KI wählt passend zum Thema', look.theme)}<optgroup label="Farbpalette">${PALETTES.map(p => o(p.n, p.n, look.theme)).join('')}</optgroup><optgroup label="Design">${T.LOOK_THEMES.map(([k, n]) => o(k, n, look.theme)).join('')}</optgroup></select></label>
+        <label>Schrift<select data-look="font">${o('', keep ? 'beibehalten' : 'KI wählt passend', look.font)}${T.LOOK_FONTS.map(([k, n]) => o(k, n, look.font)).join('')}</select></label></div>
+      <label>Optionale Hinweise für das Aussehen<textarea data-look="hint" rows="3" placeholder="${esc(LOOK_PH)}">${esc(look.hint || '')}</textarea></label>
+      <span class="help">Verbindlich ist für die KI nur das Format für ${esc(appName)} – bei der Gestaltung (Kopfbild, Bilder, Figuren, Animationen) hat sie Freiheit.</span></fieldset>`;
+  }
+  /** gewähltes Theme und Schrift fest übernehmen (die KI schreibt sie zwar in den Kopf – sicher ist sicher) */
+  function applyLook(d, look = {}) {
+    if (look.theme === 'grid' || look.theme === 'lumi') d.design.theme = look.theme;
+    else if (look.theme) { const i = PALETTES.findIndex(p => p.n === look.theme); if (i >= 0) { d.design.pal = i; delete d.design.theme; } }
+    if (look.font) d.design.font = look.font;
+  }
   function kiPromptInfo(info, L) {
     const fach = info.fsel === '*' ? (info.ffrei || '').trim() : (info.fsel || '');
     const jg = info.jg ? +info.jg : 0;
@@ -2842,6 +2911,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       inhalte: lb ? (info.inh || []).filter(k => lb.k.includes(k)) : [],
       alleInhalte: lb ? lb.k : [],
       extra: info.extra || '',
+      look: info.look || {},
       ...(info.art === 'pruefung' || info.art === 'challenge' ? { types: (Array.isArray(info.types) ? info.types : ['quiz', 'gapbank', 'gap', 'match', 'short', 'essay']).filter(k => info.art === 'pruefung' || (k !== 'essay' && k !== 'hand')) } : {}),
       ...(basisOf() ? { basis: basisOf().text, basisTitle: basisOf().title } : {})
     };
@@ -2861,7 +2931,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       ['Aufgaben', EX1 ? 'Wie anspruchsvoll, welche Aufgaben? Lege den Anteil der Anforderungsbereiche fest und wähle die Aufgabenstile.' : 'Wie anspruchsvoll, welche Aufgaben? Lege den Anteil der Schwierigkeitsstufen fest und wähle die Aufgabenstile.',
         [q('#kiAppFix'), q('#kiProj'), q('#kiMix'), q('#kiTypes'), Object.assign(document.createElement('p'), { className: 'ed-hint', id: 'kiWizNo2', textContent: 'Bei einem Lernpfad wählt die KI Erklärungen, Beispiele und Übungen passend zum Thema – hier gibt es nichts einzustellen. Weiter mit Schritt 3.' })]],
       ['Hinweise & Prompt', 'Was soll die KI noch wissen? Ergänze Hinweise und Material. Dann den Prompt erstellen – er wird kopiert – und in deiner KI (z. B. ByLKI oder Claude) einfügen und abschicken.' + (EX1 ? '' : ' Mit hinterlegtem API-Key geht es auch direkt.'),
-        [lab('[data-k="extra"]'), q('#kiMat'), up(q('[data-copy="prompt"]'), '.ki-btns'), q('#kiDirRow'), q('#kiLive')]],
+        [lab('[data-k="extra"]'), q('#kiLook'), q('#kiMat'), up(q('[data-copy="prompt"]'), '.ki-btns'), q('#kiDirRow'), q('#kiLive')]],
       ['Antwort einfügen', 'Füge hier die komplette Antwort der KI ein – oder lade ihre Datei. Fehler im Format zeigt PathFinder sofort an.',
         [q('#kiIn'), up(q('#kiFiles'), '.ki-btns'), q('#kiFileList'), q('#kiRes'), up(q('#kiOpen'), '.ki-btns')]],
     ];
@@ -2889,6 +2959,180 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     };
     el.addEventListener('click', e => { const b = e.target.closest('[data-wgo]'); if (b) go(+b.dataset.wgo); });
     go(1); return go;
+  }
+  /** Assistent-Leiste und Seitenwechsel für die kleineren KI-Dialoge (anpassen, importieren) */
+  function wizNav(el, names) {
+    const bar = `<div class="ki-wiz" style="grid-template-columns:repeat(${names.length},1fr)">${names.map((n, i) => `<button type="button" class="ki-wstep" data-wgo="${i + 1}"><b>${i + 1}</b><span>${n}</span></button>`).join('')}</div>`;
+    const go = n => { $$('.ki-wpage', el).forEach(p => { p.hidden = +p.dataset.wpage !== n; }); $$('.ki-wstep', el).forEach(b => { const k = +b.dataset.wgo; b.classList.toggle('on', k === n); b.classList.toggle('done', k < n); }); el.scrollTop = 0; if (n === names.length) setTimeout(() => $('#kiIn', el)?.focus(), 50); };
+    const nav = (i, last) => `<div class="ki-btns ki-wnav">${i > 1 ? `<button type="button" class="lp-btn alt" data-wgo="${i - 1}">‹ Zurück</button>` : ''}<span class="sp"></span>${i < last ? `<button type="button" class="lp-btn${i === last - 1 ? ' alt' : ''}" data-wgo="${i + 1}">${i === last - 1 ? 'Weiter: Antwort einfügen' : 'Weiter'} ›</button>` : ''}</div>`;
+    return { bar, go, nav };
+  }
+  const kiStore = () => { const KK = (opts.storage || 'pathfinder') + '.ki'; let info = {}; try { info = JSON.parse(LS.get(KK)) || {}; } catch (e) { } return { info, save: () => LS.set(KK, JSON.stringify(info)) }; };
+
+  /**
+   * „Lernpfad mit KI anpassen“: Bereich wählen (ganzer Lernpfad, eine Station, ein Baustein) und beschreiben, was sich ändern soll;
+   * Hinweise und Aussehen; Prompt für eine Fremd-KI. Die KI schickt nur Änderungen (ERSETZE, NEU, LÖSCHE …) – wie der KI-Assistent mit API-Key.
+   * Vor dem Übernehmen sichert PathFinder die bisherige Fassung als Version.
+   */
+  async function openKIEdit() {
+    if (doc.skin) { toast('Lernpfade im Originaldesign kann die KI nicht anpassen'); return; }
+    if (pending) commit();
+    const T = await loadText(), env = textEnv(), { el, bd } = dialog('ki-dlg'); bd.onclick = () => closeDlg(false); dlg = { el, bd, apply: () => { } };
+    const S = kiStore(), info = S.info, W = EXAMF() ? 'die Prüfung' : doc.form === 'challenge' ? 'die Challenge' : 'den Lernpfad', Wn = EXAMF() ? 'Prüfung' : doc.form === 'challenge' ? 'Challenge' : 'Lernpfad';
+    let st = '*', bk = '', look = {}, res = null;
+    const scope = () => st === '*' ? '' : bk === '*' || !bk ? st : 'b:' + bk;
+    const { bar, go, nav } = wizNav(el, ['Was ändern?', 'Bereich & Wunsch', 'Hinweise & Prompt', 'Antwort einfügen']);
+    const o = (v, t, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`;
+    const stOpts = () => o('*', `Ganze${doc.form === 'challenge' || EXAMF() ? '' : 'r'} ${Wn}`, st) + doc.stations.map((s, i) => o(s.id, `Station ${i + 1}: ${plain(s.title).slice(0, 50) || 'ohne Titel'}`, st)).join('');
+    const bkOpts = () => { const s = doc.stations.find(x => x.id === st); return o('*', 'Ganze Station', bk || '*') + (s ? s.blocks.filter(b => b.type !== 'lock' && b.type !== 'page').map((b, i) => o(b.id, `${i + 1}. ${blkLabel(b)}`, bk)).join('') : ''); };
+    el.innerHTML = `<header><b>${KI_ICON} ${Wn} mit KI anpassen</b><button class="ok" data-x="1">Schließen</button></header><div class="ed-form">${bar}
+      <div class="ki-wpage" data-wpage="1"><p class="help ki-wintro">Was möchtest du mit einer KI (z. B. ByLKI oder Claude) ändern lassen?</p>
+        <div class="ex-choices">
+          <button type="button" data-ew="doc"><span class="ic">✎</span><span class="tx"><b>Aktuell geöffnete${EXAMF() || doc.form === 'challenge' ? '' : 'n'} ${Wn} ändern</b><span>„${esc(plain(doc.title) || 'ohne Titel')}“ – Inhalte einer Station oder eines Bausteins, ganze Stationen oder das Aussehen.</span></span></button>
+          ${formOk('lernpfad') || formOk('challenge') ? `<button type="button" data-ew="import"><span class="ic">⤒</span><span class="tx"><b>Fremden Lernpfad für ${esc(appName)} importieren</b><span>Eine HTML-, Text- oder PDF-Datei einer anderen Plattform oder KI umbauen lassen.</span></span></button>` : ''}
+        </div></div>
+      <div class="ki-wpage" data-wpage="2" hidden><p class="help ki-wintro">Wähle den Bereich und beschreibe die Änderung. Die KI bekommt nur diesen Bereich und schickt nur zurück, was sich ändert – das spart Zeit und Kosten.</p>
+        <label>Welche Station?<select id="keSt">${stOpts()}</select></label>
+        <label id="keBkL" hidden>Welcher Inhalt?<select id="keBk"></select></label>
+        <label>Was soll sich ändern?<textarea id="keWish" rows="4" placeholder="z. B. Mach die Aufgaben in Station 2 etwas leichter und ergänze einen Tipp. – Oder: Ergänze nach Station 3 eine Station zur Reibung mit einem Lückentext."></textarea></label>
+        ${nav(2, 4)}</div>
+      <div class="ki-wpage" data-wpage="3" hidden><p class="help ki-wintro">Was soll die KI noch wissen? Theme und Schrift stellt ${esc(appName)} beim Übernehmen selbst um; Wünsche zum Aussehen setzt die KI um.</p>
+        <label>Weitere Bemerkungen für die KI<textarea id="keExtra" rows="3" placeholder="z. B. Jahrgangsstufe 8, Fachbegriffe nach LehrplanPLUS, kurze Sätze"></textarea></label>
+        ${lookHtml(look, T, { keep: true })}
+        <div class="ki-btns"><button class="lp-btn" data-ecopy="1">${KI_ICON} KI-Prompt generieren</button></div>
+        ${nav(3, 4)}</div>
+      <div class="ki-wpage" data-wpage="4" hidden><p class="help ki-wintro">Füge hier die komplette Antwort der KI ein. Beim Übernehmen sichert ${esc(appName)} die bisherige Fassung (⋯ → Versionen).</p>
+        <textarea id="kiIn" rows="10" spellcheck="false" placeholder="=== ERSETZE B2&#10;…"></textarea>
+        <div id="kiRes" class="ki-res"></div>
+        <div class="ki-btns ki-wnav"><button type="button" class="lp-btn alt" data-wgo="3">‹ Zurück</button><span class="sp"></span><button class="lp-btn" id="keApply" disabled>✓ Änderungen übernehmen</button></div></div>
+    </div>`;
+    go(1);
+    const drawBk = () => { const L = $('#keBkL', el); L.hidden = st === '*'; if (!L.hidden) $('#keBk', el).innerHTML = bkOpts(); };
+    if (selId) { const r = findBlock(selId); if (r) { st = r.st.id; bk = r.b.id; $('#keSt', el).innerHTML = stOpts(); } } // angetippter Baustein ist vorgewählt
+    drawBk();
+    const ctxNow = () => aiCtx(scope(), T, env, true);
+    const lookWish = () => (look.hint || '').trim() ? `\nWÜNSCHE ZUM AUSSEHEN (mit ERSETZE, NEU${scope() ? '' : ', NEUE STATION oder KOPFBILD'} umsetzen; neue Bilder als SVG: im Baustein ![Beschreibung](anhang:name) und in derselben Anweisung darunter „## Anhang“ mit „name: <svg …>“): ${look.hint.trim()}` : '';
+    const check = () => {
+      const src = $('#kiIn', el).value, out = $('#kiRes', el), ab = $('#keApply', el);
+      if (!src.trim()) { out.innerHTML = ''; ab.disabled = true; res = null; return; }
+      const C = ctxNow(); if (C.error) { out.innerHTML = `<div class="bad">✗ ${esc(C.error)}</div>`; ab.disabled = true; return; }
+      res = aiPatch(src, { byLabel: C.byLabel, stLabel: C.stLabel, att: C.att, T2: T, env });
+      out.innerHTML = res.errors.length ? `<div class="bad">✗ ${res.errors.length} Fehler – nichts wird übernommen. Bitte die KI bitten, genau diese Stellen zu korrigieren:</div><ul>${res.errors.map(e => `<li>${esc(e)}</li>`).join('')}</ul>`
+        : `<div class="good">✓ ${res.ops} Änderung${res.ops === 1 ? '' : 'en'} erkannt</div>${res.notes.length ? `<ul>${res.notes.map(n => `<li>ℹ ${esc(n)}</li>`).join('')}</ul>` : ''}`;
+      ab.disabled = !!res.errors.length || !(res.ops || look.theme || look.font);
+    };
+    el.addEventListener('input', e => {
+      if (e.target.dataset.look) { look = { ...look, [e.target.dataset.look]: e.target.value }; check(); }
+      if (e.target.id === 'kiIn') check();
+    });
+    el.addEventListener('change', e => {
+      if (e.target.id === 'keSt') { st = e.target.value; bk = ''; drawBk(); }
+      if (e.target.id === 'keBk') bk = e.target.value;
+      if (e.target.dataset.look) { look = { ...look, [e.target.dataset.look]: e.target.value }; check(); }
+    });
+    el.addEventListener('click', async e => {
+      const w = e.target.closest('[data-wgo]'); if (w) { if (+w.dataset.wgo >= 3 && !$('#keWish', el).value.trim() && !(look.hint || '').trim()) { go(2); toast('Beschreibe zuerst, was sich ändern soll'); $('#keWish', el).focus(); return; } go(+w.dataset.wgo); return; }
+      const t = e.target.closest('button'); if (!t) return;
+      if (t.dataset.x) { closeDlg(false); return; }
+      if (t.dataset.ew === 'doc') { go(2); setTimeout(() => $('#keWish', el).focus(), 50); return; }
+      if (t.dataset.ew === 'import') { closeDlg(false); openKIImport(); return; }
+      if (t.dataset.ecopy) {
+        const wish = $('#keWish', el).value.trim(), extra = $('#keExtra', el).value.trim();
+        if (!wish && !(look.hint || '').trim()) { go(2); toast('Beschreibe zuerst, was sich ändern soll'); return; }
+        const C = ctxNow(); if (C.error) { toast(C.error); return; }
+        const p = `${C.system}\n\nÄNDERUNGSWUNSCH: ${wish || '(nur das Aussehen, siehe unten)'}${extra ? `\nWEITERE HINWEISE DER LEHRKRAFT: ${extra}` : ''}${lookWish()}\n\n${C.ctx}`;
+        if (await copyText(p)) kiCopiedPopup('mit den Änderungen fertig ist', '', () => go(4)); else toast('Kopieren ging nicht');
+        return;
+      }
+      if (t.id === 'keApply' && res && !res.errors.length) {
+        if (pending) commit();
+        const wish = $('#keWish', el).value.trim() || 'Aussehen';
+        const v = saveVersion('vor KI-Anpassung: ' + (wish.length > 60 ? wish.slice(0, 57) + '…' : wish));
+        res.apply(); applyLook(doc, look); commit(); render(); drawPanel?.(); closeDlg(false);
+        toast(`✨ Änderungen übernommen${v ? ' – die bisherige Fassung liegt unter ⋯ → Versionen' : ''}`, 5000);
+      }
+    });
+  }
+
+  /** Inhalt einer fremden Datei für den Prompt: HTML ohne Stile, Kommentare und eingebettete Bilddaten; zu groß oder binär → in der KI hochladen */
+  const IMPORT_MAX = 150000;
+  async function importSource(f) {
+    const name = f.name || 'Datei', ext = (name.match(/\.(\w+)$/) || [])[1]?.toLowerCase() || '';
+    if (!['html', 'htm', 'txt', 'md', 'markdown', 'json', 'xml'].includes(ext)) return { name, text: '', extern: true, note: `${ext.toUpperCase() || 'Datei'}: bitte in der KI mit hochladen – der Prompt kündigt sie an.` };
+    let t = await f.text();
+    if (ext === 'html' || ext === 'htm') t = t.replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<!--[\s\S]*?-->/g, '').replace(/data:[\w/+.-]+;base64,[A-Za-z0-9+/=]{100,}/g, 'data:…(Bild entfernt)').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n');
+    if (t.length > IMPORT_MAX) return { name, text: '', extern: true, note: `Sehr groß (${Math.round(t.length / 1000)} 000 Zeichen): bitte die Datei in der KI mit hochladen – der Prompt kündigt sie an.` };
+    return { name, text: t, extern: false, note: `wird vollständig in den Prompt übernommen (${Math.max(1, Math.round(t.length / 1000))} 000 Zeichen)` };
+  }
+  /**
+   * „Fremden Lernpfad für probe importieren“: Datei (HTML, Text, Markdown, PDF …) wählen, Hinweise und Aussehen, Prompt für eine Fremd-KI,
+   * Antwort im PathFinder-Textformat einfügen → als neuer Lernpfad öffnen.
+   */
+  async function openKIImport(pre = {}) {
+    const T = await loadText(), env = textEnv(), { el, bd } = dialog('ki-dlg'); bd.onclick = () => closeDlg(false); dlg = { el, bd, apply: () => { } };
+    const S = kiStore(), info = S.info; let src = null, parsed = null, fileAtt = {};
+    const look = { ...(info.look || {}) }, imp = { art: pre.art || (formOk('lernpfad') ? 'lernpfad' : 'challenge'), extra: '' };
+    const { bar, go, nav } = wizNav(el, ['Datei hochladen', 'Hinweise & Prompt', 'Antwort einfügen']);
+    const o = (v, t, cur) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(t)}</option>`;
+    el.innerHTML = `<header><b>⤒ Fremden Lernpfad für ${esc(appName)} importieren</b><button class="ok" data-x="1">Schließen</button></header><div class="ed-form">${bar}
+      <div class="ki-wpage" data-wpage="1"><p class="help ki-wintro">Wähle den Lernpfad oder das Material, das umgebaut werden soll – z. B. eine HTML-Seite einer anderen Plattform, einen von einer anderen KI erstellten Lernpfad (Text, Markdown) oder ein PDF. Eine KI baut daraus einen Lernpfad im Format von ${esc(appName)}.</p>
+        <div class="ki-btns"><label class="lp-btn" style="cursor:pointer">📎 Datei wählen<input type="file" id="kiSrc" accept=".html,.htm,.txt,.md,.markdown,.pdf,.docx,.pptx,.odt,.json,.xml" hidden></label></div>
+        <div id="kiSrcInfo" class="ki-res"></div>
+        <div class="row"><label>Daraus wird<select id="kiArt">${formOk('lernpfad') ? o('lernpfad', 'ein Lernpfad', imp.art) : ''}${formOk('challenge') ? o('challenge', 'eine Challenge', imp.art) : ''}</select></label>
+          <label>Jahrgangsstufe <span class="help">(optional)</span><select id="kiJg">${o('', '–', '')}${[5, 6, 7, 8, 9, 10, 11, 12, 13].map(j => o(j, j + '. Jahrgangsstufe', info.jg || '')).join('')}</select></label></div>
+        <label>Fach <span class="help">(optional)</span><input type="text" id="kiFach" value="${esc(info.fach || '')}" placeholder="z. B. Physik"></label>
+        ${nav(1, 3)}</div>
+      <div class="ki-wpage" data-wpage="2" hidden><p class="help ki-wintro">Was soll die KI noch wissen? Dann den Prompt erstellen – er wird kopiert – und in deiner KI einfügen und abschicken (bei großen Dateien und PDFs die Datei dort mit hochladen).</p>
+        <label>Weitere Bemerkungen für die KI<textarea id="kiExtra" rows="3" placeholder="z. B. Station 3 weglassen, am Ende ein Quiz zur Wiederholung ergänzen"></textarea></label>
+        ${lookHtml(look, T)}
+        <div class="ki-btns"><button class="lp-btn" data-icopy="1">${KI_ICON} KI-Prompt generieren</button></div>
+        ${nav(2, 3)}</div>
+      <div class="ki-wpage" data-wpage="3" hidden><p class="help ki-wintro">Füge hier die komplette Antwort der KI ein – oder lade ihre Datei. Fehler im Format zeigt ${esc(appName)} sofort an.</p>
+        <textarea id="kiIn" rows="10" spellcheck="false" placeholder="# Titel des Lernpfads&#10;&#10;## Station: …"></textarea>
+        <div class="ki-btns"><label class="lp-btn alt" style="cursor:pointer">📎 Datei der KI laden<input type="file" id="kiFiles" multiple accept=".txt,.md,.svg,.png,.jpg,.jpeg,.webp,.zip" hidden></label></div>
+        <div id="kiRes" class="ki-res"></div>
+        <div class="ki-btns ki-wnav"><button type="button" class="lp-btn alt" data-wgo="2">‹ Zurück</button><span class="sp"></span><button class="lp-btn" id="kiOpen" disabled>＋ Als neuen Lernpfad öffnen</button></div></div>
+    </div>`;
+    go(1);
+    const showSrc = () => { $('#kiSrcInfo', el).innerHTML = src ? `<div class="good">✓ ${esc(src.name)}</div><div class="help">${esc(src.note)}</div>` : ''; };
+    if (pre.file) { src = await importSource(pre.file); showSrc(); }
+    const check = () => {
+      const t = $('#kiIn', el).value, res = $('#kiRes', el), ob = $('#kiOpen', el);
+      if (!t.trim()) { res.innerHTML = ''; ob.disabled = true; parsed = null; return; }
+      parsed = T.parseText(t, { ...env, attachments: {}, files: fileAtt });
+      const { errors, warnings, stats } = parsed;
+      res.innerHTML = (errors.length ? `<div class="bad">✗ ${errors.length} Fehler – bitte korrigieren (oder die KI bitten, es zu korrigieren):</div><ul>${errors.map(x => `<li>Zeile ${x.n}: ${esc(x.m)}</li>`).join('')}</ul>`
+        : `<div class="good">✓ Erkannt: „${esc(plain(parsed.doc.title))}“ · ${stats.stations} Station${stats.stations === 1 ? '' : 'en'} · ${stats.tasks} Aufgabe${stats.tasks === 1 ? '' : 'n'}</div>`)
+        + (warnings.length ? `<div class="warn">Hinweise:</div><ul>${warnings.map(x => `<li>Zeile ${x.n}: ${esc(x.m)}</li>`).join('')}</ul>` : '');
+      ob.disabled = !!errors.length;
+    };
+    el.addEventListener('input', e => { if (e.target.dataset.look) { look[e.target.dataset.look] = e.target.value; info.look = { ...look }; S.save(); } if (e.target.id === 'kiIn') check(); });
+    el.addEventListener('change', async e => {
+      const t = e.target;
+      if (t.dataset.look) { look[t.dataset.look] = t.value; info.look = { ...look }; S.save(); }
+      if (t.id === 'kiArt') imp.art = t.value;
+      if (t.id === 'kiSrc' && t.files[0]) { src = await importSource(t.files[0]); t.value = ''; showSrc(); }
+      if (t.id === 'kiFiles' && t.files.length) { const r = await T.readFiles([...t.files]); Object.assign(fileAtt, r.att); t.value = ''; if (r.text) $('#kiIn', el).value = r.text; check(); }
+    });
+    el.addEventListener('click', async e => {
+      const w = e.target.closest('[data-wgo]'); if (w) { if (+w.dataset.wgo === 2 && !src) { toast('Bitte zuerst die Datei wählen'); return; } go(+w.dataset.wgo); return; }
+      const t = e.target.closest('button'); if (!t) return;
+      if (t.dataset.x) { closeDlg(false); return; }
+      if (t.dataset.icopy) {
+        if (!src) { go(1); toast('Bitte zuerst die Datei wählen'); return; }
+        const fach = $('#kiFach', el).value.trim(), jg = $('#kiJg', el).value;
+        const p = T.promptConvert({ name: src.name, text: src.text, extern: src.extern, art: imp.art, extra: $('#kiExtra', el).value, look, fach, jg }, env);
+        if (await copyText(p)) kiCopiedPopup('mit dem Umbau fertig ist', src.extern ? `<p><b>Lade dort auch die Datei „${esc(src.name)}“ hoch.</b></p>` : '', () => go(3)); else toast('Kopieren ging nicht');
+        return;
+      }
+      if (t.id === 'kiOpen' && parsed && !parsed.errors.length) {
+        const d = parsed.doc; if (imp.art === 'challenge' && d.form === 'lernpfad') d.form = 'challenge';
+        const fach = $('#kiFach', el).value.trim(), jg = $('#kiJg', el).value;
+        if (!plain(d.kicker || '').trim()) d.kicker = esc([fach, jg ? jg + '. Klasse' : ''].filter(Boolean).join(' · ') || opts.ki?.kopf || '');
+        if (fach || jg) d.meta = { ...(d.meta || {}), ...(fach ? { fach } : {}), ...(jg ? { jg: +jg } : {}) };
+        if (!formOk(d.form)) { d.form = formOk('lernpfad') ? 'lernpfad' : 'challenge'; delete d.exam; } applyLook(d, look); closeDlg(false); openDoc(d); toast(`„${esc(plain(d.title))}“ übernommen – jetzt kannst du alles im Editor anpassen.`, 5000);
+      }
+    });
   }
   /** KI-Dialog „Umfrage erstellen“: Titel, Zielgruppe, was befragt werden soll, Material – dann Prompt bzw. direkt; Antwort einfügen */
   const SV_ALTER = ['Grundschule (1.–4. Klasse)', '5.–6. Klasse', '7.–8. Klasse', '9.–10. Klasse', 'Oberstufe (11.–13. Klasse)', 'Eltern / Erziehungsberechtigte', 'Lehrkräfte / Kollegium', 'Erwachsene'];
@@ -3039,6 +3283,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         <div id="kiInh" class="ki-inh"></div>
         <label>Thema <span class="help">(optional – sonst der Lernbereich)</span><input type="text" data-k="thema" value="${esc(info.thema || '')}" placeholder="z. B. Relative Zellbezüge in der Tabellenkalkulation"></label>
         <label>Weitere Bemerkungen für die KI<textarea data-k="extra" rows="3" placeholder="${EX1 ? 'z. B. Alltagsbeispiel Pausenverkauf, eine Rechenaufgabe mit Lösungsweg, keine Aufgaben zur Haushaltsinstallation' : 'z. B. mit Alltagsbeispiel Pausenverkauf, eine Station als Challenge, zwischen den Stationen eine Animation, die einen Aspekt erklärt'}">${esc(info.extra || '')}</textarea></label>
+        ${lookHtml(info.look, T)}
         <div id="kiMat" class="ki-mat"></div>
         <div class="row"><label>Umfang<select data-k="min">${L.UMFANG.map(m => opt(m, m + ' Minuten', info.min)).join('')}</select></label><span></span></div>
         <div class="ki-btns" id="kiDirRow" hidden><button class="lp-btn" data-direct="ki">⚡ ${W.a} direkt erstellen</button></div>
@@ -3170,6 +3415,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         save();
       }
       if (t.dataset.kmat != null) { info.matExt = t.checked; save(); }
+      if (t.dataset.look) { info.look = { ...(info.look || {}), [t.dataset.look]: t.value }; save(); }
       if (t.dataset.kproj) { info.proj = t.checked ? t.dataset.kproj : ''; $$('[data-kproj]', el).forEach(x => { if (x !== t) x.checked = false; }); save(); } // höchstens eine Umsetzung
       if (t.dataset.kty != null) { info.types = $$('[data-kty]', el).filter(x => x.checked).map(x => x.dataset.kty); save(); }
       if (t.id === 'kiP1' || t.id === 'kiP2') {
@@ -3214,7 +3460,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (t.dataset.copy === 'doc') toast(await copyText('Überarbeite diesen Lernpfad. Behalte das Format genau bei und antworte nur mit dem vollständigen Lernpfad in einem Codeblock. Verweise wie anhang:bild1 ohne Eintrag im Anhang einfach stehen lassen.\n\n' + T.formatHelp(env) + '\nLERNPFAD:\n' + T.docToText(doc, env)) ? `📋 ${W.a} als Text kopiert (mit Formatbeschreibung)` : 'Kopieren ging nicht');
       if (t.dataset.copy === 'show') { const pre = document.createElement('pre'); pre.className = 'ki-fmt'; pre.textContent = T.formatHelp(env); t.closest('.ki-btns').after(pre); t.remove(); }
       if (t.id === 'kiOpen' && parsed && !parsed.errors.length) {
-        const d = parsed.doc, pi = kiPromptInfo(info, L); if (!plain(d.kicker || '').trim()) d.kicker = esc(pi.kopf);
+        const d = parsed.doc, pi = kiPromptInfo(info, L); if (!plain(d.kicker || '').trim()) d.kicker = esc(pi.kopf); applyLook(d, info.look);
         const app = asApp(); if (app) { d.form = 'lernpfad'; delete d.exam; }
         if (d.form !== 'pruefung' && d.form !== 'befragung' && (pi.fach || info.jg)) { // Einordnung aus dem KI-Dialog übernehmen
           const lb = L.lernbereiche(info.fsel, +info.jg || 0).find(x => x.id === info.lb);
@@ -3544,7 +3790,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         <div class="ex-choices">
           <button data-v="ki"><span class="ic">${KI_ICON}</span><span class="tx"><b>Mit KI erstellen</b><span>Jahrgangsstufe, Fach und Lernbereich wählen – die KI schreibt ${CH ? 'die ganze Challenge' : 'den ganzen Lernpfad'}.</span></span></button>
           <button data-v="new"><span class="ic">＋</span><span class="tx"><b>${CH ? 'Leere Challenge' : 'Leerer Lernpfad'}</b><span>${CH ? 'Stufen und Aufgaben' : 'Stationen und Bausteine'} selbst zusammenstellen.</span></span></button>
-          <button data-v="load"><span class="ic">⤒</span><span class="tx"><b>${CH ? 'Fertige Challenge laden' : 'Fertigen Lernpfad laden'}</b><span>Einen Lernpfad im PathFinder-Textformat einfügen oder als Datei öffnen – z. B. von einer anderen KI erstellt. <span class="ex-plink" data-v="prompt" role="link" tabindex="0">Prompt für externe KI anzeigen ›</span></span></span></button>
+          <button data-v="load"><span class="ic">⤒</span><span class="tx"><b>${CH ? 'Fertige Challenge laden' : 'Fertigen Lernpfad laden'}</b><span>Einen kompatiblen Lernpfad oder einen von einer anderen KI erstellten Lernpfad laden – PathFinder-Datei, Text, HTML oder PDF. <span class="ex-plink" data-v="prompt" role="link" tabindex="0">Prompt für externe KI anzeigen ›</span></span></span></button>
         </div></div>`; return; }
       if (view === 'start') { el.innerHTML = `<header><b>📝 Neue Prüfung</b><button data-x="1">Abbrechen</button></header><div class="ed-form"><span class="help">Womit möchtest du beginnen? Danach kannst du alles bearbeiten, Aufgaben ergänzen und Punkte anpassen.</span>
         <div class="ex-choices">
@@ -3564,9 +3810,9 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       }
       if (view === 'load') {
         el.innerHTML = `<header><button data-v="start">‹ Zurück</button><b>${LPM ? 'Fertigen Lernpfad' : 'Fertige ' + W} laden</b><button data-x="1">Abbrechen</button></header><div class="ed-form">
-          <span class="help">Füge den Text ${LPM ? 'des Lernpfads' : 'der ' + W} ein (beginnt mit „# Titel“) oder wähle eine Datei. Noch ${LPM ? 'kein Lernpfad' : 'keine ' + W}? <span class="ex-plink" data-v="prompt" role="link" tabindex="0">Prompt für externe KI anzeigen ›</span></span>
+          <span class="help">Füge den Text ${LPM ? 'des Lernpfads' : 'der ' + W} ein (beginnt mit „# Titel“) oder wähle eine Datei.${LPM ? ' Ist es kein PathFinder-Lernpfad (z. B. eine HTML-Seite einer anderen Plattform oder ein PDF), hilft dir der Import mit KI weiter.' : ''} Noch ${LPM ? 'kein Lernpfad' : 'keine ' + W}? <span class="ex-plink" data-v="prompt" role="link" tabindex="0">Prompt für externe KI anzeigen ›</span></span>
           <textarea id="exIn" rows="10" spellcheck="false" placeholder="# Titel ${LPM ? 'des Lernpfads' : 'der ' + W}&#10;Art: ${W}&#10;&#10;## Station: ${SV ? 'Teil 1' : 'Teil A'} | …">${esc(pasted)}</textarea>
-          <div class="ki-btns"><label class="lp-btn alt" style="cursor:pointer">📎 Datei wählen<input type="file" id="exFiles" multiple accept="${SV ? '.txt,.md,.json' : '.txt,.md,.json,.html,.htm,.zip,.svg,.png,.gif,.jpg,.jpeg,.webp'}" hidden></label><span class="help" style="align-self:center">${SV ? 'befragung.txt einer KI oder eine gesicherte Befragung (.json)' : 'pruefung.txt einer KI (gern mit Bildern), eine gesicherte Prüfung (.probe.json) oder ein PathFinder-Export (.html, .zip)'}</span></div>
+          <div class="ki-btns"><label class="lp-btn alt" style="cursor:pointer">📎 Datei wählen<input type="file" id="exFiles" multiple accept="${SV ? '.txt,.md,.json' : '.txt,.md,.json,.html,.htm,.zip,.svg,.png,.gif,.jpg,.jpeg,.webp' + (LPM ? ',.pdf,.docx,.pptx,.odt' : '')}" hidden></label><span class="help" style="align-self:center">${SV ? 'befragung.txt einer KI oder eine gesicherte Befragung (.json)' : 'pruefung.txt einer KI (gern mit Bildern), eine gesicherte Prüfung (.probe.json) oder ein PathFinder-Export (.html, .zip)'}</span></div>
           <div id="exRes" class="ki-res"></div>
           <div class="ki-btns"><button class="lp-btn" id="exOpen" disabled>＋ Als ${LPM ? 'neuen' : 'neue'} ${W} öffnen</button></div></div>`;
         exCheck(); return;
@@ -3586,7 +3832,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       const T = await loadText(); parsed = T.parseText(pasted, { ...textEnv(), attachments: {}, files });
       const { errors, warnings, stats } = parsed;
       res.innerHTML = errors.length
-        ? `<div class="bad">✗ ${errors.length} Fehler – bitte korrigieren oder die KI bitten, genau diese Stellen zu korrigieren:</div><ul>${errors.map(x => `<li>Zeile ${x.n}: ${esc(x.m)}</li>`).join('')}</ul>`
+        ? `<div class="bad">✗ ${errors.length} Fehler – bitte korrigieren oder die KI bitten, genau diese Stellen zu korrigieren:</div><ul>${errors.map(x => `<li>Zeile ${x.n}: ${esc(x.m)}</li>`).join('')}</ul>${LPM && !/^##\s*Station:/mi.test(pasted) ? '<div class="ki-btns"><button class="lp-btn" data-toimp="1">⤒ Kein PathFinder-Text? Mit KI umbauen lassen ›</button></div>' : ''}`
         : SV ? `<div class="good">✓ Erkannt: „${esc(plain(parsed.doc.title))}“ · ${stats.stations} Teil${stats.stations === 1 ? '' : 'e'} · ${svN(parsed.doc)} Frage${svN(parsed.doc) === 1 ? '' : 'n'}</div>`
         : `<div class="good">✓ Erkannt: „${esc(plain(parsed.doc.title))}“ · ${stats.stations} Station${stats.stations === 1 ? '' : 'en'} · ${stats.tasks} Aufgabe${stats.tasks === 1 ? '' : 'n'}${!LPM && parsed.doc.form !== 'pruefung' ? ' · wird zur Prüfung umgewandelt' : ''}</div>`
           + (warnings.length ? `<div class="warn">Hinweise:</div><ul>${warnings.map(x => `<li>Zeile ${x.n}: ${esc(x.m)}</li>`).join('')}</ul>` : '');
@@ -3603,6 +3849,9 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         d.id = uid(); delete d.exam; if (opts.ki?.kopf) d.kicker = esc(opts.ki.kopf); asSurvey(d);
         closeDlg(false); fitForm(d); if (!LPM && d.form !== F) convertNext = true; openDoc(d); toast(`„${esc(plain(d.title || 'ohne Titel'))}“ geladen – passe Titel, Aufgaben und Punkte für die neue Prüfung an.`, 5000); return;
       }
+      // Lernpfad: kein PathFinder-Format (fremde HTML-Seite, PDF, Word, Text ohne Stationen) → Import mit KI
+      const foreign = LPM && (await Promise.all(fs.map(async f => /\.(pdf|docx|pptx|odt)$/i.test(f.name) || (/\.html?$/i.test(f.name) && !/id="pf-doc/.test(await f.text())) || (/\.(txt|md)$/i.test(f.name) && !/^##\s*Station:/mi.test(await f.text()))))).indexOf(true);
+      if (foreign >= 0) { closeDlg(false); openKIImport({ file: fs[foreign], art: F }); toast('Das ist kein PathFinder-Lernpfad – eine KI kann ihn umbauen.', 4000); return; }
       const whole = !SV && fs.find(f => /\.(html?|zip)$/i.test(f.name)); // PathFinder-Export: direkt öffnen
       if (whole) { closeDlg(false); convertNext = !LPM; try { await openFile(whole); } finally { convertNext = false; } return; }
       const T = await loadText(), r = await T.readFiles(fs); Object.assign(files, r.att);
@@ -3619,6 +3868,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (t.id === 'exOpen' && parsed && !parsed.errors.length) { const d = asSurvey(parsed.doc); if (!plain(d.kicker || '').trim() && opts.ki?.kopf) d.kicker = esc(opts.ki.kopf); closeDlg(false); fitForm(d); if (!LPM && d.form !== F) convertNext = true; openDoc(d); toast(SV ? `„${esc(plain(d.title))}“ geladen – prüfe die Fragen im Editor.` : LPM ? `„${esc(plain(d.title))}“ geladen – prüfe ihn im Editor.` : `„${esc(plain(d.title))}“ geladen – prüfe Aufgaben und Punkte im Editor.`); return; }
       if (t.dataset.v === 'new') { closeDlg(false); const d = emptyDoc(F); if (opts.ki?.kopf) d.kicker = opts.ki.kopf; openDoc(d); toast(SV ? 'Leere Befragung angelegt – Titel antippen, Fragen über ＋ einfügen' : LPM ? 'Leerer Lernpfad angelegt – Titel antippen, Bausteine über ＋ einfügen' : 'Leere Prüfung angelegt – Titel antippen, Aufgaben über ＋ einfügen'); return; }
       if (t.dataset.v === 'ki') { closeDlg(false); openKI({ art: F }); return; }
+      if (t.dataset.toimp) { closeDlg(false); openKIImport({ file: new File([pasted], 'eingefuegter-text.txt', { type: 'text/plain' }), art: F }); return; }
       if (t.dataset.pick) { sel = sel === t.dataset.pick ? null : t.dataset.pick; draw(); return; }
       if (t.dataset.take) { const d = load(t.dataset.take); if (!d) { toast('Lernpfad nicht gefunden'); return; } closeDlg(false); convertNext = true; openDoc(d); return; }
       if (t.dataset.kib) { const d = load(t.dataset.kib); if (!d) { toast('Lernpfad nicht gefunden'); return; } const T = await loadText(); closeDlg(false); openKI({ art: 'pruefung', basis: { title: plain(d.title) || 'ohne Titel', text: T.docToText(migrate(d), textEnv(), { refs: true }) } }); return; }
@@ -3897,10 +4147,12 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       ${ONLY_SV ? `<button data-k="sv"><b>${KI_ICON} Umfrage erstellen</b><span>einen Fragebogen von einer KI schreiben lassen</span></button>` : ONLY_EXAM ? `<button data-k="ki"><b>${KI_ICON} Prüfung generieren</b><span>eine digitale Prüfung Schritt für Schritt von einer KI erstellen lassen</span></button>`
         : `<button data-k="ki"><b>${KI_ICON} Lernpfad, Challenge oder Prüfung erstellen</b><span>einen neuen Lernpfad, eine Challenge oder eine digitale Prüfung von einer KI schreiben lassen</span></button>`}
       ${!ONLY_SV && !ONLY_EXAM && formOk('befragung') ? `<button data-k="sv"><b>${KI_ICON} Umfrage erstellen</b><span>Fragebogen, Feedback oder Selbstreflexion – ohne richtig und falsch, mit Auswertung</span></button>` : ''}
+      ${ONLY_SV ? '' : `<button data-k="edit"><b>${KI_ICON} ${EXAMF() ? 'Prüfung' : doc.form === 'challenge' ? 'Challenge' : 'Lernpfad'} mit KI anpassen</b><span>Inhalte, Stationen oder das Aussehen des offenen ${EXAMF() ? 'Prüfung' : doc.form === 'challenge' ? 'Challenge' : 'Lernpfads'} ändern lassen – die bisherige Fassung bleibt als Version</span></button>`}
+      ${ONLY_SV || ONLY_EXAM || !(formOk('lernpfad') || formOk('challenge')) ? '' : `<button data-k="import"><b>⤒ Fremden Lernpfad für ${esc(appName)} importieren</b><span>HTML, Text, Markdown oder PDF einer anderen Plattform oder KI umbauen lassen</span></button>`}
       ${ONLY_SV ? '' : `<button data-k="exam"><b>${KI_ICON} Fragensammlung für ByCS generieren</b><span>aus dem offenen Lernpfad: Fragen für Moodle/ByCS (Moodle-XML)</span></button>`}</div>`;
     pop.insertAdjacentHTML('beforeend', '<button class="ki-menu-link" data-k="api">KI API Key verwenden</button>');
     document.body.appendChild(pop); placePop(e.currentTarget);
-    pop.onclick = ev => { const k = ev.target.closest('[data-k]')?.dataset.k; if (!k) return; closePop(); if (k === 'ki') openKI(); else if (k === 'sv') openSurveyKI(); else if (k === 'api') apiSettings(); else openExam(); };
+    pop.onclick = ev => { const k = ev.target.closest('[data-k]')?.dataset.k; if (!k) return; closePop(); if (k === 'ki') openKI(); else if (k === 'sv') openSurveyKI(); else if (k === 'api') apiSettings(); else if (k === 'edit') openKIEdit(); else if (k === 'import') openKIImport(); else openExam(); };
   };
   const bWide = $('#bWide'); if (bWide) bWide.onclick = () => $('#app').classList.toggle('lp-only');
   function infoDlg(title, html) { const { el, bd } = dialog(); bd.onclick = () => closeDlg(false); dlg = { el, bd, apply: () => { } }; el.innerHTML = `<header><b>${title}</b><button class="ok" data-x="1">Schließen</button></header>${html}`; el.onclick = ev => { if (ev.target.closest('[data-x]')) closeDlg(false); }; }
@@ -3909,6 +4161,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     pop.innerHTML = `<h3>Mehr</h3><div class="ed-pal">
       ${EXAMF() ? `<button data-m="keep"><b>💾 Diese Prüfung sichern</b><span>als Datei – Grundlage z. B. für eine Nachschrift</span></button>` : ''}
       <button data-m="reset"><b>↺ Vorschau-Fortschritt zurücksetzen</b><span>Haken, Quiz, Sperren wieder leer</span></button>
+      ${doc.versions?.length ? `<button data-m="ver"><b>↶ Versionen (${doc.versions.length})</b><span>Fassungen vor den letzten KI-Anpassungen wiederherstellen</span></button>` : ''}
       <button data-m="json"><b>{ } Dokument ansehen</b><span>so wird der Lernpfad gespeichert</span></button>
       <button data-m="ki"><b>${KI_ICON} Vorlage für KI</b><span>Lernpfad von einer KI schreiben lassen und einfügen</span></button>
       <button data-m="exam"><b>${KI_ICON} Fragensammlung für ByCS generieren</b><span>aus dem Lernpfad Fragen für Moodle/ByCS von einer KI erstellen lassen</span></button>
@@ -3921,6 +4174,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     pop.onclick = ev => {
       const m = ev.target.closest('[data-m]')?.dataset.m; if (!m) return; closePop();
       if (m === 'export') { openExport(); return; }
+      if (m === 'ver') { versionsDlg(); return; }
       if (m === 'keep') { if (pending) commit(); const d = clone(doc); delete d.exam; download(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), fileName('.probe.json')); toast('💾 Prüfung als Datei gesichert – mit den Lösungen, also nicht an Schüler weitergeben. Wieder öffnen: Neue Prüfung → Fertige Prüfung laden.', 6000); return; }
       if (m === 'reset') { if (solvedView) progReal = freshProg(); else prog = freshProg(); host.reset?.(); render(); toast(solvedView ? 'Vorschau-Fortschritt zurückgesetzt – die gelöste Vorschau bleibt, bis du sie verlässt' : 'Fortschritt zurückgesetzt'); }
       if (m === 'del') { if (!confirm('„' + (doc.title || 'ohne Titel') + '“ in diesem Browser löschen?')) return; LS.del(DOCKEY(doc.id)); saveDocList(docList().filter(x => x.id !== doc.id)); const next = docList()[0]; openDoc(next ? loadDoc(next.id) : sample()); }
@@ -3994,6 +4248,7 @@ ${SC}`;
   }
   async function buildHtml(d, scormMode, app) {
     const SC = '<' + '/script>';
+    d = { ...d }; delete d.versions; if (app?.doc?.versions) { app = { ...app, doc: { ...app.doc } }; delete app.doc.versions; } // ältere Fassungen gehören nicht in die Datei
     if (d.skin) { // Originaldesign: die Seite der Vorlage, dazu das Dokument zum späteren Bearbeiten
       await loadSkin();
       const keep = app?.doc || d;
