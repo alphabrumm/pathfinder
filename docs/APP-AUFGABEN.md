@@ -49,7 +49,11 @@ offene, schreibgeschützte App, die nur die geänderten Stellen ersetzt; `appSta
 Bearbeiten und Kommentieren: `setAppReadonly(on, text)` (→ `readonly`), `appComments(list)` (→ `comments`), `appCursor()` (→ `cursor`,
 liefert Datei, Zeile und Zeilentext), `appBar()` für eigene Knöpfe in der Kopfleiste.
 
-## Neue App anbinden (z. B. QPad, FlowPad)
+## Neue App anbinden
+
+QPad und FlowPad sind inzwischen **probe-Apps mit eigener Adresse** (`docs/PROBE-APPS.md`): In Prüfungen schreibt man sie als
+`### App-Aufgabe` mit `App: qpad` bzw. `App: flowpad`, Vorlage und `Prüfung:` – die App bewertet nach der Abgabe selbst. Die Abschnitte
+`### QPad:` und `### FlowPad:` dieses Protokolls bleiben ungenutzt. Für eine weitere App im Stil von JPad:
 
 1. **pfapp.js**: Eintrag in `APPS` mit Standardadresse (`url`), Sprache und Name der Startdatei (`main`).
 2. **pftext.js**: Abschnitt gibt es schon (`### QPad:`, `### FlowPad:`); falls die App andere Startdateien hat, `appFileName` anpassen.

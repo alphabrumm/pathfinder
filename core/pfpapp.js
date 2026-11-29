@@ -195,6 +195,25 @@ export function appFitsJg(m, jg) {
   const a = s.match(/ab\s*(\d{1,2})/i); if (a) return n >= +a[1];
   const e = s.match(/^(\d{1,2})$/); return e ? n === +e[1] : true;
 }
+/* ---------- probe-Apps mit eigener Adresse (große Apps wie QPad, FlowPad) ----------
+   Statt der ganzen App steckt in probe nur ein kleines HTML mit Steckbrief und Adresse. mountApp öffnet dann die Adresse
+   (mit ?probeapp=1) in einem Rahmen mit eigenem Ursprung – die App bringt ihre Dateien, Datenbanken und ihren Speicher selbst mit.
+   Protokoll, Stand, Vorlagen, Prüfungsmodus und Demo sind dieselben; Meldungen gehen nur an bzw. von diesem Ursprung. */
+const okUrl = u => /^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/)[^\s"'<>]*$/.test(String(u || ''));
+/** Steckbrief + Adresse als kleines HTML (wird wie eine App-Datei behandelt: readManifest, mountApp, Prüfungen, Material) */
+export function urlAppHtml(url, manifest) {
+  if (!okUrl(url)) throw new Error('Ungültige Adresse der App: ' + url);
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="probe-app-url" content="${esc(url)}"><title>${esc(manifest?.name || 'App')}</title>`
+    + `<script type="application/json" id="probe-app">${JSON.stringify(manifest || {}).replace(/</g, '\\u003c')}</script></head><body></body></html>`;
+}
+/** Adresse einer probe-App mit eigener Adresse (sonst '') */
+export function appUrlOf(html) {
+  const m = String(html || '').slice(0, 1500).match(/<meta\s+name=["']probe-app-url["']\s+content=["']([^"']+)["']/i);
+  const u = m ? m[1].replace(/&amp;/g, '&') : ''; return okUrl(u) ? u : '';
+}
+/** Adresse austauschen (z. B. Testinstanz statt live) */
+export const withAppUrl = (html, url) => okUrl(url) && appUrlOf(html) ? String(html).replace(/(<meta\s+name=["']probe-app-url["']\s+content=["'])[^"']+/i, (m, a) => a + esc(url)) : html;
+
 /** HTML für den abgeschotteten Rahmen: Netzsperre (CSP) und Fehlermelder ganz vorn einsetzen */
 export function sandboxHtml(html) {
   const head = `<meta http-equiv="Content-Security-Policy" content="${PAPP_CSP}"><meta name="viewport" content="width=device-width, initial-scale=1">`
@@ -218,16 +237,17 @@ export function sandboxHtml(html) {
  * Gibt { frame, load(state, readonly), flush(ms) → Promise<{state, summary}|null>, destroy() } zurück.
  */
 export function mountApp(el, { html, state = null, readonly = false, exam = false, onState, onEvent, onSolved, onError, onReady, onRoState } = {}) {
-  const ifr = document.createElement('iframe');
-  ifr.setAttribute('sandbox', 'allow-scripts');
+  const ifr = document.createElement('iframe'), url = appUrlOf(html), origin = url ? new URL(url).origin : '*';
   ifr.setAttribute('title', 'App');
   ifr.style.cssText = 'border:0;width:100%;height:100%;display:block;background:#fff';
-  ifr.srcdoc = sandboxHtml(html);
+  if (url) { ifr.setAttribute('allow', 'clipboard-read; clipboard-write; fullscreen'); ifr.src = url + (url.includes('?') ? '&' : '?') + 'probeapp=1'; } // App mit eigener Adresse
+  else { ifr.setAttribute('sandbox', 'allow-scripts'); ifr.srcdoc = sandboxHtml(html); }
   el.appendChild(ifr);
   let cur = { state, readonly }, loaded = false, reqs = {};
-  const post = m => { try { ifr.contentWindow?.postMessage({ type: 'probe-app', ...m }, '*'); } catch (e) { } };
+  const post = m => { try { ifr.contentWindow?.postMessage({ type: 'probe-app', ...m }, origin); } catch (e) { } };
   const on = ev => {
     if (ev.source !== ifr.contentWindow) return; // der Rahmen hat keinen eigenen Ursprung („null“) – erkannt wird er am Fenster
+    if (url && ev.origin !== origin) return; // App mit eigener Adresse: nur Meldungen von ihrem Ursprung
     const m = ev.data; if (!m || m.type !== 'probe-app') return;
     if (m.action === 'ready') { if (!loaded) { loaded = true; onReady?.(); } post({ action: 'load', state: cur.state, readonly: !!cur.readonly, ...(exam ? { exam: true } : {}) }); return; }
     if (m.action === 'checked') { const w = reqs[m.req]; if (w) { delete reqs[m.req]; w({ ok: !!m.ok, score: m.score == null ? (m.ok ? 1 : 0) : Math.max(0, Math.min(1, +m.score || 0)), note: String(m.note ?? '').slice(0, 200) }); } return; }

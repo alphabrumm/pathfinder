@@ -5,7 +5,7 @@ Eine **probe-App** ist eine kleine, eigenständige Lern-App (eine einzige HTML-D
 **App-Aufgaben** im Lernpfad sind gelöst, wenn ein bestimmtes Ereignis (ggf. mehrmals) gemeldet wurde.
 
 Code: `core/pfpapp.js` (Protokoll, Sandbox, probe-Check, Block „App-Aufgabe“, Prompt für KIs).
-Große Apps mit eigenem Layout (JPad, später QPad, FlowPad) nutzen weiter das pf-app-Protokoll (`docs/APP-AUFGABEN.md`).
+Große Apps mit eigener Adresse (QPad, FlowPad) sind ebenfalls probe-Apps – siehe „Apps mit eigener Adresse“ unten. JPad nutzt weiter das pf-app-Protokoll (`docs/APP-AUFGABEN.md`).
 
 ## Steckbrief
 
@@ -106,6 +106,21 @@ IndexedDB, damit die Prüfung auch offline weiterläuft) – Lösungen nicht: di
 - probe-Check: Mit Prüfungsmodus muss die App auf `check` mit dem Prüfungsbeispiel innerhalb von 2,5 s antworten und darf
   ihren Stand dabei nicht ändern; ohne Prüfungsmodus gibt es einen Hinweis. Beim Bearbeiten einer eigenen App prüft probe sie
   mit den aktuellen Regeln und bietet bei Fehlern oder Hinweisen einen **Korrektur-Prompt** (Regeln + ganzer Code) an.
+
+## Apps mit eigener Adresse (QPad, FlowPad)
+
+Große Apps, die nicht in eine einzige Datei passen (Datenbanken, Web-Worker, eigene Vorlagen), laufen unter ihrer eigenen Adresse.
+In probe steckt dann statt der App nur ein kleines HTML mit Steckbrief und Adresse (`urlAppHtml(url, steckbrief)`, Adresse in
+`<meta name="probe-app-url">`); alles andere – `readManifest`, Material „Lernpfad + App“, Prüfungen (`student.papps`), Demo – bleibt gleich.
+
+- `mountApp` erkennt die Adresse (`appUrlOf`) und öffnet `adresse?probeapp=1` in einem Rahmen mit eigenem Ursprung (kein `sandbox`, kein `srcdoc`);
+  Meldungen gehen nur an diesen Ursprung und werden nur von ihm angenommen. `withAppUrl(html, url)` tauscht die Adresse aus (Testinstanz).
+- Die App erkennt `?probeapp` (und dass sie in einem Rahmen läuft), meldet `ready` bis `load` kommt und hält **keinen eigenen Stand**:
+  keine Projektliste, keine Dateien, keine Lernpfade – probe speichert, was sie mit `state` meldet.
+- Steckbrief: `probe-app.json` neben der App (per CORS abrufbar); probe nimmt ihn von dort und sonst eine mitgelieferte Kopie (`apps/<id>.json`).
+- In Prüfungen braucht die App Netz (wie JPad); der Stand liegt trotzdem verschlüsselt in der Prüfung.
+- Kein probe-Check (die App ist kein eingefügter Code); die App ist für die Einhaltung der Regeln selbst verantwortlich
+  (keine Lösungen im Prüfungsmodus, `check` ohne Änderung des Stands).
 
 ## Sicherheit
 
