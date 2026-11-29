@@ -9,8 +9,9 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const T = await import(join(root, 'core/pftext.js'));
-const build = (readFileSync(join(root, 'core/pathfinder.js'), 'utf8').match(/PF_BUILD = '([^']+)'/) || [])[1] || '?';
-const env = { emptyDoc: () => ({ stations: [], design: {} }), palettes: [], figures: [], uid: () => 'x', plugins: [], isCheck: () => true, appName: 'probe' };
+const pfSrc = readFileSync(join(root, 'core/pathfinder.js'), 'utf8'), build = (pfSrc.match(/PF_BUILD = '([^']+)'/) || [])[1] || '?';
+const palettes = [...pfSrc.matchAll(/^  \{ n: '([^']+)', l: \{/gm)].map(m => ({ n: m[1] })); // Farbpaletten wie im Editor
+const env = { emptyDoc: () => ({ stations: [], design: {} }), palettes, figures: [], uid: () => 'x', plugins: [], isCheck: () => true, appName: 'probe' };
 
 // Spezifikation = der „Prompt für externe KI“ aus probe, ohne die Rückfrage am Anfang
 const full = T.promptFor({ art: 'pruefung', ask: true }, env);

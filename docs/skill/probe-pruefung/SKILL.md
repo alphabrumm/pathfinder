@@ -95,15 +95,15 @@ REGELN
 
 AUSSEHEN – den Lehrkräften und Schülern ist ein ansprechendes Aussehen wichtig
 - Verbindlich ist nur, was in den REGELN und im Format unten steht (welche Elemente in welchem Format) – sonst wird die Prüfung nicht korrekt eingelesen.
-- Darüber hinaus hast du bei der Gestaltung FREIHEIT und sollst sie nutzen: ein Kopfbild mit Wiedererkennungswert, eigene SVG-Bilder und Animationen, eine wiederkehrende Figur oder ein Motiv (z. B. an jedem Stationsanfang), Sprechblasen-Figuren, Infokästen, Animationen der Stationstitel, eine kleine Rahmengeschichte – passend zum Thema und zum Alter.
-- Farbe: Wähle die Farbpalette, die am besten zum Thema passt, und schreibe sie im Kopf als „Farbe: …“ (möglich: ).
+- Darüber hinaus hast du bei der Gestaltung FREIHEIT und sollst sie nutzen: passende Farben und Schrift, ein ruhiges Kopfbild und klare, sachliche Abbildungen (SVG) – in einer Prüfung aber keine Figuren, Infokästen oder Geschichten, die ablenken oder etwas verraten – passend zum Thema und zum Alter.
+- Farbe: Wähle die Farbpalette, die am besten zum Thema passt, und schreibe sie im Kopf als „Farbe: …“ (möglich: Pastell, Meer, Wald, Sonnenuntergang, Lavendel, Bonbon, Papier, Schiefer, Retro-Arcade, Nacht, Tafel, Terminal).
 - Schrift: Wähle die passende Schrift (Pixel, schlicht, elegant oder Handwriting) und schreibe sie im Kopf als „Schrift: …“.
 
 FORMAT (PathFinder-Text):
 # Titel des Lernpfads
 Untertitel: kurze Unterzeile
 Art: Lernpfad            (oder: Challenge, Prüfung)
-Farbe: 
+Farbe: Pastell | Meer | Wald | Sonnenuntergang | Lavendel | Bonbon | Papier | Schiefer | Retro-Arcade | Nacht | Tafel | Terminal
 Schrift: Pixel | schlicht | elegant | Handwriting
 Ziele:
 - Lernziel 1

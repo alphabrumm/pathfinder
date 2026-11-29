@@ -1061,12 +1061,12 @@ export function lookRules(look = {}, env = {}, art = 'lernpfad') {
   const thLine = th === 'grid' ? 'Design „Hack“ (dunkel, Pixel-Stil) – stellt PathFinder selbst ein; schreibe keine Zeile „Farbe:“. Passe Bilder an: dunkler Hintergrund, Neon- und Pixel-Optik.'
     : th === 'lumi' ? 'Design „Lumi“ (hell, freundlich, Eule) – stellt PathFinder selbst ein; schreibe keine Zeile „Farbe:“. Bilder hell und freundlich.'
     : th ? `Farbe genau „${th}“: Schreibe im Kopf die Zeile „Farbe: ${th}“ und halte deine Bilder in dazu passenden Farben.`
-    : `Farbe: Wähle die Farbpalette, die am besten zum Thema passt, und schreibe sie im Kopf als „Farbe: …“ (möglich: ${pal.join(', ')}).`;
+    : `Farbe: Wähle die Farbpalette, die am besten zum Thema passt, und schreibe sie im Kopf als „Farbe: …“${pal.length ? ` (möglich: ${pal.join(', ')})` : ''}.`;
   const foLine = fo ? `Schrift genau „${(LOOK_FONTS.find(x => x[0] === fo) || [fo, fo])[1]}“: Schreibe im Kopf „Schrift: ${(LOOK_FONTS.find(x => x[0] === fo) || [fo, fo])[1]}“.`
     : 'Schrift: Wähle die passende Schrift (Pixel, schlicht, elegant oder Handwriting) und schreibe sie im Kopf als „Schrift: …“.';
   return `AUSSEHEN – den Lehrkräften und Schülern ist ein ansprechendes Aussehen wichtig
 - Verbindlich ist nur, was in den REGELN und im Format unten steht (welche Elemente in welchem Format) – sonst wird ${was} nicht korrekt eingelesen.
-- Darüber hinaus hast du bei der Gestaltung FREIHEIT und sollst sie nutzen: ein Kopfbild mit Wiedererkennungswert, eigene SVG-Bilder und Animationen, eine wiederkehrende Figur oder ein Motiv (z. B. an jedem Stationsanfang), Sprechblasen-Figuren, Infokästen, Animationen der Stationstitel, eine kleine Rahmengeschichte – passend zum Thema und zum Alter.
+- Darüber hinaus hast du bei der Gestaltung FREIHEIT und sollst sie nutzen: ${art === 'pruefung' ? 'passende Farben und Schrift, ein ruhiges Kopfbild und klare, sachliche Abbildungen (SVG) – in einer Prüfung aber keine Figuren, Infokästen oder Geschichten, die ablenken oder etwas verraten' : 'ein Kopfbild mit Wiedererkennungswert, eigene SVG-Bilder und Animationen, eine wiederkehrende Figur oder ein Motiv (z. B. an jedem Stationsanfang), Sprechblasen-Figuren, Infokästen, Animationen der Stationstitel, eine kleine Rahmengeschichte'} – passend zum Thema und zum Alter.
 - ${thLine}
 - ${foLine}${(look.hint || '').trim() ? `
 - WÜNSCHE DER LEHRKRAFT ZUM AUSSEHEN (umsetzen, soweit das Format es erlaubt – Motive als SVG im Anhang zeichnen): ${look.hint.trim()}` : ''}
