@@ -71,13 +71,15 @@ Nicht in Prüfungen und Befragungen. Im Editor: ⚙ der Station bzw. des Baustei
 | Richtung | action | Daten |
 |---|---|---|
 | App → probe | `ready` | – |
-| probe → App | `load` | `state` (oder `null`), `readonly` |
+| probe → App | `load` | `state` (oder `null`), `readonly`, `exam` (v3: Prüfung – keine Rückmeldung) |
 | App → probe | `state` | `state` (JSON, klein halten), `summary {pct, text}` |
 | App → probe | `event` | `name`, `data` (optional) |
 | probe → App | `flush` | `req` → App antwortet mit `state` und demselben `req` |
 | App → probe | `error` | `msg` (wird vom Rahmen auch selbst gemeldet) |
 | probe → App | `task` (v2) | `task {id, title, vorlage, pruefung}` – eine App-Aufgabe wird geöffnet („▶ In der App öffnen“) |
 | App → probe | `solved` (v2) | `task` – die Prüfung der geöffneten Aufgabe ist erfüllt |
+| probe → App | `check` (v3) | `req`, `task {id, vorlage, pruefung}` – Prüfung am geladenen Stand auswerten, **ohne** ihn zu ändern |
+| App → probe | `checked` (v3) | `req`, `ok`, `score` (0–1, Teilpunkte), `note` (kurz, für die Lehrkraft) |
 
 ### Vorlagen und Prüfungen (v2)
 
@@ -86,6 +88,24 @@ Apps, deren Aufgaben unterschiedliche Ausgangslagen brauchen (Konstruktionen, Da
 Die Vorlage steckt in der App-Aufgabe (Textformat: ```` ```vorlage ```` -Block und `Prüfung:`; im Editor auch als Datei, z. B. `.ggb`
 als data:-URL) – sie liegt also im Lernpfad, nicht im Internet. Beispiel: Zellaufbau, Vorlage `pflanzenzelle`,
 Prüfung `zellwand, vakuole, chloroplast`.
+
+### Prüfungsmodus (v3)
+
+Apps mit `"pruefungsmodus": true` im Steckbrief lassen sich in **digitalen Prüfungen** verwenden (andere nicht). Die App-Aufgabe
+öffnet die App bildschirmfüllend mit „‹ Zurück zur Prüfung“; die App reist mit der Prüfung (`student.papps`, auf dem Gerät in
+IndexedDB, damit die Prüfung auch offline weiterläuft) – Lösungen nicht: die `Prüfung:` steht nur im Lösungsschlüssel.
+
+- `load` mit `exam: true`: keine Rückmeldung, ob etwas richtig ist (keine Häkchen, „Prüfen“-Knöpfe, Lösungsgraphen, `solved`;
+  probe ignoriert in der Prüfung `event` und `solved`). Die Zusammenfassung (`summary.text`) beschreibt nur, was bearbeitet wurde.
+- Nach der Abgabe lädt probe bei der Lehrkraft jeden Stand schreibgeschützt in die App und fragt mit `check` nach; die Antwort
+  `checked {score, note}` ergibt die Teilpunkte (`Punkte × score`, auf halbe Punkte abgerundet). Das Ergebnis wird mit einer
+  Prüfsumme von Stand und Prüfung zwischengespeichert (`g.appcheck`) und nur bei Änderungen neu berechnet. Mit `Erwartung:`-Zeilen
+  bewertet die Lehrkraft selbst; die Prüfung der App ist dann ein Vorschlag.
+- Lösungen, die eine App für die Rückmeldung im Lernpfad aus der Vorlage liest (z. B. Quellen-Werkbank: Deutungen, Karteikarte,
+  Aussage), gehören in Prüfungen **in die `Prüfung:`-Zeile** – die Vorlage sehen die Schüler-Geräte.
+- probe-Check: Mit Prüfungsmodus muss die App auf `check` mit dem Prüfungsbeispiel innerhalb von 2,5 s antworten und darf
+  ihren Stand dabei nicht ändern; ohne Prüfungsmodus gibt es einen Hinweis. Beim Bearbeiten einer eigenen App prüft probe sie
+  mit den aktuellen Regeln und bietet bei Fehlern oder Hinweisen einen **Korrektur-Prompt** (Regeln + ganzer Code) an.
 
 ## Sicherheit
 

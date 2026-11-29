@@ -41,11 +41,34 @@ const BEWERTUNG = `probe bewertet nach der Abgabe; die Schüler bekommen währen
 | Freitext | von der Lehrkraft, mit Erwartungshorizont |
 | Handschrift | von der Lehrkraft am Foto der Lösung, mit Erwartungshorizont |
 | JPad | ohne \`Erwartung:\` automatisch je Prüfung (Ausgabe des letzten Programmlaufs, jeder \`Muss:\`-Code); mit \`Erwartung:\` von der Lehrkraft – die Prüfungen sind dann nur Hinweise |
+| App-Aufgabe (probe-App) | nach der Abgabe bei der Lehrkraft: die App wertet ihre \`Prüfung:\` am Stand der Schülerin aus (Anteil 0–100 % → Teilpunkte); mit \`Erwartung:\` bewertet die Lehrkraft, die Prüfung der App ist nur ein Vorschlag |
 | Experiment | je Teil: verschiedene Werte für die untersuchte Größe, faire Messreihe (nur diese Größe verändert), jede Auswertungslücke; die Hypothese wird nur festgehalten |
 
 **Teilpunkte:** Punkte der Aufgabe × Anteil richtiger Teile, auf halbe Punkte abgerundet.
 Die Lehrkraft kann nachträglich weitere Antworten akzeptieren, Punkte überschreiben oder Aufgaben streichen.
 **Notenschlüssel** (Standard, anpassbar): ab 20 % Note 5, 40 % Note 4, 55 % Note 3, 70 % Note 2, 85 % Note 1.`;
+
+const APPS = `In Prüfungen sind auch **App-Aufgaben** mit probe-Apps möglich – nur mit Apps, die einen **Prüfungsmodus** haben
+(eingebaut: Zellaufbau, Textwerkstatt, Quellen-Werkbank, Mathe-Skillbox; eigene Apps nach dem probe-Check). Die App öffnet sich
+bildschirmfüllend mit „‹ Zurück zur Prüfung“ und zeigt in der Prüfung keine Rückmeldung.
+
+\`\`\`\`text
+### App-Aufgabe: Formel umstellen
+Stelle die Formel nach t um.
+App: skillbox
+\`\`\`vorlage
+umstellen: v = s / t
+nach: t
+\`\`\`
+Prüfung: gelöst; fehler: 1
+Punkte: 2
+\`\`\`\`
+
+- \`App:\` Kennung oder Name der App (z. B. \`skillbox\`, \`zellaufbau\`, \`textwerkstatt\`, \`quellenwerkbank\` oder der Name einer eigenen App).
+- \`vorlage\`: was die App lädt – sehen die Schüler, also **keine Lösungen** hineinschreiben. \`Prüfung:\`: Bedingung im Format der App –
+  bleibt bei der Lehrkraft und darf Lösungen enthalten. Die Formate stehen im Steckbrief der App (probe → Unterricht → probe-Apps);
+  wählt man im KI-Dialog von probe die App, stehen sie im Prompt.
+- Keine \`Ereignis:\`-, \`Tipp:\`-, \`Lösung:\`- oder \`XP:\`-Zeilen; optional \`Erwartung: Teilaspekt (Punkte)\` für eine Bewertung von Hand.`;
 
 const PROBE = `- **Was:** Prüfungsplattform für iPads im Klassenzimmer (probe.pandapy.de, Repo alphabrumm/probe), PHP + SQLite auf Webspace.
   Prüfungen entstehen im eingebetteten PathFinder (nur Format „Prüfung“). Schüler brauchen kein Konto (QR-Code + Einlass-PIN).
@@ -84,6 +107,10 @@ Identisch mit dem „Prompt für externe KI“ in probe (dort zusätzlich mit R�
 \`\`\`\`text
 ${spec}
 \`\`\`\`
+
+## App-Aufgaben (probe-Apps)
+
+${APPS}
 
 ## Bewertung in probe
 
@@ -133,6 +160,10 @@ ${LADEN}
 ## Spezifikation
 
 ${spec}
+
+## App-Aufgaben (probe-Apps)
+
+${APPS}
 
 ## Bewertung in probe
 

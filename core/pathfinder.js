@@ -27,7 +27,7 @@ const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return
 
 /* ---------- Design ---------- */
 /** Stand der Zusatzmodule: bei jeder Änderung an pftext/pfskin/pfexam erhöhen – sonst lädt der Browser evtl. eine alte Fassung aus dem Zwischenspeicher */
-const PF_BUILD = '2026-11-29b';
+const PF_BUILD = '2026-11-29c';
 const modUrl = f => new URL(f + (new URL(import.meta.url).search || '?v=' + PF_BUILD), import.meta.url).href;
 
 /** Farbpaletten: l = heller, d = dunkler Modus (der Lernpfad folgt dem Gerät oder dem Modus, den die Lehrkraft festlegt) */
@@ -168,7 +168,7 @@ const CORE = {
 const EYE_OFF = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
 /** Absatzstile des Bausteins „Text“ (ohne Angabe: normaler Text) */
 const PS = { h1: 'Überschrift 1', h2: 'Überschrift 2', h3: 'Überschrift 3' };
-const CORE_CHECK = new Set(['task', 'quiz', 'gap', 'match', 'essay', 'mark', 'sort', 'order', 'app']);
+const CORE_CHECK = new Set(['task', 'quiz', 'gap', 'match', 'essay', 'mark', 'sort', 'order', 'app', 'apptask']); // apptask: probe-App (Erweiterung pfpapp; in Prüfungen auch ohne sie)
 /** Fragen einer Befragung (ohne richtig/falsch) und was in einer Befragung sonst erlaubt ist */
 const SURVEY_T = new Set(['scale', 'choice', 'matrix', 'open', 'datefield']);
 const SURVEY_OK = new Set(['text', 'heading', 'info', 'image', 'table', 'page']);
@@ -1384,6 +1384,7 @@ export function startPathFinder(opts = {}) {
     if (b.type === 'sort') return !!a && sortSides(b).I.every(x => a[x.k] != null);
     if (b.type === 'order') return Array.isArray(a) && a.length > 0 && a.length === orderPool(b).length;
     if (b.type === 'app') return !!a && (!!a.run || !!a.ed);
+    if (b.type === 'apptask') return !!a && a.state != null;
     if (b.type === 'essay' && b.hand) return !!a?.img;
     if (b.type === 'widget') { const ne = xGaps(b.evalHtml).length; return !!a && (a.rows || []).length > 0 && Array.from({ length: ne }, (_, i) => String(a.e?.['e' + i] ?? '').trim()).every(Boolean); }
     return typeof a === 'string' && a.trim() !== '';
@@ -1432,6 +1433,12 @@ export function startPathFinder(opts = {}) {
       return wrap(b, `<div class="lp-card lp-task lp-exam lp-app"><div class="hd"><b class="lp-ctitle">${esc(plain(b.title)) || N + '-Aufgabe'}</b><span class="where">${appIc(b.app)} ${esc(N)}</span>${examState(b)}</div>${imgHtml(b.img, '', 'klein')}<div>${b.html || ''}</div>`
         + `<div><button class="lp-btn${a ? ' alt' : ''}" data-appopen="1">${appIc(b.app)} ${done ? `In ${esc(N)} ansehen` : a ? `In ${esc(N)} weiterarbeiten` : `In ${esc(N)} bearbeiten`}</button></div>`
         + appChainHint(b, a, done) + `<div class="help lp-app-st">${st}</div>${out}</div>`);
+    }
+    if (b.type === 'apptask') { // probe-App in der Prüfung: bildschirmfüllend öffnen, „Zurück zur Prüfung“
+      const P = pappOf(b), done = EXAM_DONE();
+      return wrap(b, `<div class="lp-card lp-task lp-exam lp-app"><div class="hd"><b class="lp-ctitle">${esc(plain(b.title)) || 'App-Aufgabe'}</b><span class="where">${esc(P?.icon || '🧩')} ${esc(P?.name || 'App')}</span>${examState(b)}</div>${imgHtml(b.img, '', 'klein')}<div>${b.html || ''}</div>`
+        + (P ? `<div><button class="lp-btn${a ? ' alt' : ''}" data-pappopen="1">${esc(P.icon || '🧩')} ${done ? 'In der App ansehen' : a ? 'In der App weiterarbeiten' : 'In der App bearbeiten'}</button></div>` : '<div class="help">⚠ Die App zu dieser Aufgabe fehlt.</div>')
+        + `<div class="help lp-app-st">${a ? '✎ ' + esc(a.summary?.text || 'in der App bearbeitet') + (a.at ? ` · ${new Date(a.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr` : '') : 'Noch nicht begonnen.'}</div></div>`);
     }
     if (b.type === 'mark') return wrap(b, markCard(b, true));
     if (b.type === 'sort') return wrap(b, sortCard(b, true));
@@ -1642,6 +1649,7 @@ export function startPathFinder(opts = {}) {
     const run = t.closest('[data-run]');
     if (run) { runAction(run.closest('.blk').dataset.id, run.dataset.run); return; }
     const aop = t.closest('[data-appopen]'); if (aop) { openAppTask(aop.closest('.blk').dataset.id); return; }
+    const pop = t.closest('[data-pappopen]'); if (pop) { openPappExam(pop.closest('.blk').dataset.id); return; }
     const atk = t.closest('[data-apptake]'); if (atk) { appTakeBase(atk.closest('.blk').dataset.id); return; }
     if (E()) { const blk = t.closest('.blk'); selId = blk ? blk.dataset.id : null; markSel(); if (blk) curSid = blk.closest('.lp-station')?.dataset.sid || curSid; if (panelOpen && blk && panelWhat !== selId) { panelWhat = selId; drawPanel(); } return; }
     const opt = t.closest('[data-opt]');
@@ -1763,7 +1771,7 @@ export function startPathFinder(opts = {}) {
     pop = document.createElement('div'); pop.className = 'ed-pop';
     let filter = '', hi = 0;
     const draw = () => {
-      const items = Object.entries(T).filter(([k, t]) => (doc.skin ? SKIN_TYPES.has(k) : !t.skinOnly)).filter(([k, t]) => SURVEYF() ? !!t.survey || SURVEY_OK.has(k) : EXAMF() ? !!CORE[k] && k !== 'lock' && !t.noExam && !t.survey : !t.exam && !t.survey).filter(([k, t]) => !filter ||(t.n + ' ' + t.h + ' ' + k).toLowerCase().includes(filter));
+      const items = Object.entries(T).filter(([k, t]) => (doc.skin ? SKIN_TYPES.has(k) : !t.skinOnly)).filter(([k, t]) => SURVEYF() ? !!t.survey || SURVEY_OK.has(k) : EXAMF() ? (!!CORE[k] || (t.inExam && !!(opts.examApps || host.examApps || []).length)) && k !== 'lock' && !t.noExam && !t.survey : !t.exam && !t.survey).filter(([k, t]) => !filter ||(t.n + ' ' + t.h + ' ' + k).toLowerCase().includes(filter));
       let g = '', h = `<h3>${c.slash ? `Baustein: „/${esc(filter)}“` : 'Baustein einfügen'}</h3><div class="ed-pal">`;
       items.forEach(([k, t], i) => { if (t.g !== g) { g = t.g; h += `<div class="grp">${g}</div>`; } h += `<button data-type="${k}" class="${i === hi ? 'hi' : ''}"><b>${t.ic} ${esc(t.n)}</b><span>${esc(t.h)}</span></button>`; });
       if (!items.length) h += '<div class="grp">nichts gefunden</div>';
@@ -2139,7 +2147,7 @@ export function startPathFinder(opts = {}) {
       apply = () => { Object.assign(s, b); if (!s.appView) delete s.appView; dekoTidy(s); commit(); render(); };
     } else {
       const r = findBlock(id); b = live ? r.b : clone(r.b); const t = def(b);
-      fields = [...(t?.form || FORMS[b.type] || []), ...(doc.skin ? [] : [{ k: 'hide', l: 'Ausblenden', t: 'switch', help: 'Für Schüler nicht sichtbar' }]), ...DEKO_FIELDS('neben dem Baustein')];
+      fields = [...((EXAMF() && t?.examForm) || t?.form || FORMS[b.type] || []), ...(doc.skin ? [] : [{ k: 'hide', l: 'Ausblenden', t: 'switch', help: 'Für Schüler nicht sichtbar' }]), ...DEKO_FIELDS('neben dem Baustein')];
       title = b.type === 'info' ? (INFO_KINDS[b.kind]?.[0] + ' ' + INFO_KINDS[b.kind]?.[1]) : b.type === 'widget' && b.kind !== 'experiment' ? '🧩 Eigenes Widget' : (t?.ic || '') + ' ' + (t?.n || b.type);
       apply = () => { dekoTidy(b); const rr = findBlock(id); if (rr) rr.st.blocks[rr.i] = b; commit(); render(); };
     }
@@ -2930,6 +2938,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   /** Angaben aus dem KI-Dialog → Beschreibung für den Prompt */
   /** gewählte App-Umsetzung im KI-Dialog (nur Lernpfade; Liste kommt vom Host: opts.kiApps) */
   function kiAppOf(info) {
+    if (info.art === 'pruefung' && info.proj) { const e = (opts.examApps || []).find(x => x.id === info.proj); return e && kiAppFits(e, info) ? e : null; } // Prüfung mit App-Aufgaben
     if (!['lernpfad', 'challenge'].includes(info.art || 'lernpfad') || !info.proj) return null; // Lernpfad oder Challenge mit App
     const a = (opts.kiApps || []).find(x => x.id === info.proj && x.ready !== false);
     return a && kiAppFits(a, info) ? a : null;
@@ -3318,7 +3327,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const pre = { ...(opts.ki || {}), ...preset };
     if (pre.art) info.art = pre.art;
     if (info.art === 'befragung') info.art = 'lernpfad'; // Befragungen: eigener Dialog „Umfrage erstellen“
-    const JP = !!(opts.kiApps || []).length; // Host bietet Apps als Umsetzung an (probe, Modul Unterricht): JPad, probe-Apps …
+    const JP = !!(opts.kiApps || []).length || !!(opts.examApps || []).length; // Host bietet Apps als Umsetzung an (probe, Modul Unterricht): JPad, probe-Apps …
     if (info.art === 'jpad') { info.art = 'lernpfad'; info.proj = 'jpad'; } // ältere Angaben
     if (info.proj === 'java') info.proj = 'jpad';
     if (!formOk(info.art || 'lernpfad')) info.art = FORMS_OK.find(f => f !== 'befragung') || 'lernpfad';
@@ -3435,9 +3444,9 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const drawMix = () => {
       const pj = $('#kiProj', el);
       if (pj) { // Umsetzung: Apps, die zu Fach (und Jahrgangsstufe) passen – höchstens eine
-        const A = ['lernpfad', 'challenge'].includes(info.art || 'lernpfad') ? (opts.kiApps || []).filter(a => kiAppFits(a, info)) : [];
+        const EX = info.art === 'pruefung', A = EX ? (opts.examApps || []).filter(a => kiAppFits(a, info)) : ['lernpfad', 'challenge'].includes(info.art || 'lernpfad') ? (opts.kiApps || []).filter(a => kiAppFits(a, info)) : [];
         pj.hidden = !A.length;
-        pj.innerHTML = A.length ? `<label>Umsetzung als App <span class="help">(links die App, rechts der Lernpfad)</span></label>${A.map(a => `<label class="chk"><input type="checkbox" data-kproj="${esc(a.id)}"${info.proj === a.id ? ' checked' : ''}${a.ready === false ? ' disabled' : ''}>${esc(a.label || `Als ${a.name}-Projekt realisieren`)} <span class="help">– ${esc(a.ready === false ? 'in Vorbereitung' : a.hint || a.beschreibung || '')}</span></label>`).join('')}` : '';
+        pj.innerHTML = A.length ? `<label>${EX ? 'App-Aufgaben in der Prüfung <span class="help">(die Schüler arbeiten in der App, bewertet wird nach der Abgabe)</span>' : 'Umsetzung als App <span class="help">(links die App, rechts der Lernpfad)</span>'}</label>${A.map(a => `<label class="chk"><input type="checkbox" data-kproj="${esc(a.id)}"${info.proj === a.id ? ' checked' : ''}${a.ready === false ? ' disabled' : ''}>${esc(a.label || `Als ${a.name}-Projekt realisieren`)} <span class="help">– ${esc(a.ready === false ? 'in Vorbereitung' : a.hint || a.beschreibung || '')}</span></label>`).join('')}` : '';
       }
       $('#kiTypes', el).hidden = info.art !== 'pruefung' && info.art !== 'challenge';
       $$('[data-exonly]', el).forEach(x => { x.hidden = info.art !== 'pruefung'; }); // Freitext gibt es nur in Prüfungen
@@ -3546,7 +3555,8 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (t.dataset.copy === 'show') { const pre = document.createElement('pre'); pre.className = 'ki-fmt'; pre.textContent = T.formatHelp(env); t.closest('.ki-btns').after(pre); t.remove(); }
       if (t.id === 'kiOpen' && parsed && !parsed.errors.length) {
         const d = parsed.doc, pi = kiPromptInfo(info, L); if (!plain(d.kicker || '').trim()) d.kicker = esc(pi.kopf); applyLook(d, info.look, info);
-        const app = asApp(); if (app) { d.form = 'lernpfad'; delete d.exam; }
+        const app0 = asApp(), app = app0 && info.art !== 'pruefung' ? app0 : null; if (app) { d.form = 'lernpfad'; delete d.exam; }
+        if (app0 && info.art === 'pruefung') d.stations.forEach(s => s.blocks.forEach(b => { if (b.type === 'apptask') { b.app = app0.id; delete b.event; delete b.xp; } })); // Prüfung mit App-Aufgaben
         if (d.form !== 'pruefung' && d.form !== 'befragung' && (pi.fach || info.jg)) { // Einordnung aus dem KI-Dialog übernehmen
           const lb = L.lernbereiche(info.fsel, +info.jg || 0).find(x => x.id === info.lb);
           d.meta = { ...(pi.fach ? { fach: pi.fach } : {}), ...(info.jg ? { jg: +info.jg } : {}), ...(lb ? { lb: lb.id, lbt: (lb.nr !== '–' ? lb.nr + ' ' : '') + lb.t } : {}) };
@@ -3713,6 +3723,30 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       },
       onClose: () => { if (exam) render(); } });
   }
+  /* ---------- probe-App in einer Prüfung ----------
+     Die App steckt in der Schülerfassung (doc.papps, von probe eingesetzt) bzw. kommt vom Host (opts.examApps: Editor, Vorschau).
+     Sie läuft im Prüfungsmodus (keine Rückmeldung richtig/falsch); „task“ bringt nur die Vorlage – die Prüfung (Lösung) bleibt bei der Lehrkraft. */
+  const pappOf = b => doc.papps?.[b.app] || (opts.examApps || host.examApps || []).find(x => x.id === b.app || (x.name || '').toLowerCase() === String(b.app || '').trim().toLowerCase()) || null;
+  async function openPappExam(id) {
+    const r = findBlock(id); if (!r) return; const b = r.b, P = pappOf(b); if (!P?.html) { toast('Die App zu dieser Aufgabe fehlt.'); return; }
+    let M; try { M = await import(modUrl('pfpapp.js')); } catch (e) { toast('Die App lässt sich nicht laden.'); return; }
+    const exam = EXAM(), done = EXAM_DONE(), teacher = !doc.exam?.student; // Vorschau im Editor: die Lehrkraft darf die Prüfung testen
+    const own = prog.ans?.[id];
+    const w = document.createElement('div'); w.className = 'pf-pappx';
+    w.innerHTML = `<div class="pf-pappx-bar"><button class="lp-btn" data-x>‹ Zurück zur Prüfung</button><b>${esc(P.icon || '🧩')} ${esc(plain(b.title) || P.name || 'App')}</b>${teacher && b.pruefung ? '<button class="lp-btn alt" data-chk>Prüfung testen</button>' : ''}<span class="pf-pappx-st"></span></div><div class="pf-pappx-app"></div>`;
+    document.body.appendChild(w); document.documentElement.style.overflow = 'hidden';
+    const st = $('.pf-pappx-st', w), show = s => { st.textContent = s ? '✎ ' + s : ''; };
+    const A = M.mountApp($('.pf-pappx-app', w), { html: P.html, state: own?.state ?? null, readonly: !exam || done, exam: true,
+      onReady: () => setTimeout(() => A.task({ id: b.id, title: plain(b.title), vorlage: b.vorlage || '', pruefung: '' }), 60),
+      onState: (s, sum) => { if (!exam || EXAM_DONE()) return; prog.ans[id] = { state: s, summary: sum || null, at: Date.now() }; show(sum?.text); examChanged(id); },
+      onError: m => toast('⚠ App: ' + esc(m), 5000) });
+    show(own?.summary?.text);
+    const close = async () => { if (exam && !done) { const f = await A.flush(800); if (f && f.state != null) { prog.ans[id] = { state: f.state, summary: f.summary || prog.ans[id]?.summary || null, at: Date.now() }; examChanged(id); } } A.destroy(); w.remove(); document.documentElement.style.overflow = ''; render(); };
+    w.addEventListener('click', async e => {
+      if (e.target.closest('[data-x]')) close();
+      if (e.target.closest('[data-chk]')) { const c = await A.check({ id: b.id, vorlage: b.vorlage || '', pruefung: b.pruefung || '' }); toast(!c ? 'Die App antwortet nicht auf die Prüfung.' : `${c.ok ? '✓ erfüllt' : '✗ nicht erfüllt'} · ${Math.round(c.score * 100)} %${c.note ? ' – ' + esc(c.note) : ''}`, 5000); }
+    });
+  }
   /** Stand der Aufgabe davor erneut übernehmen (wenn sie nach dem Kopieren noch geändert wurde) */
   function appTakeBase(id) {
     const r = findBlock(id); if (!r || !EXAM() || EXAM_DONE()) return;
@@ -3733,6 +3767,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (/\[\[/.test(b.evalHtml || '')) L.push('Auswertung: ' + fill(b.evalHtml, 'e', a?.e));
       return L;
     }
+    if (b.type === 'apptask') return a?.state != null ? [`In der App bearbeitet: ${a.summary?.text || '(ohne Zusammenfassung)'}`] : [none];
     if (b.type === 'app') { if (!a?.files?.length) return [none]; const L = []; a.files.forEach(f => { L.push(`Datei ${f.name}:`, ...String(f.text).replace(/\s+$/, '').split('\n').map(l => '  ' + l)); }); L.push(a.run ? `Letzter Programmlauf${a.run.error ? ' (mit Fehler abgebrochen)' : ''}: ${String(a.run.output || '').trim().replace(/\s*\n\s*/g, ' | ').slice(0, 300) || '(keine Ausgabe)'}` : 'Programm nie ausgeführt.'); return L; }
     if (b.type === 'quiz') return b.qs.flatMap((q, qi) => { const o = q.opts.find(x => x.k != null && x.k === a?.[qi]); return [`${b.qs.length > 1 ? qi + 1 + '. ' : ''}${plain(q.q)}`, `Antwort: ${o ? plain(o.t) : none}`]; });
     if (b.type === 'gap') { let i = 0; const t = plain(String(b.html || '').replace(/\[\[(.+?)\]\]/g, () => { const v = a?.[i++]; return ` [${v != null && String(v).trim() ? esc(v) : '___'}] `; })).replace(/\s+/g, ' ').replace(/\s+([.,;:!?])/g, '$1').trim(); return [t, ...(gapCount(b) && !answered(b) ? ['(nicht alle Lücken ausgefüllt)'] : [])]; }
@@ -3832,10 +3867,19 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     d.id = uid(); d.form = 'pruefung'; d.pointsOn = true; d.cert = { ...d.cert, on: false }; d.goals = []; d.rank = ''; d.typeLines = []; delete d.skin; delete d.pass;
     d.title = from ? `Prüfung: ${from}` : '';
     if (opts.ki?.kopf) d.kicker = opts.ki.kopf;
-    let tasks = 0, removed = 0;
+    let tasks = 0, removed = 0, apps = 0; const EA = opts.examApps || host.examApps || [];
     for (const s of d.stations) {
       s.check = false; delete s.skin;
-      s.blocks = s.blocks.filter(b => { if (b.type === 'lock') return false; if (!CORE[b.type] || (b.type === 'widget' && b.kind !== 'experiment')) { removed++; return false; } return true; });
+      s.blocks = s.blocks.filter(b => {
+        if (b.type === 'lock') return false;
+        if (b.type === 'apptask' && EA.length) { // App-Aufgabe → Prüfungsaufgabe der App (nur Apps mit Prüfungsmodus); ohne Ereignis, Tipps und XP
+          if (!b.app) { // welche App? eine einzige – sonst die, die das Ereignis kennt bzw. deren Vorlagen-Format zum Anfang der Vorlage passt
+            const w = (String(b.vorlage || '').trim().match(/^[\p{L}-]+/u) || [''])[0].toLowerCase();
+            const C = EA.length === 1 ? EA : b.event && EA.filter(x => (x.events || []).includes(b.event)).length === 1 ? EA.filter(x => (x.events || []).includes(b.event))
+              : w ? EA.filter(x => String(x.vorlagen || '').toLowerCase().includes(w)) : [];
+            if (C.length === 1) b.app = C[0].id; }
+          ['event', 'count', 'xp', 'tips', 'solution', 'tipsHide', 'solHide'].forEach(k => delete b[k]); if (b.pts == null) b.pts = 2; tasks++; apps++; return true; }
+        if (!CORE[b.type] || (b.type === 'widget' && b.kind !== 'experiment')) { removed++; return false; } return true; });
       for (const b of s.blocks) {
         if (b.type === 'task') { delete b.tips; delete b.tipsHide; delete b.solHide; }
         if (CORE_CHECK.has(b.type)) { tasks++; if (b.pts == null) b.pts = b.type === 'quiz' ? (b.qs || []).length || 1 : b.type === 'gap' ? Math.max(1, gapCount(b)) : b.type === 'match' ? Math.max(1, (b.pairs || []).length) : b.type === 'mark' ? Math.max(1, markParse(b.html).targets.size) : b.type === 'sort' ? Math.max(1, sortSides(b).I.length) : b.type === 'order' ? Math.max(1, Math.ceil((b.items || []).length / 2)) : b.type === 'essay' ? 4 : b.answer ? 1 : 2; }
@@ -3843,9 +3887,9 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       }
       if (!s.blocks.length) s.blocks.push({ id: uid(), type: 'text', html: '' });
     }
-    return { d, from, tasks, removed };
+    return { d, from, tasks, removed, apps, appOpen: apps && EA.length > 1 };
   }
-  const examTakenMsg = r => `Aus „${esc(r.from || 'Lernpfad')}“ übernommen: ${r.tasks} Aufgabe${r.tasks === 1 ? '' : 'n'}${r.removed ? `, ${r.removed} App-Baustein${r.removed === 1 ? '' : 'e'} weggelassen` : ''}. Lösche Erklärungen, die nicht in die Prüfung gehören, und prüfe die Punkte.`;
+  const examTakenMsg = r => `Aus „${esc(r.from || 'Lernpfad')}“ übernommen: ${r.tasks} Aufgabe${r.tasks === 1 ? '' : 'n'}${r.apps ? ` (davon ${r.apps} App-Aufgabe${r.apps === 1 ? '' : 'n'}${r.appOpen ? ' – wähle bei jeder die App' : ''})` : ''}${r.removed ? `, ${r.removed} App-Baustein${r.removed === 1 ? '' : 'e'} weggelassen` : ''}. Lösche Erklärungen, die nicht in die Prüfung gehören, und prüfe die Punkte.`;
   /** Neue Prüfung: aus einem Lernpfad, mit KI oder leer beginnen. Eingebettet nur für Befragungen (probe-Umfragen): gleicher Dialog für Befragungen */
   function examStart(view = 'start') {
     const SV = FORMS_OK.length === 1 && FORMS_OK[0] === 'befragung', LPM = !SV && !formOk('pruefung'); // LPM: nur Lernpfade/Challenges (probe, Modul Unterricht)

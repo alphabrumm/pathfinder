@@ -1,6 +1,6 @@
 # Prüfungsformat für probe
 
-> Automatisch erzeugt mit `node tools/doku.mjs` aus `core/pftext.js` (PathFinder 2026-11-29b). Nicht von Hand ändern.
+> Automatisch erzeugt mit `node tools/doku.mjs` aus `core/pftext.js` (PathFinder 2026-11-29c). Nicht von Hand ändern.
 
 Prüfungen für [probe](https://github.com/alphabrumm/probe) sind Texte im **PathFinder-Textformat** mit `Art: Prüfung`.
 Jede KI kann sie schreiben; probe liest sie ohne Nacharbeit ein. Der Claude-Skill „probe-pruefung“
@@ -101,6 +101,7 @@ AUSSEHEN – den Lehrkräften und Schülern ist ein ansprechendes Aussehen wicht
 - Darüber hinaus hast du bei der Gestaltung FREIHEIT und sollst sie nutzen: passende Farben und Schrift, ein ruhiges Kopfbild und klare, sachliche Abbildungen (SVG) – in einer Prüfung aber keine Figuren, Infokästen oder Geschichten, die ablenken oder etwas verraten – passend zum Thema und zum Alter.
 - Farbe: Wähle die Farbpalette, die am besten zum Thema passt, und schreibe sie im Kopf als „Farbe: …“ (möglich: Pastell, Meer, Wald, Sonnenuntergang, Lavendel, Bonbon, Papier, Schiefer, Retro-Arcade, Nacht, Tafel, Terminal).
 - Schrift: Wähle die passende Schrift (Pixel, schlicht, elegant oder Handwriting) und schreibe sie im Kopf als „Schrift: …“.
+- LESBAR IN HELL UND DUNKEL: Je nach Gerät erscheint die Prüfung im hellen ODER im dunklen Modus. Alles, was du selbst färbst – SVG-Grafiken im Anhang, Kopfbild, HTML in eigenen Widgets –, muss in BEIDEN Modi gut lesbar sein: Schrift und Linien in SVGs immer auf einer eigenen, deckenden Fläche (z. B. ein helles Rechteck dahinter und dunkle Schrift darauf) oder in mittleren, kräftigen Farben, die auf Weiß und auf Fast-Schwarz wirken – nie hellgrau, weiß oder schwarz auf durchsichtigem Grund; Kontrast mindestens 4,5 : 1 zur eigenen Fläche; in HTML-Widgets Farben für den dunklen Modus mit @media (prefers-color-scheme: dark) anpassen oder einen eigenen Hintergrund setzen. PRÜFE am Ende jedes Bild in Gedanken einmal auf weißem und einmal auf fast schwarzem Grund und bessere nach, was verschwindet.
 
 FORMAT (PathFinder-Text):
 # Titel des Lernpfads
@@ -264,6 +265,30 @@ diagramm: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 160">
 foto: data:image/png;base64,iVBORw0KGgo…
 ````
 
+## App-Aufgaben (probe-Apps)
+
+In Prüfungen sind auch **App-Aufgaben** mit probe-Apps möglich – nur mit Apps, die einen **Prüfungsmodus** haben
+(eingebaut: Zellaufbau, Textwerkstatt, Quellen-Werkbank, Mathe-Skillbox; eigene Apps nach dem probe-Check). Die App öffnet sich
+bildschirmfüllend mit „‹ Zurück zur Prüfung“ und zeigt in der Prüfung keine Rückmeldung.
+
+````text
+### App-Aufgabe: Formel umstellen
+Stelle die Formel nach t um.
+App: skillbox
+```vorlage
+umstellen: v = s / t
+nach: t
+```
+Prüfung: gelöst; fehler: 1
+Punkte: 2
+````
+
+- `App:` Kennung oder Name der App (z. B. `skillbox`, `zellaufbau`, `textwerkstatt`, `quellenwerkbank` oder der Name einer eigenen App).
+- `vorlage`: was die App lädt – sehen die Schüler, also **keine Lösungen** hineinschreiben. `Prüfung:`: Bedingung im Format der App –
+  bleibt bei der Lehrkraft und darf Lösungen enthalten. Die Formate stehen im Steckbrief der App (probe → Unterricht → probe-Apps);
+  wählt man im KI-Dialog von probe die App, stehen sie im Prompt.
+- Keine `Ereignis:`-, `Tipp:`-, `Lösung:`- oder `XP:`-Zeilen; optional `Erwartung: Teilaspekt (Punkte)` für eine Bewertung von Hand.
+
 ## Bewertung in probe
 
 probe bewertet nach der Abgabe; die Schüler bekommen während der Prüfung keine Rückmeldung.
@@ -280,6 +305,7 @@ probe bewertet nach der Abgabe; die Schüler bekommen während der Prüfung kein
 | Freitext | von der Lehrkraft, mit Erwartungshorizont |
 | Handschrift | von der Lehrkraft am Foto der Lösung, mit Erwartungshorizont |
 | JPad | ohne `Erwartung:` automatisch je Prüfung (Ausgabe des letzten Programmlaufs, jeder `Muss:`-Code); mit `Erwartung:` von der Lehrkraft – die Prüfungen sind dann nur Hinweise |
+| App-Aufgabe (probe-App) | nach der Abgabe bei der Lehrkraft: die App wertet ihre `Prüfung:` am Stand der Schülerin aus (Anteil 0–100 % → Teilpunkte); mit `Erwartung:` bewertet die Lehrkraft, die Prüfung der App ist nur ein Vorschlag |
 | Experiment | je Teil: verschiedene Werte für die untersuchte Größe, faire Messreihe (nur diese Größe verändert), jede Auswertungslücke; die Hypothese wird nur festgehalten |
 
 **Teilpunkte:** Punkte der Aufgabe × Anteil richtiger Teile, auf halbe Punkte abgerundet.

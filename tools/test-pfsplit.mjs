@@ -214,4 +214,17 @@ test('Handschriftliche Aufgabe: Flag bleibt, Foto wird Antwort, nur data:image',
   assert.equal(r.img, ''); assert.equal(r.text, ''); assert.equal(r.pts, 3);
 });
 
+test('App-Aufgabe (probe-App): Prüfung nur im Schlüssel, Teilpunkte aus „check“, ohne Prüfung von Hand', () => {
+  const d = { v: 2, id: 'p', form: 'pruefung', title: 'P', design: {}, pointsOn: true, stations: [{ id: 's', title: 'A', blocks: [
+    { id: 'x1', type: 'apptask', app: 'skillbox', title: 'Umstellen', html: 'nach t', vorlage: 'umstellen: v = s/t\nnach: t', pruefung: 'gelöst; GEHEIM', pts: 4 },
+    { id: 'x2', type: 'apptask', app: 'skillbox', title: 'Frei', html: 'frei', vorlage: 'zeichnen: f(x) = x', pruefung: 'gelöst', rubric: [{ t: 'sauber', p: 2 }], pts: 2 }] }] };
+  const { student: st, key: k } = splitExam(d), j = JSON.stringify(st);
+  assert.ok(!j.includes('GEHEIM')); assert.equal(st.stations[0].blocks[0].vorlage, 'umstellen: v = s/t\nnach: t'); assert.equal(k.tasks[0].type, 'papp');
+  const ans = { x1: { state: { a: 1 }, summary: { text: '2 Umformungen' } }, x2: { state: { b: 1 } } };
+  let R = gradeExam(k, ans, {}); assert.equal(R.items[0].checking, true); assert.equal(R.items[0].pts, null);
+  R = gradeExam(k, ans, { appCheck: { x1: { ok: false, score: .6, note: 'n' }, x2: { ok: true, score: 1 } } });
+  assert.equal(R.items[0].pts, 2); assert.equal(R.items[0].text, '2 Umformungen'); assert.equal(R.items[1].open, true); assert.equal(R.items[1].suggest, 2);
+  R = gradeExam(k, {}, {}); assert.equal(R.items[0].pts, 0);
+});
+
 console.log(`\n${n} Tests bestanden.`);

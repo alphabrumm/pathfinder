@@ -419,7 +419,7 @@ const SEC_ALIAS = { aufgabe: 'aufgabe', auftrag: 'aufgabe', quiz: 'quiz', test: 
   'ja/nein': 'janein', 'ja-nein': 'janein', janein: 'janein', 'ja oder nein': 'janein', einwilligung: 'einwilligung', raster: 'raster', matrix: 'raster',
   'offene frage': 'offenefrage', offen: 'offenefrage', textfeld: 'offenefrage', datum: 'datum' };
 /** Bausteine, die als Aufgabe zählen (Punkte, Fortschritt) */
-export const CHECK_TYPES = ['task', 'quiz', 'gap', 'match', 'essay', 'mark', 'sort', 'order', 'app'];
+export const CHECK_TYPES = ['task', 'quiz', 'gap', 'match', 'essay', 'mark', 'sort', 'order', 'app', 'apptask'];
 
 export function parseText(src, env) {
   const errors = [], warnings = [];
@@ -697,7 +697,7 @@ export function docToText(doc, env, out = {}) {
         default: { const t = plug[b.type]; L.push(t?.toText ? t.toText(b, { md }) : `%% Baustein „${b.type}“ – im Textformat nicht darstellbar`); }
       }
       // Punkte je Aufgabe (bei Freitext mit Erwartungshorizont ergeben sie sich aus den Teilpunkten)
-      if (doc.pointsOn && b.pts != null && (CHECK_TYPES.includes(b.type) || (b.type === 'widget' && b.kind === 'experiment')) && !((b.type === 'essay' || b.type === 'app') && (b.rubric || []).length)) L.push(`Punkte: ${b.pts}`);
+      if (doc.pointsOn && b.pts != null && (CHECK_TYPES.includes(b.type) || (b.type === 'widget' && b.kind === 'experiment')) && !((b.type === 'essay' || b.type === 'app' || b.type === 'apptask') && (b.rubric || []).length)) L.push(`Punkte: ${b.pts}`);
     }
   }
   if (att.length) {
@@ -981,7 +981,7 @@ export function promptFor(info, env) {
   const f = (k, d) => (info[k] || '').trim() || d;
   const ch = info.art === 'challenge', ex = info.art === 'pruefung', mix = info.mix || [40, 40, 20];
   const sv = info.art === 'befragung';
-  const appR = !ex && !sv ? (info.appRules || env.appRules || '') : ''; // Lernpfad/Challenge zu einer App (probe): Regeln und Ereignisse der App
+  const appR = !sv ? (info.appRules || (!ex ? env.appRules : '') || '') : ''; // Prüfung: nur die gewählte App (Regeln für Prüfungen, siehe appExamRules) // Lernpfad/Challenge zu einer App (probe): Regeln und Ereignisse der App
   const app = env.appName && env.appName !== 'PathFinder' ? ` (App: ${env.appName})` : '';
   const intro = sv
     ? `Du erstellst eine BEFRAGUNG (Umfrage, Fragebogen oder Selbstreflexion) für die Plattform PathFinder${app}. Die Teilnehmenden füllen sie am iPad aus; es gibt kein richtig oder falsch und keine Punkte. Ausgewertet wird nach Abschluss als Statistik je Frage.`
@@ -1008,12 +1008,12 @@ ${!info.types?.length || info.types.includes('short') ? `- Rechenaufgaben mit ei
 ${!info.types?.length || info.types.includes('essay') ? `- Offene Aufgaben (erklären, begründen, beschreiben, beurteilen) als „### Freitext“ mit Erwartungshorizont: mehrere Zeilen „Erwartung: … (Punkte)“; die Summe ergibt die Punkte der Aufgabe.` : ''}
 ${info.ask ? `- AUFGABENARTEN – verwende die Arten, die die Lehrkraft gewählt hat, und zwar JEDE mindestens einmal; ohne Vorgabe eine abwechslungsreiche, zum Thema passende Auswahl (Lösungsschritte nur bei Rechenwegen):
 ${EXAM_STYLES.map(s => `  • ${s[1]}: ${s[3]}`).join('\n')}
-` : ''}${info.types?.length ? `- AUFGABENSTILE – verwende AUSSCHLIESSLICH diese Aufgabenarten, und zwar JEDE mindestens einmal (sinnvoll auf die Prüfung verteilt):
+` : ''}${info.types?.length ? `- AUFGABENSTILE – verwende ${appR ? 'neben den App-Aufgaben (siehe unten) nur' : 'AUSSCHLIESSLICH'} diese Aufgabenarten, und zwar JEDE mindestens einmal (sinnvoll auf die Prüfung verteilt):
 ${EXAM_STYLES.filter(s => info.types.includes(s[0])).map(s => `  • ${s[1]}: ${s[3]}`).join('\n')}
 ` : ''}- Anforderungsbereiche: ${info.ask ? 'wie von der Lehrkraft angegeben, sonst ' : ''}etwa ${mix[0]} % der Punkte Reproduktion (AFB I), ${mix[1]} % Anwendung und Transfer (AFB II), ${mix[2]} % Problemlösen und Beurteilen (AFB III); von leicht nach schwer.
 ${info.types?.includes('jpad') || (!info.types?.length && (info.ask || /informatik/i.test(info.fach || ''))) ? `- ${info.types?.includes('jpad') ? '' : 'Nur für JPad-Aufgaben (Informatik): '}${javaRules(info.ask ? 0 : info.jg).replace(/\n/g, '\n  ')}
 ` : ''}${!info.types?.length || info.types.includes('quiz') ? `- Quizfragen mit genau einer richtigen Antwort und plausiblen falschen Antworten; Rückmeldungen nach // sind nicht nötig.` : ''}
-${!info.types?.length || info.types.includes('gap') ? `- Lückentexte ohne Wortbank werden tolerant bewertet (Groß/Klein egal); mehrdeutige Lücken vermeiden oder alle richtigen Antworten mit | angeben.` : ''}
+${appR ? `- ${appR.replace(/\s*$/, '\n')}` : ''}${!info.types?.length || info.types.includes('gap') ? `- Lückentexte ohne Wortbank werden tolerant bewertet (Groß/Klein egal); mehrdeutige Lücken vermeiden oder alle richtigen Antworten mit | angeben.` : ''}
 `
     : ch
     ? `- Schreibe im Kopf die Zeile „Art: Challenge“ und „Punkte: ja“.
@@ -1112,7 +1112,8 @@ export function lookRules(look = {}, env = {}, art = 'lernpfad') {
 - Verbindlich ist nur, was in den REGELN und im Format unten steht (welche Elemente in welchem Format) – sonst wird ${was} nicht korrekt eingelesen.
 - Darüber hinaus hast du bei der Gestaltung FREIHEIT und sollst sie nutzen: ${art === 'pruefung' ? 'passende Farben und Schrift, ein ruhiges Kopfbild und klare, sachliche Abbildungen (SVG) – in einer Prüfung aber keine Figuren, Infokästen oder Geschichten, die ablenken oder etwas verraten' : 'ein Kopfbild mit Wiedererkennungswert, eigene SVG-Bilder und Animationen, eine wiederkehrende Figur oder ein Motiv (z. B. an jedem Stationsanfang), Sprechblasen-Figuren, Infokästen, Animationen der Stationstitel, eine kleine Rahmengeschichte'} – passend zum Thema und zum Alter.
 - ${thLine}
-- ${foLine}${app || art === 'pruefung' ? '' : `
+- ${foLine}
+- LESBAR IN HELL UND DUNKEL: Je nach Gerät erscheint ${was} im hellen ODER im dunklen Modus. Alles, was du selbst färbst – SVG-Grafiken im Anhang, Kopfbild, ${art === 'pruefung' || art === 'befragung' ? '' : 'Deko, '}HTML in eigenen Widgets${app ? ', die Farben aus dem Design der App' : ''} –, muss in BEIDEN Modi gut lesbar sein: Schrift und Linien in SVGs immer auf einer eigenen, deckenden Fläche (z. B. ein helles Rechteck dahinter und dunkle Schrift darauf) oder in mittleren, kräftigen Farben, die auf Weiß und auf Fast-Schwarz wirken – nie hellgrau, weiß oder schwarz auf durchsichtigem Grund; Kontrast mindestens 4,5 : 1 zur eigenen Fläche; in HTML-Widgets Farben für den dunklen Modus mit @media (prefers-color-scheme: dark) anpassen oder einen eigenen Hintergrund setzen. PRÜFE am Ende jedes Bild in Gedanken einmal auf weißem und einmal auf fast schwarzem Grund und bessere nach, was verschwindet.${app || art === 'pruefung' ? '' : `
 - Formen (optional, im Kopf, passend zum Thema): „Stationen: eckig | rund | skizziert“, „Bausteine: …“ (Ecken, Rahmen, Fläche) und „Knöpfe: …“ (Form, Stil) – siehe Format.`}${art === 'pruefung' || art === 'befragung' ? '' : `
 - DEKO: Schmücke ${art === 'challenge' ? 'die Challenge' : 'den Lernpfad'} mit wenigen Dekorationen, die in einem schmalen Streifen neben dem Inhalt stehen – „Stations-Deko: anhang:name | rechts“ direkt unter der Stationsüberschrift oder „Deko: anhang:name | rechts“ (bzw. links) direkt vor einem Baustein. Zeichne jede Deko als schmales, hochkantes SVG im Anhang (viewBox="0 0 80 H" mit H zwischen 120 und 600, oben bündig, weil sie oben am Baustein „hängt“), z. B. herunterhängende Kabel, Ranken, eine Kette mit Schild, Sterne, Werkzeug – rein schmückend, ohne Text und ohne Information, die man für die Aufgabe braucht (auf schmalen Bildschirmen wird sie ausgeblendet). Höchstens eine Deko je Station, gern dasselbe Motiv in Varianten.${app?.motiv ? ` Motiv der App für die Deko: ${app.motiv}.` : ''}`}${(look.hint || '').trim() ? `
 - WÜNSCHE DER LEHRKRAFT ZUM AUSSEHEN (umsetzen, soweit das Format es erlaubt – Motive als SVG im Anhang zeichnen): ${look.hint.trim()}` : ''}

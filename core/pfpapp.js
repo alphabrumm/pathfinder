@@ -14,6 +14,12 @@
 //   Player → App  { type:'probe-app', action:'task', task:{ id, title, vorlage, pruefung } }   (v2) eine App-Aufgabe wird geöffnet:
 //                                                                             Vorlage laden (Text oder data:-URL), Prüfung merken
 //   App → Player  { type:'probe-app', action:'solved', task: id }             (v2) die geöffnete Aufgabe ist gelöst (Prüfung erfüllt)
+//   Player → App  load mit exam: true                                         (v3, Prüfungsmodus) in einer Prüfung: KEINE Rückmeldung, ob etwas
+//                                                                             richtig ist; „task“ kommt ohne Prüfung (Lösungen nie auf Schüler-Geräten)
+//   Player → App  { type:'probe-app', action:'check', req, task:{ id, vorlage, pruefung } }   (v3) Bewertung bei der Lehrkraft: Prüfung am
+//                                                                             geladenen Stand auswerten, NICHTS verändern (auch bei readonly)
+//   App → Player  { type:'probe-app', action:'checked', req, ok, score?, note? }   ok = erfüllt; score 0–1 für Teilpunkte; note = kurze Begründung
+//   Steckbrief „pruefungsmodus“: true – die App kann exam und check (nur solche Apps gibt es in Prüfungen)
 //
 // Steckbrief (Pflicht: name, events): name, icon (ein Emoji), beschreibung, fach (leer = alle Fächer), jg (z. B. "5-7"), version,
 // events: [{ name, text }], summary (was „pct“ bedeutet), layout ('geteilt' | 'nur-app'), regeln (Hinweise für die KI, die den
@@ -154,7 +160,9 @@ export function normManifest(raw, errors = [], warnings = []) {
     ...(raw?.lernpfad && typeof raw.lernpfad === 'object' && Array.isArray(raw.lernpfad.stations) ? { lernpfad: raw.lernpfad } : {}),
     ...(typeof (raw?.demo ?? raw?.lernpfadText) === 'string' && (raw.demo ?? raw.lernpfadText).trim() ? { lernpfadText: (raw.demo ?? raw.lernpfadText).slice(0, 60000) } : {}), // Demo-Lernpfad im PathFinder-Textformat („demo“, früher „lernpfadText“)
     vorlagen: s(raw?.vorlagen, 2000), pruefung: s(raw?.pruefung, 2000), vorlageBeispiel: s(raw?.vorlageBeispiel, 4000), pruefungBeispiel: s(raw?.pruefungBeispiel, 400),
+    pruefungsmodus: raw?.pruefungsmodus === true,
   };
+  if (m.pruefungsmodus && !m.pruefung) errors.push('„pruefungsmodus“: true braucht „pruefung“ (das Format der Bedingung, die die App bei der Bewertung auswertet).');
   { const th = normTheme(raw?.theme, errors, warnings); if (th) m.theme = th; }
   if (!m.name) errors.push('Im Steckbrief fehlt „name“.');
   if (!m.lernpfad && !m.lernpfadText) errors.push('Die App bringt keinen Demo-Lernpfad mit („demo“ im Steckbrief): Jede probe-App braucht einen kleinen Lernpfad, der ihre Grundfunktionen vorstellt.');
@@ -209,7 +217,7 @@ export function sandboxHtml(html) {
  *   onState   (state, summary) => …   onEvent (name, data) => …   onError msg => …   onReady () => …
  * Gibt { frame, load(state, readonly), flush(ms) → Promise<{state, summary}|null>, destroy() } zurück.
  */
-export function mountApp(el, { html, state = null, readonly = false, onState, onEvent, onSolved, onError, onReady, onRoState } = {}) {
+export function mountApp(el, { html, state = null, readonly = false, exam = false, onState, onEvent, onSolved, onError, onReady, onRoState } = {}) {
   const ifr = document.createElement('iframe');
   ifr.setAttribute('sandbox', 'allow-scripts');
   ifr.setAttribute('title', 'App');
@@ -221,7 +229,8 @@ export function mountApp(el, { html, state = null, readonly = false, onState, on
   const on = ev => {
     if (ev.source !== ifr.contentWindow) return; // der Rahmen hat keinen eigenen Ursprung („null“) – erkannt wird er am Fenster
     const m = ev.data; if (!m || m.type !== 'probe-app') return;
-    if (m.action === 'ready') { if (!loaded) { loaded = true; onReady?.(); } post({ action: 'load', state: cur.state, readonly: !!cur.readonly }); return; }
+    if (m.action === 'ready') { if (!loaded) { loaded = true; onReady?.(); } post({ action: 'load', state: cur.state, readonly: !!cur.readonly, ...(exam ? { exam: true } : {}) }); return; }
+    if (m.action === 'checked') { const w = reqs[m.req]; if (w) { delete reqs[m.req]; w({ ok: !!m.ok, score: m.score == null ? (m.ok ? 1 : 0) : Math.max(0, Math.min(1, +m.score || 0)), note: String(m.note ?? '').slice(0, 200) }); } return; }
     if (m.action === 'state') {
       let st = m.state; try { if (JSON.stringify(st ?? null).length > MAX_STATE) { onError?.('Der Stand der App ist zu groß (über 200 kB) und wird nicht gespeichert.'); return; } } catch (e) { return; }
       const sum = m.summary && typeof m.summary === 'object' ? { pct: Math.max(0, Math.min(100, +m.summary.pct || 0)), text: String(m.summary.text ?? '').slice(0, 120) } : null;
@@ -229,14 +238,16 @@ export function mountApp(el, { html, state = null, readonly = false, onState, on
       if (!cur.readonly) { cur.state = st; onState?.(st, sum); } else if (!m.req) onRoState?.();
       return;
     }
-    if (m.action === 'event' && !cur.readonly) { onEvent?.(String(m.name ?? '').slice(0, 40).toLowerCase(), m.data); return; }
-    if (m.action === 'solved' && !cur.readonly) { onSolved?.(String(m.task ?? '').slice(0, 40)); return; }
+    if (m.action === 'event' && !cur.readonly && !exam) { onEvent?.(String(m.name ?? '').slice(0, 40).toLowerCase(), m.data); return; }
+    if (m.action === 'solved' && !cur.readonly && !exam) { onSolved?.(String(m.task ?? '').slice(0, 40)); return; }
     if (m.action === 'error') onError?.(String(m.msg ?? '').slice(0, 300));
   };
   addEventListener('message', on);
   return {
     frame: ifr,
-    load(state, readonly = cur.readonly) { cur = { state, readonly }; if (loaded) post({ action: 'load', state, readonly: !!readonly }); },
+    load(state, readonly = cur.readonly) { cur = { state, readonly }; if (loaded) post({ action: 'load', state, readonly: !!readonly, ...(exam ? { exam: true } : {}) }); },
+    /** (v3) Prüfung am geladenen Stand auswerten → { ok, score, note } oder null (keine Antwort) */
+    check(t, ms = 3000) { if (!loaded) return Promise.resolve(null); const req = 'c' + Math.random().toString(36).slice(2); return new Promise(ok => { const tm = setTimeout(() => { delete reqs[req]; ok(null); }, ms); reqs[req] = v => { clearTimeout(tm); ok(v); }; post({ action: 'check', req, task: { id: String(t.id), vorlage: String(t.vorlage || ''), pruefung: String(t.pruefung || '') } }); }); },
     /** App-Aufgabe öffnen (v2): Vorlage laden, Prüfung merken */
     task(t) { if (loaded && !cur.readonly) post({ action: 'task', task: { id: String(t.id), title: String(t.title || ''), vorlage: String(t.vorlage || ''), pruefung: String(t.pruefung || '') } }); },
     get ready() { return loaded; },
@@ -261,6 +272,7 @@ export async function checkApp(html, { timeout = 7000 } = {}) {
   if (/\b(alert|confirm|prompt)\s*\(/.test(h)) warnings.push('Die App ruft alert(), confirm() oder prompt() auf – das ist gesperrt; Meldungen bitte in der App selbst anzeigen.');
   if (/window\.open\s*\(|top\.location|parent\.location|target=["']_blank/.test(h)) errors.push('Die App öffnet Fenster oder Seiten (window.open, target="_blank", top.location) – das ist in probe-Apps gesperrt.');
   if (!/probe-app/.test(h.replace(/<script[^>]*id=["']probe-app["'][\s\S]*?<\/script>/i, ''))) errors.push('Die App spricht das probe-Protokoll nicht (postMessage mit type „probe-app“: ready, load, state, event).');
+  if (m && !m.pruefungsmodus) warnings.push('Die App hat keinen Prüfungsmodus („pruefungsmodus“: true, Nachricht „check“) – in Prüfungen kann sie nicht eingesetzt werden.');
   if (m && !m.theme && !errors.some(e => /„theme“/.test(e))) warnings.push('Die App bringt kein Design für ihre Lernpfade mit („theme“ im Steckbrief: Farben, Formen, Deko-Motiv) – Lernpfade dazu sehen dann anders aus als die App.');
   if (errors.length && errors.some(e => /HTML-Seite|zu groß/.test(e))) return { ok: false, errors, warnings, m };
   // Demo-Lernpfad: lesbar und nur mit Ereignissen der App
@@ -312,6 +324,12 @@ export async function checkApp(html, { timeout = 7000 } = {}) {
         else if (js(h2.state) !== js(g.state)) warnings.push('Die App gibt einen geladenen Stand nicht unverändert zurück – Schüler finden ihre Arbeit evtl. nicht so wieder, wie sie sie verlassen haben.');
         const n1 = ro; await wait(600);
         if (ro > n1 + 1) warnings.push('Die App meldet im Nur-Ansehen-Modus (readonly) Änderungen – dort darf sich nichts verändern.');
+        // 4. Prüfungsmodus (v3): Bewertung am geladenen Stand – Antwort „checked“, ohne den Stand zu ändern
+        if (m?.pruefungsmodus) {
+          const c = await app.check({ id: 'probe-check', vorlage: m.vorlageBeispiel || '', pruefung: m.pruefungBeispiel || '' }, 2500);
+          if (!c) errors.push('Die App gibt „pruefungsmodus“ an, antwortet aber nicht auf „check“ (sofort { action: \'checked\', req, ok, score } schicken).');
+          const h3 = await app.flush(1500); if (h3 && js(h3.state) !== js(g.state)) errors.push('Die App verändert bei „check“ ihren Stand – die Bewertung darf nichts verändern.');
+        }
       } else if (g && g.state == null) warnings.push('Die App meldet als Stand „null“ – dann kann der Player nichts speichern.');
     }
   }
@@ -362,6 +380,12 @@ export const pappPlugin = {
       check: () => true,
       label: b => b.title || 'die App-Aufgabe',
       render(b, x) {
+        if (x.doc?.form === 'pruefung') { // Prüfung (Bearbeiten): welche App, Vorlage und Bedingung
+          const A = (x.host.examApps || []).find(a => a.id === b.app) || x.doc.papps?.[b.app];
+          let h = x.taskCard(b, { hint: A ? `Die Schüler bearbeiten die Aufgabe in „${esc(A.name)}“ (ohne Rückmeldung). Bewertet wird nach der Abgabe: ${(b.rubric || []).length ? 'du mit dem Erwartungshorizont (Prüfung der App als Vorschlag)' : b.pruefung ? 'die App prüft die Bedingung' : 'von dir'}.` : '⚙ → App wählen, Vorlage und Prüfung eintragen', where: `${esc(A?.icon || '🧩')} ${esc(A?.name || 'App')}` });
+          if (x.E()) h = h.replace(/<\/div>$/, `<pre class="pa-vorlage">${b.vorlage ? 'Vorlage:\n' + esc(b.vorlage.length > 400 ? b.vorlage.slice(0, 400) + ' …' : b.vorlage) : ''}${b.pruefung ? `${b.vorlage ? '\n' : ''}Prüfung (nur für dich): ${esc(b.pruefung)}` : ''}</pre></div>`);
+          return h;
+        }
         const ev = (x.host.appEvents || []).find(e => e.name === b.event), task = !!(b.vorlage || b.pruefung);
         const hint = b.event ? `Die App links prüft: ${esc(ev?.text || b.event)}${+b.count > 1 ? ` (${+b.count}×)` : ''}.`
           : task ? (b.pruefung ? 'Öffne die Aufgabe in der App – die App prüft deine Lösung.' : 'Öffne die Aufgabe in der App.') : '⚙ → Ereignis der App wählen oder Vorlage/Prüfung eintragen';
@@ -383,14 +407,31 @@ export const pappPlugin = {
         { k: 'solHide', l: 'Lösung für Schüler sichtbar', t: 'shown', show: b => !!b.solution },
         { k: 'xp', l: 'XP', t: 'number' },
       ],
+      inExam: true, // in Prüfungen (nur Apps mit Prüfungsmodus, Liste vom Host: host.examApps)
+      examForm: [
+        { k: 'title', l: 'Titel', t: 'text' },
+        { k: 'app', l: 'App', t: 'pa-app' },
+        { k: 'vorlage', l: 'Vorlage für die App (wird beim Öffnen der Aufgabe geladen – keine Lösungen hineinschreiben)', t: 'pa-vorlage', rows: 6 },
+        { k: 'pruefung', l: 'Prüfung – Bedingung, mit der die App nach der Abgabe bewertet (Schüler sehen sie nie)', t: 'text' },
+        { k: 'rubric', l: 'Erwartungshorizont (optional – dann bewertest du selbst, die Prüfung der App ist ein Vorschlag)', t: 'rubric' },
+      ],
     },
   },
   fields: {
+    'pa-app': {
+      html(f, v, b, x) {
+        const A = x.host.examApps || [];
+        if (!A.length) return `<label>${esc(f.l)}<span class="help">Keine App mit Prüfungsmodus verfügbar.</span></label>`;
+        const cur = A.find(a => a.id === v);
+        return `<label>${esc(f.l)}<select data-k="${f.k}">${cur ? '' : '<option value="">– App wählen –</option>'}${A.map(a => `<option value="${esc(a.id)}"${a.id === v ? ' selected' : ''}>${esc((a.icon || '🧩') + ' ' + a.name)}</option>`).join('')}</select>`
+          + `${cur?.pruefung ? `<span class="help">Prüfung in dieser App: ${esc(cur.pruefung)}</span>` : ''}</label>`;
+      },
+    },
     'pa-vorlage': {
       html(f, v, b, x) {
-        const fmt = x.host.appVorlagen ? `<span class="help">${esc(x.host.appVorlagen)}</span>` : '';
+        const ea = (x.host.examApps || []).find(a => a.id === b.app), vf = ea ? ea.vorlagen : x.host.appVorlagen, fmt = vf ? `<span class="help">${esc(vf)}</span>` : '';
         return `<label>${esc(f.l)}${fmt}<textarea class="mono" data-k="${f.k}" rows="${f.rows || 5}" spellcheck="false" autocapitalize="off">${esc(v || '')}</textarea></label>
-          <div class="row"><button class="take" data-pafile="${f.k}">⤒ Datei als Vorlage (z. B. .ggb)</button>${v ? `<button class="take" data-patry="1">▶ In der App ausprobieren</button>` : ''}</div>`;
+          <div class="row"><button class="take" data-pafile="${f.k}">⤒ Datei als Vorlage (z. B. .ggb)</button>${v && x.host.task ? `<button class="take" data-patry="1">▶ In der App ausprobieren</button>` : ''}</div>`;
       },
       click(d, b, draw, x) {
         if (d.patry) { x.host.task?.(b); return; }
@@ -411,7 +452,7 @@ export const pappPlugin = {
   },
   text: {
     'app-aufgabe': {
-      n: 'App-Aufgabe', type: 'apptask', alias: ['appaufgabe', 'app'], keys: ['ereignis', 'anzahl', 'vorlage', 'pruefung', 'tipp', 'loesung', 'xp'], fences: true,
+      n: 'App-Aufgabe', type: 'apptask', alias: ['appaufgabe', 'app'], keys: ['ereignis', 'anzahl', 'vorlage', 'pruefung', 'tipp', 'loesung', 'xp', 'punkte', 'erwartung', 'app'], fences: true,
       helpIf: env => env.withApp !== false, // im KI-Prompt nur, wenn der Lernpfad zu einer App gehört
       help: `### App-Aufgabe: Titel
 Arbeitsauftrag: was die Schüler in der App tun sollen (ein, zwei Sätze).
@@ -423,19 +464,25 @@ XP: 20
 \`\`\`vorlage
 (Inhalt der Vorlage genau im Format der App – wird beim Öffnen der Aufgabe in die App geladen)
 \`\`\`
-Prüfung: …                      (Bedingung im Format der App; die App meldet „gelöst“, wenn sie erfüllt ist)`,
+Prüfung: …                      (Bedingung im Format der App; die App meldet „gelöst“, wenn sie erfüllt ist)
+– in einer Prüfung: keine Ereignisse, Tipps oder XP, dafür „App: kennung-der-app“, „Punkte: n“ und immer Vorlage und Prüfung (die App bewertet danach bei der Lehrkraft,
+  Teilpunkte möglich); optional „Erwartung: Teilaspekt (Punkte)“ – dann bewertet die Lehrkraft selbst, die Prüfung der App ist nur ein Vorschlag`,
       make(S, H) {
         const vf = (S.code || []).find(c => c.lang === 'vorlage' || /^vorlage$/i.test(c.tag));
         const b = { type: 'apptask', title: S.title, html: H.md(S.body), event: (S.one('ereignis') || '').trim().toLowerCase(), count: S.num('anzahl', 1),
           vorlage: vf ? vf.code : (S.one('vorlage') || '').trim(), pruefung: (S.one('pruefung') || '').trim(),
           xp: S.num('xp', 20), tips: S.all('tipp').map(H.inline || (t => t)), solution: S.one('loesung') ? (H.inline || (t => t))(S.one('loesung')) : '', img: '' };
-        if (!b.event && !b.pruefung) H.warn(S.line, `App-Aufgabe „${S.title}“: Es fehlt „Ereignis:“ oder „Prüfung:“ – sonst kann die App sie nicht lösen.`);
+        const rub = S.all('erwartung').map(x => { const m = x.match(/^(.*?)\s*\((\d+(?:[.,]\d+)?)\s*(?:P\.?|Punkte?)?\)\s*$/i); return m ? { t: m[1].trim(), p: parseFloat(m[2].replace(',', '.')) } : { t: x.trim(), p: 1 }; }).filter(r => r.t);
+        if (rub.length) { b.rubric = rub; b.pts = rub.reduce((a, r) => a + r.p, 0); }
+        const aid = (S.one('app') || '').trim(); if (aid) b.app = aid; // Prüfung: welche probe-App (Kennung oder Name)
+        if (!b.event && !b.pruefung && !rub.length) H.warn(S.line, `App-Aufgabe „${S.title}“: Es fehlt „Ereignis:“ oder „Prüfung:“ – sonst kann die App sie nicht lösen.`);
         return H.hideDefaults ? H.hideDefaults(b, S) : b;
       },
       toText(b, { md }) {
-        return [`### App-Aufgabe: ${md(b.title || '')}`, md(b.html || ''), b.event ? `Ereignis: ${b.event}` : '', +b.count > 1 ? `Anzahl: ${+b.count}` : '',
+        return [`### App-Aufgabe: ${md(b.title || '')}`, md(b.html || ''), b.app ? `App: ${b.app}` : '', b.event ? `Ereignis: ${b.event}` : '', +b.count > 1 ? `Anzahl: ${+b.count}` : '',
           b.vorlage ? '```vorlage\n' + b.vorlage + '\n```' : '', b.pruefung ? `Prüfung: ${b.pruefung}` : '',
-          ...(b.tips || []).map(t => `Tipp: ${md(t)}`), b.solution ? `Lösung: ${md(b.solution)}` : '', `XP: ${b.xp ?? 20}`].filter(Boolean).join('\n');
+          ...(b.rubric || []).map(r => `Erwartung: ${r.t} (${String(r.p).replace('.', ',')})`),
+          ...(b.tips || []).map(t => `Tipp: ${md(t)}`), b.solution ? `Lösung: ${md(b.solution)}` : '', b.app ? '' : `XP: ${b.xp ?? 20}`].filter(Boolean).join('\n');
       },
     },
   },
@@ -445,6 +492,16 @@ Prüfung: …                      (Bedingung im Format der App; die App meldet 
 export function appPromptRules(m) {
   const ex = m?.demoTasks ?? appDemoTasks(m);
   return appPromptRaw(m).replace(/\n{2,}/g, '\n') + (ex ? `- BEISPIELE aus der Demo der App (so sehen gute App-Aufgaben für „${m.name}“ aus – Format und Ereignisse übernehmen, Inhalte zum Thema neu schreiben):\n${ex.split('\n').map(l => '    ' + l).join('\n')}\n` : '');
+}
+/** Regeln für die KI, die eine PRÜFUNG mit App-Aufgaben schreibt (nur Apps mit Prüfungsmodus) */
+export function appExamRules(m) {
+  return `PRÜFUNG MIT DER APP „${m.name}“: Einige Aufgaben bearbeiten die Schüler in der App „${m.name}“${m.beschreibung ? ` – ${String(m.beschreibung).trim().replace(/[.!]+$/, '')}` : ''}. Sie öffnet sich bildschirmfüllend, die Schüler kehren mit „Zurück zur Prüfung“ zurück; die App zeigt in der Prüfung keine Rückmeldung.
+- Schreibe dafür „### App-Aufgabe“-Abschnitte (Format unten) mit kurzem Arbeitsauftrag, der Zeile „App: ${m.id || m.name}“, Vorlage (\`\`\`vorlage-Block), „Prüfung:“-Zeile und „Punkte: n“ – KEINE „Ereignis:“-, „Tipp:“-, „Lösung:“- oder „XP:“-Zeilen.
+- Die VORLAGE sehen die Schüler – keine Lösungen hineinschreiben. Format: ${m.vorlagen || '(siehe Beschreibung der App)'}${m.vorlageBeispiel ? `\n  Beispiel:\n${m.vorlageBeispiel.split('\n').map(l => '    ' + l).join('\n')}` : ''}
+- Die PRÜFUNG sehen die Schüler nie: Die App wertet sie nach der Abgabe am Stand der Schüler aus (Teilpunkte möglich). Format: ${m.pruefung || '(siehe App)'}${m.pruefungBeispiel ? ` – Beispiel: Prüfung: ${m.pruefungBeispiel}` : ''}
+- Für Teile, die die App nicht prüfen kann, zusätzlich Zeilen „Erwartung: Teilaspekt (Punkte)“ – dann bewertet die Lehrkraft und die Prüfung der App ist nur ein Vorschlag.
+- Etwa ein Drittel der Punkte in App-Aufgaben, der Rest mit den übrigen Aufgabenarten; jede App-Aufgabe prüft eine klar umrissene Fertigkeit.
+${m.regeln ? m.regeln.split('\n').map(l => l.trim() ? `- ${l.replace(/^[-•]\s*/, '')}` : '').filter(Boolean).join('\n') + '\n' : ''}`;
 }
 /** App-Aufgaben aus dem Demo-Lernpfad als kurzer Text (Beispiele für den KI-Prompt; höchstens 4 und etwa 2500 Zeichen, ohne Bilder) */
 export function appDemoTasks(m) {
@@ -552,18 +609,20 @@ DIE APP MUSS
    und fülle die mit ★ markierten Stellen:
 
    <script>
-   let state = null, readonly = false, loaded = false, task = null;
+   let state = null, readonly = false, loaded = false, task = null, exam = false;
    const send = m => parent.postMessage(Object.assign({ type: 'probe-app' }, m), '*');
    const hi = setInterval(() => { if (!loaded) send({ action: 'ready', v: 2 }); else clearInterval(hi); }, 1000); send({ action: 'ready', v: 2 });
    addEventListener('message', e => {
      const m = e.data; if (!m || m.type !== 'probe-app') return;
-     if (m.action === 'load') { loaded = true; readonly = !!m.readonly; state = m.state || neuerStand(); zeigeStand(); }
+     if (m.action === 'load') { loaded = true; readonly = !!m.readonly; exam = !!m.exam; state = m.state || neuerStand(); zeigeStand(); }
      if (m.action === 'flush') send({ action: 'state', state, summary: zusammenfassung(), req: m.req });
      if (m.action === 'task') { task = m.task; ladeVorlage(task); }                  // nur wenn die App Vorlagen kann (siehe 4.)
+     if (m.action === 'check') { const r = bewerte(m.task); send({ action: 'checked', req: m.req, ok: r.ok, score: r.score, note: r.note }); } // Prüfungsmodus (12.)
    });
    function speichern() { if (!readonly) send({ action: 'state', state, summary: zusammenfassung() }); }   // nach JEDER Änderung aufrufen
    function ereignis(name) { if (!readonly) send({ action: 'event', name }); }       // Namen genau wie im Steckbrief
-   function geloest() { if (!readonly && task) send({ action: 'solved', task: task.id }); } // die Prüfung der geöffneten Aufgabe ist erfüllt
+   function geloest() { if (!readonly && !exam && task) send({ action: 'solved', task: task.id }); } // die Prüfung der geöffneten Aufgabe ist erfüllt
+   function bewerte(t) { /* ★ Prüfung t.pruefung am Stand zur Vorlage t.vorlage auswerten – NICHTS ändern */ return { ok: false, score: 0, note: '' }; }
    function neuerStand() { return { /* ★ Anfangszustand */ }; }
    function zeigeStand() { /* ★ die GANZE Ansicht aus state aufbauen – auch Auswahl, Modus, offene Ansicht */ }
    function zusammenfassung() { return { pct: /* ★ 0–100 */ 0, text: /* ★ z. B. '5 von 8 richtig' */ '' }; }
@@ -590,6 +649,10 @@ DIE APP MUSS
    über 320 px, auf „resize“ reagieren statt Größen nur beim Start zu berechnen (Canvas neu zeichnen). Der Stand bleibt dabei erhalten.
 7. Deutsch, Schüler werden mit „du“ angesprochen, kurze Texte; die App erklärt nur das Nötigste (Erklärungen stehen im Lernpfad).
    Klare, freundliche Gestaltung, gut lesbar, auch für Farbenblinde unterscheidbar (nicht nur Rot/Grün).
+   HELL UND DUNKEL: Viele iPads stehen auf dunklem Modus. Entweder die App gestaltet sich mit @media (prefers-color-scheme: dark) um, oder sie
+   setzt bewusst überall eigene Hintergründe (dann bleibt sie hell). Nie dunkle Schrift auf geerbtem dunklem Hintergrund oder umgekehrt;
+   jede Schrift hat mindestens 4,5 : 1 Kontrast zu ihrem Hintergrund – in BEIDEN Modi; Grafiken (SVG) mit eigener Fläche oder in Farben, die auf
+   beiden Hintergründen lesbar sind.
    Formelzeichen und Einheiten ECHT setzen: in der App mit HTML <sub>/<sup> (v<sub>Anfang</sub>, m/s<sup>2</sup>, E<sub>kin</sub>), Brüche und
    Formeln als MathML (<math><mi>v</mi><mo>=</mo><mfrac><mrow><mi mathvariant="normal">Δ</mi><mi>s</mi></mrow><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow></mfrac></math>) –
    nie „v_Anfang“, „m/s2“ oder „Δs/Δt“ als bloßen Text. Auch in Beschriftungen von SVG-Grafiken: <tspan baseline-shift="sub" font-size="70%">.
@@ -641,6 +704,15 @@ DIE APP MUSS
    Gern 1–2 Dekorationen im Motiv der App: „Stations-Deko: anhang:name | rechts“ unter der Stationszeile oder „Deko: anhang:name | rechts“ vor
    einem Baustein, als schmales, hochkantes SVG im Anhang (viewBox="0 0 80 300", oben bündig, ohne Text).
 11. ${THEME_SPEC}
+12. PRÜFUNGSMODUS (empfohlen, Steckbrief „pruefungsmodus“: true – nur dann kann die App in Prüfungen eingesetzt werden; braucht Vorlagen und
+   „pruefung“ aus 4b): In einer Prüfung kommt „load“ mit exam: true. Dann zeigt die App KEINE Rückmeldung, ob etwas richtig ist (kein ✓/✗,
+   keine Farben für richtig/falsch, keine Lösungen, keine Punkte), schickt kein „solved“ – die Schüler arbeiten, die App speichert nur den Stand.
+   Die Aufgabe kommt per „task“ mit Vorlage, aber OHNE Prüfung (Lösungen gelangen nie auf Schüler-Geräte). Bewertet wird nach der Abgabe bei der
+   Lehrkraft: Der Player lädt den Stand (readonly) und schickt { action: 'check', req, task: { id, vorlage, pruefung } }. Die App wertet die
+   Prüfung am geladenen Stand aus (bewerte(), siehe Gerüst), ändert dabei NICHTS und antwortet sofort mit { action: 'checked', req, ok, score, note }:
+   ok = erfüllt, score = 0–1 für Teilpunkte (z. B. 3 von 4 Teilen richtig = 0.75), note = kurze Begründung für die Lehrkraft. Hat der Stand zur
+   Vorlage noch nichts (nicht bearbeitet): ok false, score 0. Die Prüfungs-Bedingung kann dafür auch Lösungen enthalten, die sonst in der Vorlage
+   stünden – beschreibe das in „pruefung“.
 
 BEVOR DU ANTWORTEST – prüfe selbst:
 - Kein „http“ in src, href oder url(); kein fetch/XMLHttpRequest/localStorage/alert in deinem Code.
@@ -649,7 +721,9 @@ BEVOR DU ANTWORTEST – prüfe selbst:
 - readonly sperrt alles; alle Ereignisnamen stehen genau so im Steckbrief.
 - Der Demo-Lernpfad steht im Steckbrief („demo“), ist gültiges JSON (Zeilenumbrüche als \\n, Anführungszeichen maskiert) und benutzt nur Ereignisse aus „events“.
 - Kein Formelzeichen steht als „v_Anfang“, „m/s2“ oder „a/b“ da – in der App <sub>/<sup>/MathML, im Demo-Text v_{Anfang} und $…$.
-- „theme“ passt zu den Farben der App, Schrift hat genug Kontrast, kein freies CSS darin.
+- „theme“ passt zu den Farben der App, Schrift hat genug Kontrast – im hellen UND im dunklen Modus –, kein freies CSS darin.
+- Die App selbst ist im hellen und im dunklen Modus des iPads lesbar (prefers-color-scheme), keine Schrift auf zu ähnlichem Hintergrund.
+- Prüfungsmodus: bei exam: true keine Rückmeldung richtig/falsch; „check“ wird sofort mit „checked“ beantwortet und ändert den Stand nicht.
 `;
 }
 

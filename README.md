@@ -95,6 +95,9 @@ oder ⚙ Einstellungen → Art). Es ist die Grundlage für die Prüfungsplattfor
 * Abspielen für die Plattform: `startPathFinder({ player: true, doc: schuelerfassung, answers, host: { onAnswer, submit, studentName, examToken } })`.
 * Textformat und KI-Prompts kennen „Art: Prüfung“, „### Freitext“ mit „Erwartung: … (Punkte)“ und „Punkte: n“ je Aufgabe.
 * HTML- und SCORM-Export sind für Prüfungen gesperrt, weil die Datei die Lösungen enthielte.
+* **App-Aufgaben mit probe-Apps** (nur in probe, nur Apps mit Prüfungsmodus): die App öffnet sich bildschirmfüllend mit „‹ Zurück zur Prüfung“,
+  zeigt keine Rückmeldung und reist mit der Prüfung; nach der Abgabe wertet die App ihre `Prüfung:` bei der Lehrkraft aus (Teilpunkte).
+  Im KI-Dialog lässt sich die App wählen; beim Laden eines Lernpfads werden seine App-Aufgaben übernommen. Details: [docs/PROBE-APPS.md](docs/PROBE-APPS.md).
 
 **Prüfungsformat:** [docs/PRUEFUNGSFORMAT.md](docs/PRUEFUNGSFORMAT.md) beschreibt Textformat, Aufgabenarten und Bewertung.
 Dieselbe Spezifikation steckt im Claude-Skill [probe-pruefung](docs/skill/probe-pruefung/SKILL.md). Beides erzeugt

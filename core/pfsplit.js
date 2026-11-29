@@ -13,8 +13,10 @@
 //   widget (Experiment) { rows:[{ s:[Wert-Nr. je Größe], y }], sel:[…], h:{ h0: Begriff }, e:{ e0: Begriff } } – Messungen, Hypothese, Auswertung
 //   app   { files:[{name,text}], sig, at, run:{ output, error, at, sig } } – Stand aus der App (JPad …), siehe pfapp.js;
 //         Aufgaben mit demselben „project“ teilen sich den Stand (er steht dann bei jeder dieser Aufgaben)
+//   apptask (probe-App) { state, summary:{ pct, text }, at } – Stand aus der App; bewertet wird nach der Abgabe bei der Lehrkraft:
+//         die App wertet die Prüfung am Stand aus (opt.appCheck { id: { ok, score, note } }, siehe pfpapp.js „check“)
 
-export const EXAM_TYPES = new Set(['task', 'quiz', 'gap', 'match', 'essay', 'mark', 'sort', 'order', 'app', 'widget']);
+export const EXAM_TYPES = new Set(['task', 'quiz', 'gap', 'match', 'essay', 'mark', 'sort', 'order', 'app', 'widget', 'apptask']);
 /** Bausteine ohne Lösungen, die unverändert in die Schülerfassung dürfen */
 const SAFE_TYPES = new Set(['text', 'info', 'image', 'table', 'reveal', 'file', 'code', 'uml', 'html']);
 /** Standard-Notenschlüssel (wie im Abitur): ab 20 % Note 5, ab 40 % Note 4, ab 55 % Note 3, ab 70 % Note 2, ab 85 % Note 1 */
@@ -124,6 +126,7 @@ export function taskKind(b) {
   if (b.type === 'task') return b.answer || b.short ? 'short' : 'free';
   if (b.type === 'essay') return 'free';
   if (b.type === 'app') return 'app';
+  if (b.type === 'apptask' || b.type === 'papp') return 'papp';
   return b.type;
 }
 /** Kurzer Titel einer Aufgabe für Listen und Protokolle */
@@ -137,6 +140,7 @@ export function taskTitle(b) {
   if (b.type === 'sort') return 'Sortieren';
   if (b.type === 'order') return b.words ? 'Satzpuzzle' : 'Reihenfolge';
   if (b.type === 'app') return `${appName(b.app)}-Aufgabe`;
+  if (b.type === 'apptask' || b.type === 'papp') return 'App-Aufgabe';
   if (b.type === 'widget' || b.type === 'experiment') return 'Experiment';
   return strip(b.html).slice(0, 60) || 'Aufgabe';
 }
@@ -211,6 +215,14 @@ export function splitExam(doc) {
         const t = { id: b.id, type: 'app', pts, title, app: b.app || 'jpad', expect: b.expect || '', compare: b.compare === 'gleich' ? 'gleich' : 'enthaelt', needs: (b.needs || []).filter(Boolean), rubric: (b.rubric || []).map(r => ({ t: r.t || '', p: +r.p || 0 })), solution: b.solution || '', files };
         tasks.push(t);
         if (appMode(t) === 'free') warnings.push(`${title}: ohne erwartete Ausgabe, Pflicht-Code oder Erwartungshorizont – du bewertest sie nach der Abgabe von Hand.`);
+      } else if (b.type === 'apptask') {
+        // probe-App: Vorlage gehört zur Aufgabe; Prüfung (Lösung) und Erwartungshorizont nur im Schlüssel. Die App selbst legt probe
+        // in student.papps ab (sie steckt nicht im Dokument).
+        out.blocks.push({ id: b.id, type: 'apptask', pts, title: b.title || '', html: b.html || '', img: b.img || '', app: String(b.app || ''), vorlage: String(b.vorlage || '') });
+        const rubric = (b.rubric || []).map(r => ({ t: r.t || '', p: +r.p || 0 }));
+        tasks.push({ id: b.id, type: 'papp', pts, title, app: String(b.app || ''), vorlage: String(b.vorlage || ''), pruefung: String(b.pruefung || ''), rubric });
+        if (!b.app) warnings.push(`${title}: keine App gewählt.`);
+        if (!String(b.pruefung || '').trim() && !rubric.length) warnings.push(`${title}: ohne Prüfung und Erwartungshorizont – du bewertest sie nach der Abgabe von Hand.`);
       } else if (b.type === 'widget' && b.kind === 'experiment') {
         // Schülerfassung: Größen und Rechenvorschrift (zum Messen nötig), Auswertung ohne Antworten, keine Schlussfolgerung
         const V = (b.vars || []).map(v => ({ name: v.name || '', sym: v.sym || '', unit: v.unit || '', opts: (v.opts || []).map(o => ({ l: o.l || '', v: +o.v })), fixed: !!v.fixed, ...(v.fix ? { fix: v.fix } : {}) }));
@@ -286,6 +298,18 @@ export function gradeExam(key, answers = {}, opt = {}) {
         // Vorschlag aus den automatischen Prüfungen (nur Hilfe für die Lehrkraft)
         if (it.parts.length) it.suggest = halfFloor(t.pts * it.parts.filter(p => p.ok).length / it.parts.length);
       }
+    } else if (t.type === 'papp') {
+      // probe-App: Ergebnis der Prüfung der App (bei der Lehrkraft ausgewertet) → Punkte × Anteil; mit Erwartungshorizont bewertet die Lehrkraft
+      const c = opt.appCheck?.[t.id], has = a && a.state != null;
+      it.app = t.app; it.text = has ? (a.summary?.text || 'in der App bearbeitet') : ''; it.papp = true;
+      if (t.pruefung) it.parts.push({ label: `Prüfung der App (${t.pruefung.length > 70 ? t.pruefung.slice(0, 68) + ' …' : t.pruefung})`, given: !has ? 'nicht bearbeitet' : c ? `${Math.round(c.score * 100)} %${c.note ? ' – ' + c.note : ''}` : 'wird geprüft …', ok: has && !!c && c.score >= 1, expected: '', score: has && c ? c.score : 0 });
+      const manual = (t.rubric || []).length || !t.pruefung;
+      if (manual) {
+        it.auto = false; const m = opt.manual?.[t.id];
+        if (m == null) { it.open = true; it.pts = null; } else it.pts = Math.max(0, Math.min(t.pts, +m || 0));
+        if (has && c) it.suggest = halfFloor(t.pts * c.score);
+      } else if (has && !c) { it.auto = false; it.open = true; it.pts = null; it.checking = true; } // Prüfung der App steht noch aus
+      // sonst automatisch: Teilpunkte nach score (unten)
     } else if (t.type === 'experiment') {
       const rows = (a?.rows || []).filter(r => Array.isArray(r?.s)), mv = t.main, V = t.vars, need = t.need || 1, mvar = V[mv] || { name: 'Größe', opts: [] };
       const val = (i, oi) => { const v = V[i], o = v?.opts[oi]; return o ? `${String(o.v).replace('.', ',')}${v.unit ? ' ' + v.unit : ''}` : '?'; };
@@ -306,7 +330,7 @@ export function gradeExam(key, answers = {}, opt = {}) {
       if (m == null) { it.open = true; it.pts = null; } else it.pts = Math.max(0, Math.min(t.pts, +m || 0));
     }
     if (it.auto) {
-      const n = it.parts.length, good = it.parts.filter(p => p.ok).length;
+      const n = it.parts.length, good = it.parts.reduce((s, p) => s + (p.score != null ? p.score : p.ok ? 1 : 0), 0); // score: Teilpunkte (App-Prüfung)
       it.pts = n ? halfFloor(t.pts * good / n) : 0;
     }
     if (opt.override?.[t.id] != null) { it.pts = Math.max(0, Math.min(t.pts, +opt.override[t.id] || 0)); it.open = false; it.overridden = true; }
