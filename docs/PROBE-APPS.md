@@ -52,7 +52,7 @@ Prüfung `zellwand, vakuole, chloroplast`.
 
 - Die App läuft in `<iframe sandbox="allow-scripts" srcdoc>` (eigener, leerer Ursprung: kein Zugriff auf probe, Cookies, Speicher).
 - In die Datei wird eine CSP ohne Netz eingesetzt (`PAPP_CSP`): keine Verbindungen, keine Bilder/Schriften von außen.
-- **probe-Check** (`checkApp`): Größe (≤ 3 MB), Steckbrief, keine externen Quellen, kein `fetch`/`XMLHttpRequest`/`WebSocket`,
+- **probe-Check** (`checkApp`): Größe (≤ 12 MB), Steckbrief, keine externen Quellen, kein `fetch`/`XMLHttpRequest`/`WebSocket`,
   kein `localStorage`/`indexedDB`, Protokoll vorhanden, Testlauf im versteckten Rahmen (meldet `ready`, keine Fehler).
 
 ## Vertrag für eigene Apps

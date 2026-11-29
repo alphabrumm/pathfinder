@@ -22,7 +22,7 @@
 // vorlageBeispiel / pruefungBeispiel (v2: je ein Beispiel – der probe-Check probiert es aus).
 
 export const PAPP_VERSION = 2;
-const MAX_HTML = 3e6, MAX_STATE = 2e5;
+const MAX_HTML = 12e6, MAX_STATE = 2e5; // App bis 12 MB (z. B. mit Musik- oder Bilddaten)
 /** keine Verbindungen nach außen: nur eingebettete Daten (data:, blob:) */
 export const PAPP_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'";
 
@@ -142,7 +142,7 @@ export function mountApp(el, { html, state = null, readonly = false, onState, on
 export async function checkApp(html, { timeout = 7000 } = {}) {
   const h = String(html || ''), { m, errors, warnings } = readManifest(h);
   if (!/<(html|body|script|div|svg|canvas)/i.test(h)) errors.push('Das sieht nicht nach einer HTML-Seite aus.');
-  if (h.length > MAX_HTML) errors.push(`Die App ist zu groß (${Math.round(h.length / 1e6 * 10) / 10} MB, höchstens 3 MB).`);
+  if (h.length > MAX_HTML) errors.push(`Die App ist zu groß (${Math.round(h.length / 1e6 * 10) / 10} MB, höchstens 12 MB).`);
   if (/<(script|link|img|iframe|audio|video|source)[^>]+(src|href)\s*=\s*["']?(https?:)?\/\//i.test(h)) errors.push('Die App lädt etwas aus dem Internet (src/href mit http…). probe-Apps müssen alles selbst enthalten (Bilder als data:, keine Bibliotheken von außen).');
   if (/@import\s+url\(\s*["']?https?:/i.test(h) || /url\(\s*["']?https?:/i.test(h)) errors.push('Die App lädt Schriften oder Bilder aus dem Internet (CSS url(http…)).');
   if (/\bfetch\s*\(|XMLHttpRequest|new\s+WebSocket|navigator\.sendBeacon|\bimport\s*\(\s*["'`]https?:|new\s+Worker\s*\(/.test(h)) errors.push('Die App versucht Netzwerkzugriffe oder lädt Code nach (fetch, XMLHttpRequest, import(…), Worker …) – in probe-Apps ist das gesperrt.');
@@ -412,6 +412,9 @@ DIE APP MUSS
    Formeln als MathML (<math><mi>v</mi><mo>=</mo><mfrac><mrow><mi mathvariant="normal">Δ</mi><mi>s</mi></mrow><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow></mfrac></math>) –
    nie „v_Anfang“, „m/s2“ oder „Δs/Δt“ als bloßen Text. Auch in Beschriftungen von SVG-Grafiken: <tspan baseline-shift="sub" font-size="70%">.
 8. Robust: keine Fehler in der Konsole; unbekannte oder leere Stände führen zu einem sauberen Neustart statt zu einem Absturz.
+   GRÖSSE: die ganze Datei höchstens 12 MB, so klein wie möglich (jedes Schüler-iPad lädt sie). Daten, die die App braucht (Töne, Musik,
+   Bilder, Tabellen), stehen IN der Datei: Grafiken möglichst als SVG, Fotos als WebP/JPEG, Töne als kurze, komprimierte MP3/OGG als
+   data:-URL (Base64) – oder per Web Audio selbst erzeugt; keine unnötig langen Aufnahmen.
 9. Den Steckbrief im HTML (genau so, gültiges JSON):
    <script type="application/json" id="probe-app">
    { "name": "…", "icon": "ein Emoji", "beschreibung": "1–2 Sätze, was man in der App tut", "fach": "${fach}", "jg": "${jg}", "version": "1",
