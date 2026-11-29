@@ -412,9 +412,10 @@ export const pappPlugin = {
   text: {
     'app-aufgabe': {
       n: 'App-Aufgabe', type: 'apptask', alias: ['appaufgabe', 'app'], keys: ['ereignis', 'anzahl', 'vorlage', 'pruefung', 'tipp', 'loesung', 'xp'], fences: true,
+      helpIf: env => env.withApp !== false, // im KI-Prompt nur, wenn der Lernpfad zu einer App gehört
       help: `### App-Aufgabe: Titel
-Arbeitsauftrag, z. B. „Zieh den Zellkern an die richtige Stelle.“
-Ereignis: zellkern-richtig      (Name aus der Liste der Ereignisse der App – genau so geschrieben)
+Arbeitsauftrag: was die Schüler in der App tun sollen (ein, zwei Sätze).
+Ereignis: name-des-ereignisses  (ein Ereignis aus der Liste der App oben – genau so geschrieben)
 Anzahl: 1                       (optional: wie oft das Ereignis kommen muss)
 Tipp: …
 XP: 20

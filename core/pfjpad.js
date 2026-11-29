@@ -142,6 +142,7 @@ export const jpadPlugin = {
     'programmier-aufgabe': {
       n: 'Programmier-Aufgabe', type: 'jtask', alias: ['programmieraufgabe', 'java-aufgabe', 'code-aufgabe'], fences: true,
       keys: ['ausgabe', 'vergleich', 'muss', 'tipp', 'loesung', 'xp', 'punkte'],
+      helpIf: env => env.withJpad !== false, // im KI-Prompt nur für JPad-Lernumgebungen und -Challenges
       help: `### Programmier-Aufgabe: Titel
 Arbeitsauftrag, z. B. „Lass Bello dreimal bellen.“
 Ausgabe: Wuff! Wuff! Wuff!        (was das Programm ausgeben soll; mehrere Zeilen mit \\n)

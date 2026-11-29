@@ -779,7 +779,8 @@ export const EXAM_STYLES_DEFAULT = ['quiz', 'gapbank', 'gap', 'match', 'short', 
 /** Formatbeschreibung; art = 'pruefung' / 'lernpfad' / 'challenge' lässt die Befragungs-Bausteine weg, 'befragung' oder leer nimmt sie auf */
 export function formatHelp(env, art) {
   const svHelp = !art || art === 'befragung';
-  const extra = (env.plugins || []).flatMap(p => Object.values(p.text || {}).map(t => t.help).filter(Boolean));
+  // Formate der Erweiterungen nur, wenn sie hier gebraucht werden (z. B. Programmier-Aufgaben nur für JPad, App-Aufgaben nur mit einer App)
+  const extra = (env.plugins || []).flatMap(p => Object.values(p.text || {}).filter(t => !t.helpIf || t.helpIf(env)).map(t => t.help).filter(Boolean));
   return `FORMAT (PathFinder-Text):
 # Titel des Lernpfads
 Untertitel: kurze Unterzeile
@@ -1087,7 +1088,7 @@ ${ex || sv ? '' : `- KOPFBILD (Pflicht): Zeichne ein zum Thema passendes Titelbi
 `}- Innerhalb eines ###-Abschnitts (Aufgabe, Quiz, Lückentext, Zuordnen …) keine Bild-Zeilen und keine Infokästen: Sie beenden den Abschnitt. Bilder und Kästen gehören davor oder dahinter (bei Aufgaben stattdessen „Bild: anhang:name“). Normaler Text nach einem Abschnitt steht nach einer Leerzeile.
 - Im Lückentext ist JEDE [[Lücke]] eine Antwort, die Schüler einsetzen müssen – Arbeitsanweisungen ohne Lücken als normalen Text vor den Abschnitt schreiben.
 ${sv ? '' : '\n' + lookRules(info.look, env, info.art)}
-${formatHelp({ ...env, appRules: '' }, info.art || 'lernpfad')}`;
+${formatHelp({ ...env, appRules: '', withApp: !!appR, withJpad: !!info.jpad }, info.art || 'lernpfad')}`;
 }
 
 /** Schriften und Designs für den Bereich „Aussehen“ im KI-Dialog (Werte wie im Dokument) */
@@ -1144,7 +1145,7 @@ REGELN
 ${art === 'pruefung' ? '' : '- KOPFBILD: ein zum Thema passendes SVG im Anhang („kopf“), im Kopf „Kopfbild: anhang:kopf“ und „Kopfbild-Art: klein“ oder „Hintergrund“.\n'}- Sprache: Deutsch (außer das Original ist fremdsprachiger Unterricht), Schüler mit „du“ ansprechen.
 
 ${lookRules(info.look, env, art)}
-${formatHelp({ ...env, appRules: '' }, art)}
+${formatHelp({ ...env, appRules: '', withApp: !!env.appRules, withJpad: false }, art)}
 ${info.text ? `
 DAS ORIGINAL („${info.name || 'Datei'}“) – vollständig:
 \`\`\`\`
