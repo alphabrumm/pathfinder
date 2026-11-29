@@ -122,6 +122,13 @@ In probe steckt dann statt der App nur ein kleines HTML mit Steckbrief und Adres
 - Kein probe-Check (die App ist kein eingefügter Code); die App ist für die Einhaltung der Regeln selbst verantwortlich
   (keine Lösungen im Prüfungsmodus, `check` ohne Änderung des Stands).
 
+## Große eingebaute Apps als Dateiverweis
+
+Eingebaute Apps des Hosts (probe: `apps/*.html`, z. B. Inspector Music mit 6 MB) reisen in Lernpfaden, Einheiten und Prüfungen nur als
+kleines HTML mit Steckbrief und Dateiverweis (`fileAppHtml(datei, steckbrief)`, `<meta name="probe-app-file">`). `mountApp` holt die
+Datei (`appFullHtml`) und setzt sie wie jede probe-App abgeschottet in den Rahmen; probe legt sie auf Schülergeräten bei Prüfungen
+zusätzlich vollständig in IndexedDB ab (offline). Sonst würde ein Lernpfad bzw. eine Prüfung mit der App die Upload-Grenze des Webspace sprengen.
+
 ## Sicherheit
 
 - Die App läuft in `<iframe sandbox="allow-scripts" srcdoc>` (eigener, leerer Ursprung: kein Zugriff auf probe, Cookies, Speicher).

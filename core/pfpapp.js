@@ -211,6 +211,29 @@ export function appUrlOf(html) {
   const m = String(html || '').slice(0, 1500).match(/<meta\s+name=["']probe-app-url["']\s+content=["']([^"']+)["']/i);
   const u = m ? m[1].replace(/&amp;/g, '&') : ''; return okUrl(u) ? u : '';
 }
+/* Große eingebaute Apps (mehrere MB, z. B. Inspector Music) reisen nicht ganz in Lernpfaden und Prüfungen mit, sondern als Verweis
+   auf ihre Datei beim Host (z. B. probe: apps/inspector-music.html) – sonst sprengen sie die Upload-Grenze des Webspace.
+   Die App läuft trotzdem abgeschottet wie jede probe-App; mountApp holt die Datei. */
+const okFile = f => /^[a-z0-9][a-z0-9_\/.-]*\.html?$/i.test(String(f || '')) && !/\.\.|\/\//.test(f);
+/** Steckbrief + Dateiverweis als kleines HTML (manifest: Objekt oder JSON-Text) */
+export function fileAppHtml(file, manifest) {
+  if (!okFile(file)) throw new Error('Ungültiger Dateiname der App: ' + file);
+  const j = typeof manifest === 'string' ? manifest : JSON.stringify(manifest || {});
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="probe-app-file" content="${esc(file)}"><title>App</title>`
+    + `<script type="application/json" id="probe-app">${j.replace(/<\//g, '<\\/')}</script></head><body></body></html>`;
+}
+/** Datei einer App mit Verweis (sonst '') */
+export function appFileOf(html) {
+  const m = String(html || '').slice(0, 1500).match(/<meta\s+name=["']probe-app-file["']\s+content=["']([^"']+)["']/i);
+  return m && okFile(m[1]) ? m[1] : '';
+}
+/** vollständiges HTML einer App (Verweis auflösen; base = Adresse, gegen die die Datei aufgelöst wird) */
+export async function appFullHtml(html, base) {
+  const f = appFileOf(html); if (!f) return html;
+  const r = await fetch(new URL(f, base || document.baseURI).href); if (!r.ok) throw new Error(`Die App ließ sich nicht laden (HTTP ${r.status}).`);
+  return r.text();
+}
+
 /** Adresse austauschen (z. B. Testinstanz statt live) */
 export const withAppUrl = (html, url) => okUrl(url) && appUrlOf(html) ? String(html).replace(/(<meta\s+name=["']probe-app-url["']\s+content=["'])[^"']+/i, (m, a) => a + esc(url)) : html;
 
@@ -241,6 +264,7 @@ export function mountApp(el, { html, state = null, readonly = false, exam = fals
   ifr.setAttribute('title', 'App');
   ifr.style.cssText = 'border:0;width:100%;height:100%;display:block;background:#fff';
   if (url) { ifr.setAttribute('allow', 'clipboard-read; clipboard-write; fullscreen'); ifr.src = url + (url.includes('?') ? '&' : '?') + 'probeapp=1'; } // App mit eigener Adresse
+  else if (appFileOf(html)) { ifr.setAttribute('sandbox', 'allow-scripts'); appFullHtml(html).then(h => { ifr.srcdoc = sandboxHtml(h); }).catch(e => onError?.(e.message + ' Prüfe die Internetverbindung.')); } // große eingebaute App: Datei holen
   else { ifr.setAttribute('sandbox', 'allow-scripts'); ifr.srcdoc = sandboxHtml(html); }
   el.appendChild(ifr);
   let cur = { state, readonly }, loaded = false, reqs = {};
