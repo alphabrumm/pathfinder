@@ -24,7 +24,7 @@
 export const PAPP_VERSION = 2;
 const MAX_HTML = 12e6, MAX_STATE = 2e5; // App bis 12 MB (z. B. mit Musik- oder Bilddaten)
 /** keine Verbindungen nach außen: nur eingebettete Daten (data:, blob:) */
-export const PAPP_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'";
+export const PAPP_CSP = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'";
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -69,6 +69,9 @@ export function normTheme(t, errors = [], warnings = []) {
   if (t == null) return null;
   const E = x => errors.push('Design der App („theme“): ' + x), W = x => warnings.push('Design der App („theme“): ' + x);
   if (typeof t !== 'object' || Array.isArray(t)) { E('muss ein Objekt { … } sein.'); return null; }
+  t = { ...t }; // häufige Verwechslungen der KI großzügig verstehen
+  if (!t.farben && !t.colors && (t.hell || t.dunkel)) { t.farben = { ...(t.hell ? { hell: t.hell } : {}), ...(t.dunkel ? { dunkel: t.dunkel } : {}) }; delete t.hell; delete t.dunkel; }
+  for (const [a, b] of [['station', 'stationen'], ['baustein', 'bausteine'], ['knopf', 'knoepfe'], ['font', 'schrift'], ['trennstrich', 'trenner']]) if (t[a] != null && t[b] == null) { t[b] = t[a]; delete t[a]; }
   const th = {}, bad = [];
   const F = t.farben || t.colors;
   if (F && typeof F === 'object') {
@@ -105,7 +108,8 @@ export function normTheme(t, errors = [], warnings = []) {
   const sf = nrm(t.schrift);
   if (sf) {
     const FN = { pixel: 'pixel', schlicht: 'schlicht', elegant: 'elegant', handwriting: 'hand', handschrift: 'hand', hand: 'hand', eigene: 'eigen', eigen: 'eigen' };
-    if (!FN[sf]) E('„schrift“: Pixel, schlicht, elegant, Handwriting oder eigene.'); else th.font = FN[sf];
+    const hit = FN[sf] || Object.keys(FN).find(k => new RegExp(`\\b${k}\\b`).test(sf)) && FN[Object.keys(FN).find(k => new RegExp(`\\b${k}\\b`).test(sf))];
+    if (!hit) W('„schrift“ ist genau eines der Wörter Pixel, schlicht, elegant, Handwriting oder eigene – keine CSS-Schriftliste; wird nicht beachtet.'); else th.font = hit;
   }
   const es = t.eigeneSchrift;
   if (es || th.font === 'eigen') {
@@ -504,23 +508,27 @@ damit Lernpfad und App wie aus einem Guss aussehen (die Lehrkraft kann es danach
      "eigeneSchrift": { "name": "…", "datei": "data:font/woff2;base64,…", "lizenz": "SIL Open Font License 1.1", "quelle": "https://…" } –
      EINE eingebettete WOFF2-Datei, höchstens 250 KB (nur lateinische Zeichen samt Umlauten, eine Schriftstärke), nur mit freier Lizenz
      (SIL Open Font License, Apache 2.0, Ubuntu Font Licence, CC0, MIT) und mit Herkunft – sonst lehnt der probe-Check sie ab.
-     Sie gilt für Überschriften. Kein ausgedachtes Base64: Wenn du die Schriftdatei nicht wirklich hast, lass die eigene Schrift weg.`;
+     Sie gilt für Überschriften. Kein ausgedachtes Base64: Wenn du die Schriftdatei nicht wirklich hast, lass die eigene Schrift weg.
+   - NUR die oben genannten Felder (palette oder farben, stationen, bausteine, knoepfe, schrift, eigeneSchrift, trenner, muster, deko) –
+     KEINE weiteren (kein name, beschreibung, css, style, station, baustein, knopf …), Farben nur unter "farben" → "hell"/"dunkel".
+     „schrift“ ist genau eines der Wörter Pixel, schlicht, elegant, Handwriting oder eigene – keine CSS-Schriftliste.
+   - Vollständiges, gültiges Beispiel:
+     "theme": {
+       "farben": {
+         "hell":   { "hintergrund": "#f4f7fb", "flaeche": "#ffffff", "schrift": "#1f2a37", "linien": "#d9e0ea",
+                     "akzent1": "#3157f5", "akzent2": "#2b6a1c", "knoepfe": "#3157f5", "kopf": ["#e8eeff", "#e9f6df"], "kopfschrift": "#1f2a37" },
+         "dunkel": { "hintergrund": "#141a24", "flaeche": "#1d2533", "schrift": "#e8edf5", "linien": "#33405a",
+                     "akzent1": "#8ea7ff", "akzent2": "#8fd17a", "knoepfe": "#6f8dff", "kopf": ["#1e2a4a", "#1f3322"], "kopfschrift": "#e8edf5" }
+       },
+       "stationen": "rund", "bausteine": "leicht rund, dünn, Fläche", "knoepfe": "rund, gefüllt",
+       "schrift": "schlicht", "trenner": "Punkte", "muster": "Punkte",
+       "deko": "kleine Zellen an einem Faden, Pipette, Tropfen"
+     }`;
 
-/** Prompt für eine andere KI, die eine neue probe-App baut („＋ Eigene probe-App“). Enthält den vollständigen Vertrag:
- *  was die App können MUSS und was sie NICHT darf – sonst läuft sie im Player nicht oder ist für die Lehrkraft nicht beobachtbar. */
-export function appBuildPrompt({ name = '', fach = '', jg = '', beschreibung = '', ideen = '' } = {}) {
-  return `Du baust eine PROBE-APP: eine kleine, interaktive Lern-App als EINE HTML-Datei für iPads im Unterricht (Plattform probe/PathFinder).
-Im Unterricht läuft sie links neben einem Lernpfad oder einer Challenge. Der Lernpfad erklärt und stellt Aufgaben („App-Aufgaben“);
-die App ist die Fläche zum Ausprobieren und meldet dem Lernpfad, was die Schüler tun. Die Lehrkraft sieht den Stand jedes Schülers live
-(die App wird bei ihr mit dem gespeicherten Stand schreibgeschützt geöffnet). Die App wird nach dem Erstellen automatisch geprüft
-(„probe-Check“) – hält sie sich nicht an die Regeln unten, wird sie abgelehnt.
-
-DIE APP
-- Name: ${name || '[Name der App]'}
-- Fach: ${fach || 'alle Fächer'}${jg ? `, Jahrgangsstufe ${jg}` : ''}
-- Was sie können soll: ${beschreibung || '[Beschreibung]'}
-${ideen ? `- Hinweise der Lehrkraft: ${ideen}\n` : ''}
-DIE APP DARF NICHT (sie läuft in einem abgeschotteten Rahmen ohne Internet – alles davon ist dort gesperrt und lässt die App scheitern)
+/** Das vollständige Regelwerk einer probe-App (was sie darf, was sie muss, Steckbrief, Demo, Design, Selbstprüfung) – eine Quelle
+ *  für den Bau-, den Prüf- und den Korrektur-Prompt, damit keiner veraltet */
+export function appRules({ fach = '', jg = '' } = {}) {
+  return `DIE APP DARF NICHT (sie läuft in einem abgeschotteten Rahmen ohne Internet – alles davon ist dort gesperrt und lässt die App scheitern)
 - etwas aus dem Internet laden: keine Bibliotheken, Skripte, CDNs, Webfonts, Bilder, Videos, iframes oder Karten von außen,
   kein fetch, XMLHttpRequest, WebSocket, import() von URLs, keine Web Worker aus Dateien. Alles steckt in dieser EINEN Datei.
 - sich auf Werkzeuge stützen, die nur online laufen (z. B. GeoGebra, Desmos, YouTube, Google Maps, Three.js vom CDN). Wenn die Idee so ein
@@ -529,6 +537,14 @@ DIE APP DARF NICHT (sie läuft in einem abgeschotteten Rahmen ohne Internet – 
 - Browser-Speicher benutzen (localStorage, sessionStorage, IndexedDB, Cookies) – den Stand verwaltet der Player.
 - alert(), confirm(), prompt(), window.open, Links mit target="_blank", Formulare, die etwas senden, oder top/parent.location.
 - Namen, Fotos oder andere personenbezogene Daten abfragen.
+- JavaScript-Code zur Laufzeit erzeugen: kein eval(), kein new Function(), kein setTimeout mit Text – das ist gesperrt.
+
+ERLAUBT
+- WebAssembly (z. B. ein Synthesizer, eine Physik- oder Noten-Engine), wenn das Modul IN der Datei steckt: als Base64 in einem
+  <script>-Block, dekodiert und mit WebAssembly.instantiate(bytes, imports) gestartet – kein Nachladen einer .wasm-Datei, kein fetch,
+  kein instantiateStreaming. Bei Emscripten: mit -sSINGLE_FILE=1 bauen und prüfen, dass der Startcode kein eval/new Function benutzt.
+  Das Modul zählt zu den 12 MB.
+- Eingebettete Bilder, Töne und Schriften als data:-URL, Canvas, SVG, Web Audio, Pointer-Events, CSS-Animationen.
 
 DIE APP MUSS
 1. Das probe-Protokoll sprechen (window.parent.postMessage, alle Nachrichten mit type: 'probe-app') – nimm dafür genau dieses Gerüst
@@ -633,7 +649,24 @@ BEVOR DU ANTWORTEST – prüfe selbst:
 - Der Demo-Lernpfad steht im Steckbrief („demo“), ist gültiges JSON (Zeilenumbrüche als \\n, Anführungszeichen maskiert) und benutzt nur Ereignisse aus „events“.
 - Kein Formelzeichen steht als „v_Anfang“, „m/s2“ oder „a/b“ da – in der App <sub>/<sup>/MathML, im Demo-Text v_{Anfang} und $…$.
 - „theme“ passt zu den Farben der App, Schrift hat genug Kontrast, kein freies CSS darin.
+`;
+}
 
+/** Prompt für eine andere KI, die eine neue probe-App baut („＋ Eigene probe-App“). Enthält den vollständigen Vertrag:
+ *  was die App können MUSS und was sie NICHT darf – sonst läuft sie im Player nicht oder ist für die Lehrkraft nicht beobachtbar. */
+export function appBuildPrompt({ name = '', fach = '', jg = '', beschreibung = '', ideen = '' } = {}) {
+  return `Du baust eine PROBE-APP: eine kleine, interaktive Lern-App als EINE HTML-Datei für iPads im Unterricht (Plattform probe/PathFinder).
+Im Unterricht läuft sie links neben einem Lernpfad oder einer Challenge. Der Lernpfad erklärt und stellt Aufgaben („App-Aufgaben“);
+die App ist die Fläche zum Ausprobieren und meldet dem Lernpfad, was die Schüler tun. Die Lehrkraft sieht den Stand jedes Schülers live
+(die App wird bei ihr mit dem gespeicherten Stand schreibgeschützt geöffnet). Die App wird nach dem Erstellen automatisch geprüft
+(„probe-Check“) – hält sie sich nicht an die Regeln unten, wird sie abgelehnt.
+
+DIE APP
+- Name: ${name || '[Name der App]'}
+- Fach: ${fach || 'alle Fächer'}${jg ? `, Jahrgangsstufe ${jg}` : ''}
+- Was sie können soll: ${beschreibung || '[Beschreibung]'}
+${ideen ? `- Hinweise der Lehrkraft: ${ideen}\n` : ''}
+${appRules({ fach, jg })}
 AUSGABE
 - Die komplette HTML-Datei in EINEM Codeblock (oder als Datei „app.html“), ohne Text davor oder danach.`;
 }
@@ -677,12 +710,46 @@ ${fence}`;
 
 /** Korrektur-Prompt, wenn der probe-Check Fehler findet: an dieselbe KI zurückgeben (sie kennt den Code aus der Unterhaltung) */
 export function appFixPrompt(res) {
-  return `Der probe-Check hat deine probe-App geprüft und diese Punkte gefunden. Korrigiere GENAU diese Punkte und halte dich weiter an alle
-Regeln aus meiner ersten Nachricht (eine Datei, nichts aus dem Internet, probe-Protokoll mit ready/load/state/flush/event, readonly, Steckbrief).
-Ändere nichts anderes – baue die App nicht neu.
-${res.errors.length ? `\nFEHLER (müssen weg):\n${res.errors.map(e => '- ' + e).join('\n')}\n` : ''}${res.warnings.length ? `\nHINWEISE (bitte auch beheben):\n${res.warnings.map(e => '- ' + e).join('\n')}\n` : ''}
+  return `Der probe-Check hat deine probe-App geprüft und diese Punkte gefunden. Korrigiere GENAU diese Punkte und halte dich an das
+vollständige Regelwerk unten. Ändere nichts anderes – baue die App nicht neu.
+${checkList(res)}
 Beziehe dich auf die zuletzt von dir ausgegebene Fassung der Datei.
+
+DAS VOLLSTÄNDIGE REGELWERK FÜR PROBE-APPS
+${appRules({ fach: res?.m?.fach || '', jg: res?.m?.jg || '' })}
+
 ${EDIT_FORMAT}`;
+}
+const checkList = res => `${res?.errors?.length ? `\nFEHLER (müssen weg):\n${res.errors.map(e => '- ' + e).join('\n')}\n` : ''}${res?.warnings?.length ? `\nHINWEISE (bitte auch beheben):\n${res.warnings.map(e => '- ' + e).join('\n')}\n` : ''}`;
+/** Prüf-Prompt: die KI gleicht eine bestehende App mit dem VOLLSTÄNDIGEN Regelwerk ab (Code und Ergebnis des probe-Checks dabei)
+ *  und antwortet mit Änderungsblöcken – z. B. für Apps, die vor neuen Regeln gebaut wurden */
+export function appCheckPrompt(html, res = null) {
+  const fence = '`'.repeat(Math.max(4, ...[...String(html).matchAll(/`{3,}/g)].map(x => x[0].length + 1)));
+  const m = res?.m || readManifest(html).m || {};
+  return `Du prüfst eine bestehende PROBE-APP (eine Lern-App als EINE HTML-Datei für iPads, Plattform probe/PathFinder) gegen das
+vollständige Regelwerk unten und passt sie an, wo sie davon abweicht. Die App ist aufwändig gebaut: Funktionen, Aussehen und
+Bedienung bleiben, wie sie sind – ändere NUR, was gegen eine Regel verstößt oder fehlt.
+
+SO GEHST DU VOR
+1. Gehe das Regelwerk Punkt für Punkt durch und vergleiche es mit dem Code unten: Darf-nicht-Liste, Erlaubtes, Protokoll (ready, load,
+   state, flush, event, task, solved), readonly, Stand in „state“, Neu-beginnen-Knopf, Größe, Formelzeichen, Steckbrief (gültiges JSON),
+   Demo-Lernpfad (alle Funktionen, nur Ereignisse aus „events“), Design („theme“, nur die festen Felder).
+2. Behebe alle Fehler und Hinweise des probe-Checks (unten) – sie haben Vorrang.
+3. Ereignisnamen nicht umbenennen oder entfernen (vorhandene Lernpfade benutzen sie); neue dürfen dazukommen. Gespeicherte Stände der
+   bisherigen Fassung müssen weiter geladen werden können. Erhöhe „version“ im Steckbrief um 1.
+4. Schreibe vor die Änderungsblöcke eine kurze Liste (höchstens 10 Zeilen), was du geändert hast und warum.
+
+ERGEBNIS DES PROBE-CHECKS
+${res ? (res.errors.length || res.warnings.length ? checkList(res) : '\n(keine Fehler oder Hinweise – prüfe trotzdem alles gegen das Regelwerk)\n') : '\n(noch nicht geprüft)\n'}
+DAS VOLLSTÄNDIGE REGELWERK FÜR PROBE-APPS
+${appRules({ fach: m.fach || '', jg: m.jg || '' })}
+
+${EDIT_FORMAT}
+
+AKTUELLER CODE (vollständig):
+${fence}html
+${html}
+${fence}`;
 }
 
 /** Rückfrage, wenn Änderungsblöcke nicht passen */

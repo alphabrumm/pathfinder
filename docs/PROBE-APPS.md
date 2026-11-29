@@ -90,7 +90,9 @@ Prüfung `zellwand, vakuole, chloroplast`.
 ## Sicherheit
 
 - Die App läuft in `<iframe sandbox="allow-scripts" srcdoc>` (eigener, leerer Ursprung: kein Zugriff auf probe, Cookies, Speicher).
-- In die Datei wird eine CSP ohne Netz eingesetzt (`PAPP_CSP`): keine Verbindungen, keine Bilder/Schriften von außen.
+- In die Datei wird eine CSP ohne Netz eingesetzt (`PAPP_CSP`): keine Verbindungen, keine Bilder/Schriften von außen, kein `eval`/`new Function`.
+  **WebAssembly ist erlaubt** (`'wasm-unsafe-eval'`, iPadOS ≥ 16), wenn das Modul in der Datei steckt (Base64 → `WebAssembly.instantiate`;
+  Emscripten mit `-sSINGLE_FILE=1`) – es kann ebenso wenig ins Netz wie die App selbst.
 - **probe-Check** (`checkApp`): Größe (≤ 12 MB), Steckbrief, keine externen Quellen, kein `fetch`/`XMLHttpRequest`/`WebSocket`,
   kein `localStorage`/`indexedDB`, Protokoll vorhanden, Testlauf im versteckten Rahmen (meldet `ready`, keine Fehler).
 
@@ -135,7 +137,11 @@ Damit eine kleine Änderung nicht zum Neubau der App führt (und KI-Kosten spart
 - `readAppAnswer(text, base)` erkennt komplette Datei oder Blöcke; `applyEdits(base, text)` setzt die Blöcke ein – alles oder nichts.
   Jeder SUCHEN-Teil muss genau einmal vorkommen (Ersatz: zeilenweise ohne Einrückung verglichen). Passen Blöcke nicht, liefert
   `appBlocksFixPrompt(errors)` die Rückfrage an die KI.
-- `appFixPrompt(res)` (probe-Check-Fehler) verlangt ebenfalls nur Änderungsblöcke.
+- `appFixPrompt(res)` (probe-Check-Fehler) verlangt ebenfalls nur Änderungsblöcke und enthält das **vollständige Regelwerk** (`appRules`).
+- `appCheckPrompt(html, res)` („🔎 Prüf-Prompt“): die KI gleicht eine bestehende App Punkt für Punkt mit dem vollständigen Regelwerk ab
+  (Code und Ergebnis des probe-Checks dabei) und ändert nur, was gegen eine Regel verstößt – z. B. für Apps, die vor neuen Regeln gebaut wurden.
+- `appRules({ fach, jg })` ist die eine Quelle des Regelwerks (darf nicht, erlaubt, muss, Steckbrief, Demo, Design, Selbstprüfung) für
+  Bau-, Prüf- und Korrektur-Prompt.
 - `setManifest(html, patch)` ändert Felder des Steckbriefs (`undefined` löscht ein Feld) – für Steckbrief-Formular und Demo-Editor.
 
 ## Geteilte Ansicht: App ein-/ausblenden, Breite ziehen
