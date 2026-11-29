@@ -214,7 +214,7 @@ export function appUrlOf(html) {
 /* Große eingebaute Apps (mehrere MB, z. B. Inspector Music) reisen nicht ganz in Lernpfaden und Prüfungen mit, sondern als Verweis
    auf ihre Datei beim Host (z. B. probe: apps/inspector-music.html) – sonst sprengen sie die Upload-Grenze des Webspace.
    Die App läuft trotzdem abgeschottet wie jede probe-App; mountApp holt die Datei. */
-const okFile = f => /^[a-z0-9][a-z0-9_\/.-]*\.html?$/i.test(String(f || '')) && !/\.\.|\/\//.test(f);
+const okFile = f => /^[a-z0-9][a-z0-9_\/.-]*\.(html?|php\?[a-z0-9_=&.-]+)$/i.test(String(f || '')) && !/\.\.|\/\//.test(f); // Datei oder Ausgabe des Hosts (probe: appfile.php?id=…)
 /** Steckbrief + Dateiverweis als kleines HTML (manifest: Objekt oder JSON-Text) */
 export function fileAppHtml(file, manifest) {
   if (!okFile(file)) throw new Error('Ungültiger Dateiname der App: ' + file);
@@ -225,7 +225,7 @@ export function fileAppHtml(file, manifest) {
 /** Datei einer App mit Verweis (sonst '') */
 export function appFileOf(html) {
   const m = String(html || '').slice(0, 1500).match(/<meta\s+name=["']probe-app-file["']\s+content=["']([^"']+)["']/i);
-  return m && okFile(m[1]) ? m[1] : '';
+  const f = m ? m[1].replace(/&amp;/g, '&') : ''; return okFile(f) ? f : '';
 }
 /** vollständiges HTML einer App (Verweis auflösen; base = Adresse, gegen die die Datei aufgelöst wird) */
 export async function appFullHtml(html, base) {

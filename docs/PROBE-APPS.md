@@ -129,6 +129,10 @@ kleines HTML mit Steckbrief und Dateiverweis (`fileAppHtml(datei, steckbrief)`, 
 Datei (`appFullHtml`) und setzt sie wie jede probe-App abgeschottet in den Rahmen; probe legt sie auf Schülergeräten bei Prüfungen
 zusätzlich vollständig in IndexedDB ab (offline). Sonst würde ein Lernpfad bzw. eine Prüfung mit der App die Upload-Grenze des Webspace sprengen.
 
+Der Verweis darf auch auf eine Ausgabe des Hosts zeigen (`name.php?id=…`, ohne `..` und `//`): probe verweist auf `appfile.php?id=<app>`,
+das die von einem Admin für alle geänderte Fassung ausliefert, sonst die mitgelieferte Datei. So erreichen Änderungen eines Admins
+auch schon gebaute Lernpfade, Einheiten und Prüfungen.
+
 ## Sicherheit
 
 - Die App läuft in `<iframe sandbox="allow-scripts" srcdoc>` (eigener, leerer Ursprung: kein Zugriff auf probe, Cookies, Speicher).
