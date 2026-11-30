@@ -160,7 +160,7 @@ export function normManifest(raw, errors = [], warnings = []) {
     ...(raw?.lernpfad && typeof raw.lernpfad === 'object' && Array.isArray(raw.lernpfad.stations) ? { lernpfad: raw.lernpfad } : {}),
     ...(typeof (raw?.demo ?? raw?.lernpfadText) === 'string' && (raw.demo ?? raw.lernpfadText).trim() ? { lernpfadText: (raw.demo ?? raw.lernpfadText).slice(0, 60000) } : {}), // Demo-Lernpfad im PathFinder-Textformat („demo“, früher „lernpfadText“)
     vorlagen: s(raw?.vorlagen, 2000), pruefung: s(raw?.pruefung, 2000), vorlageBeispiel: s(raw?.vorlageBeispiel, 4000), pruefungBeispiel: s(raw?.pruefungBeispiel, 400),
-    pruefungsmodus: raw?.pruefungsmodus === true, mikrofon: raw?.mikrofon === true,
+    pruefungsmodus: raw?.pruefungsmodus === true, mikrofon: raw?.mikrofon === true, speicher: raw?.speicher === true,
   };
   if (m.pruefungsmodus && !m.pruefung) errors.push('„pruefungsmodus“: true braucht „pruefung“ (das Format der Bedingung, die die App bei der Bewertung auswertet).');
   { const th = normTheme(raw?.theme, errors, warnings); if (th) m.theme = th; }
@@ -274,8 +274,48 @@ export async function appVoices(lang = '') {
 }
 let ttsPrimed = false; // iPad: Sprache muss einmal durch eine Berührung freigeschaltet werden – jede Berührung im Player zählt
 if (typeof document !== 'undefined') document.addEventListener('pointerdown', () => { if (ttsPrimed || typeof speechSynthesis === 'undefined') return; ttsPrimed = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { } }, { capture: true });
-function appServices(el, post, allowMic) {
-  let rec = null, cur = null, ind = null;
+/* Speicher des Players für Apps mit "speicher": true (z. B. Aufnahmen eines Podcasts): IndexedDB des Players, je App getrennt.
+   Nur auf diesem Gerät – die App muss ihre Nutzer zum Sichern (Export) anhalten. */
+const appDb = () => new Promise((ok, no) => { const r = indexedDB.open('probe-app-speicher', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const appTx = async (mode, fn) => { const db = await appDb(); return new Promise((ok, no) => { const t = db.transaction('f', mode), st = t.objectStore('f'); let out; const r = fn(st); if (r) r.onsuccess = () => { out = r.result; }; t.oncomplete = () => { db.close(); ok(out); }; t.onerror = t.onabort = () => { db.close(); no(t.error); }; }); };
+const SHEET_CSS = 'position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:6;width:min(440px,calc(100% - 24px));background:#fff;color:#18203a;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.35);padding:16px;font:15px/1.4 system-ui,sans-serif';
+const SHEET_BTN = 'min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #cfd5e3;background:#eef0f7;color:#18203a;font:600 15px system-ui,sans-serif;cursor:pointer';
+function appServices(el, post, allowMic, store = null) {
+  let rec = null, cur = null, ind = null, sheet = null;
+  const place = () => { if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; };
+  /** Leiste des Players über der App: Teilen/Herunterladen bzw. Link öffnen braucht eine Berührung im Player selbst (iPad) */
+  const showSheet = (title, text, btns, onClose) => { sheet?.remove(); place(); const d = sheet = document.createElement('div'); d.setAttribute('role', 'dialog'); d.style.cssText = SHEET_CSS;
+    const b = document.createElement('b'); b.textContent = title; b.style.cssText = 'display:block;font-size:17px;margin-bottom:4px'; d.appendChild(b);
+    if (text) { const p = document.createElement('p'); p.textContent = text; p.style.cssText = 'margin:0 0 12px;color:#556'; d.appendChild(p); }
+    const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end'; d.appendChild(row);
+    for (const [label, fn, pri] of [...btns, ['Schließen', () => { onClose?.(); }]]) { const x = document.createElement('button'); x.type = 'button'; x.textContent = label; x.style.cssText = SHEET_BTN + (pri ? ';background:#2b46b5;color:#fff;border-color:#2b46b5' : '');
+      x.onclick = async () => { const keep = await fn(); if (!keep) { d.remove(); if (sheet === d) sheet = null; } }; row.appendChild(x); }
+    el.appendChild(d); };
+  async function file(m) {
+    if (m.cmd !== 'offer' || !(m.blob instanceof Blob)) return;
+    const name = String(m.name || 'datei').replace(/[\\/:*?"<>|]+/g, '-').slice(0, 120), f = new File([m.blob], name, { type: m.blob.type || 'application/octet-stream' }), mb = (m.blob.size / 1048576).toFixed(1).replace('.', ',');
+    const btns = [];
+    if (navigator.canShare?.({ files: [f] })) btns.push(['Teilen …', async () => { try { await navigator.share({ files: [f], title: name }); post({ action: 'file', req: m.req, event: 'shared' }); } catch (e) { if (e.name === 'AbortError') return true; post({ action: 'file', req: m.req, event: 'error', msg: 'Teilen hat nicht geklappt.' }); } }, true]);
+    btns.push(['Herunterladen', () => { const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); post({ action: 'file', req: m.req, event: 'downloaded' }); }, !btns.length]);
+    showSheet(String(m.title || 'Datei bereit').slice(0, 80), `${name} · ${mb} MB${m.text ? ' – ' + String(m.text).slice(0, 200) : ''}`, btns, () => post({ action: 'file', req: m.req, event: 'closed' }));
+  }
+  function link(m) {
+    let u; try { u = new URL(String(m.url || '')); } catch (e) { return post({ action: 'link', req: m.req, event: 'error', msg: 'Ungültiger Link.' }); }
+    if (u.protocol !== 'https:') return post({ action: 'link', req: m.req, event: 'error', msg: 'Nur Links mit https:// lassen sich öffnen.' });
+    showSheet(String(m.title || 'Seite öffnen').slice(0, 80), `${u.host}${m.text ? ' – ' + String(m.text).slice(0, 200) : ''}`, [['Öffnen', () => { window.open(u.href, '_blank', 'noopener'); post({ action: 'link', req: m.req, event: 'opened' }); }, true]], () => post({ action: 'link', req: m.req, event: 'closed' }));
+  }
+  async function stor(m) {
+    const ans = x => post({ action: 'store', req: m.req, ...x });
+    if (!store?.ok()) return ans({ ok: false, msg: 'Speichern ist hier nicht möglich.' });
+    const k = store.ns + '/' + String(m.key || '').slice(0, 160);
+    try {
+      if (m.cmd === 'put') { await appTx('readwrite', st => st.put(m.value, k)); if (!store.persisted) { store.persisted = true; navigator.storage?.persist?.().catch(() => { }); } return ans({ ok: true }); }
+      if (m.cmd === 'get') return ans({ ok: true, value: await appTx('readonly', st => st.get(k)) ?? null });
+      if (m.cmd === 'del') { await appTx('readwrite', st => st.delete(k)); return ans({ ok: true }); }
+      if (m.cmd === 'list') { const keys = (await appTx('readonly', st => st.getAllKeys())).filter(x => typeof x === 'string' && x.startsWith(store.ns + '/' + String(m.key || ''))).map(x => x.slice(store.ns.length + 1));
+        let est = null; try { est = await navigator.storage?.estimate?.(); } catch (e) { } return ans({ ok: true, keys, usage: est?.usage ?? null, quota: est?.quota ?? null }); }
+    } catch (e) { return ans({ ok: false, msg: e?.name === 'QuotaExceededError' ? 'Der Speicher des Geräts ist voll.' : 'Speichern hat nicht geklappt.' }); }
+  }
   const stopRec = (send = true) => { if (!rec) return; const r = rec; rec = null; clearTimeout(r.tm); r.send = send; try { r.mr.state !== 'inactive' ? r.mr.stop() : r.done(); } catch (e) { r.done(); } };
   const mark = on => { if (on) { if (ind) return; if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
       ind = document.createElement('div'); ind.setAttribute('role', 'status'); ind.textContent = '● Aufnahme läuft';
@@ -304,9 +344,11 @@ function appServices(el, post, allowMic) {
     const r = rec = { mr, send: true, tm: null, done: () => { if (r.fin) return; r.fin = true; stream.getTracks().forEach(t => t.stop()); mark(false); if (rec === r) rec = null;
       if (r.send && parts.length) post({ action: 'mic', event: 'data', blob: new Blob(parts, { type: mr.mimeType || mime || 'audio/mp4' }), ms: Date.now() - t0 }); else post({ action: 'mic', event: 'stop' }); } };
     mr.ondataavailable = e => { if (e.data?.size) parts.push(e.data); }; mr.onstop = r.done;
-    mr.start(); mark(true); r.tm = setTimeout(() => stopRec(true), Math.max(1, Math.min(60, +m.max || 30)) * 1000); post({ action: 'mic', event: 'start' });
+    mr.start(); mark(true); r.tm = setTimeout(() => stopRec(true), Math.max(1, Math.min(600, +m.max || 30)) * 1000); post({ action: 'mic', event: 'start' });
+    if (m.level) try { const ac = new (window.AudioContext || window.webkitAudioContext)(), an = ac.createAnalyser(), buf = new Float32Array(1024); an.fftSize = 1024; ac.createMediaStreamSource(stream).connect(an); ac.resume?.().catch(() => { });
+      const iv = setInterval(() => { if (r.fin) { clearInterval(iv); ac.close().catch(() => { }); return; } an.getFloatTimeDomainData(buf); let q = 0; for (const v of buf) q += v * v; post({ action: 'mic', event: 'level', level: Math.min(1, Math.sqrt(q / buf.length) * 4) }); }, 120); } catch (e) { }
   }
-  return { tts, mic, destroy() { stopRec(false); if (cur) { cur = null; try { speechSynthesis.cancel(); } catch (e) { } } } };
+  return { tts, mic, file, link, store: stor, destroy() { stopRec(false); sheet?.remove(); if (cur) { cur = null; try { speechSynthesis.cancel(); } catch (e) { } } } };
 }
 
 export function mountApp(el, { html, state = null, readonly = false, exam = false, onState, onEvent, onSolved, onError, onReady, onRoState } = {}) {
@@ -319,9 +361,11 @@ export function mountApp(el, { html, state = null, readonly = false, exam = fals
   el.appendChild(ifr);
   let cur = { state, readonly }, loaded = false, reqs = {};
   const post = m => { try { ifr.contentWindow?.postMessage({ type: 'probe-app', ...m }, origin); } catch (e) { } };
-  let wantsMic = false; try { wantsMic = !!readManifest(html).m?.mikrofon; } catch (e) { }
-  const micOk = () => wantsMic && !cur.readonly && !exam && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined';
-  const svc = appServices(el, post, micOk), caps = () => ({ tts: typeof speechSynthesis !== 'undefined', mic: micOk() });
+  let man = null; try { man = readManifest(html).m; } catch (e) { }
+  const micOk = () => !!man?.mikrofon && !cur.readonly && !exam && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined';
+  const storeOk = () => !!man?.speicher && !cur.readonly && !exam && typeof indexedDB !== 'undefined';
+  const svc = appServices(el, post, micOk, { ok: storeOk, ns: 'app:' + String(man?.name || 'app').toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').slice(0, 40) }),
+    caps = () => ({ tts: typeof speechSynthesis !== 'undefined', mic: micOk(), store: storeOk(), file: !cur.readonly, link: !cur.readonly });
   const on = ev => {
     if (ev.source !== ifr.contentWindow) return; // der Rahmen hat keinen eigenen Ursprung („null“) – erkannt wird er am Fenster
     if (url && ev.origin !== origin) return; // App mit eigener Adresse: nur Meldungen von ihrem Ursprung
@@ -329,6 +373,9 @@ export function mountApp(el, { html, state = null, readonly = false, exam = fals
     if (m.action === 'ready') { if (!loaded) { loaded = true; onReady?.(); } post({ action: 'load', state: cur.state, readonly: !!cur.readonly, caps: caps(), ...(exam ? { exam: true } : {}) }); return; }
     if (m.action === 'tts') { svc.tts(m); return; }
     if (m.action === 'mic') { svc.mic(m); return; }
+    if (m.action === 'store') { svc.store(m); return; }
+    if (m.action === 'file' && !cur.readonly) { svc.file(m); return; }
+    if (m.action === 'link' && !cur.readonly) { svc.link(m); return; }
     if (m.action === 'checked') { const w = reqs[m.req]; if (w) { delete reqs[m.req]; w({ ok: !!m.ok, score: m.score == null ? (m.ok ? 1 : 0) : Math.max(0, Math.min(1, +m.score || 0)), note: String(m.note ?? '').slice(0, 200) }); } return; }
     if (m.action === 'state') {
       let st = m.state; try { if (JSON.stringify(st ?? null).length > MAX_STATE) { onError?.('Der Stand der App ist zu groß (über 200 kB) und wird nicht gespeichert.'); return; } } catch (e) { return; }
@@ -714,6 +761,11 @@ ERLAUBT
   Aufnehmen (nur mit "mikrofon": true im Steckbrief, nicht bei readonly): send({ action: 'mic', cmd: 'start', max: 20 }) / cmd: 'stop' / 'cancel'
   → { action: 'mic', event: 'start' | 'data' (blob, ms) | 'stop' | 'error' (msg) }. Die Aufnahme nur abspielen (URL.createObjectURL) –
   NIE in „state“ ablegen oder weitergeben.
+- Große Daten (z. B. Aufnahmen) im Speicher des Players (nur mit "speicher": true): send({ action: 'store', cmd: 'put' | 'get' | 'del' | 'list',
+  key, value, req }) → { action: 'store', req, ok, value | keys }. Liegt NUR auf diesem Gerät – die Nutzer müssen eine Projektdatei sichern.
+- Dateien teilen/herunterladen und https-Links öffnen ÜBER DEN PLAYER: send({ action: 'file', cmd: 'offer', blob, name, title, text, req })
+  bzw. send({ action: 'link', url, title, req }) → Antwort { req, event: 'shared' | 'downloaded' | 'opened' | 'closed' | 'error' }.
+  Dateien öffnen darf die App selbst mit <input type="file">.
 
 DIE APP MUSS
 1. Das probe-Protokoll sprechen (window.parent.postMessage, alle Nachrichten mit type: 'probe-app') – nimm dafür genau dieses Gerüst

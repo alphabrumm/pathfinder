@@ -84,7 +84,12 @@ Nicht in Prüfungen und Befragungen. Im Editor: ⚙ der Station bzw. des Baustei
 | App → probe | `tts` (v4) | `cmd: 'speak'` (`id`, `text`, `lang`, `rate`, `voice`), `'stop'`, `'voices'` (`lang`, `req`) |
 | probe → App | `tts` (v4) | `id` + `event: 'start' \| 'end' \| 'error'`; bzw. `req` + `event: 'voices'`, `voices [{name, lang, local}]` |
 | App → probe | `mic` (v4) | `cmd: 'start'` (`max` Sekunden, höchstens 60), `'stop'`, `'cancel'` – nur mit `"mikrofon": true` im Steckbrief |
-| probe → App | `mic` (v4) | `event: 'start' \| 'data'` (`blob`, `ms`) `\| 'stop' \| 'error'` (`msg`) |
+| probe → App | `mic` (v4) | `event: 'start' \| 'data'` (`blob`, `ms`) `\| 'level'` (`level` 0–1, mit `level: true` beim Start) `\| 'stop' \| 'error'` (`msg`) |
+| App → probe | `store` (v4) | `cmd: 'put' \| 'get' \| 'del' \| 'list'`, `key`, `value` (auch Blobs), `req` – nur mit `"speicher": true` |
+| probe → App | `store` (v4) | `req`, `ok`, `value` bzw. `keys` (+ `usage`, `quota`), `msg` |
+| App → probe | `file` (v4) | `cmd: 'offer'`, `blob`, `name`, `title`, `text`, `req` – der Player bietet „Teilen …“ und „Herunterladen“ an |
+| App → probe | `link` (v4) | `url` (nur https), `title`, `text`, `req` – der Player bietet „Öffnen“ an |
+| probe → App | `file` / `link` (v4) | `req`, `event: 'shared' \| 'downloaded' \| 'opened' \| 'closed' \| 'error'` |
 
 ### Vorlesen und Aufnehmen über den Player (v4)
 
@@ -97,6 +102,13 @@ nicht sprechen. Der Player (`appServices` in `mountApp`) übernimmt beides:
 - **Aufnehmen** nur für Apps mit `"mikrofon": true` im Steckbrief, nicht schreibgeschützt und nicht in Prüfungen. Der Player zeigt über
   der App „● Aufnahme läuft“ (die App kann das nicht verdecken), beendet nach `max` Sekunden, gibt die Aufnahme als Blob an die App,
   schließt das Mikrofon sofort und behält nichts. Die App spielt sie ab (`URL.createObjectURL`, CSP `media-src blob:`) und legt sie nie in `state`.
+
+- **Speicher** nur für Apps mit `"speicher": true` (nicht schreibgeschützt, nicht in Prüfungen): IndexedDB des Players
+  (`probe-app-speicher`), je App getrennt (`app:<name>/…`), bittet beim ersten Speichern um dauerhaften Speicher. Nur auf diesem Gerät –
+  die App muss ihre Nutzer deutlich zum Sichern einer Projektdatei anhalten (Podcast-Studio: Hinweis bei jedem Start, Anzeige „nicht gesichert“).
+- **Teilen/Herunterladen und Links:** Teilen (`navigator.share`) und neue Fenster brauchen auf dem iPad eine Berührung im Player selbst –
+  der Rahmen darf ohnehin keine Downloads und keine Pop-ups. Der Player zeigt deshalb eine Leiste über der App („Teilen …“, „Herunterladen“,
+  bzw. „Öffnen“ für https-Links, z. B. einen Abgabe-Ordner) und meldet, was geschah. Dateien öffnen darf die App selbst (`<input type="file">`).
 
 ### Vorlagen und Prüfungen (v2)
 
