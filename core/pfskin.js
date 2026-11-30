@@ -73,7 +73,7 @@ export async function importHtml(html, { uid, appName = '', inline } = {}) {
   }
 
   const doc = {
-    v: 2, id: uid(), form: 'lernpfad', design: { pal: 0, font: 'schlicht', shape: 'rund', hero: 'logo', heroImg: '' },
+    v: 2, id: uid(), form: 'lernpfad', design: { pal: 0, font: 'schlicht', shape: 'rund', hero: 'keins', heroImg: '' },
     kicker: '', title: '', subtitle: '', goals: [], rank: '', anim: {}, typeLines: [], stations: [],
     cert: { on: false, need: 'immer', pct: 80, text: 'hat den Lernpfad mit folgendem Ergebnis bearbeitet:', show: { zeit: true, tipps: true, quiz: true, xp: true } },
   };

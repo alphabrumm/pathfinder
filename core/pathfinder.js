@@ -376,7 +376,7 @@ export function startPathFinder(opts = {}) {
   /* ---------- Beispiel und Umwandlung ---------- */
   const emptyDoc = (form = 'lernpfad') => {
     const d = {
-      v: 2, id: uid(), form, design: { pal: 0, font: 'pixel', shape: 'eckig', hero: 'logo', heroImg: '' },
+      v: 2, id: uid(), form, design: { pal: 0, font: 'pixel', shape: 'eckig', hero: 'keins', heroImg: '' },
       kicker: '', title: '', subtitle: '', goals: [], rank: '', anim: {}, typeLines: [],
       stations: [{ id: uid(), title: '', sub: '', check: false, blocks: [{ id: uid(), type: 'text', html: '' }] }],
       cert: { on: true, need: 'immer', pct: 80, text: 'hat den Lernpfad mit folgendem Ergebnis bearbeitet:', show: { zeit: true, tipps: true, quiz: true, xp: true } },

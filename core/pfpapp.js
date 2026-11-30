@@ -177,7 +177,7 @@ export async function demoDoc(m) {
   if (m?.lernpfad) return { doc: JSON.parse(JSON.stringify(m.lernpfad)), errors: [] };
   if (!m?.lernpfadText) return { doc: null, errors: ['kein Demo-Lernpfad'] };
   const T = await import('./pftext.js'), uid = () => Math.random().toString(36).slice(2, 10);
-  const emptyDoc = (form = 'lernpfad') => ({ v: 2, id: uid(), form, design: { pal: 0, font: 'pixel', shape: 'eckig', hero: 'logo', heroImg: '' }, kicker: '', title: '', subtitle: '', goals: [], rank: '', anim: {}, typeLines: [],
+  const emptyDoc = (form = 'lernpfad') => ({ v: 2, id: uid(), form, design: { pal: 0, font: 'pixel', shape: 'eckig', hero: 'keins', heroImg: '' }, kicker: '', title: '', subtitle: '', goals: [], rank: '', anim: {}, typeLines: [],
     stations: [{ id: uid(), title: '', sub: '', check: false, blocks: [{ id: uid(), type: 'text', html: '' }] }], cert: { on: true, need: 'immer', pct: 80, text: 'hat den Lernpfad mit folgendem Ergebnis bearbeitet:', show: { zeit: true, tipps: true, quiz: true, xp: true } } });
   const r = T.parseText(m.lernpfadText, { plugins: [pappPlugin], palettes: [{ n: 'Standard' }], figures: {}, uid, emptyDoc, isCheck: () => false, appName: 'probe', attachments: {}, files: {} });
   const D = themeDesign(m.theme); if (D && r.doc && !r.errors?.length) Object.assign(r.doc.design, D); // die Demo zeigt das Design der App
