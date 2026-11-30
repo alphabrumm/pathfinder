@@ -950,6 +950,8 @@ XP: 30
 
 ### Widget: HTML | Titel    (nicht in Prüfungen; eigene kleine Web-App, läuft geschützt in einem Rahmen und passt ihre Höhe selbst an)
 Erledigt: ja            (optional: zählt als Aufgabe – das HTML ruft pfDone() auf, wenn die Schüler fertig sind)
+                        (Eingaben in Feldern – input, textarea, select – merkt PathFinder selbst und trägt sie beim Neuladen wieder ein,
+                         danach kommen „input“/„change“; eigenen Zustand speichert pfSave(objekt), zurück kommt er mit dem Ereignis „pfstate“ als event.detail)
 \`\`\`html
 <button onclick="pfDone()">Fertig</button>
 \`\`\`

@@ -469,7 +469,7 @@ export function startPathFinder(opts = {}) {
   const pageOfSid = (PG, sid) => PG.findIndex(p => p.some(sg => sg.s.id === sid));
   let aiEl = null, aiLog = [], aiDraft = '', aiSt = '', aiBk = ''; // KI-Assistent (schwebendes Fenster): gewählte Station ('*' = alles) und Baustein ('*' = ganze Station)
   let hist = [JSON.stringify(doc)], fut = [], pending = null;
-  const freshProg = () => ({ solved: {}, quiz: {}, tips: {}, sol: {}, visited: {}, tries: {}, ans: {}, start: Date.now(), active: 0 });
+  const freshProg = () => ({ solved: {}, quiz: {}, tips: {}, sol: {}, visited: {}, tries: {}, ans: {}, w: {}, start: Date.now(), active: 0 }); // w: Eingaben in Widgets
   let prog = freshProg();
   /* Aktive Bearbeitungszeit: zählt nur, solange die Seite sichtbar ist und in den letzten 2 Minuten benutzt wurde */
   let lastUse = Date.now();
@@ -495,11 +495,11 @@ export function startPathFinder(opts = {}) {
   addEventListener('pagehide', () => { if (prevT) { clearTimeout(prevT); const P = solvedView ? progReal : prog; if (!PLAYER && P) LS.set(PREVKEY(), JSON.stringify(P)); } });
   function progSave() {
     if (!PLAYER || opts.readonly) return; // nur ansehen (z. B. beendete Einheit): nichts speichern, nichts melden
-    const keep = { solved: prog.solved, tips: prog.tips, sol: prog.sol, visited: prog.visited, start: prog.start, active: prog.active, sent: prog.sent, quiz: prog.quiz, ...(EXAMF() ? { ans: prog.ans } : {}), ...(host.onProgress ? { here: curSid } : {}) };
+    const keep = { solved: prog.solved, tips: prog.tips, sol: prog.sol, visited: prog.visited, start: prog.start, active: prog.active, sent: prog.sent, quiz: prog.quiz, ...(EXAMF() ? { ans: prog.ans } : {}), ...(host.onProgress ? { here: curSid } : {}),
+      ...(prog.w && Object.keys(prog.w).length ? { w: prog.w } : {}) };
     let txt = JSON.stringify(keep);
-    if (txt.length > 4000) { delete keep.quiz; txt = JSON.stringify(keep); } // SCORM 1.2 erlaubt höchstens 4096 Zeichen
-    LS.set(PROGKEY, txt);
-    if (scorm) scorm.report(txt);
+    if (scorm) { const k = { ...keep }; let t = txt; if (t.length > 4000) { delete k.w; t = JSON.stringify(k); } if (t.length > 4000) { delete k.quiz; t = JSON.stringify(k); } scorm.report(t); } // SCORM 1.2: höchstens 4096 Zeichen
+    LS.set(PROGKEY, txt); // im Browser vollständig (auch Widget-Eingaben)
     if (host.onProgress) try { host.onProgress(progSummary(), clone(keep)); } catch (e) { } // eingebettet (probe, Modul Unterricht): Stand an die Lehrkraft
   }
   /** Bearbeitungsstand in Kurzform (für Dashboards): je Station gelöst/gesamt, Tipps, Lösungen; insgesamt Prozent und aktive Zeit */
@@ -1259,8 +1259,20 @@ export function startPathFinder(opts = {}) {
 
   /* Eigenes HTML: läuft in einem Rahmen über der Seite, damit es beim Neuzeichnen nicht neu startet */
   const wFrames = new Map(), wHeights = {};
+  /* Eingaben im Widget merken: alle Felder (input, textarea, select) automatisch, eigener Zustand über pfSave(x) – beim Laden zurück
+     (danach „input“/„change“, damit das Widget neu rechnet, und das Ereignis „pfstate“ mit event.detail = eigener Zustand) */
+  const W_STATE = "var B=0,T=0,S=null;function F(){return Array.prototype.filter.call(document.querySelectorAll('input,textarea,select'),function(e){return !(e.closest&&e.closest('[data-pf-nosave]'))&&['file','button','submit','reset','password','image','hidden'].indexOf((e.type||'').toLowerCase())<0})}"
+    + "function K(e,i){return e.id?'#'+e.id:(e.name?'@'+e.name+'|'+i:'|'+i)}function C(){var o={};F().forEach(function(e,i){o[K(e,i)]=(e.type==='checkbox'||e.type==='radio')?(e.checked?1:0):e.value});return o}"
+    + "function Q(){clearTimeout(T);T=setTimeout(function(){parent.postMessage({pfw:id,st:{f:C(),s:S}},'*')},400)}window.pfSave=function(x){S=x===undefined?null:x;Q()};window.pfState=null;"
+    + "function U(st){B=1;try{S=st&&st.s!==undefined?st.s:null;window.pfState=S;var f=(st&&st.f)||{};F().forEach(function(e,i){var k=K(e,i);if(!(k in f))return;if(e.type==='checkbox'||e.type==='radio')e.checked=!!f[k];else e.value=f[k];"
+    + "try{e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}catch(x){}});try{dispatchEvent(new CustomEvent('pfstate',{detail:S}))}catch(x){}}finally{B=0}}"
+    + "addEventListener('message',function(e){var d=e.data;if(e.source===parent&&d&&typeof d==='object'&&'pfwSet' in d)U(d.pfwSet)});"
+    + "document.addEventListener('input',function(){if(!B)Q()},true);document.addEventListener('change',function(){if(!B)Q()},true);addEventListener('load',function(){parent.postMessage({pfw:id,ready:1},'*')});";
+  const wSend = (id, f) => { try { f.el.contentWindow?.postMessage({ pfwSet: prog.w?.[id] || null }, '*'); } catch (e) { } };
+  /** Widgets neu starten (z. B. „Fortschritt zurücksetzen“: leere Felder) */
+  const wReset = () => { for (const f of wFrames.values()) f.el.remove(); wFrames.clear(); };
   let wLayer = null;
-  const wDoc = b => `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:transparent;font-family:system-ui,sans-serif}</style><script>(function(){var id=${JSON.stringify(b.id)};function h(){var e=document.body;if(!e)return;parent.postMessage({pfw:id,h:Math.ceil(Math.max(e.scrollHeight,e.getBoundingClientRect().height))},'*')}window.pfDone=function(){parent.postMessage({pfw:id,done:1},'*')};addEventListener('load',h);try{new ResizeObserver(h).observe(document.documentElement)}catch(x){setInterval(h,600)}})();<\/script></head><body>${b.code || ''}</body></html>`;
+  const wDoc = b => `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:transparent;font-family:system-ui,sans-serif}</style><script>(function(){var id=${JSON.stringify(b.id)};function h(){var e=document.body;if(!e)return;parent.postMessage({pfw:id,h:Math.ceil(Math.max(e.scrollHeight,e.getBoundingClientRect().height))},'*')}window.pfDone=function(){parent.postMessage({pfw:id,done:1},'*')};${W_STATE}addEventListener('load',h);try{new ResizeObserver(h).observe(document.documentElement)}catch(x){setInterval(h,600)}})();<\/script></head><body>${b.code || ''}</body></html>`;
   function wPlace() {
     if (!wLayer) { wLayer = document.createElement('div'); wLayer.className = 'pf-wlayer'; scroller.appendChild(wLayer); }
     const sr = scroller.getBoundingClientRect(), seen = new Set();
@@ -1280,6 +1292,11 @@ export function startPathFinder(opts = {}) {
     const r = findBlock(d.pfw); if (!r) return;
     if (d.h && !r.b.h) { const hh = Math.max(60, Math.min(3000, +d.h || 0)); if (Math.abs((wHeights[d.pfw] || 0) - hh) > 2) { wHeights[d.pfw] = hh; const s = $(`[data-wslot="${d.pfw}"]`, lp); if (s) { s.style.height = hh + 'px'; wPlace(); } } }
     if (d.done && r.b.check && !E() && !prog.solved[d.pfw]) solve(d.pfw);
+    if (d.ready && prog.w?.[d.pfw]) wSend(d.pfw, f); // gemerkte Eingaben zurück ins Widget
+    if (d.st && !E() && typeof d.st === 'object') { // Eingaben merken (Lernpfad, Vorschau) – höchstens etwa 30 kB je Widget
+      let j = ''; try { j = JSON.stringify(d.st); } catch (e) { }
+      if (j && j.length <= 30000 && j !== JSON.stringify(prog.w?.[d.pfw] || null)) { (prog.w || (prog.w = {}))[d.pfw] = JSON.parse(j); if (PLAYER) progSave(); else prevSave(); }
+    }
   });
   if (window.ResizeObserver) new ResizeObserver(() => { if (wFrames.size || $('[data-wslot]', lp)) wPlace(); }).observe(lp);
   window.addEventListener('resize', () => { if (wFrames.size) wPlace(); });
@@ -2105,7 +2122,7 @@ export function startPathFinder(opts = {}) {
       { k: 'evalHtml', l: 'Auswertung (Lückentext mit [[Antwort]])', t: 'lines', rows: 3, show: b => b.kind === 'experiment', get: b => unLite(b.evalHtml), set: (b, v) => { b.evalHtml = mdLite(v); } },
       { k: 'extra', l: 'Ablenker für die Auswertung', t: 'list', ph: 'Begriff', show: b => b.kind === 'experiment' },
       { k: 'concl', l: 'Schlussfolgerung (erscheint am Ende als Merksatz)', t: 'lines', rows: 2, show: b => b.kind === 'experiment', get: b => unLite(b.concl), set: (b, v) => { b.concl = mdLite(v); } },
-      { k: 'code', l: 'HTML des Widgets', t: 'code', show: b => b.kind !== 'experiment', help: 'Läuft geschützt in einem eigenen Rahmen (Skripte erlaubt, kein Zugriff auf die Seite). pfDone() meldet „erledigt“.' },
+      { k: 'code', l: 'HTML des Widgets', t: 'code', show: b => b.kind !== 'experiment', help: 'Läuft geschützt in einem eigenen Rahmen (Skripte erlaubt, kein Zugriff auf die Seite). pfDone() meldet „erledigt“. Eingaben in Feldern merkt PathFinder selbst (auch nach dem Neuladen); eigener Zustand: pfSave(x), zurück per Ereignis „pfstate“ (event.detail).' },
       { k: 'check', l: 'Zählt als Aufgabe (erledigt, sobald das HTML pfDone() aufruft)', t: 'check', show: b => b.kind !== 'experiment' },
       { k: 'h', l: 'Feste Höhe in Pixeln (0 = passt sich selbst an)', t: 'number', show: b => b.kind !== 'experiment' }, XP],
     lock: [{ k: 'after', l: 'Frei, sobald gelöst ist:', t: 'target' }],
@@ -4309,7 +4326,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (m === 'export') { openExport(); return; }
       if (m === 'ver') { versionsDlg(); return; }
       if (m === 'keep') { if (pending) commit(); const d = clone(doc); delete d.exam; download(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), fileName('.probe.json')); toast('💾 Prüfung als Datei gesichert – mit den Lösungen, also nicht an Schüler weitergeben. Wieder öffnen: Neue Prüfung → Fertige Prüfung laden.', 6000); return; }
-      if (m === 'reset') { if (solvedView) progReal = freshProg(); else prog = freshProg(); host.reset?.(); render(); toast(solvedView ? 'Vorschau-Fortschritt zurückgesetzt – die gelöste Vorschau bleibt, bis du sie verlässt' : 'Fortschritt zurückgesetzt'); }
+      if (m === 'reset') { if (solvedView) progReal = freshProg(); else prog = freshProg(); host.reset?.(); if (!solvedView) wReset(); render(); toast(solvedView ? 'Vorschau-Fortschritt zurückgesetzt – die gelöste Vorschau bleibt, bis du sie verlässt' : 'Fortschritt zurückgesetzt'); }
       if (m === 'del') { if (!confirm('„' + (doc.title || 'ohne Titel') + '“ in diesem Browser löschen?')) return; LS.del(DOCKEY(doc.id)); saveDocList(docList().filter(x => x.id !== doc.id)); const next = docList()[0]; openDoc(next ? loadDoc(next.id) : sample()); }
       if (m === 'json') infoDlg('{ } Dokument', `<pre style="margin:0;padding:12px;font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all">${esc(JSON.stringify(doc, (k, v) => typeof v === 'string' && v.length > 200 && /^(data:|[A-Za-z0-9+/=]{200})/.test(v) ? v.slice(0, 40) + '…' : v, 2))}</pre>`);
       if (m === 'certcheck') { certCheck(); return; }
@@ -4525,7 +4542,7 @@ ${SC}
     get prog() { return prog; }, get doc() { return doc; }, get mode() { return mode; },
     solve: id => solve(id), render: () => render(),
     /** Live-Ansicht (probe): Stand einer Schülerin, eines Schülers zeigen; follow = zur Station springen, in der sie gerade ist */
-    setProgress: (p, follow = false) => { const s = scroller.scrollTop; prog = { ...freshProg(), ...clone(p || {}) }; render(); if (follow && p?.here && doc.stations.some(x => x.id === p.here)) goStation(p.here, true); else scroller.scrollTop = s; },
+    setProgress: (p, follow = false) => { const s = scroller.scrollTop; prog = { ...freshProg(), ...clone(p || {}) }; render(); for (const [id, f] of wFrames) wSend(id, f); if (follow && p?.here && doc.stations.some(x => x.id === p.here)) goStation(p.here, true); else scroller.scrollTop = s; },
     goStation: sid => goStation(sid, true),
     openDoc: d => openDoc(d), get current() { return doc; },
     /** Lernpfad als Datei für die App (Erweiterung eingebaut) – für „Fertig“ im Editor der App */
