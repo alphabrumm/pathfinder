@@ -4570,6 +4570,8 @@ ${SC}
     solve: id => solve(id), render: () => render(),
     /** Live-Ansicht (probe): Stand einer Schülerin, eines Schülers zeigen; follow = zur Station springen, in der sie gerade ist */
     refresh: () => { const s = scroller.scrollTop; render(); scroller.scrollTop = s; }, // Host hat etwas geändert (z. B. abgegeben)
+    /** Player: korrigierte Fassung übernehmen, Fortschritt bleibt (er hängt an den Kennungen der Bausteine; gelöschte zählen nicht mehr) */
+    replaceDoc: d => { const s = scroller.scrollTop; doc = migrate(clone(d)); if (!doc.stations.some(x => x.id === curSid)) curSid = doc.stations[0]?.id; render(); scroller.scrollTop = s; if (PLAYER) progSave(); },
     setProgress: (p, follow = false) => { const s = scroller.scrollTop; prog = { ...freshProg(), ...clone(p || {}) }; render(); for (const [id, f] of wFrames) wSend(id, f); if (follow && p?.here && doc.stations.some(x => x.id === p.here)) goStation(p.here, true); else scroller.scrollTop = s; },
     goStation: sid => goStation(sid, true),
     openDoc: d => openDoc(d), get current() { return doc; },
