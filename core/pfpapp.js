@@ -160,7 +160,7 @@ export function normManifest(raw, errors = [], warnings = []) {
     ...(raw?.lernpfad && typeof raw.lernpfad === 'object' && Array.isArray(raw.lernpfad.stations) ? { lernpfad: raw.lernpfad } : {}),
     ...(typeof (raw?.demo ?? raw?.lernpfadText) === 'string' && (raw.demo ?? raw.lernpfadText).trim() ? { lernpfadText: (raw.demo ?? raw.lernpfadText).slice(0, 60000) } : {}), // Demo-Lernpfad im PathFinder-Textformat („demo“, früher „lernpfadText“)
     vorlagen: s(raw?.vorlagen, 2000), pruefung: s(raw?.pruefung, 2000), vorlageBeispiel: s(raw?.vorlageBeispiel, 4000), pruefungBeispiel: s(raw?.pruefungBeispiel, 400),
-    pruefungsmodus: raw?.pruefungsmodus === true,
+    pruefungsmodus: raw?.pruefungsmodus === true, mikrofon: raw?.mikrofon === true,
   };
   if (m.pruefungsmodus && !m.pruefung) errors.push('„pruefungsmodus“: true braucht „pruefung“ (das Format der Bedingung, die die App bei der Bewertung auswertet).');
   { const th = normTheme(raw?.theme, errors, warnings); if (th) m.theme = th; }
@@ -259,6 +259,56 @@ export function sandboxHtml(html) {
  *   onState   (state, summary) => …   onEvent (name, data) => …   onError msg => …   onReady () => …
  * Gibt { frame, load(state, readonly), flush(ms) → Promise<{state, summary}|null>, destroy() } zurück.
  */
+/* Dienste des Players für Apps (v4): Vorlesen mit den Stimmen des Geräts und Aufnehmen mit dem Mikrofon. Der abgeschottete Rahmen
+   (Ursprung „null“) darf selbst kein Mikrofon öffnen und auf manchen Geräten nicht sprechen – das übernimmt der Player. Aufnahmen bleiben
+   im Arbeitsspeicher: Der Player gibt sie als Blob an die App und behält nichts; gespeichert oder gesendet wird nichts. */
+const NOVELTY = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Grandma|Grandpa|Eddy|Flo|Reed|Rocko|Sandy|Shelley|Junior|Ralph|Fred|Kathy)\b/i;
+const voicesNow = () => new Promise(ok => { const v = speechSynthesis.getVoices(); if (v.length) return ok(v); const t = setTimeout(() => ok(speechSynthesis.getVoices()), 1500);
+  speechSynthesis.addEventListener('voiceschanged', () => { clearTimeout(t); ok(speechSynthesis.getVoices()); }, { once: true }); });
+/** Stimmen für eine Sprache (de, en-GB …), beste zuerst: genaue Region, Premium/Enhanced, auf dem Gerät */
+export async function appVoices(lang = '') {
+  if (typeof speechSynthesis === 'undefined') return [];
+  const L = String(lang).toLowerCase().replace('_', '-'), base = L.split('-')[0], all = (await voicesNow()).filter(v => !NOVELTY.test(v.name));
+  const sc = v => { const vl = v.lang.toLowerCase().replace('_', '-'); return (vl === L ? 4 : 0) + (/premium|enhanced|erweitert|neural|natural/i.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0); };
+  return all.filter(v => v.lang.toLowerCase().replace('_', '-').split('-')[0] === base).sort((a, b) => sc(b) - sc(a));
+}
+let ttsPrimed = false; // iPad: Sprache muss einmal durch eine Berührung freigeschaltet werden – jede Berührung im Player zählt
+if (typeof document !== 'undefined') document.addEventListener('pointerdown', () => { if (ttsPrimed || typeof speechSynthesis === 'undefined') return; ttsPrimed = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { } }, { capture: true });
+function appServices(el, post, allowMic) {
+  let rec = null, cur = null, ind = null;
+  const stopRec = (send = true) => { if (!rec) return; const r = rec; rec = null; clearTimeout(r.tm); r.send = send; try { r.mr.state !== 'inactive' ? r.mr.stop() : r.done(); } catch (e) { r.done(); } };
+  const mark = on => { if (on) { if (ind) return; if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+      ind = document.createElement('div'); ind.setAttribute('role', 'status'); ind.textContent = '● Aufnahme läuft';
+      ind.style.cssText = 'position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:5;background:#b3261e;color:#fff;font:600 13px system-ui,sans-serif;padding:4px 12px;border-radius:999px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.3)';
+      el.appendChild(ind); } else { ind?.remove(); ind = null; } };
+  async function tts(m) {
+    if (typeof speechSynthesis === 'undefined') return post({ action: 'tts', req: m.req, id: m.id, event: 'error', msg: 'Dieses Gerät kann nicht vorlesen.' });
+    if (m.cmd === 'voices') { const v = await appVoices(m.lang); return post({ action: 'tts', req: m.req, event: 'voices', voices: v.slice(0, 30).map(x => ({ name: x.name, lang: x.lang, local: !!x.localService })) }); }
+    if (m.cmd === 'stop') { cur = null; speechSynthesis.cancel(); return; }
+    if (m.cmd === 'speak') {
+      const v = await appVoices(m.lang), u = new SpeechSynthesisUtterance(String(m.text ?? '').slice(0, 3000)), id = m.id; cur = id;
+      u.lang = String(m.lang || v[0]?.lang || ''); u.voice = v.find(x => x.name === m.voice) || v[0] || null; u.rate = Math.max(.4, Math.min(1.6, +m.rate || 1));
+      u.onstart = () => post({ action: 'tts', id, event: 'start' }); u.onend = () => { if (cur === id) cur = null; post({ action: 'tts', id, event: 'end' }); };
+      u.onerror = e => post({ action: 'tts', id, event: e.error === 'interrupted' || e.error === 'canceled' ? 'end' : 'error', msg: String(e.error || '') });
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    }
+  }
+  async function mic(m) {
+    if (m.cmd === 'stop') return stopRec(true);
+    if (m.cmd === 'cancel') return stopRec(false);
+    if (m.cmd !== 'start' || rec) return;
+    if (!allowMic()) return post({ action: 'mic', event: 'error', msg: 'Hier ist keine Aufnahme möglich.' });
+    let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch (e) { return post({ action: 'mic', event: 'error', msg: e.name === 'NotAllowedError' ? 'Das Mikrofon ist nicht erlaubt. Erlaube es in Safari (aA → Website-Einstellungen → Mikrofon) und versuche es nochmal.' : 'Das Mikrofon lässt sich nicht öffnen.' }); }
+    const mime = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported?.(t)), mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined), parts = [], t0 = Date.now();
+    const r = rec = { mr, send: true, tm: null, done: () => { if (r.fin) return; r.fin = true; stream.getTracks().forEach(t => t.stop()); mark(false); if (rec === r) rec = null;
+      if (r.send && parts.length) post({ action: 'mic', event: 'data', blob: new Blob(parts, { type: mr.mimeType || mime || 'audio/mp4' }), ms: Date.now() - t0 }); else post({ action: 'mic', event: 'stop' }); } };
+    mr.ondataavailable = e => { if (e.data?.size) parts.push(e.data); }; mr.onstop = r.done;
+    mr.start(); mark(true); r.tm = setTimeout(() => stopRec(true), Math.max(1, Math.min(60, +m.max || 30)) * 1000); post({ action: 'mic', event: 'start' });
+  }
+  return { tts, mic, destroy() { stopRec(false); if (cur) { cur = null; try { speechSynthesis.cancel(); } catch (e) { } } } };
+}
+
 export function mountApp(el, { html, state = null, readonly = false, exam = false, onState, onEvent, onSolved, onError, onReady, onRoState } = {}) {
   const ifr = document.createElement('iframe'), url = appUrlOf(html), origin = url ? new URL(url).origin : '*';
   ifr.setAttribute('title', 'App');
@@ -269,11 +319,16 @@ export function mountApp(el, { html, state = null, readonly = false, exam = fals
   el.appendChild(ifr);
   let cur = { state, readonly }, loaded = false, reqs = {};
   const post = m => { try { ifr.contentWindow?.postMessage({ type: 'probe-app', ...m }, origin); } catch (e) { } };
+  let wantsMic = false; try { wantsMic = !!readManifest(html).m?.mikrofon; } catch (e) { }
+  const micOk = () => wantsMic && !cur.readonly && !exam && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined';
+  const svc = appServices(el, post, micOk), caps = () => ({ tts: typeof speechSynthesis !== 'undefined', mic: micOk() });
   const on = ev => {
     if (ev.source !== ifr.contentWindow) return; // der Rahmen hat keinen eigenen Ursprung („null“) – erkannt wird er am Fenster
     if (url && ev.origin !== origin) return; // App mit eigener Adresse: nur Meldungen von ihrem Ursprung
     const m = ev.data; if (!m || m.type !== 'probe-app') return;
-    if (m.action === 'ready') { if (!loaded) { loaded = true; onReady?.(); } post({ action: 'load', state: cur.state, readonly: !!cur.readonly, ...(exam ? { exam: true } : {}) }); return; }
+    if (m.action === 'ready') { if (!loaded) { loaded = true; onReady?.(); } post({ action: 'load', state: cur.state, readonly: !!cur.readonly, caps: caps(), ...(exam ? { exam: true } : {}) }); return; }
+    if (m.action === 'tts') { svc.tts(m); return; }
+    if (m.action === 'mic') { svc.mic(m); return; }
     if (m.action === 'checked') { const w = reqs[m.req]; if (w) { delete reqs[m.req]; w({ ok: !!m.ok, score: m.score == null ? (m.ok ? 1 : 0) : Math.max(0, Math.min(1, +m.score || 0)), note: String(m.note ?? '').slice(0, 200) }); } return; }
     if (m.action === 'state') {
       let st = m.state; try { if (JSON.stringify(st ?? null).length > MAX_STATE) { onError?.('Der Stand der App ist zu groß (über 200 kB) und wird nicht gespeichert.'); return; } } catch (e) { return; }
@@ -289,7 +344,7 @@ export function mountApp(el, { html, state = null, readonly = false, exam = fals
   addEventListener('message', on);
   return {
     frame: ifr,
-    load(state, readonly = cur.readonly) { cur = { state, readonly }; if (loaded) post({ action: 'load', state, readonly: !!readonly, ...(exam ? { exam: true } : {}) }); },
+    load(state, readonly = cur.readonly) { cur = { state, readonly }; if (readonly) svc.mic({ cmd: 'cancel' }); if (loaded) post({ action: 'load', state, readonly: !!readonly, caps: caps(), ...(exam ? { exam: true } : {}) }); },
     /** (v3) Prüfung am geladenen Stand auswerten → { ok, score, note } oder null (keine Antwort) */
     check(t, ms = 3000) { if (!loaded) return Promise.resolve(null); const req = 'c' + Math.random().toString(36).slice(2); return new Promise(ok => { const tm = setTimeout(() => { delete reqs[req]; ok(null); }, ms); reqs[req] = v => { clearTimeout(tm); ok(v); }; post({ action: 'check', req, task: { id: String(t.id), vorlage: String(t.vorlage || ''), pruefung: String(t.pruefung || '') } }); }); },
     /** App-Aufgabe öffnen (v2): Vorlage laden, Prüfung merken */
@@ -297,7 +352,7 @@ export function mountApp(el, { html, state = null, readonly = false, exam = fals
     get ready() { return loaded; },
     flush(ms = 800) { if (!loaded) return Promise.resolve(null); const req = 'f' + Math.random().toString(36).slice(2); return new Promise(ok => { const t = setTimeout(() => { delete reqs[req]; ok(null); }, ms); reqs[req] = v => { clearTimeout(t); ok(v); }; post({ action: 'flush', req }); }); },
     get state() { return cur.state; },
-    destroy() { removeEventListener('message', on); ifr.remove(); },
+    destroy() { svc.destroy(); removeEventListener('message', on); ifr.remove(); },
   };
 }
 
@@ -653,6 +708,12 @@ ERLAUBT
   kein instantiateStreaming. Bei Emscripten: mit -sSINGLE_FILE=1 bauen und prüfen, dass der Startcode kein eval/new Function benutzt.
   Das Modul zählt zu den 12 MB.
 - Eingebettete Bilder, Töne und Schriften als data:-URL, Canvas, SVG, Web Audio, Pointer-Events, CSS-Animationen.
+- Vorlesen und Aufnehmen ÜBER DEN PLAYER (der Rahmen darf selbst kein Mikrofon öffnen): „load“ bringt caps { tts, mic }.
+  Vorlesen: send({ action: 'tts', cmd: 'speak', id, text, lang: 'en-GB', rate: 0.8 }) → Antworten { action: 'tts', id, event: 'start' | 'end' | 'error' };
+  cmd: 'stop' bricht ab; cmd: 'voices', lang, req → { event: 'voices', voices: [{ name, lang, local }] }.
+  Aufnehmen (nur mit "mikrofon": true im Steckbrief, nicht bei readonly): send({ action: 'mic', cmd: 'start', max: 20 }) / cmd: 'stop' / 'cancel'
+  → { action: 'mic', event: 'start' | 'data' (blob, ms) | 'stop' | 'error' (msg) }. Die Aufnahme nur abspielen (URL.createObjectURL) –
+  NIE in „state“ ablegen oder weitergeben.
 
 DIE APP MUSS
 1. Das probe-Protokoll sprechen (window.parent.postMessage, alle Nachrichten mit type: 'probe-app') – nimm dafür genau dieses Gerüst

@@ -80,6 +80,23 @@ Nicht in Prüfungen und Befragungen. Im Editor: ⚙ der Station bzw. des Baustei
 | App → probe | `solved` (v2) | `task` – die Prüfung der geöffneten Aufgabe ist erfüllt |
 | probe → App | `check` (v3) | `req`, `task {id, vorlage, pruefung}` – Prüfung am geladenen Stand auswerten, **ohne** ihn zu ändern |
 | App → probe | `checked` (v3) | `req`, `ok`, `score` (0–1, Teilpunkte), `note` (kurz, für die Lehrkraft) |
+| probe → App | `load` (v4) | zusätzlich `caps {tts, mic}` – welche Dienste des Players die App nutzen darf |
+| App → probe | `tts` (v4) | `cmd: 'speak'` (`id`, `text`, `lang`, `rate`, `voice`), `'stop'`, `'voices'` (`lang`, `req`) |
+| probe → App | `tts` (v4) | `id` + `event: 'start' \| 'end' \| 'error'`; bzw. `req` + `event: 'voices'`, `voices [{name, lang, local}]` |
+| App → probe | `mic` (v4) | `cmd: 'start'` (`max` Sekunden, höchstens 60), `'stop'`, `'cancel'` – nur mit `"mikrofon": true` im Steckbrief |
+| probe → App | `mic` (v4) | `event: 'start' \| 'data'` (`blob`, `ms`) `\| 'stop' \| 'error'` (`msg`) |
+
+### Vorlesen und Aufnehmen über den Player (v4)
+
+Der abgeschottete Rahmen hat den Ursprung „null“: Er darf **kein Mikrofon** öffnen (Chromium und Safari: SecurityError) und auf manchen Geräten
+nicht sprechen. Der Player (`appServices` in `mountApp`) übernimmt beides:
+
+- **Vorlesen** mit den Stimmen des Geräts (`appVoices(lang)`: genaue Region, Premium/Enhanced und auf dem Gerät zuerst, Spaß-Stimmen
+  von Apple ausgeblendet). Das iPad schaltet Sprache erst nach einer Berührung frei – jede Berührung im Player zählt (leere Äußerung).
+  Apps versuchen zuerst selbst zu sprechen und nehmen den Player, wenn das nicht startet.
+- **Aufnehmen** nur für Apps mit `"mikrofon": true` im Steckbrief, nicht schreibgeschützt und nicht in Prüfungen. Der Player zeigt über
+  der App „● Aufnahme läuft“ (die App kann das nicht verdecken), beendet nach `max` Sekunden, gibt die Aufnahme als Blob an die App,
+  schließt das Mikrofon sofort und behält nichts. Die App spielt sie ab (`URL.createObjectURL`, CSP `media-src blob:`) und legt sie nie in `state`.
 
 ### Vorlagen und Prüfungen (v2)
 
