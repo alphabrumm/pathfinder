@@ -3366,6 +3366,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     let info = {}; try { info = JSON.parse(LS.get(KK)) || {}; } catch (e) { }
     // Vorgaben von außen (probe bzw. URL ?fach=…&jg=…&min=…): Art, Fach, Jahrgangsstufe und Umfang schon ausgefüllt
     const pre = { ...(opts.ki || {}), ...preset };
+    if (pre.info && typeof pre.info === 'object') info = { ...info, ...pre.info }; // Host setzt einen gemerkten KI-Auftrag fort (probe: Kachel „wartet auf die KI-Antwort“)
     if (pre.art) info.art = pre.art;
     if (info.art === 'befragung') info.art = 'lernpfad'; // Befragungen: eigener Dialog „Umfrage erstellen“
     const JP = !!(opts.kiApps || []).length || !!(opts.examApps || []).length; // Host bietet Apps als Umsetzung an (probe, Modul Unterricht): JPad, probe-Apps …
@@ -3432,7 +3433,10 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         </details>
       </div>`;
     const goto = kiWizard(el, EX1); // Assistent in vier Schritten
+    if (pre.step) setTimeout(() => goto(pre.step), 0); // fortsetzen: gleich bei „Antwort einfügen“
     const res = $('#kiRes', el), openB = $('#kiOpen', el);
+    /** Host merkt sich den KI-Auftrag, sobald der Prompt erstellt ist (probe: Kachel „wartet auf die KI-Antwort“ – geht beim Abmelden nicht verloren) */
+    const told = (p, prompt) => { try { host.kiStarted?.({ art: p.art, info: JSON.parse(JSON.stringify(info)), title: String(info.titel || info.thema || '').trim(), fach: p.fach || '', jg: +info.jg || 0, lb: info.lb || '', prompt }); } catch (e) { } };
     let imgCheck = Promise.resolve();
     let direct = false;
     const matOk = () => matFiles.filter(m => m.ok);
@@ -3570,11 +3574,12 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (t.dataset.nobasis) { kiBasis = null; drawBasis(); return; }
       if (t.dataset.matdel != null) { matFiles.splice(+t.dataset.matdel, 1); drawMat(); return; }
       if (t.dataset.inh) { const lb = L.lernbereiche(info.fsel, +info.jg || 0).find(x => x.id === info.lb); if (!lb) return; info.inh = info.inh.length === lb.k.length ? [] : [...lb.k]; drawInh(); save(); return; }
-      if (t.dataset.copy === 'prompt') { const p = ready(); if (!p) return; const pm = withMat(p, false); if (await copyText(T.promptFor(pm, env))) kiCopiedPopup(EX1 ? 'mit der Prüfung fertig ist' : undefined, pm.material ? 'Lade dort auch dein Arbeitsmaterial hoch (z. B. Arbeitsblätter als PDF oder Foto) – sonst fragt die KI zuerst danach.' : '', goto && (() => goto(4))); else toast('Kopieren ging nicht'); }
+      if (t.dataset.copy === 'prompt') { const p = ready(); if (!p) return; const pm = withMat(p, false), pr = T.promptFor(pm, env); told(p, pr); if (await copyText(pr)) kiCopiedPopup(EX1 ? 'mit der Prüfung fertig ist' : undefined, pm.material ? 'Lade dort auch dein Arbeitsmaterial hoch (z. B. Arbeitsblätter als PDF oder Foto) – sonst fragt die KI zuerst danach.' : '', goto && (() => goto(4))); else toast('Kopieren ging nicht'); }
       if (t.dataset.direct === 'ki') {
         const p = ready(); if (!p) return;
         const inp = $('#kiIn', el); inp.value = ''; check();
-        const r = await runDirect({ prompt: T.promptFor(withMat(p, true), env), content: matOk().flatMap(m => m.blocks), target: inp, box: $('#kiLive', el), maxTokens: 48000, what: p.art === 'challenge' ? 'die Challenge' : p.art === 'pruefung' ? 'die Prüfung' : 'den Lernpfad', title: p.art === 'challenge' ? 'Challenge wird gebaut' : p.art === 'pruefung' ? 'Prüfung wird gebaut' : 'Lernpfad wird gebaut' });
+        const prD = T.promptFor(withMat(p, true), env); told(p, T.promptFor(withMat(p, false), env));
+        const r = await runDirect({ prompt: prD, content: matOk().flatMap(m => m.blocks), target: inp, box: $('#kiLive', el), maxTokens: 48000, what: p.art === 'challenge' ? 'die Challenge' : p.art === 'pruefung' ? 'die Prüfung' : 'den Lernpfad', title: p.art === 'challenge' ? 'Challenge wird gebaut' : p.art === 'pruefung' ? 'Prüfung wird gebaut' : 'Lernpfad wird gebaut' });
         if (r != null) {
           check(); await imgCheck;
           if (parsed && !parsed.errors.length) { openB.click(); return; }
