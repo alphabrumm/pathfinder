@@ -117,6 +117,7 @@ export function themeToDesign(th) {
 const HEFT_BG = [['', 'liniert'], ['kariert', 'kariert'], ['blanko', 'ohne Linien']];
 const HEFT_FONT = [['', 'wie bisher (Titel in der Lernpfad-Schrift)'], ['pixel', 'Pixel'], ['schlicht', 'Standard'], ['elegant', 'Elegant'], ['hand', 'Handschrift']];
 const heftCls = b => b.heft ? ' heft' + (b.heftBg ? ' heft-' + b.heftBg : '') + (b.heftFont && FONTS[b.heftFont] ? ' heft-f-' + b.heftFont : '') : '';
+const FLAG_SVG = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" aria-hidden="true"><path d="M5.5 20.5V4M5.5 4.5h12.5l-2.8 4.25 2.8 4.25H5.5"/></svg>'; // Ziel/Abgabe (Linien-Icon statt Emoji)
 const INFO_KINDS = { merke: ['💡', 'Merke'], tipp: ['👉', 'Tipp'], achtung: ['⚠️', 'Achtung'], begriff: ['📘', 'Begriff'], regel: ['📏', 'Regel'], figur: ['🗨', 'Figur sagt'], abschluss: ['🏁', 'Abschluss'] };
 const ANIMS = { tippen: 'Schreibmaschine', einblenden: 'Einblenden', glitch: 'Glitch', leuchten: 'Leuchten' };
 const ANIM_OPTS = [['', 'keine'], ...Object.entries(ANIMS)];
@@ -710,7 +711,7 @@ export function startPathFinder(opts = {}) {
       + (doc.rank ? `<div class="lp-rank">${ce('$rank', doc.rank, 'Rang', { tag: 'span', rich: true })}</div>` : '')
       + (E() && !SURVEYF() && (!goals.length || !doc.rank) ? `<div class="ed-hint" style="display:inline-block">Lernziele und Rang: ⚙ Einstellungen → Kopf</div>` : '')
       + `</div></header><div class="lp-divider" aria-hidden="true"></div>`;
-    h += `<nav class="lp-trail"><div class="lp-trail-in"><div class="lp-stops" id="stops">${doc.stations.map((s, i) => `<a data-sid="${s.id}" class="${!SURVEYF() && stationDone(s) ? 'done' : ''}${s.id === curSid ? ' cur' : ''}" title="${esc(s.title)}">${!SURVEYF() && stationDone(s) ? '✓' : esc(s.nr || i + 1)}</a>`).join('')}${doc.cert.on || EXAMF() || LPSUB() ? `<a data-sid="cert" title="${EXAMF() ? 'Abgabe' : 'Abschluss'}">🏁</a>` : ''}</div>${SURVEYF() ? '' : `<span class="lp-count">${doc.stations.filter(stationDone).length} / ${doc.stations.length}</span>`}</div></nav>`;
+    h += `<nav class="lp-trail"><div class="lp-trail-in"><div class="lp-stops" id="stops">${doc.stations.map((s, i) => `<a data-sid="${s.id}" class="${!SURVEYF() && stationDone(s) ? 'done' : ''}${s.id === curSid ? ' cur' : ''}" title="${esc(s.title)}">${!SURVEYF() && stationDone(s) ? '✓' : esc(s.nr || i + 1)}</a>`).join('')}${doc.cert.on || EXAMF() || LPSUB() ? `<a data-sid="cert" title="${EXAMF() ? 'Abgabe' : 'Abschluss'}" aria-label="${EXAMF() ? 'Abgabe' : 'Abschluss'}">${FLAG_SVG}</a>` : ''}</div>${SURVEYF() ? '' : `<span class="lp-count">${doc.stations.filter(stationDone).length} / ${doc.stations.length}</span>`}</div></nav>`;
     { const on = (x, side) => x?.src && (x.side === 'links') === (side === 'l'), dk = side => !NOLEARN() && doc.stations.some(s => on(s.deko, side) || s.blocks.some(b => on(b.deko, side) && (E() || !b.hide)));
       lp.classList.toggle('deko-r', dk('r')); lp.classList.toggle('deko-l', dk('l')); lp.classList.toggle('deko-off', lp.clientWidth > 0 && lp.clientWidth < 560); } // Deko-Streifen neben dem Inhalt; zu schmal → ausblenden
     gridNo = null; if (d.theme === 'grid') { gridNo = new Map(); let n = 0; for (const st of doc.stations) for (const b of st.blocks) if (isCheck(b)) gridNo.set(b.id, ++n); }
@@ -1554,7 +1555,7 @@ export function startPathFinder(opts = {}) {
     const max = examTasks().reduce((s, b) => s + ptsOf(b), 0);
     if (E()) return `<div class="lp-cert lp-examfoot" id="st-cert"><div class="seal">✓</div><div><b>Abgabe</b><br>Schüler sehen keine Rückmeldung. Sie können jederzeit ein Protokoll ihrer Antworten als PDF erstellen und geben am Ende ab. Insgesamt <b>${max} Punkte</b>.<br><button class="lp-btn alt" data-act="examprot">📄 Protokoll – Muster</button></div></div>`;
     const done = !!doc.exam?.submitted;
-    return `<div class="lp-cert lp-examfoot" id="st-cert"><div class="seal">${done ? '✓' : '🏁'}</div><div><b>${done ? 'Abgegeben' : 'Abgabe'}</b><br><span id="examFootCount">${examCount()}</span> · ${max} Punkte insgesamt<br>`
+    return `<div class="lp-cert lp-examfoot" id="st-cert"><div class="seal">${done ? '✓' : FLAG_SVG}</div><div><b>${done ? 'Abgegeben' : 'Abgabe'}</b><br><span id="examFootCount">${examCount()}</span> · ${max} Punkte insgesamt<br>`
       + (done ? '' : `<button class="lp-btn" data-act="examsubmit">Abgeben</button>`) + `<button class="lp-btn alt" data-act="examprot">📄 Protokoll (PDF)</button></div></div>`;
   }
   /** Abgeben am Ziel (Lernpfad/Challenge eingebettet, z. B. probe-Unterricht: host.lpSubmit) – bewusst, nie automatisch */
