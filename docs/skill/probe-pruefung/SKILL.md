@@ -5,7 +5,7 @@ description: Digitale Prüfungen für probe (probe.pandapy.de) im PathFinder-Tex
 
 # probe-Prüfungen
 
-Erzeugt aus alphabrumm/pathfinder (`tools/doku.mjs`, PathFinder 2026-11-29c). Die Spezifikation unten ist dieselbe, die probe
+Erzeugt aus alphabrumm/pathfinder (`tools/doku.mjs`, PathFinder 2026-11-30a). Die Spezifikation unten ist dieselbe, die probe
 als „Prompt für externe KI“ anzeigt. Weicht etwas vom aktuellen probe-Verhalten ab, gilt der Code in alphabrumm/pathfinder
 (`core/pftext.js`, `core/pfsplit.js`).
 
