@@ -700,7 +700,7 @@ export function startPathFinder(opts = {}) {
       + (doc.rank ? `<div class="lp-rank">${ce('$rank', doc.rank, 'Rang', { tag: 'span', rich: true })}</div>` : '')
       + (E() && !SURVEYF() && (!goals.length || !doc.rank) ? `<div class="ed-hint" style="display:inline-block">Lernziele und Rang: ⚙ Einstellungen → Kopf</div>` : '')
       + `</div></header><div class="lp-divider" aria-hidden="true"></div>`;
-    h += `<nav class="lp-trail"><div class="lp-trail-in"><div class="lp-stops" id="stops">${doc.stations.map((s, i) => `<a data-sid="${s.id}" class="${!SURVEYF() && stationDone(s) ? 'done' : ''}${s.id === curSid ? ' cur' : ''}" title="${esc(s.title)}">${!SURVEYF() && stationDone(s) ? '✓' : esc(s.nr || i + 1)}</a>`).join('')}${doc.cert.on || EXAMF() ? `<a data-sid="cert" title="${EXAMF() ? 'Abgabe' : 'Abschluss'}">🏁</a>` : ''}</div>${SURVEYF() ? '' : `<span class="lp-count">${doc.stations.filter(stationDone).length} / ${doc.stations.length}</span>`}</div></nav>`;
+    h += `<nav class="lp-trail"><div class="lp-trail-in"><div class="lp-stops" id="stops">${doc.stations.map((s, i) => `<a data-sid="${s.id}" class="${!SURVEYF() && stationDone(s) ? 'done' : ''}${s.id === curSid ? ' cur' : ''}" title="${esc(s.title)}">${!SURVEYF() && stationDone(s) ? '✓' : esc(s.nr || i + 1)}</a>`).join('')}${doc.cert.on || EXAMF() || LPSUB() ? `<a data-sid="cert" title="${EXAMF() ? 'Abgabe' : 'Abschluss'}">🏁</a>` : ''}</div>${SURVEYF() ? '' : `<span class="lp-count">${doc.stations.filter(stationDone).length} / ${doc.stations.length}</span>`}</div></nav>`;
     { const on = (x, side) => x?.src && (x.side === 'links') === (side === 'l'), dk = side => !NOLEARN() && doc.stations.some(s => on(s.deko, side) || s.blocks.some(b => on(b.deko, side) && (E() || !b.hide)));
       lp.classList.toggle('deko-r', dk('r')); lp.classList.toggle('deko-l', dk('l')); lp.classList.toggle('deko-off', lp.clientWidth > 0 && lp.clientWidth < 560); } // Deko-Streifen neben dem Inhalt; zu schmal → ausblenden
     gridNo = null; if (d.theme === 'grid') { gridNo = new Map(); let n = 0; for (const st of doc.stations) for (const b of st.blocks) if (isCheck(b)) gridNo.set(b.id, ++n); }
@@ -750,6 +750,7 @@ export function startPathFinder(opts = {}) {
     if (lastPage && EXAMF()) h += examFootHtml();
     else if (lastPage && SURVEYF()) h += surveyFootHtml();
     else if (lastPage && (doc.cert.on || E())) h += certHtml();
+    if (lastPage && LPSUB()) h += lpSubmitHtml(!doc.cert.on);
     if (PG) h += `<nav class="lp-pager">${pageNo > 0 ? '<button class="lp-btn alt" data-pg="-1">‹ Zurück</button>' : '<span></span>'}<span class="lp-pgno">Seite ${pageNo + 1} von ${PG.length}</span>${lastPage ? '<span></span>' : '<button class="lp-btn" data-pg="1">Weiter ›</button>'}</nav>`;
     h += `</main><footer class="lp-foot">${doc.form === 'challenge' ? 'Challenge' : EXAMF() ? 'Digitale Prüfung' : SURVEYF() ? 'Befragung' : 'Lernpfad'} · läuft komplett im Browser${scorm?.ok ? ' · Fortschritt wird in der Lernplattform gespeichert' : ''}</footer>`;
     lp.innerHTML = h;
@@ -1546,6 +1547,10 @@ export function startPathFinder(opts = {}) {
     return `<div class="lp-cert lp-examfoot" id="st-cert"><div class="seal">${done ? '✓' : '🏁'}</div><div><b>${done ? 'Abgegeben' : 'Abgabe'}</b><br><span id="examFootCount">${examCount()}</span> · ${max} Punkte insgesamt<br>`
       + (done ? '' : `<button class="lp-btn" data-act="examsubmit">Abgeben</button>`) + `<button class="lp-btn alt" data-act="examprot">📄 Protokoll (PDF)</button></div></div>`;
   }
+  /** Abgeben am Ziel (Lernpfad/Challenge eingebettet, z. B. probe-Unterricht: host.lpSubmit) – bewusst, nie automatisch */
+  function lpSubmitHtml(anchor) { const done = !!host.lpSubmitted?.();
+    return `<div class="lp-cert lp-submit"${anchor ? ' id="st-cert"' : ''}><div class="seal">${done ? '✓' : '📤'}</div><div><b>${done ? 'Abgegeben' : 'Fertig?'}</b><br>${done ? 'Deine Lehrkraft sieht, dass du fertig bist. Weiterarbeiten kannst du trotzdem.'
+      : `Wenn du fertig bist, gib ${doc.form === 'challenge' ? 'die Challenge' : 'den Lernpfad'} ab – dann sieht deine Lehrkraft, dass du fertig bist.<br><button class="lp-btn" data-act="lpsubmit">✓ ${doc.form === 'challenge' ? 'Challenge' : 'Lernpfad'} abgeben</button>`}</div></div>`; }
   function certHtml() {
     const c = doc.cert, can = certReady();
     if (!c.on) return `<div class="lp-cert" style="opacity:.5"><div class="seal">★</div><div><b>Zertifikat ist aus</b><br><button class="lp-btn alt" data-act="certcfg">⚙ Zertifikat einstellen</button></div></div>`;
@@ -1554,6 +1559,7 @@ export function startPathFinder(opts = {}) {
   }
   function shuffled(arr, seed) { let h = 0; for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   const checksOf = s => { const c = s.blocks.filter(isCheck).map(b => b.id); if (s.check) c.push('st:' + s.id); return c; };
+  const LPSUB = () => PLAYER && !E() && !EXAMF() && !SURVEYF() && typeof host.lpSubmit === 'function' && !opts.readonly;
   const stationDone = s => { if (EXAM()) { const c = s.blocks.filter(isCheck); return c.length ? c.every(answered) : !!prog.visited[s.id]; } const c = checksOf(s); return c.length ? c.every(id => prog.solved[id]) : !!prog.visited[s.id] && mode === 'preview'; };
   const allChecks = () => doc.stations.flatMap(checksOf);
   function certReady() { const all = allChecks(), n = all.filter(id => prog.solved[id]).length; if (doc.cert.need === 'immer') return true; if (doc.cert.need === 'pct') return n >= Math.ceil(all.length * doc.cert.pct / 100); return n === all.length; }
@@ -1650,6 +1656,7 @@ export function startPathFinder(opts = {}) {
       if (a === 'addStation') { const s = { id: uid(), title: '', sub: '', check: !!doc.skin, blocks: [{ id: uid(), type: 'text', html: '' }] }; doc.stations.push(s); curSid = s.id; commit(); render(); goStation(s.id, true); setTimeout(() => $(`#st-${s.id} h2[data-f]`)?.focus(), 350); return; }
       if (a === 'certcfg') { openForm('cert'); return; }
       if (a === 'certprev') { certPreview(); return; }
+      if (a === 'lpsubmit') { host.lpSubmit?.(); return; }
       if (a === 'examprot') { examProtocol(); return; }
       if (a === 'examsubmit') { examSubmit(); return; }
       if (a === 'svsubmit') { surveySubmit(); return; }
@@ -4542,6 +4549,7 @@ ${SC}
     get prog() { return prog; }, get doc() { return doc; }, get mode() { return mode; },
     solve: id => solve(id), render: () => render(),
     /** Live-Ansicht (probe): Stand einer Schülerin, eines Schülers zeigen; follow = zur Station springen, in der sie gerade ist */
+    refresh: () => { const s = scroller.scrollTop; render(); scroller.scrollTop = s; }, // Host hat etwas geändert (z. B. abgegeben)
     setProgress: (p, follow = false) => { const s = scroller.scrollTop; prog = { ...freshProg(), ...clone(p || {}) }; render(); for (const [id, f] of wFrames) wSend(id, f); if (follow && p?.here && doc.stations.some(x => x.id === p.here)) goStation(p.here, true); else scroller.scrollTop = s; },
     goStation: sid => goStation(sid, true),
     openDoc: d => openDoc(d), get current() { return doc; },
