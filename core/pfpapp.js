@@ -384,17 +384,23 @@ export async function checkApp(html, { timeout = 7000 } = {}) {
   return { ok: !errors.length, errors, warnings, m };
 }
 
+/** flaches, graues Puzzle-Symbol (App ohne eigenes Symbol) – färbt sich mit der Schrift (currentColor) */
+export const PUZZLE_SVG = '<svg class="pa-puz" viewBox="0 0 24 24" width="1.05em" height="1.05em" aria-hidden="true"><path fill="currentColor" d="M10 2.5a2.5 2.5 0 0 1 2.5 2.5v1H16a1 1 0 0 1 1 1v3.5h1a2.5 2.5 0 0 1 0 5h-1V19a1 1 0 0 1-1 1h-3.5v-1a2.5 2.5 0 0 0-5 0v1H4a1 1 0 0 1-1-1v-3.5h1a2.5 2.5 0 0 0 0-5H3V7a1 1 0 0 1 1-1h3.5V5A2.5 2.5 0 0 1 10 2.5z"/></svg>';
+/** Kennzeichen einer App-Aufgabe: Symbol und Name der App, sonst Puzzle und „App“ (lange Namen gekürzt, bleibt einzeilig) */
+export const appTag = (icon, name) => { const n = String(name || '').trim() || 'App';
+  return `${icon && !/^🧩$/u.test(String(icon).trim()) ? `<span class="pa-ic">${esc(String(icon).trim().slice(0, 8))}</span>` : PUZZLE_SVG} <span class="pa-nm" title="${esc(n)}">${esc(n.length > 22 ? n.slice(0, 21) + '…' : n)}</span>`; };
+
 /* ---------- Baustein „App-Aufgabe“ für den Lernpfad neben der App ---------- */
 /**
  * Host für startPathFinder: verbindet den Lernpfad mit der App.
  *   events   Ereignisse aus dem Steckbrief (für das Formular)
  * host.event(name) aufrufen, wenn die App ein Ereignis meldet – passende App-Aufgaben werden gelöst.
  */
-export function createAppHost({ events = [], name = 'App', vorlagen = '' } = {}) {
+export function createAppHost({ events = [], name = 'App', vorlagen = '', icon = '' } = {}) {
   let api = null, app = null; const count = {};
   const done = b => { if (api.mode === 'preview' || !api.E()) api.solve(b.id); else api.toast(`✓ App: „${esc(b.title || 'App-Aufgabe')}“ wäre jetzt gelöst (in der Vorschau zählt es)`); };
   return {
-    name, appEvents: events, appVorlagen: vorlagen,
+    name, icon, appEvents: events, appVorlagen: vorlagen,
     attach(a) { api = a; },
     /** die App (mountApp) bzw. eine Funktion, die Aufgaben an sie schickt (v2) */
     link(a) { app = a; },
@@ -426,7 +432,7 @@ export const pappPlugin = {
       render(b, x) {
         if (x.doc?.form === 'pruefung') { // Prüfung (Bearbeiten): welche App, Vorlage und Bedingung
           const A = (x.host.examApps || []).find(a => a.id === b.app) || x.doc.papps?.[b.app];
-          let h = x.taskCard(b, { hint: A ? `Die Schüler bearbeiten die Aufgabe in „${esc(A.name)}“ (ohne Rückmeldung). Bewertet wird nach der Abgabe: ${(b.rubric || []).length ? 'du mit dem Erwartungshorizont (Prüfung der App als Vorschlag)' : b.pruefung ? 'die App prüft die Bedingung' : 'von dir'}.` : '⚙ → App wählen, Vorlage und Prüfung eintragen', where: `${esc(A?.icon || '🧩')} ${esc(A?.name || 'App')}` });
+          let h = x.taskCard(b, { hint: A ? `Die Schüler bearbeiten die Aufgabe in „${esc(A.name)}“ (ohne Rückmeldung). Bewertet wird nach der Abgabe: ${(b.rubric || []).length ? 'du mit dem Erwartungshorizont (Prüfung der App als Vorschlag)' : b.pruefung ? 'die App prüft die Bedingung' : 'von dir'}.` : '⚙ → App wählen, Vorlage und Prüfung eintragen', whereHtml: appTag(A?.icon, A?.name) });
           if (x.E()) h = h.replace(/<\/div>$/, `<pre class="pa-vorlage">${b.vorlage ? 'Vorlage:\n' + esc(b.vorlage.length > 400 ? b.vorlage.slice(0, 400) + ' …' : b.vorlage) : ''}${b.pruefung ? `${b.vorlage ? '\n' : ''}Prüfung (nur für dich): ${esc(b.pruefung)}` : ''}</pre></div>`);
           return h;
         }
@@ -434,7 +440,7 @@ export const pappPlugin = {
         const hint = b.event ? `Die App links prüft: ${esc(ev?.text || b.event)}${+b.count > 1 ? ` (${+b.count}×)` : ''}.`
           : task ? (b.pruefung ? 'Öffne die Aufgabe in der App – die App prüft deine Lösung.' : 'Öffne die Aufgabe in der App.') : '⚙ → Ereignis der App wählen oder Vorlage/Prüfung eintragen';
         const buttons = task && !x.prog.solved[b.id] ? '<button class="lp-btn" data-run="open">▶ In der App öffnen</button>' : '';
-        let h = x.taskCard(b, { hint, buttons, where: '🧩 App' });
+        let h = x.taskCard(b, { hint, buttons, whereHtml: appTag(x.host.icon, x.host.name) });
         if (task && x.E()) h = h.replace(/<\/div>$/, `<pre class="pa-vorlage">${b.vorlage ? 'Vorlage:\n' + esc(b.vorlage.length > 400 ? b.vorlage.slice(0, 400) + ' …' : b.vorlage) : ''}${b.pruefung ? `${b.vorlage ? '\n' : ''}Prüfung: ${esc(b.pruefung)}` : ''}</pre></div>`);
         return h;
       },

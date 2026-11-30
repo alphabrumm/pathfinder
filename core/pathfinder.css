@@ -1071,3 +1071,13 @@ label.lp-btn { display: inline-flex; align-items: center; justify-content: cente
 .pf-pappx-st { font-size: 13px; color: var(--ink-2, #666); }
 .pf-pappx-app { flex: 1; min-height: 0; }
 html.pf-fenster .pf-pappx-bar { padding-left: 64px; }
+/* Kopf einer Karte: nur der Titel bricht um – XP, Kennzeichen (App, JPad) und Status bleiben einzeilig oben rechts */
+.lp .xp, .lp .where { white-space: nowrap; flex-shrink: 0; }
+.lp .hd:has(> .hd-tags) { flex-wrap: wrap; row-gap: 4px; } /* zu schmal: die Kennzeichen rutschen als Ganzes unter den Titel (rechts) */
+.lp .hd:has(> .hd-tags) > .lp-ctitle { flex: 1 1 13em; min-width: 0; overflow-wrap: break-word; }
+.lp .hd-tags { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; white-space: nowrap; margin-left: auto; align-self: flex-start; }
+.lp .hd-tags:empty { display: none; }
+.lp .hd-tags > .xp, .lp .hd-tags > .where { margin: 0; }
+.lp .hd-tags > .lp-state:empty { display: none; }
+.lp .where .pa-puz { vertical-align: -.16em; color: var(--ink-2); opacity: .8; }
+.lp .where .pa-ic { font-size: 1.05em; }

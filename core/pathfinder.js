@@ -898,10 +898,14 @@ export function startPathFinder(opts = {}) {
   };
   const imgHtml = (src, cap, size) => src ? `<figure class="lp-img"${size === 'klein' ? ' style="max-width:45%"' : ''}><img src="${src}" alt="">${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>` : '';
   const xpTag = b => doc.form === 'challenge' && b.xp ? `<span class="xp">+${b.xp} XP</span>` : '';
+  /** Kennzeichen einer probe-App: ihr Symbol und Name, sonst flaches graues Puzzle und „App“ (wie appTag in pfpapp.js) */
+  const appTag = (icon, name) => { const n = String(name || '').trim() || 'App', ic = String(icon || '').trim();
+    return `${ic && ic !== '🧩' ? `<span class="pa-ic">${esc(ic.slice(0, 8))}</span>` : '<svg class="pa-puz" viewBox="0 0 24 24" width="1.05em" height="1.05em" aria-hidden="true"><path fill="currentColor" d="M10 2.5a2.5 2.5 0 0 1 2.5 2.5v1H16a1 1 0 0 1 1 1v3.5h1a2.5 2.5 0 0 1 0 5h-1V19a1 1 0 0 1-1 1h-3.5v-1a2.5 2.5 0 0 0-5 0v1H4a1 1 0 0 1-1-1v-3.5h1a2.5 2.5 0 0 0 0-5H3V7a1 1 0 0 1 1-1h3.5V5A2.5 2.5 0 0 1 10 2.5z"/></svg>'} <span class="pa-nm" title="${esc(n)}">${esc(n.length > 22 ? n.slice(0, 21) + '…' : n)}</span>`; };
   /** Aufgabenkarte (auch für Aufgaben der Apps): Kopf, Bild, Auftrag, eigene Knöpfe, Tipps, Lösung */
-  function taskCard(b, { buttons = '', hint = '', where = '' } = {}) {
-    const ok = !!prog.solved[b.id];
-    let h = `<div class="lp-card lp-task${ok ? ' ok' : ''}"><div class="hd">${ce('title', b.title, 'Aufgabe 1', { tag: 'b', cls: 'lp-ctitle' })}${xpTag(b)}${where ? `<span class="where">${esc(where)}</span>` : ''}<span class="lp-state">${ok ? '✓ geschafft' : ''}</span></div>`;
+  /** Aufgabenkarte; where: Kennzeichen als Text (z. B. „☕ JPad“), whereHtml: fertig (App-Symbol + Name) – XP und Kennzeichen bleiben einzeilig rechts, nur der Titel bricht um */
+  function taskCard(b, { buttons = '', hint = '', where = '', whereHtml = '' } = {}) {
+    const ok = !!prog.solved[b.id], wh = whereHtml || (where ? esc(where) : '');
+    let h = `<div class="lp-card lp-task${ok ? ' ok' : ''}"><div class="hd">${ce('title', b.title, 'Aufgabe 1', { tag: 'b', cls: 'lp-ctitle' })}<span class="hd-tags">${xpTag(b)}${wh ? `<span class="where">${wh}</span>` : ''}<span class="lp-state">${ok ? '✓ geschafft' : ''}</span></span></div>`;
     h += imgHtml(b.img, '', 'klein') + ce('html', b.html, 'Arbeitsauftrag …', { rich: true });
     h += `<div>${buttons}</div>` + (E() && hint ? `<div class="ed-hint">${hint}</div>` : '');
     let k = 0;
@@ -1329,7 +1333,7 @@ export function startPathFinder(opts = {}) {
   }
   const stOf = (b, exam) => (exam ? prog.ans?.[b.id] : prog.quiz[b.id]) || {};
   const seqOf = (b, exam) => { const a = exam ? prog.ans?.[b.id] : prog.quiz[b.id]; return Array.isArray(a) ? a : []; };
-  const cardHead = (b, exam, name) => `<div class="hd"><b class="lp-ctitle">${esc(plain(b.title)) || name}</b>${exam ? examState(b) : xpTag(b)}</div>`;
+  const cardHead = (b, exam, name) => `<div class="hd"><b class="lp-ctitle">${esc(plain(b.title)) || name}</b><span class="hd-tags">${exam ? examState(b) : xpTag(b)}</span></div>`;
   const cardFoot = (b, exam, run, hint, okText) => exam ? `<div class="lp-state" style="margin-top:6px">${hint}</div>`
     : `<div><button class="lp-btn" data-run="${run}">Prüfen</button><span class="lp-state" style="margin-left:8px">${prog.solved[b.id] ? okText : hint}</span></div>`;
   /** Im Text markieren (Lernpfad: mit Prüfen; Prüfung: nur erfassen) */
@@ -1436,7 +1440,7 @@ export function startPathFinder(opts = {}) {
     }
     if (b.type === 'apptask') { // probe-App in der Prüfung: bildschirmfüllend öffnen, „Zurück zur Prüfung“
       const P = pappOf(b), done = EXAM_DONE();
-      return wrap(b, `<div class="lp-card lp-task lp-exam lp-app"><div class="hd"><b class="lp-ctitle">${esc(plain(b.title)) || 'App-Aufgabe'}</b><span class="where">${esc(P?.icon || '🧩')} ${esc(P?.name || 'App')}</span>${examState(b)}</div>${imgHtml(b.img, '', 'klein')}<div>${b.html || ''}</div>`
+      return wrap(b, `<div class="lp-card lp-task lp-exam lp-app"><div class="hd"><b class="lp-ctitle">${esc(plain(b.title)) || 'App-Aufgabe'}</b><span class="hd-tags"><span class="where">${appTag(P?.icon, P?.name)}</span>${examState(b)}</span></div>${imgHtml(b.img, '', 'klein')}<div>${b.html || ''}</div>`
         + (P ? `<div><button class="lp-btn${a ? ' alt' : ''}" data-pappopen="1">${esc(P.icon || '🧩')} ${done ? 'In der App ansehen' : a ? 'In der App weiterarbeiten' : 'In der App bearbeiten'}</button></div>` : '<div class="help">⚠ Die App zu dieser Aufgabe fehlt.</div>')
         + `<div class="help lp-app-st">${a ? '✎ ' + esc(a.summary?.text || 'in der App bearbeitet') + (a.at ? ` · ${new Date(a.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr` : '') : 'Noch nicht begonnen.'}</div></div>`);
     }
