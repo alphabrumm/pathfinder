@@ -375,7 +375,7 @@ export function startPathFinder(opts = {}) {
   const DOCS = P + '.docs', CUR = P + '.cur', DOCKEY = id => P + '.doc.' + id;
   const appName = opts.appName || 'PathFinder';
   const APP_DESIGN = opts.kiApp?.theme ? themeToDesign(opts.kiApp.theme) : opts.kiApp?.design || null; // Design der App, zu der dieser Lernpfad gehört (probe)
-  if (!opts.player && !TEXM) loadTex().catch(() => { }); // Formeln im Editor erzeugen; im Text zeigt der Player die gespeicherte MathML
+  if (!opts.player && !TEXM) loadTex().then(() => { if (/\$[^$\s]/.test(JSON.stringify(doc || {})) && !document.activeElement?.closest?.('[data-f]')) try { render(); } catch (e) { } }, () => { }); // Formeln im Editor; Karten mit $…$ danach als Formel zeigen
   else if (!TEXM && /\$[^$\s]/.test(JSON.stringify(opts.doc || {}))) loadTex().then(() => { try { render(); } catch (e) { } }, () => { }); // Karten (Zuordnen, Sortieren …) mit $…$: Formeln nachladen
   const T = { ...CORE }, FIELDS = {};
   for (const p of plugins) { Object.assign(T, p.blocks || {}); Object.assign(FIELDS, p.fields || {}); if (p.css) { const st = document.createElement('style'); st.textContent = p.css; document.head.appendChild(st); } }
@@ -597,9 +597,10 @@ export function startPathFinder(opts = {}) {
 
   /* ---------- Rendern ---------- */
   const E = () => mode === 'edit';
-  function ce(path, val, ph, { rich = false, tag = 'div', cls = '', anim = '', key = '' } = {}) {
-    if (!E()) return `<${tag}${cls ? ` class="${cls}"` : ''}${anim ? ` data-anim="${anim}" data-ak="${esc(key || path)}"` : ''}>${rich ? (val || '') : esc(val)}</${tag}>`;
-    return `<${tag} class="${cls}" contenteditable="true" data-f="${path}"${rich ? ' data-rich="1"' : ''}${anim ? ` data-anim-ed="${ANIMS[anim] || anim}"` : ''} data-ph="${esc(ph)}" spellcheck="true">${rich ? (val || '') : esc(val)}</${tag}>`;
+  /** tex: Feld mit reinem Text, in dem Formeln $…$ stehen dürfen – zeigt sie als Formel, beim Antippen den Text zum Bearbeiten */
+  function ce(path, val, ph, { rich = false, tag = 'div', cls = '', anim = '', key = '', tex = false } = {}) {
+    if (!E()) return `<${tag}${cls ? ` class="${cls}"` : ''}${anim ? ` data-anim="${anim}" data-ak="${esc(key || path)}"` : ''}>${rich ? (val || '') : tex ? txH(val) : esc(val)}</${tag}>`;
+    return `<${tag} class="${cls}" contenteditable="true" data-f="${path}"${rich ? ' data-rich="1"' : ''}${tex ? ` data-tex="1" data-raw="${esc(val ?? '')}"` : ''}${anim ? ` data-anim-ed="${ANIMS[anim] || anim}"` : ''} data-ph="${esc(ph)}" spellcheck="true">${rich ? (val || '') : tex ? txH(val) : esc(val)}</${tag}>`;
   }
 
   /* Textanimationen (nur Vorschau, einmal beim Hineinscrollen) */
@@ -1015,7 +1016,7 @@ export function startPathFinder(opts = {}) {
         return wrap(b, `<div class="lp-card lp-gap${heftCls(b)}">${head}${xpTag(b)}<div>${html}</div><div class="lp-state" style="margin-top:6px">${ok ? '✓ alles richtig' : ''}</div></div>`);
       }
       case 'match': {
-        if (E()) return wrap(b, `<div class="lp-card lp-match">${ce('title', b.title, 'Ordne zu', { tag: 'b', cls: 'lp-ctitle' })}${xpTag(b)}<div class="grid">${b.pairs.map((p, i) => `<div class="chip" style="cursor:text">${ce(`pairs.${i}.a`, p.a, 'Karte', { tag: 'span' })}</div><div class="slot">${ce(`pairs.${i}.b`, p.b, 'passt zu …', { tag: 'span' })}</div>`).join('')}</div><div class="ed-hint">Links die Karten, rechts das Passende – in der Vorschau werden die Karten gemischt. Paare über ⚙.</div></div>`);
+        if (E()) return wrap(b, `<div class="lp-card lp-match">${ce('title', b.title, 'Ordne zu', { tag: 'b', cls: 'lp-ctitle', tex: true })}${xpTag(b)}<div class="grid">${b.pairs.map((p, i) => `<div class="chip" style="cursor:text">${ce(`pairs.${i}.a`, p.a, 'Karte', { tag: 'span', tex: true })}</div><div class="slot">${ce(`pairs.${i}.b`, p.b, 'passt zu …', { tag: 'span', tex: true })}</div>`).join('')}</div><div class="ed-hint">Links die Karten, rechts das Passende – in der Vorschau werden die Karten gemischt. Paare über ⚙.</div></div>`);
         const got = prog.quiz[b.id] || {}, order = shuffled(b.pairs.map((_, i) => i), b.id), used = new Set(Object.values(got));
         return wrap(b, `<div class="lp-card lp-match"><b class="lp-ctitle">${txH(b.title)}</b>${xpTag(b)}<div class="grid">`
           + b.pairs.map((p, i) => { const ci = order[i], g = got[i]; return `<div class="chip${used.has(ci) ? ' used' : ''}" data-chip="${ci}">${txH(b.pairs[ci].a)}</div><div class="slot${g != null ? (g === i ? ' ok' : ' no') : ''}" data-slot="${i}"><span>${txH(p.b)}</span>${g != null ? `<span class="got">${txH(b.pairs[g].a)}</span>` : ''}</div>`; }).join('')
@@ -1023,9 +1024,9 @@ export function startPathFinder(opts = {}) {
       }
       case 'mark': if (E()) return wrap(b, `<div class="lp-card lp-mark">${ce('title', b.title, 'Arbeitsauftrag, z. B. Markiere alle Verben', { tag: 'b', cls: 'lp-ctitle' })}${xpTag(b)}${ce('html', b.html, 'Text mit {{Zielwort}} …', { rich: true })}<div class="ed-hint">Richtige Wörter in <b>{{…}}</b> setzen, z. B. Yesterday I {{went}} home. Mehrere Wörter: {{has been}}. Schüler sehen die Klammern nicht.</div></div>`);
         return wrap(b, markCard(b, false));
-      case 'sort': if (E()) return wrap(b, `<div class="lp-card lp-sort">${ce('title', b.title, 'Sortiere in die Gruppen', { tag: 'b', cls: 'lp-ctitle' })}${xpTag(b)}<div class="scols">${(b.groups || []).map(g => `<div class="scol"><div class="sh">${esc(g.name)}</div>${(g.items || []).map(t => `<span class="gchip">${esc(t)}</span>`).join('')}</div>`).join('')}</div><div class="ed-hint">Gruppen und Begriffe über ⚙ – Schüler sehen alle Begriffe gemischt.</div></div>`);
+      case 'sort': if (E()) return wrap(b, `<div class="lp-card lp-sort">${ce('title', b.title, 'Sortiere in die Gruppen', { tag: 'b', cls: 'lp-ctitle', tex: true })}${xpTag(b)}<div class="scols">${(b.groups || []).map(g => `<div class="scol"><div class="sh">${txH(g.name)}</div>${(g.items || []).map(t => `<span class="gchip">${txH(t)}</span>`).join('')}</div>`).join('')}</div><div class="ed-hint">Gruppen und Begriffe über ⚙ – Schüler sehen alle Begriffe gemischt.</div></div>`);
         return wrap(b, sortCard(b, false));
-      case 'order': if (E()) return wrap(b, `<div class="lp-card lp-order ${b.words ? 'words' : 'paras'}">${ce('title', b.title, b.words ? 'Satzpuzzle' : 'Reihenfolge', { tag: 'b', cls: 'lp-ctitle' })}${xpTag(b)}<div class="oarea">${(b.items || []).map((t, i) => `<span class="gchip ochip${b.words ? '' : ' para'}">${b.words ? esc(t) : `<i>${i + 1}</i>${t}`}</span>`).join('')}</div><div class="ed-hint">Richtige Reihenfolge – Schüler sehen die Teile gemischt.${(b.alts || []).length ? ` ${b.alts.length} weitere richtige Reihenfolge${b.alts.length > 1 ? 'n' : ''}.` : ''} Teile über ⚙.</div></div>`);
+      case 'order': if (E()) return wrap(b, `<div class="lp-card lp-order ${b.words ? 'words' : 'paras'}">${ce('title', b.title, b.words ? 'Satzpuzzle' : 'Reihenfolge', { tag: 'b', cls: 'lp-ctitle', tex: true })}${xpTag(b)}<div class="oarea">${(b.items || []).map((t, i) => `<span class="gchip ochip${b.words ? '' : ' para'}">${b.words ? txH(t) : `<i>${i + 1}</i>${t}`}</span>`).join('')}</div><div class="ed-hint">Richtige Reihenfolge – Schüler sehen die Teile gemischt.${(b.alts || []).length ? ` ${b.alts.length} weitere richtige Reihenfolge${b.alts.length > 1 ? 'n' : ''}.` : ''} Teile über ⚙.</div></div>`);
         return wrap(b, orderCard(b, false));
       case 'page': return wrap(b, `<div class="lp-pagebreak"><span>📄 Nächste Seite</span></div>`);
       case 'widget': return wrap(b, widgetHtml(b));
@@ -1646,7 +1647,10 @@ export function startPathFinder(opts = {}) {
     ev.preventDefault(); const t = (ev.clipboardData || window.clipboardData).getData('text/plain');
     document.execCommand('insertText', false, t);
   });
-  lp.addEventListener('focusout', ev => { if (ev.target.closest('[data-f]')) commit(); });
+  lp.addEventListener('focusout', ev => { if (ev.target.closest('[data-f]')) commit();
+    const t = ev.target.closest?.('[data-tex]'); if (t) { t.dataset.raw = t.textContent.replace(/\s+/g, ' ').trim(); t.innerHTML = txH(t.dataset.raw); } }); // wieder als Formel
+  lp.addEventListener('focusin', ev => { const t = ev.target.closest?.('[data-tex]'); if (!t || !t.querySelector('.pf-tex')) return; // zum Bearbeiten: Text mit $…$
+    t.textContent = t.dataset.raw || ''; const r = document.createRange(); r.selectNodeContents(t); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); });
   const refreshTrail = () => $$('#stops a[data-sid]', lp).forEach(a => { const s = doc.stations.find(x => x.id === a.dataset.sid); if (s) a.title = s.title; });
 
   /* ---------- Klicks ---------- */
