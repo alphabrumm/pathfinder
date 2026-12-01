@@ -235,11 +235,47 @@ function appSection(app, name) {
   } };
 }
 
+/* ---------- Rechenweg (Werkzeug an Rechenaufgaben): „Rechenweg: geteilt, geführt“ ---------- */
+/** Angabe lesen → { view: 'fenster' | 'geteilt' | 'aus', guide: 'frei' | 'halb' | 'gefuehrt' } (nur was genannt ist); bad: nicht erkannte Wörter */
+export function rwWords(v) {
+  const out = {}, bad = [];
+  for (const w of String(v || '').split(/[,;|]+|\s+und\s+/).map(x => norm(x)).filter(Boolean)) {
+    if (/^(fenster|schwebend|overlay)$/.test(w)) out.view = 'fenster'; else if (/^(geteilt|splitscreen|split|nebeneinander)$/.test(w)) out.view = 'geteilt'; else if (/^(aus|nein|kein|keiner|ohne)$/.test(w)) out.view = 'aus'; else if (/^(an|ein|ja)$/.test(w)) { /* Standard */ }
+    else if (w === 'frei') out.guide = 'frei'; else if (/^halb/.test(w)) out.guide = 'halb'; else if (/^(gefuehrt|voll|gefuhrt)$/.test(w)) out.guide = 'gefuehrt'; else bad.push(w);
+  }
+  return { out, bad };
+}
+export const rwText = r => [r?.view, r?.guide === 'gefuehrt' ? 'geführt' : r?.guide].filter(Boolean).join(', ');
+/** Rechenweg-Angaben einer Aufgabe aus dem Abschnitt lesen */
+function rwOfSection(S, H) {
+  const rw = {};
+  if (S.one('rechenweg') != null) { const r = rwWords(S.one('rechenweg')); Object.assign(rw, r.out); if (r.bad.length) H.warn(S.line, `Rechenweg: „${r.bad.join(', ')}“ nicht erkannt – möglich sind fenster, geteilt oder aus und frei, halb oder geführt.`); }
+  const fo = S.all('rechenweg-formel').flatMap(x => x.split(/\s*;\s*/)).filter(Boolean); if (fo.length) rw.formeln = fo;
+  const ge = S.all('rechenweg-gegeben').flatMap(x => x.split(/\s*;\s*/)).filter(Boolean); if (ge.length) rw.geg = ge;
+  const gs = S.all('rechenweg-gesucht').flatMap(x => x.split(/\s*;\s*/)).filter(Boolean); if (gs.length) rw.ges = gs;
+  if (S.one('rechenweg-start')) rw.start = S.one('rechenweg-start');
+  if (S.one('rechenweg-sammlung') != null && /^(aus|nein|ohne|keine)$/.test(norm(S.one('rechenweg-sammlung')))) rw.nur = true;
+  return Object.keys(rw).length ? rw : null;
+}
+const RW_KEYS = ['rechenweg', 'rechenweg-formel', 'rechenweg-gegeben', 'rechenweg-gesucht', 'rechenweg-start', 'rechenweg-sammlung'];
+/** Rechenweg-Angaben einer Aufgabe als Textzeilen */
+export function rwLines(rw) {
+  if (!rw) return []; const L = [], t = rwText(rw);
+  if (t) L.push('Rechenweg: ' + t);
+  if (rw.start) L.push('Rechenweg-Start: ' + rw.start);
+  if (rw.geg?.length) L.push('Rechenweg-Gegeben: ' + rw.geg.join('; '));
+  if (rw.ges?.length) L.push('Rechenweg-Gesucht: ' + rw.ges.join('; '));
+  for (const f of rw.formeln || []) L.push('Rechenweg-Formel: ' + f);
+  if (rw.nur) L.push('Rechenweg-Sammlung: aus');
+  return L;
+}
+
 /* ---------- Aufbau der Bausteine aus Abschnitten ---------- */
 const CORE_SECTIONS = {
-  aufgabe: { n: 'Aufgabe', keys: ['antwort', 'tipp', 'loesung', 'xp', 'punkte', 'bild'], make(S, H) {
+  aufgabe: { n: 'Aufgabe', keys: ['antwort', 'tipp', 'loesung', 'xp', 'punkte', 'bild', ...RW_KEYS], make(S, H) {
     const b = { type: 'task', title: S.title, html: H.md(S.body), xp: S.num('xp', 20), tips: S.all('tipp').map(inline), solution: S.one('loesung') ? inline(S.one('loesung')) : '', img: S.one('bild') ? H.img(S.one('bild'), S.line) : '' };
     if (S.one('antwort')) b.answer = S.one('antwort');
+    const rw = rwOfSection(S, H); if (rw) b.rw = rw;
     hideDefaults(b, S);
     return b;
   } },
@@ -517,6 +553,7 @@ export function parseText(src, env) {
       if (k === 'untertitel') { doc.subtitle = v; continue; }
       if (k === 'art') { doc.form = /challenge/i.test(v) ? 'challenge' : /pr(ü|ue|u)fung|klausur|schulaufgabe|test/i.test(v) ? 'pruefung' : /befragung|umfrage|fragebogen|gespr(ä|ae)chsbogen|reflexion|feedback/i.test(v) ? 'befragung' : 'lernpfad'; if (doc.form === 'befragung') { doc.pointsOn = false; doc.cert.on = false; doc.design.font = 'schlicht'; doc.design.shape = 'eckig'; doc.design.theme = 'lumi'; continue; } if (doc.form === 'pruefung') { doc.pointsOn = true; doc.cert.on = false; } else doc.kicker = doc.kicker.replace(/Lernpfad|Challenge/, doc.form === 'challenge' ? 'Challenge' : 'Lernpfad'); continue; }
       if (k === 'kopfzeile') { doc.kicker = v; continue; }
+      if (k === 'rechenweg') { const r = rwWords(v); if (Object.keys(r.out).length) doc.rw = r.out; if (r.bad.length) H.warn(n, `Rechenweg: „${r.bad.join(', ')}“ nicht erkannt – möglich sind fenster, geteilt oder aus und frei, halb oder geführt.`); continue; }
       if (k === 'aufdecken') { if (/schritt/i.test(v)) stepAll = true; continue; }
       if (k === 'seiten') { if (/station/i.test(v)) doc.pages = 'stationen'; else if (!/^(nein|aus|keine|eine)$/i.test(v.trim())) H.warn(n, 'Seiten: „Stationen“ (jede Station auf einer eigenen Seite) oder weglassen.'); continue; }
       if ((k === 'farbe' || k === 'farben') && /^eigene?$/.test(norm(v))) { if (doc.design.theme !== 'eigen') H.warn(n, 'Farbe: eigene – dieser Lernpfad hat keine eigenen Farben (z. B. aus einer App); Farbpalette bleibt.'); continue; }
@@ -626,6 +663,7 @@ export function docToText(doc, env, out = {}) {
   L.push(`Art: ${doc.form === 'challenge' ? 'Challenge' : doc.form === 'pruefung' ? 'Prüfung' : doc.form === 'befragung' ? 'Befragung' : 'Lernpfad'}`);
   if (doc.kicker) L.push(`Kopfzeile: ${md(doc.kicker)}`);
   if (doc.pages === 'stationen') L.push('Seiten: Stationen');
+  if (rwText(doc.rw)) L.push('Rechenweg: ' + rwText(doc.rw));
   const DS = doc.design;
   L.push(`Farbe: ${DS.theme === 'eigen' && DS.colors ? 'eigene' : env.palettes[DS.pal]?.n || 'Pastell'}`, `Schrift: ${DS.font === 'eigen' ? 'eigene' : DS.font}`);
   if (DS.shape && DS.shape !== 'eckig') L.push(`Stationen: ${DESIGN_NAMES.shape[DS.shape] || DS.shape}`);
@@ -661,7 +699,7 @@ export function docToText(doc, env, out = {}) {
         case 'code': L.push('```' + (b.lang || '') + (b.nocopy ? ' ohne-knopf' : ''), b.code, '```'); break;
         case 'uml': L.push(`### UML: ${b.name}`, ...b.attrs.map(a => '- ' + a), ...b.methods.map(a => '+ ' + a)); break;
         case 'html': L.push('### HTML', '```html', b.html, '```'); break;
-        case 'task': L.push(`### Aufgabe: ${md(b.title)}`, md(b.html)); if (b.answer) L.push(`Antwort: ${b.answer}`); if (b.img) L.push(`Bild: ${ref(b.img, 'bild')}`); (b.tips || []).forEach((t, i) => L.push(`Tipp${b.tipsHide?.[i] ? ' (verborgen)' : ''}: ${md(t)}`)); if (b.solution) L.push(`Lösung${b.solHide ? ' (verborgen)' : ''}: ${md(b.solution).replace(/\n+/g, ' ')}`); if (doc.form !== 'pruefung') L.push(`XP: ${b.xp}`); break;
+        case 'task': L.push(`### Aufgabe: ${md(b.title)}`, md(b.html)); if (b.answer) L.push(`Antwort: ${b.answer}`); L.push(...rwLines(b.rw)); if (b.img) L.push(`Bild: ${ref(b.img, 'bild')}`); (b.tips || []).forEach((t, i) => L.push(`Tipp${b.tipsHide?.[i] ? ' (verborgen)' : ''}: ${md(t)}`)); if (b.solution) L.push(`Lösung${b.solHide ? ' (verborgen)' : ''}: ${md(b.solution).replace(/\n+/g, ' ')}`); if (doc.form !== 'pruefung') L.push(`XP: ${b.xp}`); break;
         case 'essay': L.push(`### ${b.hand ? 'Handschrift' : 'Freitext'}: ${md(b.title)}`, md(b.html)); if (b.img) L.push(`Bild: ${ref(b.img, 'bild')}`); (b.rubric || []).forEach(r => L.push(`Erwartung: ${r.t} (${String(r.p).replace('.', ',')})`)); if (!b.hand && (b.lines || 6) !== 6) L.push(`Zeilen: ${b.lines}`); if (b.hand && b.solution) String(b.solution).split('\n').forEach(z => L.push(`Lösung: ${z}`)); break;
         case 'quiz': L.push('### Quiz'); b.qs.forEach(q => { L.push(`? ${md(q.q)}`); q.opts.forEach(o => L.push(`[${o.ok ? 'x' : ' '}] ${md(o.t)}${o.fb ? ' // ' + md(o.fb) : ''}`)); }); break;
         case 'gap': L.push(`### Lückentext${b.title ? ': ' + md(b.title) : ''}`, md(b.html)); if (b.free) L.push('Frei: ja'); else if (b.bank) L.push('Wortbank: ja'); if (b.heft) L.push('Hefteintrag: ' + ([{ kariert: 'kariert', blanko: 'ohne Linien' }[b.heftBg], { pixel: 'Pixel', schlicht: 'Standard', elegant: 'Elegant', hand: 'Handschrift' }[b.heftFont]].filter(Boolean).join(', ') || 'ja')); if (b.extra?.length) L.push(`Extra: ${b.extra.join(', ')}`); break;
@@ -780,6 +818,7 @@ export const EXAM_STYLES_DEFAULT = ['quiz', 'gapbank', 'gap', 'match', 'short', 
 /* ---------- Anleitung für die KI ---------- */
 /** Formatbeschreibung; art = 'pruefung' / 'lernpfad' / 'challenge' lässt die Befragungs-Bausteine weg, 'befragung' oder leer nimmt sie auf */
 export function formatHelp(env, art) {
+  const RWH = art !== 'pruefung' && art !== 'befragung'; // Rechenweg-Werkzeug: nur in Lernpfaden und Challenges
   const svHelp = !art || art === 'befragung';
   // Formate der Erweiterungen nur, wenn sie hier gebraucht werden (z. B. Programmier-Aufgaben nur für JPad, App-Aufgaben nur mit einer App)
   const extra = (env.plugins || []).flatMap(p => Object.values(p.text || {}).filter(t => !t.helpIf || t.helpIf(env)).map(t => t.help).filter(Boolean));
@@ -799,7 +838,8 @@ Kopfbild: anhang:logo          (optional, Bild aus dem Anhang)
 Kopfbild-Art: klein | groß | Hintergrund | kein
 Titel-Animation: tippen | einblenden | glitch | leuchten   (optional, ebenso Untertitel-Animation)
 Seiten: Stationen              (optional: jede Station auf einer eigenen Seite mit „Weiter“ und „Zurück“)
-
+${RWH ? `Rechenweg: geteilt, frei       (optional: Werkzeug „Rechenweg“ an Rechenaufgaben – Ansicht fenster | geteilt | aus und Führung frei | halb | geführt; ohne Angabe erscheint es in MINT-Fächern – auf breiten Bildschirmen geteilt, sonst als Fenster – mit Führung „frei“)
+` : ''}
 Aufdecken: schrittweise        (optional, nicht in Prüfungen: in allen Stationen erscheint der nächste Baustein erst, wenn die Aufgabe davor gelöst ist)
 
 ## Station: Titel der Station | kurze Unterzeile
@@ -831,7 +871,16 @@ Lösung: Musterlösung
 Bild: anhang:skizze     (optional: Bild zur Aufgabe)
                         („Tipp (verborgen):“ bzw. „Lösung (verborgen):“ = nur für die Lehrkraft, Schüler sehen sie nicht)
 XP: 20
-
+${RWH ? `Rechenweg: geteilt, geführt          (optional, nur bei Aufgaben mit „Antwort:“: Werkzeug zum Notieren des Rechenwegs.
+                                      Ansicht: fenster | geteilt | aus. Führung: frei = Schüler schreiben jede Zeile selbst, die App prüft nur ·
+                                      halb = Schüler wählen die Umformung, die App wendet sie an, zusammenfassen müssen sie selbst · geführt = die App rechnet)
+Rechenweg-Start: 3x + 5 = 11         (optional: Gleichung, mit der der Rechenweg beginnt)
+Rechenweg-Gegeben: s = 120 m; t = 8 s   (optional: gegebene Größen vorbelegen – sonst tragen die Schüler sie selbst ein)
+Rechenweg-Gesucht: v in km/h         (optional: gesuchte Größe, auf Wunsch mit Einheit)
+Rechenweg-Formel: v = s/t            (optional, mehrere Zeilen möglich: Formeln zur Aufgabe; mit Namen: „Geschwindigkeit :: v = s/t“.
+                                      Schreibweise: * oder · für mal, / für Bruch, ^ für hoch, sqrt(…) für Wurzel, Indizes als E_kin oder v_{0})
+Rechenweg-Sammlung: aus              (optional: nur die Formeln der Aufgabe anbieten, nicht die eingebaute Formelsammlung)
+` : ''}
 ### Quiz
 ? Frage
 [x] richtige Antwort // Rückmeldung (optional)

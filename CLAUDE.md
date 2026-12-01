@@ -7,3 +7,4 @@
   Aktualisieren des Untermoduls dort.
 - Änderungen direkt auf `main` committen und pushen (Wunsch des Nutzers, keine eigenen Zweige nötig); FTP-Deploy (`main:live`) nur auf „Go FTP“.
 - Syntax prüfen: Datei nach `/tmp/x.mjs` kopieren, `node --check`. Tests: `node tools/test-pfsplit.mjs`.
+- Rechenweg (`core/pfrwcore.js`, `core/pfrechenweg.js`): nach Änderungen am Rechenkern `node tools/test-rechenweg.mjs`; das Werkzeug gilt nicht für Prüfungen (dort erst nach ausdrücklichem Wunsch freischalten, ohne Rückmeldung).

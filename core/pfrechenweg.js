@@ -1,0 +1,475 @@
+/* PathFinder – „Rechenweg“: Werkzeug zum Dokumentieren von Rechenwegen an Rechenaufgaben.
+   Gegeben/Gesucht als Chips, Formeln (aus der Aufgabe und aus der Sammlung), darunter der Rechenweg als Zeilenfolge.
+   Jede Zeile entsteht aus einer früheren: Term über das Gleichheitszeichen ziehen, Operation auf beiden Seiten,
+   antippen und zusammenfassen, Werte einsetzen – oder (Führung „frei“) selbst schreiben; die App prüft dann nur.
+   Zwei Darstellungen: schwebendes Fenster und geteilte Ansicht neben dem Lernpfad.
+   Aufruf: openRechenweg({ dock, theme, view, guide, title, text, cfg, state, readonly, feedback, onChange, onResult, onClose }) */
+// Rechenkern laden: neben dieser Datei (mit derselben Versionsangabe) – im exportierten Lernpfad aus der Datei selbst
+const K = await import(globalThis.__pfRwCore || new URL('pfrwcore.js' + (new URL(import.meta.url).search || ''), import.meta.url).href);
+export const core = K;
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const uid = () => Math.random().toString(36).slice(2, 8);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const P = {
+  x: '<path d="M6 6l12 12M18 6 6 18"/>', min: '<path d="M5 18h14"/>', undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+  pen: '<path d="m15 4 5 5-11 11H4v-5z"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><rect x="11" y="10" width="8" height="7" rx="1" fill="currentColor" fill-opacity=".3"/>',
+  split: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/>', book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+  check: '<path d="m5 12 5 5 9-10"/>', warn: '<path d="M12 4 2.5 20h19z"/><path d="M12 10v5M12 17.5v.5"/>', swap: '<path d="M7 7h13l-3-3M17 17H4l3 3"/>', back: '<path d="M21 6H9l-6 6 6 6h12zM17 9l-6 6M11 9l6 6"/>',
+  left: '<path d="m15 6-6 6 6 6"/>', right: '<path d="m9 6 6 6-6 6"/>', sum: '<path d="M6 8h12M6 16h12"/><path d="m9 12 3-2v4z" fill="currentColor"/>', calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h4M8 16h2M12 16h4"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', grip: '<circle cx="9" cy="7" r="1.3" fill="currentColor"/><circle cx="15" cy="7" r="1.3" fill="currentColor"/><circle cx="9" cy="12" r="1.3" fill="currentColor"/><circle cx="15" cy="12" r="1.3" fill="currentColor"/><circle cx="9" cy="17" r="1.3" fill="currentColor"/><circle cx="15" cy="17" r="1.3" fill="currentColor"/>',
+  size: '<path d="M20 10v10H10M20 20 9 9"/>', arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', unit: '<path d="M4 17h16M4 17V9M8 17v-4M12 17V9M16 17v-4M20 17V9"/>',
+};
+const ic = n => `<svg class="rw-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ''}</svg>`;
+
+export const RW_CSS = `
+.rw { --rbg: #f6f5fb; --rcard: #fff; --rink: #1f2233; --rink2: #646a82; --rline: #d8dbe8; --racc: #4f46e5; --rgood: #15803d; --rbad: #b91c1c; --rwarn: #b45309;
+  position: fixed; z-index: 900; display: flex; flex-direction: column; background: var(--rbg); color: var(--rink); font: 16px/1.4 -apple-system, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
+  -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; box-sizing: border-box; overflow: hidden; }
+.rw *, .rw *::before { box-sizing: border-box; }
+.rw [hidden] { display: none !important; }
+.rw button { font: inherit; color: inherit; }
+.rw-fenster { border-radius: 16px; border: 1.5px solid var(--rline); box-shadow: 0 14px 50px rgba(15, 18, 50, .32); }
+.rw-geteilt { border-left: 2px solid var(--rline); }
+.rw-geteilt.rw-unten { border-left: 0; border-top: 2px solid var(--rline); box-shadow: 0 -6px 24px rgba(15, 18, 50, .14); }
+.rw-ic { width: 22px; height: 22px; flex: none; }
+.rw-hd { display: flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; background: var(--racc); color: #fff; flex: none; touch-action: none; }
+.rw-fenster .rw-hd { cursor: move; }
+.rw-hd b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.rw-hb { width: 44px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.rw-hb:hover { background: rgba(255,255,255,.18); }
+.rw-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 8px 10px 14px; }
+.rw-sec { margin-bottom: 8px; }
+.rw-lab { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--rink2); margin: 0 0 3px; }
+.rw-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rw-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 38px; padding: 2px 10px; border-radius: 999px; border: 1.5px solid var(--rline); background: var(--rcard); cursor: pointer; font-size: 15.5px; white-space: nowrap; }
+.rw-chip.geg { border-color: #0e7490; } .rw-chip.ges { border-color: #b45309; border-style: dashed; } .rw-chip.fo { border-radius: 10px; }
+.rw-chip.add { border-style: dashed; color: var(--rink2); padding: 2px 9px; } .rw-chip.sug { border-style: dotted; color: var(--rink2); font-size: 14px; min-height: 32px; }
+.rw-chip .del { margin: 0 -6px 0 2px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: transparent; color: var(--rink2); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.rw-chip .del .rw-ic { width: 15px; height: 15px; }
+.rw-gg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } @container (max-width: 380px) { .rw-gg { grid-template-columns: 1fr; } }
+.rw-typing .rw-fo, .rw-typing .rw-gg > div:nth-child(2), .rw-typing .rw-chip.add, .rw-typing .rw-chip.sug, .rw-typing .rw-chip .del { display: none; } .rw-typing .rw-gg { grid-template-columns: 1fr; }
+.rw-lines { display: flex; flex-direction: column; gap: 4px; }
+.rw-line { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 12px; border: 2px solid transparent; background: var(--rcard); cursor: pointer; min-height: 46px; }
+.rw-line.act { border-color: var(--racc); cursor: default; }
+.rw-line .no { font-size: 12px; color: var(--rink2); font-weight: 700; }
+.rw-line .side { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; font-size: 13px; color: var(--rink2); white-space: nowrap; }
+.rw-line .side .st { display: inline-flex; } .rw-line .st.ok { color: var(--rgood); } .rw-line .st.falsch { color: var(--rbad); } .rw-line .st.teil, .rw-line .st.mehr, .rw-line .st.unklar { color: var(--rwarn); }
+.rw-line .st .rw-ic { width: 18px; height: 18px; }
+.rw-line .why { grid-column: 2 / 4; font-size: 13px; color: var(--rwarn); } .rw-line .why.falsch { color: var(--rbad); }
+.rw-empty { color: var(--rink2); font-size: 14.5px; padding: 10px 4px; }
+.rw-eqn { font: 21px/1.5 "Times New Roman", Times, Georgia, serif; overflow-x: auto; padding: 2px 0; white-space: nowrap; -webkit-overflow-scrolling: touch; }
+.rw-line.act.manip .rw-eqn { touch-action: none; }
+.rw-eqn i { font-style: italic; } .rw-eqn sub { font-size: .62em; font-style: normal; } .rw-eqn sup { font-size: .7em; }
+.rw-u { font: .8em -apple-system, system-ui, "Segoe UI", Arial, sans-serif; }
+.rw-f { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 2px; }
+.rw-fn { padding: 0 3px 1px; border-bottom: 1.6px solid currentColor; } .rw-fd { padding: 1px 3px 0; }
+.rw-q { display: inline-flex; align-items: center; vertical-align: middle; } .rw-qi { display: inline-block; border-top: 1.6px solid currentColor; padding: 1px 2px 0; margin-left: 1px; }
+.rw-line.act.manip .rw-n { border-radius: 5px; }
+.rw-n.sel { background: #fde68a; color: #1f2233; box-shadow: 0 0 0 2px #f59e0b; }
+.rw-n.dragsrc { opacity: .35; }
+.rw-s.drop { background: rgba(79, 70, 229, .16); border-radius: 8px; box-shadow: 0 0 0 2px var(--racc); }
+.rw-ghost { position: fixed; z-index: 990; pointer-events: none; padding: 2px 10px; border-radius: 10px; background: #fde68a; color: #1f2233; box-shadow: 0 6px 18px rgba(0,0,0,.3); font: 21px/1.5 "Times New Roman", Times, serif; transform: translate(-50%, -130%); white-space: nowrap; }
+.rw-tools { flex: none; display: flex; flex-wrap: wrap; gap: 5px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); border-top: 1.5px solid var(--rline); background: var(--rcard); align-items: center; }
+.rw-b { min-width: 44px; min-height: 44px; padding: 0 11px; border-radius: 11px; border: 1.5px solid var(--rline); background: var(--rcard); display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; font-weight: 650; font-size: 15px; white-space: nowrap; }
+.rw-b.op { font: 700 21px "Times New Roman", Times, serif; padding: 0 6px; }
+.rw-b.pri { background: var(--racc); border-color: var(--racc); color: #fff; }
+.rw-b.good { background: var(--rgood); border-color: var(--rgood); color: #fff; }
+.rw-b:disabled { opacity: .38; cursor: default; }
+.rw-gap { flex: 1; }
+.rw-msg { flex: none; padding: 5px 12px; font-size: 14px; font-weight: 650; background: #fef3c7; color: #78350f; } .rw-msg.bad { background: #fee2e2; color: #7f1d1d; } .rw-msg.ok { background: #dcfce7; color: #14532d; }
+.rw-kb { flex: none; border-top: 1.5px solid var(--rline); background: var(--rcard); padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
+.rw-kq { font-size: 14px; color: var(--rink2); margin-bottom: 3px; display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; } .rw-kq .rw-eqn { font-size: 18px; display: inline-block; }
+.rw-in { display: flex; flex-wrap: wrap; align-items: center; gap: 1px; min-height: 46px; padding: 4px 8px; border: 2px solid var(--racc); border-radius: 11px; background: var(--rbg); font: 20px/1.4 "Times New Roman", Times, serif; cursor: text; }
+.rw-tk { padding: 2px 2px; border-radius: 4px; min-width: 9px; text-align: center; } .rw-tk.o { padding: 2px 5px; }
+.rw-car { width: 2px; height: 26px; background: var(--racc); margin: 0 -1px; animation: rwblink 1s steps(2) infinite; } @keyframes rwblink { 50% { opacity: 0; } }
+.rw-pv { min-height: 34px; margin: 4px 2px; display: flex; align-items: center; gap: 8px; } .rw-pv .err { font-size: 13.5px; color: var(--rink2); }
+.rw-keys { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-top: 4px; }
+.rw-k { min-height: 44px; border-radius: 9px; border: 1.5px solid var(--rline); background: var(--rbg); font: 600 18px -apple-system, system-ui, "Segoe UI", Arial, sans-serif; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0 2px; }
+.rw-k.v { font: italic 20px "Times New Roman", Times, serif; background: var(--rcard); border-color: var(--racc); }
+.rw-k.o { font-size: 21px; } .rw-k.w2 { grid-column: span 2; } .rw-k.on { background: var(--racc); color: #fff; border-color: var(--racc); }
+.rw-k.ok { background: var(--rgood); border-color: var(--rgood); color: #fff; } .rw-k.sm { font-size: 14px; }
+.rw-vars { display: flex; gap: 4px; overflow-x: auto; padding: 4px 0 2px; -webkit-overflow-scrolling: touch; } .rw-vars .rw-k { flex: none; min-width: 44px; padding: 0 9px; }
+.rw-pop { position: absolute; left: 8px; right: 8px; bottom: 8px; max-height: 76%; z-index: 5; background: var(--rcard); border: 1.5px solid var(--rline); border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.3); display: flex; flex-direction: column; overflow: hidden; }
+.rw-pop .ph { display: flex; align-items: center; padding: 4px 4px 4px 12px; font-weight: 750; border-bottom: 1.5px solid var(--rline); } .rw-pop .ph span { flex: 1; } .rw-pop .ph .rw-hb { color: var(--rink); }
+.rw-pop .pb { overflow-y: auto; padding: 8px; -webkit-overflow-scrolling: touch; }
+.rw-fl { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 6px 8px; border: 0; border-bottom: 1px solid var(--rline); background: transparent; cursor: pointer; min-height: 52px; }
+.rw-fl .rw-eqn { font-size: 19px; flex: none; min-width: 120px; } .rw-fl small { color: var(--rink2); font-size: 12.5px; white-space: normal; display: block; } .rw-fl b { font-size: 14px; display: block; }
+.rw-grp { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--racc); margin: 8px 4px 2px; }
+.rw-ugrid { display: flex; flex-wrap: wrap; gap: 6px; }
+.rw-rs { position: absolute; right: 0; bottom: 0; width: 34px; height: 34px; display: flex; align-items: flex-end; justify-content: flex-end; padding: 3px; color: var(--rink2); touch-action: none; cursor: nwse-resize; z-index: 4; }
+.rw-div { position: absolute; left: -9px; top: 0; bottom: 0; width: 18px; cursor: col-resize; touch-action: none; z-index: 4; }
+.rw-unten .rw-div { left: 0; right: 0; top: -9px; bottom: auto; width: auto; height: 18px; cursor: row-resize; }
+.rw-pill { position: fixed; z-index: 900; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); min-height: 48px; padding: 0 16px; border-radius: 999px; border: 0; background: #4f46e5; color: #fff; font: 700 15px -apple-system, system-ui, "Segoe UI", Arial, sans-serif; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 8px 26px rgba(15, 18, 50, .35); cursor: pointer; }
+.rw-body { container-type: inline-size; }
+@media (prefers-color-scheme: dark) { .rw.rw-auto { --rbg: #14161f; --rcard: #1d2030; --rink: #e8eaf4; --rink2: #a3a9c2; --rline: #343a55; --racc: #6366f1; --rgood: #22a559; --rbad: #ef6b6b; --rwarn: #e0a94a; } }
+`;
+
+/* ---------- kleine Ablage für Fenstergröße und -lage (IndexedDB, je Gerät) ---------- */
+const UI = (() => {
+  let dbp = null; const open = () => dbp || (dbp = new Promise(ok => { try { const r = indexedDB.open('pf-rechenweg', 1); r.onupgradeneeded = () => r.result.createObjectStore('ui'); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch (e) { ok(null); } }));
+  return { get: async k => { const db = await open(); if (!db) return null; return new Promise(ok => { try { const q = db.transaction('ui').objectStore('ui').get(k); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); } catch (e) { ok(null); } }); },
+    set: async (k, v) => { const db = await open(); if (!db) return; try { db.transaction('ui', 'readwrite').objectStore('ui').put(v, k); } catch (e) { } } };
+})();
+
+const GUIDES = { frei: 'frei', halb: 'halb', gefuehrt: 'gefuehrt', 'geführt': 'gefuehrt' };
+const WHY = { falsch: 'Passt nicht zu einer früheren Zeile – rechne nach.', teil: 'Achtung: Hier geht eine Lösung verloren.', mehr: 'Achtung: Diese Zeile hat mehr Lösungen als die vorige.', unklar: 'Konnte nicht geprüft werden.' };
+const qNode = g => { const n = K.N(K.rParse(g.v)), u = g.u ? K.parseUnit(g.u) : null; return u ? K.qty(n, u) : n; };
+const symHtml = s => K.toHtml(K.V(s));
+const gegHtml = g => `<span class="rw-eqn" style="font-size:17px;padding:0">${symHtml(g.s)} = ${K.toHtml(qNode(g), '', { dec: true })}</span>`;
+
+export function openRechenweg(o = {}) {
+  if (!document.getElementById('pf-rw-css')) { const st = document.createElement('style'); st.id = 'pf-rw-css'; st.textContent = RW_CSS; document.head.appendChild(st); }
+  const cfg = o.cfg || {}, readonly = !!o.readonly, feedback = o.feedback !== false, guide = GUIDES[String(o.guide || '').toLowerCase()] || 'frei', manip = guide !== 'frei' && !readonly;
+  let view = o.view === 'geteilt' ? 'geteilt' : 'fenster';
+  /* ----- Stand ----- */
+  const fresh = () => {
+    const S = { v: 1, geg: [], ges: [], lines: [], act: null };
+    for (const t of cfg.geg || []) { const q = K.parseQuantity(t); if (q && q.val) S.geg.push({ s: q.sym, v: K.numText(q.val).replace('−', '-'), u: q.unit ? K.unitText(q.unit) : '' }); }
+    for (const t of cfg.ges || []) { const q = K.parseQuantity(t); if (q) S.ges.push({ s: q.sym, u: q.unit ? K.unitText(q.unit) : '' }); }
+    if (cfg.start) try { const eq = K.parseEq(cfg.start); S.lines.push({ id: uid(), src: K.eqSrc(eq), k: 'start', note: 'Aufgabe' }); S.act = S.lines[0].id; } catch (e) { }
+    return S;
+  };
+  const okState = s => s && s.v === 1 && Array.isArray(s.lines) && Array.isArray(s.geg) && Array.isArray(s.ges);
+  let S = okState(o.state) ? JSON.parse(JSON.stringify(o.state)) : fresh();
+  const undo = []; let sel = [], msgT = 0, kb = null, popEl = null;
+  const cache = new Map();
+  const eqOf = L => { if (!L) return null; if (!cache.has(L.src)) { try { cache.set(L.src, K.fromSrc(L.src).eq || null); } catch (e) { cache.set(L.src, null); } } return cache.get(L.src); };
+  const actLine = () => S.lines.find(l => l.id === S.act) || S.lines[S.lines.length - 1] || null;
+  const snap = () => { undo.push(JSON.stringify(S)); if (undo.length > 80) undo.shift(); };
+  const changed = () => { if (!readonly) try { o.onChange?.(JSON.parse(JSON.stringify(S))); } catch (e) { } };
+  const hasUnitsCtx = () => S.geg.some(g => g.u) || S.ges.some(g => g.u) || S.lines.some(l => /\[/.test(l.src));
+
+  /* ----- Aufbau ----- */
+  const el = document.createElement('div'); el.className = 'rw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Rechenweg');
+  el.innerHTML = `<div class="rw-hd"><span style="display:inline-flex;opacity:.8">${ic('calc')}</span><b>Rechenweg${o.title ? ' · ' + esc(o.title) : ''}</b>
+      <button class="rw-hb" data-a="view" title="Fenster oder geteilte Ansicht"></button><button class="rw-hb" data-a="mini" title="Einklappen">${ic('min')}</button><button class="rw-hb" data-a="close" title="Schließen">${ic('x')}</button></div>
+    <div class="rw-body"></div><div class="rw-msg" hidden></div><div class="rw-tools"></div><div class="rw-kb" hidden></div>
+    <span class="rw-rs" data-rs>${ic('size')}</span><span class="rw-div" data-div></span>`;
+  (o.mount || document.body).appendChild(el);
+  const $ = (s, r) => (r || el).querySelector(s), $$ = (s, r) => Array.from((r || el).querySelectorAll(s));
+  const body = $('.rw-body'), tools = $('.rw-tools'), kbEl = $('.rw-kb'), msgEl = $('.rw-msg');
+  // Farben des Lernpfads übernehmen
+  try { const cs = getComputedStyle(o.theme || document.documentElement), g = n => cs.getPropertyValue(n).trim(); const m = { '--rbg': '--bg', '--rcard': '--surface', '--rink': '--ink', '--rink2': '--ink-2', '--rline': '--line', '--racc': '--a1' }; let n = 0; for (const k in m) { const v = g(m[k]); if (v) { el.style.setProperty(k, v); n++; } } if (!n) el.classList.add('rw-auto'); } catch (e) { el.classList.add('rw-auto'); }
+  const say = (t, k) => { clearTimeout(msgT); msgEl.textContent = t || ''; msgEl.className = 'rw-msg' + (k ? ' ' + k : ''); msgEl.hidden = !t; if (t) msgT = setTimeout(() => { msgEl.hidden = true; }, k === 'bad' ? 6000 : 4200); };
+
+  /* ----- Lage: Fenster und geteilte Ansicht ----- */
+  let geo = { x: null, y: null, w: 440, h: 660, split: .46, splitB: .5 }, pill = null, dockPrev = null;
+  const dockEl = o.dock || null;
+  function undock() { if (dockEl && dockPrev) { dockEl.style.paddingRight = dockPrev.r; dockEl.style.paddingBottom = dockPrev.b; dockPrev = null; } }
+  function place() {
+    const vw = innerWidth, vh = innerHeight; $('[data-a="view"]').innerHTML = ic(view === 'geteilt' ? 'win' : 'split');
+    el.classList.toggle('rw-fenster', view === 'fenster'); el.classList.toggle('rw-geteilt', view === 'geteilt'); $('[data-rs]').hidden = view !== 'fenster'; $('[data-div]').hidden = view !== 'geteilt';
+    if (view === 'fenster') {
+      undock(); el.classList.remove('rw-unten');
+      const w = clamp(geo.w, 300, vw - 12), h = clamp(geo.h, 300, vh - 12), x = clamp(geo.x == null ? vw - w - 14 : geo.x, 6 - w + 120, vw - 120), y = clamp(geo.y == null ? vh - h - 64 : geo.y, 4, vh - 60);
+      Object.assign(el.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', right: '', bottom: '' });
+    } else {
+      const r = dockEl ? (() => { const b = dockEl.getBoundingClientRect(); return { left: b.left, top: b.top, right: Math.min(b.right, vw), bottom: Math.min(b.bottom, vh) }; })() : { left: 0, top: 0, right: vw, bottom: vh };
+      const W = r.right - r.left, H = r.bottom - r.top, unten = W < 700; el.classList.toggle('rw-unten', unten);
+      if (dockEl && !dockPrev) dockPrev = { r: dockEl.style.paddingRight, b: dockEl.style.paddingBottom };
+      if (unten) { const h = Math.round(clamp(geo.splitB, .3, .75) * H); Object.assign(el.style, { left: r.left + 'px', width: W + 'px', top: (r.bottom - h) + 'px', height: h + 'px' }); if (dockEl) { dockEl.style.paddingRight = dockPrev.r; dockEl.style.paddingBottom = h + 'px'; } }
+      else { const w = Math.round(clamp(geo.split, .3, .65) * W); Object.assign(el.style, { left: (r.right - w) + 'px', width: w + 'px', top: r.top + 'px', height: H + 'px' }); if (dockEl) { dockEl.style.paddingBottom = dockPrev.b; dockEl.style.paddingRight = w + 'px'; } }
+    }
+  }
+  const saveGeo = () => UI.set('geo', geo);
+  UI.get('geo').then(g => { if (g && typeof g === 'object') { geo = { ...geo, ...g }; if (el.isConnected && !pill) place(); } });
+  const onResize = () => { if (el.isConnected && !pill) place(); }; addEventListener('resize', onResize);
+  function setMini(on) {
+    if (on && !pill) { undock(); el.style.display = 'none'; pill = document.createElement('button'); pill.className = 'rw-pill'; pill.innerHTML = ic('calc') + 'Rechenweg'; pill.onclick = () => setMini(false); (o.mount || document.body).appendChild(pill); }
+    else if (!on && pill) { pill.remove(); pill = null; el.style.display = ''; place(); }
+  }
+  function close() { if (kb) kbClose(); removeEventListener('resize', onResize); document.removeEventListener('keydown', onKey, true); undock(); pill?.remove(); el.remove(); try { o.onClose?.(); } catch (e) { } }
+  // Fenster ziehen, Größe ändern, Teiler verschieben
+  let dragW = null;
+  el.addEventListener('pointerdown', e => {
+    const hd = e.target.closest('.rw-hd'), rs = e.target.closest('[data-rs]'), dv = e.target.closest('[data-div]');
+    if (e.target.closest('.rw-hb')) return;
+    if (view === 'fenster' && (hd || rs)) { const b = el.getBoundingClientRect(); dragW = { k: rs ? 'rs' : 'mv', sx: e.clientX, sy: e.clientY, x: b.left, y: b.top, w: b.width, h: b.height }; }
+    else if (view === 'geteilt' && dv) dragW = { k: 'dv' };
+    if (dragW) { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (er) { } }
+  });
+  el.addEventListener('pointermove', e => {
+    if (!dragW) return; e.preventDefault();
+    if (dragW.k === 'mv') { geo.x = dragW.x + e.clientX - dragW.sx; geo.y = dragW.y + e.clientY - dragW.sy; }
+    else if (dragW.k === 'rs') { geo.w = dragW.w + e.clientX - dragW.sx; geo.h = dragW.h + e.clientY - dragW.sy; geo.x = dragW.x; geo.y = dragW.y; }
+    else { const b = dockEl ? dockEl.getBoundingClientRect() : { left: 0, top: 0, right: innerWidth, bottom: innerHeight, width: innerWidth, height: innerHeight }; if (el.classList.contains('rw-unten')) geo.splitB = (Math.min(b.bottom, innerHeight) - e.clientY) / (Math.min(b.bottom, innerHeight) - b.top); else geo.split = (Math.min(b.right, innerWidth) - e.clientX) / (Math.min(b.right, innerWidth) - b.left); }
+    place();
+  });
+  const endW = () => { if (dragW) { dragW = null; saveGeo(); } }; el.addEventListener('pointerup', endW); el.addEventListener('pointercancel', endW);
+
+  /* ----- Zeichnen ----- */
+  const taskFormeln = () => (cfg.formeln || []).map(f => { try { const m = String(f).split('::'); const eq = K.parseEq(m[m.length - 1]); return { name: m.length > 1 ? m[0].trim() : '', eq }; } catch (e) { return null; } }).filter(Boolean);
+  function suggestions() { // Zahlen mit Einheit aus dem Aufgabentext (nur mit Führung)
+    if (!manip || !o.text) return []; const out = [], seen = new Set(S.geg.map(g => g.v + '|' + g.u));
+    for (const m of String(o.text).matchAll(/(\d+(?:[.,]\d+)?)\s*([A-Za-zµΩ°%][A-Za-zµΩ/²³^0-9·*]*)?/g)) { let u = m[2] || ''; while (u && !K.parseUnit(u)) u = u.slice(0, -1); if (!u) continue; const v = m[1].replace('.', ','), key = v + '|' + K.unitText(K.parseUnit(u).f); if (seen.has(key)) continue; seen.add(key); out.push({ v, u: K.unitText(K.parseUnit(u).f) }); if (out.length >= 6) break; }
+    return out;
+  }
+  function draw() {
+    const A = actLine(), TF = taskFormeln(), dec = hasUnitsCtx();
+    let h = '';
+    const showGG = S.geg.length || S.ges.length || !readonly;
+    if (showGG) h += `<div class="rw-sec rw-gg"><div><div class="rw-lab">Gegeben</div><div class="rw-chips">${S.geg.map((g, i) => `<span class="rw-chip geg" data-geg="${i}" role="button">${gegHtml(g)}${readonly ? '' : `<button class="del" data-gdel="${i}" aria-label="Entfernen">${ic('x')}</button>`}</span>`).join('')}${readonly ? '' : `<button class="rw-chip add" data-a="geg" aria-label="Gegebene Größe hinzufügen">${ic('plus')}</button>`}${suggestions().map(s => `<button class="rw-chip sug" data-sug="${esc(s.v)}|${esc(s.u)}">${esc(s.v)} ${esc(s.u)}</button>`).join('')}</div></div>
+      <div><div class="rw-lab">Gesucht</div><div class="rw-chips">${S.ges.map((g, i) => `<span class="rw-chip ges"><span class="rw-eqn" style="font-size:17px;padding:0">${symHtml(g.s)}${g.u ? ` <span class="rw-u">in ${esc(g.u)}</span>` : ''}</span>${readonly ? '' : `<button class="del" data-sdel="${i}" aria-label="Entfernen">${ic('x')}</button>`}</span>`).join('')}${readonly ? '' : `<button class="rw-chip add" data-a="ges" aria-label="Gesuchte Größe hinzufügen">${ic('plus')}</button>`}</div></div></div>`;
+    if (!readonly) h += `<div class="rw-sec rw-fo"><div class="rw-lab">Formeln</div><div class="rw-chips">${TF.map((f, i) => `<button class="rw-chip fo" data-tf="${i}" title="${esc(f.name)}"><span class="rw-eqn" style="font-size:17px;padding:0">${K.eqHtml(f.eq)}</span></button>`).join('')}${cfg.nur && TF.length ? '' : `<button class="rw-chip add" data-a="sammlung">${ic('book')} Sammlung</button>`}</div></div>`;
+    h += `<div class="rw-sec"><div class="rw-lab">Rechenweg</div><div class="rw-lines">`;
+    if (!S.lines.length) h += `<div class="rw-empty">${readonly ? 'Kein Rechenweg notiert.' : 'Noch leer. Wähle eine Formel oder schreibe unten deine erste Gleichung.'}</div>`;
+    S.lines.forEach((L, i) => {
+      const eq = eqOf(L), act = A && L.id === A.id, st = feedback ? L.st : null;
+      h += `<div class="rw-line${act ? ' act' : ''}${act && manip ? ' manip' : ''}" data-line="${L.id}"><span class="no">${i + 1}</span><div class="rw-eqn">${eq ? K.eqHtml(eq, { dec: dec || undefined }) : '<i>?</i>'}</div>
+        <span class="side">${L.note ? `<span>${esc(L.note)}</span>` : ''}${st ? `<span class="st ${st}">${ic(st === 'ok' ? 'check' : st === 'falsch' ? 'x' : 'warn')}</span>` : ''}</span>${st && st !== 'ok' ? `<span class="why ${st}">${WHY[st]}</span>` : ''}</div>`;
+    });
+    h += '</div></div>';
+    const top = body.scrollTop; body.innerHTML = h; body.scrollTop = top;
+    if (A && manip) for (const p of sel) { const n = body.querySelector(`.rw-line.act [data-pp="${p}"]`) || body.querySelector(`.rw-line.act [data-p="${p}"]`); n?.classList.add('sel'); }
+    drawTools();
+  }
+  const toEnd = () => { requestAnimationFrame(() => { const a = body.querySelector('.rw-line.act'); if (a) a.scrollIntoView({ block: 'nearest' }); }); };
+  function drawTools() {
+    el.classList.toggle('rw-typing', !!kb); if (kb) { tools.hidden = true; return; } tools.hidden = false;
+    if (readonly) { tools.innerHTML = `<span class="rw-empty" style="padding:4px">Nur ansehen · ${S.lines.length} ${S.lines.length === 1 ? 'Zeile' : 'Zeilen'}</span>`; return; }
+    const A = actLine(), eq = eqOf(A); let h = `<button class="rw-b" data-a="undo" title="Rückgängig"${undo.length ? '' : ' disabled'}>${ic('undo')}</button>`;
+    if (manip && eq) {
+      const selVar = sel.length === 1 ? nodeAt(eq, sel[0]) : null;
+      if (sel.length) {
+        h += `<button class="rw-b pri" data-a="combine">${ic('sum')} ${guide === 'gefuehrt' ? 'Vereinfachen' : 'Zusammenfassen'}</button>`;
+        if (selVar && selVar.t === 'v' && replacements(selVar.n, A).length) h += `<button class="rw-b" data-a="replace">${ic('arrow')} Ersetzen</button>`;
+        if (sel.length === 1 && qtyPath(eq, sel[0])) h += `<button class="rw-b" data-a="unit">${ic('unit')} Einheit</button>`;
+      } else {
+        h += ['+', '-', '*', ':'].map(op => `<button class="rw-b op" data-op="${op}" title="Auf beiden Seiten">${{ '+': '+', '-': '−', '*': '·', ':': ':' }[op]}</button>`).join('') + `<button class="rw-b op" data-op="sq" title="Beide Seiten quadrieren">x²</button><button class="rw-b op" data-op="sqrt" title="Auf beiden Seiten die Wurzel ziehen">√</button>`;
+        if (guide === 'gefuehrt') h += `<button class="rw-b" data-a="combine">${ic('sum')} Vereinfachen</button>`;
+        if (S.geg.some(g => K.varsOf(eq.l).concat(K.varsOf(eq.r)).includes(g.s))) h += `<button class="rw-b" data-a="werte">Werte einsetzen</button>`;
+        h += `<button class="rw-b" data-a="swap" title="Seiten tauschen">${ic('swap')}</button>`;
+      }
+    }
+    h += `<span class="rw-gap"></span>`;
+    const res = eq ? K.resultOf(eq) : null;
+    if (res && o.onResult && (!S.ges.length || S.ges.some(g => g.s === res.name))) h += `<button class="rw-b good" data-a="result">${ic('check')} Ergebnis übernehmen</button>`;
+    if (A && !manip) h += `<button class="rw-b pri" data-a="next">${ic('pen')} Nächste Zeile</button>`;
+    h += `<button class="rw-b${S.lines.length && manip ? '' : !A ? ' pri' : ''}" data-a="new">${ic('plus')} ${S.lines.length ? 'Gleichung' : 'Gleichung schreiben'}</button>`;
+    tools.innerHTML = h;
+  }
+  /* ----- Pfade: „l.0.1“ → Seite und Indexliste ----- */
+  const splitP = p => { const a = String(p).split('.'); return { s: a[0], path: a.slice(1).map(Number) }; };
+  const nodeAt = (eq, p) => { const q = splitP(p); return K.getAt(eq[q.s], q.path); };
+  /** Pfad der Größe (Zahl mit Einheit), zu der der Knoten gehört – oder null */
+  const qtyPath = (eq, p) => { const q = splitP(p); for (let path = q.path.slice(), i = 0; i < 2; i++, path = path.slice(0, -1)) { const n = K.getAt(eq[q.s], path); if (n && K.hasUnits(n) && !K.varsOf(n).length) return q.s + (path.length ? '.' + path.join('.') : ''); if (!path.length) break; } return null; };
+  const pathOf = t => { const n = t.closest('.rw-n'); return n ? (n.dataset.pp || n.dataset.p) : null; };
+
+  /* ----- Zeilen anlegen und prüfen ----- */
+  const gegSub = x => S.geg.reduce((t, g) => K.substitute(t, g.s, qNode(g)), x);
+  /** passt die neue Gleichung zu einer früheren Zeile (auch mit eingesetzten Werten oder einer eingesetzten Formel)? */
+  function judge(eq, baseId) {
+    const prior = S.lines.filter(l => eqOf(l)); if (!prior.length) return null;
+    const base = prior.find(l => l.id === baseId) || prior[prior.length - 1], cands = [base, ...prior.filter(l => l !== base).slice(-7).reverse()], pos = hasUnitsCtx() || K.hasUnits(eq.l) || K.hasUnits(eq.r);
+    const defs = [...prior.map(eqOf), ...taskFormeln().map(f => f.eq)].map(e => { const n = K.solvedFor(e); return n ? { n, x: K.solvedSide(e, n), e } : null; }).filter(Boolean);
+    const both = (E, f) => K.EQ(f(E.l), f(E.r));
+    const variants = [x => x]; if (S.geg.length) variants.push(gegSub);
+    for (const d of defs.slice(-8)) { variants.push(x => K.substitute(x, d.n, d.x)); if (S.geg.length) variants.push(x => gegSub(K.substitute(x, d.n, d.x))); }
+    let first = null;
+    for (const c of cands) { const ce = eqOf(c); for (let i = 0; i < variants.length; i++) { let r; try { const a = both(ce, variants[i]), b = both(eq, variants[i]); if (i && K.isZero(K.add([b.l, K.neg(b.r)])) ) continue; r = K.relate(a, b, { pos }); } catch (e) { r = 'unklar'; } if (first === null) first = r; if (r === 'ok') return 'ok'; if (i === 0 && c === base && (r === 'teil' || r === 'mehr')) return r; } }
+    return first || 'unklar';
+  }
+  function addLine(eq, note, k, baseId, st) {
+    const L = { id: uid(), src: K.eqSrc(eq), k: k || 'op' }; if (note) L.note = note;
+    if (st) L.st = st; else if (feedback && (k === 'frei')) { const j = judge(eq, baseId); if (j) L.st = j; }
+    S.lines.push(L); S.act = L.id; sel = []; changed(); draw(); toEnd(); return L;
+  }
+  const simp = x => K.simplify(x, { approx: hasUnitsCtx() || K.hasUnits(x) });
+  const simpEq = eq => K.EQ(simp(eq.l), simp(eq.r));
+  /** nach einer Umformung: mit voller Führung rechnet die App gleich aus */
+  function derived(eq, note, raw) { snap(); try { addLine(guide === 'gefuehrt' && !raw ? simpEq(eq) : eq, note, 'op', null, feedback ? 'ok' : null); } catch (e) { undo.pop(); say(e.message, 'bad'); } }
+
+  /* ----- Aktionen ----- */
+  function replacements(name, A) { // womit lässt sich die Variable ersetzen?
+    const out = []; const g = S.geg.find(x => x.s === name); if (g) out.push({ label: gegHtml(g), node: qNode(g), note: 'Wert eingesetzt' });
+    const srcs = [...S.lines.filter(l => l !== A).map((l, i) => ({ eq: eqOf(l), tag: 'Zeile ' + (S.lines.indexOf(l) + 1) })), ...taskFormeln().map(f => ({ eq: f.eq, tag: f.name || 'Formel' }))];
+    const seen = new Set();
+    for (const s of srcs) { if (!s.eq || K.solvedFor(s.eq) !== name) continue; const x = K.solvedSide(s.eq, name), key = K.toSrc(x); if (seen.has(key)) continue; seen.add(key); out.push({ label: `<span class="rw-eqn" style="font-size:18px">${K.eqHtml(K.EQ(K.V(name), x))}</span><small>${esc(s.tag)}</small>`, node: x, note: 'eingesetzt' }); }
+    return out;
+  }
+  function combine() {
+    const A = actLine(), eq = eqOf(A); if (!eq) return;
+    if (!sel.length) { // nur mit voller Führung: alles vereinfachen
+      let n; try { n = simpEq(eq); } catch (e) { say(e.message, 'bad'); return; }
+      if (K.eqSrc(n) === K.eqSrc(eq)) { say('Hier gibt es nichts mehr zu vereinfachen.'); return; } snap(); addLine(n, 'vereinfacht', 'op', null, feedback ? 'ok' : null); return;
+    }
+    const q = sel.map(splitP), s = q[0].s; let target, apply;
+    if (q.length === 1) { target = K.getAt(eq[s], q[0].path); apply = y => K.setAt(eq[s], q[0].path, y); }
+    else { const pp = q[0].path.slice(0, -1), par = K.getAt(eq[s], pp), idx = q.map(x => x.path[x.path.length - 1]).sort((a, b) => a - b); target = par.t === '+' ? K.add(idx.map(i => par.a[i])) : K.mul(idx.map(i => par.a[i]));
+      apply = y => { const kidsNew = par.a.filter((_, i) => !idx.includes(i)); kidsNew.splice(idx[0], 0, y); return K.setAt(eq[s], pp, par.t === '+' ? K.add(kidsNew) : K.mul(kidsNew)); }; }
+    const done = (y, note) => { const side = apply(y), n = s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side); snap(); addLine(n, note, 'op', null, feedback ? 'ok' : null); };
+    if (guide === 'gefuehrt') { let y; try { y = simp(target); } catch (e) { say(e.message, 'bad'); return; } if (K.toSrc(y) === K.toSrc(target)) { say('Hier gibt es nichts zusammenzufassen.'); return; } done(y, 'vereinfacht'); return; }
+    kbOpen({ mode: 'expr', q: `<span class="rw-eqn">${K.toHtml(target, '', { dec: hasUnitsCtx() })}</span> =`, units: K.hasUnits(target), ok(x) { if (!K.sameExpr(target, x) && !approxSame(target, x)) return 'Das stimmt noch nicht. Rechne nochmal nach.'; if (K.toSrc(x) === K.toSrc(target)) return 'Fasse zusammen oder rechne aus.'; done(x, 'zusammengefasst'); } });
+  }
+  const approxSame = (a, b) => { try { return K.relate(K.EQ(K.V('z_0'), a), K.EQ(K.V('z_0'), b), { pos: false, tol: 3e-3 }) === 'ok' && K.hasUnits(a) === K.hasUnits(b); } catch (e) { return false; } };
+  function doOp(op) {
+    const A = actLine(), eq = eqOf(A); if (!eq) return;
+    if (op === 'sq' || op === 'sqrt') { derived(K.applyOp(eq, op), K.opNote(op)); return; }
+    const run = t => { if (op === ':' && K.isZero(t)) return 'Durch 0 kann man nicht teilen.'; if (op === '*' && K.isZero(t)) return 'Mal 0 macht aus jeder Gleichung 0 = 0.'; derived(K.applyOp(eq, op, t), K.opNote(op, t)); };
+    kbOpen({ mode: 'expr', q: `Auf beiden Seiten <b style="font:700 19px serif">${{ '+': '+', '-': '−', '*': '·', ':': ':' }[op]}</b>`, units: hasUnitsCtx(), ok: run });
+  }
+  function act(a, btn) {
+    const A = actLine(), eq = eqOf(A);
+    if (a === 'close') return close();
+    if (a === 'mini') return setMini(true);
+    if (a === 'view') { view = view === 'fenster' ? 'geteilt' : 'fenster'; place(); return; }
+    if (readonly) return;
+    if (a === 'undo') { if (undo.length) { S = JSON.parse(undo.pop()); sel = []; if (kb) kbClose(); changed(); draw(); } return; }
+    if (a === 'geg') return kbOpen({ mode: 'geg', q: 'Gegeben: Größe = Wert Einheit', units: true, ok(q) { snap(); const i = S.geg.findIndex(g => g.s === q.s); if (i >= 0) S.geg[i] = q; else S.geg.push(q); changed(); draw(); } });
+    if (a === 'ges') return kbOpen({ mode: 'ges', q: 'Gesucht: Größe (und Einheit)', units: true, ok(q) { snap(); if (!S.ges.some(g => g.s === q.s)) S.ges.push(q); changed(); draw(); } });
+    if (a === 'sammlung') return openSammlung();
+    if (a === 'new') return kbOpen({ mode: 'eq', q: 'Neue Gleichung', units: hasUnitsCtx(), ok(e) { snap(); addLine(e, S.lines.length ? 'Ansatz' : '', 'ansatz'); } });
+    if (a === 'next') { if (!eq) return; return kbOpen({ mode: 'eq', q: 'Nächste Zeile', units: hasUnitsCtx(), tokens: [...K.toTokens(eq.l), { k: 'o', v: '=' }, ...K.toTokens(eq.r)], ok(e) { if (K.eqSrc(e) === K.eqSrc(eq)) return 'Das ist dieselbe Zeile – forme sie um.'; snap(); addLine(e, '', 'frei', A.id); } }); }
+    if (!eq) return;
+    if (a === 'combine') return combine();
+    if (a === 'swap') { snap(); addLine(K.EQ(eq.r, eq.l), 'Seiten getauscht', 'op', null, feedback ? 'ok' : null); return; }
+    if (a === 'werte') { const n = K.EQ(gegSub(eq.l), gegSub(eq.r)); if (K.eqSrc(n) === K.eqSrc(eq)) return; derived(n, 'Werte eingesetzt', true); return; }
+    if (a === 'result') { const r = K.resultOf(eq); if (!r) return; let v = r.value; const g = S.ges.find(x => x.s === r.name); if (g && g.u && r.unit && g.u !== r.unit) { const a1 = K.unitBase(K.parseUnit(r.unit).f), b1 = K.unitBase(K.parseUnit(g.u).f); v = v * a1.f / b1.f; } try { o.onResult((+v.toPrecision(6)).toString().replace('.', ','), g?.u || r.unit); say('Ergebnis in das Antwortfeld übernommen.', 'ok'); } catch (e) { } return; }
+    if (a === 'replace') { const p = sel[0], n = nodeAt(eq, p); const R = replacements(n.n, A); if (!R.length) return; const go = r => { const q = splitP(p), side = K.setAt(eq[q.s], q.path, K.clone(r.node)); closePop(); derived(q.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side), r.note, true); }; if (R.length === 1) return go(R[0]);
+      popup('Ersetzen durch', R.map((r, i) => `<button class="rw-fl" data-i="${i}">${r.label}</button>`).join(''), e => { const b = e.target.closest('[data-i]'); if (b) go(R[+b.dataset.i]); }); return; }
+    if (a === 'unit') { const p = qtyPath(eq, sel[0]); if (!p) return; const n = nodeAt(eq, p); let u = null; K.walk(n, x => { if (x.t === 'U') u = u || x; }); const L = K.unitsLike(u.f).filter(x => x !== K.unitText(u.f)); if (!L.length) { say('Dafür ist keine andere Einheit hinterlegt.'); return; }
+      popup('Umrechnen in', `<div class="rw-ugrid">${L.map(x => `<button class="rw-b" data-u="${esc(x)}">${esc(x)}</button>`).join('')}</div>`, e => { const b = e.target.closest('[data-u]'); if (!b) return; const y = K.convert(simp(n), b.dataset.u); closePop(); if (!y) return; const q = splitP(p), side = K.setAt(eq[q.s], q.path, y); snap(); addLine(q.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side), 'umgerechnet', 'op', null, feedback ? 'ok' : null); }); return; }
+  }
+  function openSammlung() {
+    const L = K.formelnFuer(cfg.fach, cfg.jg); let h = '', grp = '';
+    for (let i = 0; i < L.length; i++) { const f = L[i]; if (f.fach !== grp) { grp = f.fach; h += `<div class="rw-grp">${esc(grp)}</div>`; } let eqh = ''; try { eqh = K.eqHtml(K.parseEq(f.f)); } catch (e) { continue; } h += `<button class="rw-fl" data-i="${i}"><span class="rw-eqn">${eqh}</span><span><b>${esc(f.name)}</b><small>${esc(f.gr)}</small></span></button>`; }
+    h += `<div class="rw-grp">Konstanten</div><div class="rw-ugrid">${K.KONSTANTEN.map((c, i) => `<button class="rw-b" data-c="${i}">${esc(c[0])} = ${esc(c[1])} ${esc(c[2])}</button>`).join('')}</div>`;
+    popup('Formelsammlung', h, e => { const b = e.target.closest('[data-i]'), c = e.target.closest('[data-c]');
+      if (b) { const f = L[+b.dataset.i]; closePop(); snap(); addLine(K.parseEq(f.f), f.name, 'formel'); }
+      else if (c) { const k = K.KONSTANTEN[+c.dataset.c]; closePop(); snap(); const i = S.geg.findIndex(g => g.s === k[0]); const q = { s: k[0], v: k[1], u: k[2] }; if (i >= 0) S.geg[i] = q; else S.geg.push(q); changed(); draw(); } });
+  }
+  function popup(title, html, onClick) { closePop(); popEl = document.createElement('div'); popEl.className = 'rw-pop'; popEl.innerHTML = `<div class="ph"><span>${esc(title)}</span><button class="rw-hb" data-pclose aria-label="Schließen">${ic('x')}</button></div><div class="pb">${html}</div>`; el.appendChild(popEl); popEl.addEventListener('click', e => { if (e.target.closest('[data-pclose]')) return closePop(); onClick(e); }); }
+  function closePop() { popEl?.remove(); popEl = null; }
+
+  /* ----- Formel-Tastatur ----- */
+  const GREEKK = ['α', 'β', 'γ', 'Δ', 'η', 'λ', 'μ', 'π', 'ρ', 'φ', 'ω'];
+  function ctxVars() { const s = new Set(); S.geg.forEach(g => s.add(g.s)); S.ges.forEach(g => s.add(g.s)); S.lines.forEach(l => { const e = eqOf(l); if (e) [...K.varsOf(e.l), ...K.varsOf(e.r)].forEach(v => s.add(v)); }); taskFormeln().forEach(f => [...K.varsOf(f.eq.l), ...K.varsOf(f.eq.r)].forEach(v => s.add(v))); return [...s].slice(0, 16); }
+  function kbOpen(k) { closePop(); kb = { tokens: [], car: 0, abc: 0, idx: false, err: '', ...k }; kb.tokens = (k.tokens || []).map(t => ({ ...t })); kb.car = kb.tokens.length; kbEl.hidden = false; kbDraw(); drawTools(); }
+  function kbClose() { kb = null; kbEl.hidden = true; kbEl.innerHTML = ''; drawTools(); }
+  const tkHtml = t => (t.k === 'n' ? esc(t.v) : t.k === 'v' ? symHtml(t.v) : t.k === 'U' ? `<span class="rw-u">${esc(K.unitText(t.f))}</span>` : t.k === 'f' ? '√' : ({ '*': '·', '-': '−', '/': '/', '^': '^' })[t.v] || esc(t.v));
+  function kbParse() { // → { val } oder { err }
+    const T = kb.tokens; if (!T.length) return { err: '' };
+    try {
+      if (kb.mode === 'eq') { const r = K.parseLine(T); if (!r.eq) return { err: 'Es fehlt das Gleichheitszeichen.' }; return { val: r.eq, html: K.eqHtml(r.eq) }; }
+      if (kb.mode === 'expr') { if (T.some(t => t.k === 'o' && t.v === '=')) return { err: 'Hier nur ein Term, kein „=“.' }; const x = K.parseTokens(T); return { val: x, html: K.toHtml(x, '', { dec: K.hasUnits(x) }) }; }
+      if (kb.mode === 'geg') { if (T[0].k !== 'v' || !T[1] || T[1].v !== '=') return { err: 'So: s = 120 m' }; let rest = T.slice(2), u = ''; if (rest.length && rest[rest.length - 1].k === 'U') { u = K.unitText(rest.pop().f); } if (!rest.length) return { err: 'Es fehlt der Wert.' }; const x = K.parseTokens(rest); if (K.varsOf(x).length || K.hasUnits(x)) return { err: 'Der Wert muss eine Zahl sein.' }; const v = K.evalNum(x); if (!isFinite(v)) return { err: 'Der Wert muss eine Zahl sein.' };
+        const vt = rest.length === 1 && rest[0].k === 'n' ? rest[0].v : (rest.length === 2 && rest[0].v === '-' && rest[1].k === 'n' ? '-' + rest[1].v : String(+v.toPrecision(10)).replace('.', ',')); const q = { s: T[0].v, v: vt, u }; return { val: q, html: gegHtml(q) }; }
+      if (kb.mode === 'ges') { if (T[0].k !== 'v' || T.length > 2 || (T[1] && T[1].k !== 'U')) return { err: 'So: v  oder  v und eine Einheit' }; const q = { s: T[0].v, u: T[1] ? K.unitText(T[1].f) : '' }; return { val: q, html: symHtml(q.s) + (q.u ? ` <span class="rw-u">in ${esc(q.u)}</span>` : '') }; }
+    } catch (e) { return { err: e.message }; }
+    return { err: '' };
+  }
+  function kbDraw() {
+    if (!kb) return; const r = kbParse(), V = ctxVars();
+    const K8 = (label, key, cls = '', title = '') => `<button class="rw-k ${cls}" data-key="${esc(key)}"${title ? ` title="${esc(title)}" aria-label="${esc(title)}"` : ''}>${label}</button>`;
+    let keys = '';
+    if (kb.abc) { const L = kb.abc === 3 ? GREEKK : 'abcdefghijklmnopqrstuvwxyz'.split('').map(c => (kb.abc === 2 ? c.toUpperCase() : c));
+      keys = L.map(c => K8(c, 'v:' + c, 'v')).join('') + K8('abc', 'abc:1', 'sm' + (kb.abc === 1 ? ' on' : '')) + K8('ABC', 'abc:2', 'sm' + (kb.abc === 2 ? ' on' : '')) + K8('αβγ', 'abc:3', 'sm' + (kb.abc === 3 ? ' on' : '')) + K8('Index', 'idx', 'sm' + (kb.idx ? ' on' : ''), 'Tiefgestellt schreiben') + K8('=', 'o:=', 'o') + K8('123', 'abc:0', 'sm') + K8(ic('back'), 'bs', '', 'Löschen') + K8('Abbrechen', 'esc', 'sm w2');
+    } else keys = K8('7', '7') + K8('8', '8') + K8('9', '9') + K8('+', 'o:+', 'o') + K8('−', 'o:-', 'o') + K8('(', 'o:(', 'o') + K8(')', 'o:)', 'o') + K8(ic('back'), 'bs', '', 'Löschen')
+      + K8('4', '4') + K8('5', '5') + K8('6', '6') + K8('·', 'o:*', 'o') + K8(':', 'o::', 'o') + K8('<span style="font-size:14px">a/b</span>', 'o:/', '', 'Bruch') + K8('x²', 'sq', '', 'Quadrat') + K8('xⁿ', 'o:^', '', 'Hoch')
+      + K8('1', '1') + K8('2', '2') + K8('3', '3') + K8('0', '0') + K8(',', ',') + K8('√', 'sqrt', '', 'Wurzel') + K8('=', 'o:=', 'o') + K8('abc', 'abc:1', 'sm', 'Buchstaben')
+      + K8(ic('left'), 'left', '', 'nach links') + K8(ic('right'), 'right', '', 'nach rechts') + (kb.units ? K8('Einheit', 'unit', 'sm w2') : '<span class="w2" style="grid-column:span 2"></span>') + K8('Abbrechen', 'esc', 'sm w2') + K8(ic('check'), 'ok', 'ok w2', 'Fertig');
+    if (kb.abc) keys += K8(ic('check'), 'ok', 'ok w2', 'Fertig');
+    kbEl.innerHTML = `<div class="rw-kq">${kb.q || ''}</div>
+      <div class="rw-in" data-in>${kb.tokens.map((t, i) => (i === kb.car ? '<span class="rw-car"></span>' : '') + `<span class="rw-tk ${t.k === 'o' ? 'o' : ''}" data-ti="${i}">${tkHtml(t)}</span>`).join('')}${kb.car >= kb.tokens.length ? '<span class="rw-car"></span>' : ''}</div>
+      <div class="rw-pv">${r.html ? `<span class="rw-eqn">${r.html}</span>` : ''}<span class="err">${esc(kb.err || (kb.tokens.length ? r.err || '' : ''))}</span></div>
+      ${V.length ? `<div class="rw-vars">${V.map(v => `<button class="rw-k v" data-key="v:${esc(v)}">${symHtml(v)}</button>`).join('')}</div>` : ''}
+      <div class="rw-keys">${keys}</div>`;
+  }
+  function kbKey(key) {
+    if (!kb) return; const T = kb.tokens, ins = t => { T.splice(kb.car, 0, t); kb.car++; }, prev = () => T[kb.car - 1]; kb.err = '';
+    if (/^[0-9]$/.test(key)) { const p = prev(); if (kb.idx && p && p.k === 'v') p.v = p.v.includes('_') ? p.v + key : p.v + '_' + key; else if (p && p.k === 'n') p.v += key; else ins({ k: 'n', v: key }); }
+    else if (key === ',') { const p = prev(); if (p && p.k === 'n') { if (!p.v.includes(',')) p.v += ','; } else ins({ k: 'n', v: '0,' }); }
+    else if (key.startsWith('o:')) { kb.idx = false; ins({ k: 'o', v: key.slice(2) }); }
+    else if (key.startsWith('v:')) { const n = key.slice(2), p = prev(); if (kb.idx && p && p.k === 'v' && n.length === 1) p.v = p.v.includes('_') ? p.v + n : p.v + '_' + n; else if (n === 'Δ') ins({ k: 'v', v: 'Δ', pre: 1 }); else if (p && p.k === 'v' && p.pre) { p.v += n; delete p.pre; } else ins({ k: 'v', v: n }); }
+    else if (key === 'sq') { ins({ k: 'o', v: '^' }); ins({ k: 'n', v: '2' }); }
+    else if (key === 'sqrt') { ins({ k: 'f', v: 'sqrt' }); ins({ k: 'o', v: '(' }); }
+    else if (key === 'bs') { const p = prev(); if (!p) return; if (p.k === 'n' && p.v.length > 1) p.v = p.v.slice(0, -1); else if (p.k === 'v' && p.v.includes('_')) { p.v = p.v.slice(0, -1); if (p.v.endsWith('_')) p.v = p.v.slice(0, -1); } else { T.splice(kb.car - 1, 1); kb.car--; } }
+    else if (key === 'left') kb.car = Math.max(0, kb.car - 1);
+    else if (key === 'right') kb.car = Math.min(T.length, kb.car + 1);
+    else if (key.startsWith('abc:')) { kb.abc = +key.slice(4); if (!kb.abc) kb.idx = false; }
+    else if (key === 'idx') kb.idx = !kb.idx;
+    else if (key === 'unit') { popup('Einheit', `<div class="rw-ugrid">${K.UNIT_LIST.map(u => `<button class="rw-b" data-u="${esc(u)}">${esc(u)}</button>`).join('')}</div>`, e => { const b = e.target.closest('[data-u]'); if (!b) return; closePop(); ins({ k: 'U', f: K.parseUnit(b.dataset.u).f }); kbDraw(); }); return; }
+    else if (key === 'esc') return kbClose();
+    else if (key === 'ok') { const r = kbParse(); if (!r.val) { kb.err = r.err || 'Hier steht noch nichts.'; return kbDraw(); } const k = kb; const res = k.ok(r.val); if (typeof res === 'string') { if (kb === k) { kb.err = res; kbDraw(); } return; } if (kb === k) kbClose(); return; }
+    kbDraw();
+  }
+  function onKey(e) { // echte Tastatur
+    if (!kb || !el.isConnected || pill || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key; let key = null;
+    if (/^[0-9]$/.test(k)) key = k; else if (k === ',' || k === '.') key = ','; else if ('+-()=^/:'.includes(k)) key = 'o:' + k; else if (k === '*') key = 'o:*'; else if (k === 'Backspace') key = 'bs'; else if (k === 'ArrowLeft') key = 'left'; else if (k === 'ArrowRight') key = 'right'; else if (k === 'Enter') key = 'ok'; else if (k === 'Escape') key = 'esc'; else if (/^[A-Za-z]$/.test(k)) key = 'v:' + k; else if (k === '_') key = 'idx';
+    if (key) { e.preventDefault(); e.stopPropagation(); kbKey(key); }
+  }
+  document.addEventListener('keydown', onKey, true);
+
+  /* ----- Tippen und Ziehen in der aktiven Zeile ----- */
+  let drag = null;
+  body.addEventListener('pointerdown', e => {
+    if (!manip || kb) return; const line = e.target.closest('.rw-line.act'), n = e.target.closest('.rw-n'); if (!line || !n) return;
+    drag = { p: n.dataset.pp || n.dataset.p, sx: e.clientX, sy: e.clientY, on: false, id: e.pointerId };
+  });
+  body.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return; const A = actLine(), eq = eqOf(A); if (!eq) return;
+    if (!drag.on) { if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 9) return;
+      // was lässt sich bewegen? vom angefassten Knoten aus nach oben suchen
+      const q = splitP(drag.p); let info = null, path = q.path, msg = '';
+      for (let p = q.path.slice(); ; p = p.slice(0, -1)) { const m = K.moveInfo(eq, q.s, p); if (m.err === undefined) { info = m; path = p; break; } if (!msg && m.err) msg = m.err; if (!p.length) break; }
+      drag.on = true; drag.s = q.s; drag.path = path; drag.info = info; drag.msg = msg;
+      const src = body.querySelector(`.rw-line.act [data-pp="${q.s}${path.length ? '.' + path.join('.') : ''}"]`) || body.querySelector(`.rw-line.act [data-p="${q.s}${path.length ? '.' + path.join('.') : ''}"]`);
+      drag.src = src; src?.classList.add('dragsrc'); drag.ghost = document.createElement('div'); drag.ghost.className = 'rw-ghost'; drag.ghost.innerHTML = info ? K.toHtml(info.term, '', { dec: hasUnitsCtx() }) : (src ? src.innerHTML : ''); document.body.appendChild(drag.ghost);
+      try { body.setPointerCapture(e.pointerId); } catch (er) { }
+    }
+    e.preventDefault(); drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px';
+    const other = body.querySelector(`.rw-line.act .rw-s[data-s="${drag.s === 'l' ? 'r' : 'l'}"]`), eqs = body.querySelector('.rw-line.act .rw-eq'); if (!other || !eqs) return;
+    const mid = eqs.getBoundingClientRect(), cx = mid.left + mid.width / 2; drag.over = drag.s === 'l' ? e.clientX > cx : e.clientX < cx; other.classList.toggle('drop', !!drag.over && !!drag.info);
+  }, { passive: false });
+  const endDrag = e => {
+    if (!drag || (e && e.pointerId !== drag.id)) return; const d = drag; drag = null; d.ghost?.remove(); d.src?.classList.remove('dragsrc'); $$('.rw-s.drop', body).forEach(x => x.classList.remove('drop'));
+    const A = actLine(), eq = eqOf(A); if (!eq) return;
+    if (!d.on) { // Tippen: auswählen
+      const p = d.p, q = splitP(p), cur = sel.map(splitP);
+      if (sel.includes(p)) { if (sel.length === 1 && q.path.length) { let up = q.path.slice(0, -1); const par = K.getAt(eq[q.s], up); if (par && par.t === 'neg') up = up; sel = [q.s + (up.length ? '.' + up.join('.') : '')]; } else sel = sel.filter(x => x !== p); }
+      else if (cur.length && cur[0].s === q.s && q.path.length && cur.every(c => c.path.length === q.path.length && c.path.slice(0, -1).join('.') === q.path.slice(0, -1).join('.')) && ['+', '*'].includes((K.getAt(eq[q.s], q.path.slice(0, -1)) || {}).t)) sel = [...sel, p];
+      else sel = [p];
+      draw(); return;
+    }
+    if (!d.over) return;
+    if (!d.info) { say(d.msg || 'Das lässt sich so nicht auf die andere Seite bringen.'); return; }
+    const r = K.moveAcross(eq, d.s, d.path); if (r.err !== undefined) { say(r.err || 'Das geht so nicht.'); return; } sel = []; derived(r.eq, r.note);
+  };
+  body.addEventListener('pointerup', endDrag); body.addEventListener('pointercancel', e => { if (drag) { drag.over = false; endDrag(e); } });
+
+  el.addEventListener('click', e => {
+    const t = e.target, k = t.closest('[data-key]'); if (k) { kbKey(k.dataset.key); return; }
+    if (t.closest('.rw-pop')) return;
+    const ti = t.closest('[data-ti]'); if (ti && kb) { const b = ti.getBoundingClientRect(); kb.car = +ti.dataset.ti + (e.clientX > b.left + b.width / 2 ? 1 : 0); kbDraw(); return; }
+    if (t.closest('[data-in]') && kb) { kb.car = kb.tokens.length; kbDraw(); return; }
+    const a = t.closest('[data-a]'); if (a) { act(a.dataset.a, a); return; }
+    const op = t.closest('[data-op]'); if (op && !readonly) { doOp(op.dataset.op); return; }
+    if (readonly) { const ln = t.closest('[data-line]'); if (ln) { S.act = ln.dataset.line; draw(); } return; }
+    const gd = t.closest('[data-gdel]'); if (gd) { snap(); S.geg.splice(+gd.dataset.gdel, 1); changed(); draw(); return; }
+    const sd = t.closest('[data-sdel]'); if (sd) { snap(); S.ges.splice(+sd.dataset.sdel, 1); changed(); draw(); return; }
+    const sg = t.closest('[data-sug]'); if (sg) { const [v, u] = sg.dataset.sug.split('|'); kbOpen({ mode: 'geg', q: 'Welche Größe ist das? Größe = Wert Einheit', units: true, tokens: [{ k: 'o', v: '=' }, { k: 'n', v }, { k: 'U', f: K.parseUnit(u).f }], ok(q) { snap(); const i = S.geg.findIndex(g => g.s === q.s); if (i >= 0) S.geg[i] = q; else S.geg.push(q); changed(); draw(); } }); kb.car = 0; kb.abc = 1; kbDraw(); return; }
+    const gg = t.closest('[data-geg]'); if (gg) { const g = S.geg[+gg.dataset.geg]; if (kb) { if (kb.mode === 'eq' || kb.mode === 'expr') { const T = [{ k: 'n', v: g.v.replace('-', '') }, ...(g.u ? [{ k: 'U', f: K.parseUnit(g.u).f }] : [])]; if (g.v.startsWith('-')) T.unshift({ k: 'o', v: '-' }); kb.tokens.splice(kb.car, 0, ...T); kb.car += T.length; kbDraw(); } return; }
+      if (manip) { const A = actLine(), eq = eqOf(A); if (eq && [...K.varsOf(eq.l), ...K.varsOf(eq.r)].includes(g.s)) derived(K.EQ(K.substitute(eq.l, g.s, qNode(g)), K.substitute(eq.r, g.s, qNode(g))), 'Wert eingesetzt', true); else say('Diese Größe kommt in der aktiven Zeile nicht vor.'); } return; }
+    const tf = t.closest('[data-tf]'); if (tf) { const f = taskFormeln()[+tf.dataset.tf]; if (kb && kb.mode === 'eq' && !kb.tokens.length) { kb.tokens = [...K.toTokens(f.eq.l), { k: 'o', v: '=' }, ...K.toTokens(f.eq.r)]; kb.car = kb.tokens.length; kbDraw(); return; } if (kb) return; snap(); addLine(f.eq, f.name || 'Formel', 'formel'); return; }
+    const ln = t.closest('[data-line]'); if (ln && !kb && ln.dataset.line !== (actLine() || {}).id) { S.act = ln.dataset.line; sel = []; changed(); draw(); return; }
+    if (!t.closest('.rw-line.act') && !t.closest('.rw-tools') && sel.length && !kb) { sel = []; draw(); }
+  });
+
+  place(); draw(); toEnd();
+  return { el, close, state: () => JSON.parse(JSON.stringify(S)), setView(v) { view = v === 'geteilt' ? 'geteilt' : 'fenster'; if (pill) setMini(false); else place(); }, show() { setMini(false); }, summary: () => summaryOf(S) };
+}
+
+/** Kurzfassung eines gespeicherten Rechenwegs (für Übersichten): Zeilen als Text mit Vermerk */
+export function summaryOf(S) {
+  if (!S || !Array.isArray(S.lines)) return { lines: [], n: 0 };
+  const lines = S.lines.map(L => { let t = '?'; try { const r = K.fromSrc(L.src); t = r.eq ? K.eqText(r.eq) : '?'; } catch (e) { } return { text: t, note: L.note || '', st: L.st || '' }; });
+  return { n: lines.length, lines, geg: (S.geg || []).map(g => `${g.s.replace('_', '')} = ${g.v}${g.u ? ' ' + g.u : ''}`), ges: (S.ges || []).map(g => g.s.replace('_', '') + (g.u ? ' in ' + g.u : '')) };
+}
+/** Rechenweg als HTML (nur lesen, z. B. für die Korrektur) */
+export function staticHtml(S) {
+  if (!S || !Array.isArray(S.lines) || !S.lines.length) return '';
+  const rows = S.lines.map((L, i) => { let h = '?'; try { const r = K.fromSrc(L.src); if (r.eq) h = K.eqHtml(r.eq); } catch (e) { } return `<div class="rw-line" style="cursor:default"><span class="no">${i + 1}</span><div class="rw-eqn">${h}</div><span class="side">${esc(L.note || '')}</span></div>`; }).join('');
+  const s = summaryOf(S);
+  return `<div class="rw rw-static" style="position:static;display:block;background:transparent;overflow:visible">${s.geg.length || s.ges.length ? `<div class="rw-empty" style="padding:2px 4px">${s.geg.length ? 'Gegeben: ' + esc(s.geg.join(' · ')) : ''}${s.geg.length && s.ges.length ? ' — ' : ''}${s.ges.length ? 'Gesucht: ' + esc(s.ges.join(', ')) : ''}</div>` : ''}<div class="rw-lines">${rows}</div></div>`;
+}

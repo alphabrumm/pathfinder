@@ -27,7 +27,7 @@ const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return
 
 /* ---------- Design ---------- */
 /** Stand der Zusatzmodule: bei jeder Änderung an pftext/pfskin/pfexam erhöhen – sonst lädt der Browser evtl. eine alte Fassung aus dem Zwischenspeicher */
-const PF_BUILD = '2026-11-30a';
+const PF_BUILD = '2026-12-01a';
 const modUrl = f => new URL(f + (new URL(import.meta.url).search || '?v=' + PF_BUILD), import.meta.url).href;
 
 /** Farbpaletten: l = heller, d = dunkler Modus (der Lernpfad folgt dem Gerät oder dem Modus, den die Lehrkraft festlegt) */
@@ -208,6 +208,13 @@ let TEXM = null;
 /** pftex.js laden – im exportierten Lernpfad steckt es als <script id="pf-tex"> in der Datei (offline), sonst neben pathfinder.js */
 const loadTex = () => TEXM ? Promise.resolve(TEXM) : (async () => { const inl = document.getElementById('pf-tex');
   TEXM = await import(inl ? URL.createObjectURL(new Blob([inl.textContent], { type: 'text/javascript' })) : modUrl('pftex.js')); return TEXM; })();
+/* Rechenweg (Werkzeug an Rechenaufgaben): pfrechenweg.js und pfrwcore.js werden erst beim Öffnen geladen –
+   im exportierten Lernpfad stecken beide als <script id="pf-rw"> und <script id="pf-rwcore"> in der Datei (offline) */
+let RWM = null;
+const loadRW = () => RWM ? Promise.resolve(RWM) : (async () => { const a = document.getElementById('pf-rw'), c = document.getElementById('pf-rwcore'), blob = t => URL.createObjectURL(new Blob([t], { type: 'text/javascript' }));
+  if (a && c) { globalThis.__pfRwCore = blob(c.textContent); RWM = await import(blob(a.textContent)); } else RWM = await import(modUrl('pfrechenweg.js')); return RWM; })();
+const RW_MINT = /mathe|physik|chemie|informatik|natur|technik|biologie|\bnut\b|\bmint\b/i;
+const RW_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:5px"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h4M8 16h2M12 16h4"/></svg>';
 /** Text einer Karte (Zuordnen, Sortieren, Satzpuzzle) oder eines Titels: Formeln $…$ als MathML, sonst nur maskiert */
 const txH = t => { t = String(t ?? ''); if (!TEXM || !t.includes('$')) return esc(t);
   const re = new RegExp(TEXM.TEX_RE.source, 'g'); let out = '', last = 0, m;
@@ -379,6 +386,9 @@ export function startPathFinder(opts = {}) {
   if (!opts.player && !TEXM) loadTex().then(() => { if (/\$[^$\s]/.test(JSON.stringify(doc || {})) && !document.activeElement?.closest?.('[data-f]')) try { render(); } catch (e) { } }, () => { }); // Formeln im Editor; Karten mit $…$ danach als Formel zeigen
   else if (!TEXM && /\$[^$\s]/.test(JSON.stringify(opts.doc || {}))) loadTex().then(() => { try { render(); } catch (e) { } }, () => { }); // Karten (Zuordnen, Sortieren …) mit $…$: Formeln nachladen
   const T = { ...CORE }, FIELDS = {};
+  // Formularfeld für Listen des Rechenwegs (Gegeben, Gesucht, Formeln): ein Textfeld, Einträge mit „;“ getrennt
+  FIELDS.rwlist = { html: (f, v) => `<label>${esc(f.l)}<input type="text" data-rwl="${f.k}" value="${esc((v || []).join('; '))}" placeholder="${esc(f.ph || '')}" autocapitalize="off" spellcheck="false">${f.help ? `<span class="help">${esc(f.help)}</span>` : ''}</label>`,
+    input: (t, b) => { if (!t.dataset?.rwl) return; const L = t.value.split(/\s*;\s*/).map(x => x.trim()).filter(Boolean), k = t.dataset.rwl.split('.')[1]; b.rw = b.rw || {}; if (L.length) b.rw[k] = L; else delete b.rw[k]; } };
   for (const p of plugins) { Object.assign(T, p.blocks || {}); Object.assign(FIELDS, p.fields || {}); if (p.css) { const st = document.createElement('style'); st.textContent = p.css; document.head.appendChild(st); } }
   const def = b => T[b.type];
   const isCheck = b => !b.hide && (CORE_CHECK.has(b.type) || !!def(b)?.check?.(b)); // ausgeblendete Bausteine zählen nirgends
@@ -479,7 +489,7 @@ export function startPathFinder(opts = {}) {
   const pageOfSid = (PG, sid) => PG.findIndex(p => p.some(sg => sg.s.id === sid));
   let aiEl = null, aiLog = [], aiDraft = '', aiSt = '', aiBk = ''; // KI-Assistent (schwebendes Fenster): gewählte Station ('*' = alles) und Baustein ('*' = ganze Station)
   let hist = [JSON.stringify(doc)], fut = [], pending = null;
-  const freshProg = () => ({ solved: {}, quiz: {}, tips: {}, sol: {}, visited: {}, tries: {}, ans: {}, w: {}, start: Date.now(), active: 0 }); // w: Eingaben in Widgets
+  const freshProg = () => ({ solved: {}, quiz: {}, tips: {}, sol: {}, visited: {}, tries: {}, ans: {}, w: {}, rw: {}, start: Date.now(), active: 0 }); // w: Eingaben in Widgets, rw: Rechenwege je Aufgabe
   let prog = freshProg();
   /* Aktive Bearbeitungszeit: zählt nur, solange die Seite sichtbar ist und in den letzten 2 Minuten benutzt wurde */
   let lastUse = Date.now();
@@ -506,9 +516,9 @@ export function startPathFinder(opts = {}) {
   function progSave() {
     if (!PLAYER || opts.readonly) return; // nur ansehen (z. B. beendete Einheit): nichts speichern, nichts melden
     const keep = { solved: prog.solved, tips: prog.tips, sol: prog.sol, visited: prog.visited, start: prog.start, active: prog.active, sent: prog.sent, quiz: prog.quiz, ...(EXAMF() ? { ans: prog.ans } : {}), ...(host.onProgress ? { here: curSid } : {}),
-      ...(prog.w && Object.keys(prog.w).length ? { w: prog.w } : {}) };
+      ...(prog.w && Object.keys(prog.w).length ? { w: prog.w } : {}), ...(prog.rw && Object.keys(prog.rw).length ? { rw: prog.rw } : {}) };
     let txt = JSON.stringify(keep);
-    if (scorm) { const k = { ...keep }; let t = txt; if (t.length > 4000) { delete k.w; t = JSON.stringify(k); } if (t.length > 4000) { delete k.quiz; t = JSON.stringify(k); } scorm.report(t); } // SCORM 1.2: höchstens 4096 Zeichen
+    if (scorm) { const k = { ...keep }; let t = txt; if (t.length > 4000) { delete k.rw; t = JSON.stringify(k); } if (t.length > 4000) { delete k.w; t = JSON.stringify(k); } if (t.length > 4000) { delete k.quiz; t = JSON.stringify(k); } scorm.report(t); } // SCORM 1.2: höchstens 4096 Zeichen
     LS.set(PROGKEY, txt); // im Browser vollständig (auch Widget-Eingaben)
     if (host.onProgress) try { host.onProgress(progSummary(), clone(keep)); } catch (e) { } // eingebettet (probe, Modul Unterricht): Stand an die Lehrkraft
   }
@@ -542,7 +552,7 @@ export function startPathFinder(opts = {}) {
   function undo() { if (pending) commit(); if (hist.length < 2) return; fut.push(hist.pop()); doc = JSON.parse(hist[hist.length - 1]); save(); render(); updUndo(); drawPanel?.(); aiSync(); }
   function redo() { if (!fut.length) return; const s = fut.pop(); hist.push(s); doc = JSON.parse(s); save(); render(); updUndo(); drawPanel?.(); }
   function updUndo() { if (!$('#bUndo')) return; $('#bUndo').disabled = hist.length < 2; $('#bRedo').disabled = !fut.length; }
-  function openDoc(d) { if (!PLAYER && d.form !== 'pruefung' && (convertNext || (!formOk(d.form) && formOk('pruefung')))) { const r = toExam(d); d = r.d; setTimeout(() => toast(examTakenMsg(r), 5000), 60); } convertNext = false; if (pending) commit(); if (panelOpen) { panelWhat = 'design'; hidePanel(); } doc = migrate(d); hist = [JSON.stringify(doc)]; fut = []; prog = prevLoad(); if (solvedView) { solvedView = false; progReal = null; mode = 'preview'; modeBtns(); } selId = null; curSid = null; pageNo = null; host.reset?.(); save(); render(); updUndo(); scroller.scrollTop = 0; drawPanel(); aiSync(); }
+  function openDoc(d) { rwClose(); if (!PLAYER && d.form !== 'pruefung' && (convertNext || (!formOk(d.form) && formOk('pruefung')))) { const r = toExam(d); d = r.d; setTimeout(() => toast(examTakenMsg(r), 5000), 60); } convertNext = false; if (pending) commit(); if (panelOpen) { panelWhat = 'design'; hidePanel(); } doc = migrate(d); hist = [JSON.stringify(doc)]; fut = []; prog = prevLoad(); if (solvedView) { solvedView = false; progReal = null; mode = 'preview'; modeBtns(); } selId = null; curSid = null; pageNo = null; host.reset?.(); save(); render(); updUndo(); scroller.scrollTop = 0; drawPanel(); aiSync(); }
 
   function findBlock(id) {
     for (const st of doc.stations) { const i = st.blocks.findIndex(b => b.id === id); if (i >= 0) return { st, i, b: st.blocks[i] }; }
@@ -983,7 +993,7 @@ export function startPathFinder(opts = {}) {
       case 'task': {
         if (b.answer) { // Ergebnis eintippen und prüfen lassen
           const st = prog.quiz[b.id];
-          const btn = `<span class="lp-answer"><input data-ans value="${esc(st?.v || '')}" placeholder="${esc(b.answerPh || 'Ergebnis')}" autocomplete="off" autocapitalize="off" spellcheck="false"${ok ? ' disabled' : ''}><button class="lp-btn" data-run="answer"${ok ? ' disabled' : ''}>Prüfen</button></span>`
+          const btn = `<span class="lp-answer"><input data-ans value="${esc(st?.v || '')}" placeholder="${esc(b.answerPh || 'Ergebnis')}" autocomplete="off" autocapitalize="off" spellcheck="false"${ok ? ' disabled' : ''}><button class="lp-btn" data-run="answer"${ok ? ' disabled' : ''}>Prüfen</button>${rwSetup(b) ? `<button class="lp-btn alt" data-run="rw" data-rwbtn title="Rechenweg notieren">${RW_ICON}Rechenweg${rwCount(b.id)}</button>` : ''}</span>`
             + (st && !E() ? `<div class="fb" style="color:var(${st.ok ? '--good' : '--bad'})">${st.ok ? '✓ Richtig!' : '✗ Das stimmt noch nicht. Rechne nochmal nach.'}</div>` : '');
           return wrap(b, taskCard(b, { buttons: btn, hint: `Richtig ist: <b>${esc(b.answer.split('|').join(' oder '))}</b>` }));
         }
@@ -2096,7 +2106,15 @@ export function startPathFinder(opts = {}) {
     reveal: [{ k: 'summary', l: 'Überschrift der Klappbox', t: 'text' }],
     file: [{ k: 'data', l: 'Datei', t: 'file' }, { k: 'name', l: 'Dateiname', t: 'text' }],
     html: [{ k: 'html', l: 'HTML', t: 'code', help: 'Wird für Schüler so angezeigt. Skripte laufen erst im exportierten Lernpfad.' }],
-    task: [{ k: 'title', l: 'Titel', t: 'text' }, { k: 'answer', l: 'Ergebnis zur Selbstkontrolle (optional)', t: 'text', help: 'Leer = Schüler hakt „Erledigt“ ab. Sonst tippen sie das Ergebnis ein; mehrere richtige mit | trennen. Zahlen werden mit Komma oder Punkt erkannt.', show: () => !doc.skin && !EXAMF() }, { k: 'answer', l: 'Ergebnis (wird automatisch bewertet)', t: 'text', help: 'Leer = Schüler schreiben eine freie Antwort, die du bewertest. Mehrere richtige mit | trennen; Zahlen werden mit Komma oder Punkt erkannt.', show: () => EXAMF() }, { k: 'tips', l: 'Tipps (werden nacheinander aufgedeckt)', t: 'list', ph: 'Tipp', vis: 'tipsHide', show: () => !EXAMF() }, { k: 'solution', l: 'Lösung zum Aufdecken (leer = keine)', t: 'text', show: () => !EXAMF() }, { k: 'solution', l: 'Musterlösung (nur für dich bei der Korrektur)', t: 'text', show: () => EXAMF() }, { k: 'solHide', l: 'Lösung für Schüler sichtbar', t: 'shown', show: b => !!b.solution && !EXAMF() }, { k: 'img', l: 'Bild oder GIF zur Aufgabe', t: 'image' }, XP],
+    task: [{ k: 'title', l: 'Titel', t: 'text' }, { k: 'answer', l: 'Ergebnis zur Selbstkontrolle (optional)', t: 'text', help: 'Leer = Schüler hakt „Erledigt“ ab. Sonst tippen sie das Ergebnis ein; mehrere richtige mit | trennen. Zahlen werden mit Komma oder Punkt erkannt.', show: () => !doc.skin && !EXAMF() }, { k: 'answer', l: 'Ergebnis (wird automatisch bewertet)', t: 'text', help: 'Leer = Schüler schreiben eine freie Antwort, die du bewertest. Mehrere richtige mit | trennen; Zahlen werden mit Komma oder Punkt erkannt.', show: () => EXAMF() },
+      { k: 'rw.view', l: 'Rechenweg-Werkzeug an dieser Aufgabe', t: 'select', o: [['', 'wie im Lernpfad eingestellt'], ['fenster', 'schwebendes Fenster'], ['geteilt', 'geteilte Ansicht neben der Aufgabe'], ['aus', 'aus']], help: 'Schüler notieren ihren Rechenweg (Gegeben, Gesucht, Formeln, Umformungen). Die Lehrkraft sieht ihn mit dem Arbeitsstand.', show: b => !!b.answer && !EXAMF() && !NOLEARN() && !doc.skin },
+      { k: 'rw.guide', l: 'Führung im Rechenweg', t: 'select', o: [['', 'wie im Lernpfad eingestellt'], ['frei', 'frei – Schüler schreiben jede Zeile selbst, die App prüft nur'], ['halb', 'halb – Umformung wählen, zusammenfassen müssen sie selbst'], ['gefuehrt', 'geführt – die App rechnet nach jeder Umformung aus']], show: b => !!b.answer && !EXAMF() && !NOLEARN() && !doc.skin && b.rw?.view !== 'aus' },
+      { k: 'rw.start', l: 'Rechenweg: Startgleichung (optional)', t: 'text', help: 'z. B. 3x + 5 = 11 – damit beginnt der Rechenweg.', show: b => !!b.answer && !EXAMF() && !NOLEARN() && !doc.skin && b.rw?.view !== 'aus' },
+      { k: 'rw.geg', l: 'Rechenweg: Gegeben (optional, mit ; trennen)', t: 'rwlist', ph: 's = 120 m; t = 8 s', show: b => !!b.answer && !EXAMF() && !NOLEARN() && !doc.skin && b.rw?.view !== 'aus' },
+      { k: 'rw.ges', l: 'Rechenweg: Gesucht (optional)', t: 'rwlist', ph: 'v in km/h', show: b => !!b.answer && !EXAMF() && !NOLEARN() && !doc.skin && b.rw?.view !== 'aus' },
+      { k: 'rw.formeln', l: 'Rechenweg: Formeln zur Aufgabe (optional, mit ; trennen)', t: 'rwlist', ph: 'v = s/t; F = m*a', help: 'Schreibweise: * für mal, / für Bruch, ^ für hoch, sqrt(…) für Wurzel, E_kin für Indizes. Mit Namen: Geschwindigkeit :: v = s/t', show: b => !!b.answer && !EXAMF() && !NOLEARN() && !doc.skin && b.rw?.view !== 'aus' },
+      { k: 'rw.nur', l: 'Nur diese Formeln anbieten (ohne Formelsammlung)', t: 'check', show: b => !!b.answer && !EXAMF() && !NOLEARN() && !doc.skin && b.rw?.view !== 'aus' && !!b.rw?.formeln?.length },
+      { k: 'tips', l: 'Tipps (werden nacheinander aufgedeckt)', t: 'list', ph: 'Tipp', vis: 'tipsHide', show: () => !EXAMF() }, { k: 'solution', l: 'Lösung zum Aufdecken (leer = keine)', t: 'text', show: () => !EXAMF() }, { k: 'solution', l: 'Musterlösung (nur für dich bei der Korrektur)', t: 'text', show: () => EXAMF() }, { k: 'solHide', l: 'Lösung für Schüler sichtbar', t: 'shown', show: b => !!b.solution && !EXAMF() }, { k: 'img', l: 'Bild oder GIF zur Aufgabe', t: 'image' }, XP],
     quiz: [{ k: 'qs', l: 'Fragen', t: 'qs' }, XP],
     gap: [{ k: 'title', l: 'Überschrift / Arbeitsauftrag (optional)', t: 'text' }, { k: 'bank', l: 'Begriffe zum Ziehen anbieten (statt Tippen)', t: 'check' }, { k: 'free', l: 'Frei (z. B. Hypothese): jede Wahl zählt, die Wortbank zeigt alle Möglichkeiten aus [[a|b|c]]', t: 'check' }, { k: 'extra', l: 'Zusätzliche falsche Begriffe (Ablenker)', t: 'list', ph: 'Begriff', show: b => b.bank }, { k: 'heft', l: 'Als Hefteintrag gestalten (mit Titel)', t: 'check' },
       { k: 'heftBg', l: 'Hintergrund des Hefteintrags', t: 'select', o: HEFT_BG, show: b => b.heft }, { k: 'heftFont', l: 'Schrift des Hefteintrags', t: 'select', o: HEFT_FONT, show: b => b.heft }, XP],
@@ -2370,6 +2388,9 @@ export function startPathFinder(opts = {}) {
         <span class="help">${doc.form === 'challenge' ? 'Challenge: mit XP-Leiste und Rang – spielerisch.' : SURVEYF() ? 'Befragung: Umfrage, Fragebogen oder Gesprächsbogen – Fragen ohne richtig oder falsch (Skala, Auswahl, Raster, offene Frage, Datum). Ausgefüllt wird in probe; jede Station ist ein Abschnitt.' : EXAMF() ? 'Digitale Prüfung: Punkte für jede Aufgabe, keine Tipps, Lösungen oder Sperren. Schüler sehen keine Rückmeldung; bewertet wird nach der Abgabe. Aufgaben ohne Ergebnis und Freitexte bewertest du selbst.' : 'Lernpfad: Stationen der Reihe nach, ruhig und übersichtlich.'}</span>
         ${NOLEARN() ? '' : `<label class="chk"><input type="checkbox" id="ptsIn"${doc.pointsOn ? ' checked' : ''}>Punkte für Aufgaben vergeben</label><span class="help">Die Punkte stehen links neben jeder Aufgabe, lassen sich dort anpassen und zählen im SCORM-Lernpaket.</span>`}
         <label class="chk"><input type="checkbox" id="pagesIn"${doc.pages === 'stationen' ? ' checked' : ''}>Stationen auf eigene Seiten</label><span class="help">Schüler sehen jede Station auf einer eigenen Seite und blättern mit „Weiter“ und „Zurück“. Weitere Seitenumbrüche: Baustein „Nächste Seite“ (＋ unter einem Baustein).</span>
+        ${NOLEARN() || doc.skin ? '' : `<label>Rechenweg an Rechenaufgaben<select id="rwViewIn">${[['', 'automatisch – in MINT-Fächern'], ['geteilt', 'geteilte Ansicht neben der Aufgabe'], ['fenster', 'schwebendes Fenster'], ['aus', 'aus']].map(([k, n]) => `<option value="${k}"${(doc.rw?.view || '') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+        <label>Führung im Rechenweg<select id="rwGuideIn">${[['', 'frei – Schüler schreiben jede Zeile selbst, die App prüft nur'], ['halb', 'halb – Umformung wählen, zusammenfassen müssen sie selbst'], ['gefuehrt', 'geführt – die App rechnet nach jeder Umformung aus']].map(([k, n]) => `<option value="${k}"${(doc.rw?.guide || '') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+        <span class="help">Werkzeug, mit dem Schüler ihren Rechenweg notieren (Gegeben, Gesucht, Formeln, Umformungen). Es erscheint an Aufgaben mit Ergebnis; einzelne Aufgaben können es anders einstellen (⚙).</span>`}
         </fieldset>
         ${metaUI()}
         <fieldset><legend>Aussehen</legend>
@@ -2429,6 +2450,7 @@ ${d.theme === 'lumi' ? `<span class="help">„Lumi“: Nachthimmel mit Pixel-Ste
       if (t.id === 'patIn') { if (t.value.trim()) { doc.design.pattern = t.value.trim(); render(); $$('[data-pat]', el).forEach(x => x.setAttribute('aria-pressed', 'false')); } }
       if (t.id === 'ptsIn') { doc.pointsOn = t.checked; render(); }
       if (t.id === 'pagesIn') { if (t.checked) doc.pages = 'stationen'; else delete doc.pages; render(); }
+      if (t.id === 'rwViewIn' || t.id === 'rwGuideIn') { doc.rw = doc.rw || {}; const k = t.id === 'rwViewIn' ? 'view' : 'guide'; if (t.value) doc.rw[k] = t.value; else delete doc.rw[k]; if (!Object.keys(doc.rw).length) delete doc.rw; render(); }
       if (t.id === 'patK') { doc.design.patDensity = +t.value; applyDesign(); }
       if (t.id === 'divColIn') { doc.design.divColor = t.value; applyDesign(); $$('[data-divpal]', el).forEach(x => x.setAttribute('aria-pressed', 'false')); t.closest('.ed-color')?.setAttribute('aria-pressed', 'true'); }
       if (t.id === 'patO') { doc.design.patOpacity = +t.value; applyDesign(); }
@@ -4067,12 +4089,41 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   }
 
   /* ---------- Knöpfe in Lernpfaden ---------- */
+  /* ---------- Rechenweg: Werkzeug an Rechenaufgaben (nicht in Prüfungen) ---------- */
+  var rwOpen = null, rwT = 0; // var: render() läuft schon, bevor diese Zeile erreicht ist
+  function rwCount(id) { const n = prog.rw?.[id]?.lines?.length || 0; return n ? ` <span data-rwn>(${n})</span>` : ' <span data-rwn></span>'; }
+  /** Einstellungen des Rechenwegs für eine Aufgabe – null, wenn er dort nicht erscheint */
+  function rwSetup(b) {
+    if (!b || b.type !== 'task' || !b.answer || EXAMF() || NOLEARN() || doc.skin) return null;
+    const own = b.rw || {}, all = doc.rw || {}, view = own.view || all.view || '';
+    const has = !!(prog.rw?.[b.id]?.lines?.length || prog.rw?.[b.id]?.geg?.length); // schon etwas notiert: bleibt erreichbar (auch für die Lehrkraft im Nur-Lesen)
+    if (PLAYER && opts.readonly && !has) return null;
+    if (view === 'aus' && !has) return null;
+    const fachText = [doc.meta?.fach, opts.fach, doc.kicker].filter(Boolean).join(' '), numeric = /^\s*[-+]?\d/.test(String(b.answer).split('|')[0]);
+    if (!has && !view && !own.guide && !own.start && !own.formeln && !own.geg && !own.ges && !(fachText.trim() ? RW_MINT.test(fachText) : numeric)) return null; // ohne Angabe nur in MINT-Fächern
+    const jg = +doc.meta?.jg || +opts.jg || +((String(doc.kicker || '').match(/\b(5|6|7|8|9|1[0-3])\b/) || [])[1] || 0);
+    return { view: (view === 'aus' ? '' : view) || (innerWidth >= 900 ? 'geteilt' : 'fenster'), guide: own.guide || all.guide || 'frei', cfg: { geg: own.geg || [], ges: own.ges || [], start: own.start || '', formeln: own.formeln || [], nur: !!own.nur, fach: fachText, jg } };
+  }
+  function rwClose() { if (rwOpen) { const r = rwOpen; rwOpen = null; try { r.api.close(); } catch (e) { } } }
+  async function openRw(id) {
+    const r = findBlock(id), cf = r && rwSetup(r.b); if (!cf) return; const b = r.b;
+    if (rwOpen) { const same = rwOpen.id === id; rwClose(); if (same) return; } // derselbe Knopf schließt wieder
+    let M; try { M = await loadRW(); } catch (e) { toast('Der Rechenweg konnte nicht geladen werden.'); return; }
+    if (!prog.rw) prog.rw = {};
+    const mark = () => { const n = $(`.blk[data-id="${id}"] [data-rwn]`, lp), k = prog.rw[id]?.lines?.length || 0; if (n) n.textContent = k ? `(${k})` : ''; };
+    const api = M.openRechenweg({ dock: scroller, theme: lp, view: cf.view, guide: cf.guide, title: plain(b.title), text: plain(b.html), cfg: cf.cfg, state: prog.rw[id] || null, readonly: !!(PLAYER && opts.readonly) || solvedView,
+      onChange: s => { prog.rw[id] = s; mark(); clearTimeout(rwT); rwT = setTimeout(() => { if (PLAYER) progSave(); else prevSave(); }, 400); },
+      onResult: v => { const inp = $(`.blk[data-id="${id}"] [data-ans]`, lp); if (inp && !inp.disabled) { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); } },
+      onClose: () => { if (rwOpen && rwOpen.api === api) rwOpen = null; } });
+    rwOpen = { id, api };
+  }
   function runAction(id, a) {
     const r = findBlock(id); if (!r) return;
     const b = r.b, t = def(b);
     if (t?.run) { t.run(a, b, ctx); return; }
     if (E() && a !== 'download') { toast('In der <b>Vorschau</b> (⌘P) ausprobieren'); return; }
     if (b.type === 'widget') { expRun(a, b); return; }
+    if (a === 'rw') { openRw(id); return; }
     if (a === 'done') { prog.solved[id] = !prog.solved[id]; render(); }
     if (a === 'answer') {
       const inp = $(`.blk[data-id="${id}"] [data-ans]`, lp), v = inp?.value || '';
@@ -4249,7 +4300,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         if (isCheck(b) && !prog.solved[b.id]) { solveInto(prog, b); n++; }
       }
     });
-    if (bid && !keep) { delete prog.solved[bid]; delete prog.quiz[bid]; delete prog.quiz[bid + ':chk']; delete prog.tries[bid]; delete prog.sol[bid]; delete prog.tips[bid]; }
+    if (bid && !keep) { delete prog.solved[bid]; delete prog.quiz[bid]; delete prog.quiz[bid + ':chk']; delete prog.tries[bid]; delete prog.sol[bid]; delete prog.tips[bid]; if (prog.rw) delete prog.rw[bid]; }
     return n;
   }
   /** zum Baustein (oder zur Station) springen, ohne dass die Stationsleiste ihn verdeckt */
@@ -4288,6 +4339,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     scroller.scrollTop += el.getBoundingClientRect().top - top - a.off;
   }
   function setMode(m, upto) {
+    rwClose();
     if (pending) commit();
     const anchor = viewAnchor();
     const fromEdit = mode === 'edit' && m !== 'edit', tBid = fromEdit && selId && findBlock(selId) ? selId : null;
@@ -4449,6 +4501,7 @@ ${SC}`;
     const js = (await fetchText('pathfinder.js')).replace(/<\/script/gi, '<\\/script');
     const json = JSON.stringify(d).replace(/</g, '\\u003c');
     let texSrc = ''; if (/\$[^$\s]/.test(json)) try { texSrc = (await fetchText('pftex.js')).replace(/<\/script/gi, '<\\/script'); } catch (e) { } // Formeln in Karten: offline mitliefern
+    let rwSrc = ''; if (!NOLEARN() && (d.stations || []).some(st => st.blocks.some(b => rwSetup(b)))) try { const sc = t => t.replace(/<\/script/gi, '<\\/script'); rwSrc = `\n<script type="text/plain" id="pf-rwcore">${sc(await fetchText('pfrwcore.js'))}${SC}\n<script type="text/plain" id="pf-rw">${sc(await fetchText('pfrechenweg.js'))}${SC}`; } catch (e) { } // Rechenweg: offline mitliefern
     let logo = ''; if (opts.logo) { try { logo = opts.logo.startsWith('data:') ? opts.logo : await fetchData(new URL(opts.logo, location.href).href, /\.svg(\?|$)/i.test(opts.logo) ? 'image/svg+xml' : 'image/png'); } catch (e) { } }
     return `<!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -4456,7 +4509,7 @@ ${SC}`;
 <style>${css}</style></head>
 <body class="pf-player"><div class="app"><section class="lpwrap"><div class="lp-scroll" id="scroll"><div class="lp" id="lp"></div></div></section></div>
 <script type="application/json" id="pf-doc">${json}${SC}${texSrc ? `
-<script type="text/plain" id="pf-tex">${texSrc}${SC}` : ''}${app ? await appScripts(app, SC) : ''}
+<script type="text/plain" id="pf-tex">${texSrc}${SC}` : ''}${rwSrc}${app ? await appScripts(app, SC) : ''}
 <script type="module">
 ${js}
 ${app ? 'const pfApp = await pfLoadApp();' : 'const pfApp = null;'}

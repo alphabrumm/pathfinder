@@ -986,6 +986,7 @@ label.lp-btn { display: inline-flex; align-items: center; justify-content: cente
 /* nur ansehen (eingebettet, z. B. beendete Einheit): Bausteine nicht bedienbar, Scrollen geht */
 .lp.pf-ro .blk { pointer-events: none; }
 .lp.pf-ro .blk details, .lp.pf-ro .blk summary { pointer-events: auto; }
+.lp.pf-ro .blk [data-rwbtn] { pointer-events: auto; } /* Rechenweg ansehen geht auch im Nur-Lesen */
 
 /* ---------- Formeln (LaTeX → MathML, core/pftex.js) ---------- */
 .pf-tex { display: inline-block; white-space: nowrap; vertical-align: middle; max-width: 100%; overflow-x: auto; }

@@ -52,6 +52,26 @@ die Seite später sehen. Gebaut für das iPad (mit oder ohne Tastatur).
 * **Indizes und Hochzahlen** im Text: `v_A`, `v_{End}`, `m/s^2`, `10^{-3}`.
 * Normaler Text nach einem Quiz, Lückentext usw. ist erlaubt: Er steht nach einer Leerzeile und beendet den Abschnitt.
 
+## Rechenweg (Lernpfad, Challenge)
+
+An Aufgaben mit Ergebnis („Antwort:“) erscheint in MINT-Fächern der Knopf **Rechenweg**. Schüler notieren dort Gegeben und
+Gesucht als Chips, holen Formeln (aus der Aufgabe oder der eingebauten Sammlung nach Fach und Jahrgangsstufe) und formen
+Gleichungen um, statt jede Zeile neu zu schreiben: Term über das Gleichheitszeichen ziehen, Operation auf beiden Seiten,
+antippen und zusammenfassen, Werte einsetzen, Formel in Formel einsetzen, Einheit umrechnen. Jede Zeile trägt ihren
+Vermerk („| − 5“); das Ergebnis lässt sich ins Antwortfeld übernehmen. Der Rechenweg wird mit dem Arbeitsstand
+gespeichert (`prog.rw`) und ist für die Lehrkraft im Nur-Lesen sichtbar. Nicht in Prüfungen und Befragungen.
+
+- **Ansicht** (`Rechenweg: fenster | geteilt | aus`): schwebendes Fenster (verschieben, Größe ändern, zur Pille einklappen)
+  oder geteilte Ansicht neben dem Lernpfad (im Hochformat darunter). Ohne Angabe: geteilt ab 900 px Breite, sonst Fenster.
+- **Führung** (`frei | halb | geführt`): *frei* – Schüler schreiben jede Zeile selbst (Formel-Tastatur), die App prüft nur,
+  ob sie zu einer früheren Zeile passt; *halb* – Umformung per Geste oder Knopf, zusammenfassen und ausrechnen müssen sie
+  selbst; *geführt* – die App rechnet nach jeder Umformung aus. Ohne Angabe: frei.
+- Im Kopf gilt die Angabe für den ganzen Lernpfad, an der Aufgabe für diese Aufgabe; dort auch `Rechenweg-Start:`,
+  `Rechenweg-Gegeben:`, `Rechenweg-Gesucht:`, `Rechenweg-Formel:` und `Rechenweg-Sammlung: aus`.
+- Technik: `core/pfrwcore.js` (Rechenkern ohne DOM: Termbaum, exakte Brüche, Einheiten, Vergleich zweier Gleichungen;
+  Tests: `node tools/test-rechenweg.mjs`) und `core/pfrechenweg.js` (Oberfläche). Beide werden erst beim Öffnen geladen
+  und im exportierten Lernpfad nur mitgeliefert, wenn er Rechenaufgaben enthält.
+
 ## Befragung
 
 Vierte Art neben Lernpfad, Challenge und Prüfung (`doc.form = 'befragung'`, 📂 Dokumente → ＋ Neue Befragung): Umfragen,
