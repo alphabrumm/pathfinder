@@ -813,12 +813,43 @@ export function openRechenweg(o = {}) {
   }
   /** lässt sich die Auswahl trivial ausrechnen (Zahlen, gleichartige Terme)? → Ergebnis oder null */
   function foldsTo(x) { const m = []; let y; try { y = foldC(x, [], m, true); } catch (e) { return null; } if (!m.length || K.toSrc(y) === K.toSrc(x)) return null; try { if (K.toSrc(normNeg(simp(y))) !== K.toSrc(y)) return null; } catch (e) { return null; } return y; } // nur, wenn danach nichts mehr zu tun bleibt (sonst Eingabefeld)
-  function foldSel() { const A = actLine(), eq = eqOf(A), T = eq && selTarget(eq); if (!T) return; const y = foldsTo(T.target); if (!y) return; const side = T.apply(y), n = T.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side); snap(); sel = []; openG = -1; addLine(n, 'zusammengefasst', 'op', null, feedback ? 'ok' : null); ev('zusammengefasst'); }
+  /** eine Zeile mit „vorher“-Ansicht zeigen: die Stellen blinken gelb und lösen sich dann zum neuen Stand auf */
+  function showCalc(eqBefore, paths) { const L1 = actLine(); if (!L1 || !paths.length) return; calcShow = { id: L1.id, eq: eqBefore, paths }; draw(); const st0 = body.querySelector('.rw-line.act .rw-stage'); paths.forEach(k2 => st0 && nodeEl(st0, k2)?.classList.add('calc')); clearTimeout(calcT); calcT = setTimeout(calcEnd, 1300); }
+  function foldSel() { const A = actLine(), eq = eqOf(A), T = eq && selTarget(eq); if (!T) return; const y = foldsTo(T.target); if (!y) return; const side = T.apply(y), n = T.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side), keys = sel.slice();
+    snap(); sel = []; openG = -1; noFold = true; try { addLine(n, 'zusammengefasst', 'op', null, feedback ? 'ok' : null); } finally { noFold = false; } showCalc(eq, keys); ev('zusammengefasst'); }
+  /* Ausmultiplizieren: 1. Faktor vor der Klammer blinkt türkis, 2. er wandert zu jedem Summanden (Zwischenzeile „2·x + 2·3“),
+     3. was sich ausrechnen lässt, blinkt gelb und wird zur nächsten Zeile. Sonst (z. B. (a + b)(c + d)): Auswahl blinkt, dann Ergebnis. */
   function expandSel() {
-    const A = actLine(), eq = eqOf(A), T = eq && selTarget(eq); if (!T) return; let y; try { y = simp(T.target); } catch (e) { say(e.message, 'bad'); return; }
-    if (K.toSrc(y) === K.toSrc(T.target)) { say('Hier gibt es nichts zu vereinfachen.'); return; }
-    const side = T.apply(y), n = T.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side); snap(); addLine(n, 'vereinfacht', 'op', null, feedback ? 'ok' : null); ev('zusammengefasst');
+    { const A0 = actLine(), e0 = A0 && eqOf(A0); if (e0 && sel.length === 1) { const q = splitP(sel[0]); if (q.path.length) { const par = K.getAt(e0[q.s], q.path.slice(0, -1)); if (par && par.t === 'neg') sel = [pkey(q.s, q.path.slice(0, -1))]; } } } // −3(2x − 4): das Minus wird mit ausmultipliziert
+    const A = actLine(), eq = eqOf(A), T = eq && selTarget(eq); if (!T) return; const X = T.target, ng = X.t === 'neg', core = ng ? X.x : X, keys = sel.slice();
+    const fallback = () => { let y; try { y = simp(X); } catch (e) { say(e.message, 'bad'); return; } if (K.toSrc(y) === K.toSrc(X)) { say('Hier gibt es nichts zu vereinfachen.'); return; }
+      const side = T.apply(y), n = T.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side); snap(); sel = []; openG = -1; noFold = true; try { addLine(n, 'vereinfacht', 'op', null, feedback ? 'ok' : null); } finally { noFold = false; } showCalc(eq, keys); ev('zusammengefasst'); };
+    const sums = core.t === '*' && !core.q ? core.a.map((c, i) => (c.t === '+' ? i : -1)).filter(i => i >= 0) : [];
+    if (sums.length !== 1 || core.a.length < 2) return fallback();
+    const si = sums[0], Ff = core.a.filter((_, i) => i !== si), S2 = core.a[si];
+    // Schlüssel der Faktoren in der aktuellen Zeile
+    let fkeys; if (keys.length === 1) { const p = splitP(keys[0]).path, cp = ng ? [...p, 0] : p; fkeys = core.a.map((_, i) => i).filter(i => i !== si).map(i => pkey(T.s, [...cp, i])); } else fkeys = keys.filter(k => { const n = K.getAt(eq[splitP(k).s], splitP(k).path); return n && n.t !== '+'; });
+    const D = S2.a.map(t => { const tn = t.t === 'neg', tc = tn ? t.x : t, m = { t: '*', a: [...Ff.map(f => K.clone(f)), ...(tc.t === '*' && !tc.q ? tc.a : [tc])] }; return (tn !== ng) ? { t: 'neg', x: m } : m; });
+    const sideD = T.apply(K.add(D)), eqD = T.s === 'l' ? K.EQ(sideD, eq.r) : K.EQ(eq.l, sideD);
+    const nf = []; D.forEach(d => { const p = findPath(eqD[T.s], d); if (!p) return; const inner = d.t === 'neg' ? [...p, 0] : p; Ff.forEach((_, j) => nf.push(pkey(T.s, [...inner, j]))); });
+    const st = () => body.querySelector('.rw-line.act .rw-stage'); let stage = 0;
+    const step2 = () => { stage = 2; const S0 = st(), from = S0 ? fkeys.map(k => nodeEl(S0, k)).filter(Boolean).map(n => n.getBoundingClientRect()) : [], html = S0 && fkeys.length ? fkeys.map(k => nodeEl(S0, k)?.innerHTML || '').join('') : '';
+      noFold = true; try { addLine(eqD, 'ausmultipliziert', 'op', null, feedback ? 'ok' : null); } finally { noFold = false; }
+      const S1 = st(); if (!S1 || !from.length) return; const fr = from.reduce((a, r) => ({ left: Math.min(a.left, r.left), top: Math.min(a.top, r.top) }), { left: 1e9, top: 1e9 });
+      const groupsN = []; for (let i = 0; i < nf.length; i += Ff.length) groupsN.push(nf.slice(i, i + Ff.length).map(k => nodeEl(S1, k)).filter(Boolean));
+      groupsN.forEach(els => { if (!els.length) return; const r = els[0].getBoundingClientRect(), c = document.createElement('div'); c.className = 'rw-ffly'; c.innerHTML = html; const cs = getComputedStyle(els[0]);
+        c.style.cssText = `left:${fr.left}px;top:${fr.top}px;font:${cs.font};`; document.body.appendChild(c); els.forEach(x => { x.style.visibility = 'hidden'; });
+        requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transform = `translate(${r.left - fr.left}px, ${r.top - fr.top}px)`; }));
+        facAnim && facAnim.timers.push(setTimeout(() => { c.remove(); els.forEach(x => { x.style.visibility = ''; x.classList.add('facf'); }); }, 600)); }); };
+    const step3 = () => { stage = 3; document.querySelectorAll('.rw-ffly').forEach(x => x.remove()); const f = foldEq(eqD); facAnim = null; if (f) addLine(eqD, 'zusammengefasst', 'op', null, feedback ? 'ok' : null); ev('zusammengefasst'); };
+    snap(); sel = []; openG = -1; draw();
+    const finish = () => { if (!facAnim) return; facAnim.timers.forEach(clearTimeout); const fa = facAnim; facAnim = { timers: [], finish: () => {} }; if (stage < 2) step2(); facAnim = fa; facAnim.timers = []; step3(); if (calcShow) calcEnd(); };
+    facAnim = { timers: [], finish };
+    const S0 = st(); fkeys.forEach(k => S0 && nodeEl(S0, k)?.classList.add('facf'));
+    facAnim.timers.push(setTimeout(() => { if (facAnim) step2(); }, 1300));
+    facAnim.timers.push(setTimeout(() => { if (facAnim) step3(); }, 2700));
   }
+
   /* ----- „geführt“: nächster Schritt als Vorschlag (Kopplung angelegt, Rechenart vorgewählt, Kugel pulsiert) ----- */
   let sugDone = '', sugKey = null;
   const sameG = (g, c) => g.s === c.s && g.pp.join('.') === c.pp.join('.') && String(g.idx) === String(c.idx);
