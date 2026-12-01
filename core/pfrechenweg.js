@@ -42,12 +42,15 @@ export const RW_CSS = `
 .rw-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 8px 10px 14px; }
 .rw-sec { margin-bottom: 8px; }
 .rw-lab { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--rink2); margin: 0 0 3px; }
-.rw-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rw-chips { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding: 8px 8px 0 0; }
 .rw-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 38px; padding: 2px 10px; border-radius: 999px; border: 1.5px solid var(--rline); background: var(--rcard); cursor: pointer; font-size: 15.5px; white-space: nowrap; }
 .rw-chip.geg { border-color: #0e7490; } .rw-chip.ges { border-color: #b45309; border-style: dashed; } .rw-chip.fo { border-radius: 10px; }
 .rw-chip.add { border-style: dashed; color: var(--rink2); padding: 2px 9px; } .rw-chip.sug { border-style: dotted; color: var(--rink2); font-size: 14px; min-height: 32px; }
-.rw-chip .del { margin: 0 -6px 0 2px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: transparent; color: var(--rink2); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-.rw-chip .del .rw-ic { width: 15px; height: 15px; }
+.rw-chip { position: relative; } /* Entfernen: weißes Minus im roten Kreis rechts oben (kein „x“, das wie eine Variable aussieht) */
+.rw .rw-chip .del { position: absolute; top: -9px; right: -9px; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid var(--rcard); background: #dc2626; box-shadow: 0 1px 4px rgba(0,0,0,.3); cursor: pointer; z-index: 2; }
+.rw .rw-chip .del::before { content: ''; position: absolute; left: 50%; top: 50%; width: 10px; height: 2.5px; border-radius: 2px; background: #fff; transform: translate(-50%, -50%); }
+.rw .rw-chip .del::after { content: ''; position: absolute; inset: -11px; } /* größere Trefferfläche */
+
 .rw-gg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } @container (max-width: 380px) { .rw-gg { grid-template-columns: 1fr; } }
 .rw-typing .rw-fo, .rw-typing .rw-gg > div:nth-child(2), .rw-typing .rw-chip.add, .rw-typing .rw-chip.sug, .rw-typing .rw-chip .del { display: none; } .rw-typing .rw-gg { grid-template-columns: 1fr; }
 .rw-lines { display: flex; flex-direction: column; gap: 4px; }
@@ -315,8 +318,8 @@ export function openRechenweg(o = {}) {
     const A = actLine(), TF = taskFormeln(), dec = hasUnitsCtx();
     let h = '';
     const showGG = S.geg.length || S.ges.length || !readonly;
-    if (showGG) h += `<div class="rw-sec rw-gg"><div><div class="rw-lab">Gegeben</div><div class="rw-chips">${S.geg.map((g, i) => `<span class="rw-chip geg" data-geg="${i}" role="button">${gegHtml(g)}${readonly ? '' : `<button class="del" data-gdel="${i}" aria-label="Entfernen">${ic('x')}</button>`}</span>`).join('')}${readonly ? '' : `<button class="rw-chip add" data-a="geg" aria-label="Gegebene Größe hinzufügen">${ic('plus')}</button>`}</div></div>
-      <div><div class="rw-lab">Gesucht</div><div class="rw-chips">${S.ges.map((g, i) => `<span class="rw-chip ges"><span class="rw-eqn" style="font-size:17px;padding:0">${symHtml(g.s)}${g.u ? ` <span class="rw-u">in ${esc(g.u)}</span>` : ''}</span>${readonly ? '' : `<button class="del" data-sdel="${i}" aria-label="Entfernen">${ic('x')}</button>`}</span>`).join('')}${readonly ? '' : `<button class="rw-chip add" data-a="ges" aria-label="Gesuchte Größe hinzufügen">${ic('plus')}</button>`}</div></div></div>`;
+    if (showGG) h += `<div class="rw-sec rw-gg"><div><div class="rw-lab">Gegeben</div><div class="rw-chips">${S.geg.map((g, i) => `<span class="rw-chip geg" data-geg="${i}" role="button">${gegHtml(g)}${readonly ? '' : `<button class="del" data-gdel="${i}" aria-label="Entfernen" title="Entfernen"></button>`}</span>`).join('')}${readonly ? '' : `<button class="rw-chip add" data-a="geg" aria-label="Gegebene Größe hinzufügen">${ic('plus')}</button>`}</div></div>
+      <div><div class="rw-lab">Gesucht</div><div class="rw-chips">${S.ges.map((g, i) => `<span class="rw-chip ges"><span class="rw-eqn" style="font-size:17px;padding:0">${symHtml(g.s)}${g.u ? ` <span class="rw-u">in ${esc(g.u)}</span>` : ''}</span>${readonly ? '' : `<button class="del" data-sdel="${i}" aria-label="Entfernen" title="Entfernen"></button>`}</span>`).join('')}${readonly ? '' : `<button class="rw-chip add" data-a="ges" aria-label="Gesuchte Größe hinzufügen">${ic('plus')}</button>`}</div></div></div>`;
     if (!readonly) h += `<div class="rw-sec rw-fo"><div class="rw-lab">Formeln</div><div class="rw-chips">${TF.map((f, i) => `<button class="rw-chip fo" data-tf="${i}" title="${esc(f.name)}"><span class="rw-eqn" style="font-size:17px;padding:0">${K.eqHtml(f.eq)}</span></button>`).join('')}${cfg.nur && TF.length ? '' : `<button class="rw-chip add" data-a="sammlung">${ic('book')} Sammlung</button>`}</div></div>`;
     h += `<div class="rw-sec"><div class="rw-lab">Rechenweg</div><div class="rw-lines">`;
     if (!S.lines.length) h += `<div class="rw-empty">${readonly ? 'Kein Rechenweg notiert.' : 'Noch leer. Wähle eine Formel oder schreibe unten deine erste Gleichung.'}</div>`;
