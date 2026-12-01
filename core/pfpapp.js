@@ -280,6 +280,13 @@ const appDb = () => new Promise((ok, no) => { const r = indexedDB.open('probe-ap
 const appTx = async (mode, fn) => { const db = await appDb(); return new Promise((ok, no) => { const t = db.transaction('f', mode), st = t.objectStore('f'); let out; const r = fn(st); if (r) r.onsuccess = () => { out = r.result; }; t.oncomplete = () => { db.close(); ok(out); }; t.onerror = t.onabort = () => { db.close(); no(t.error); }; }); };
 const SHEET_CSS = 'position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:6;width:min(440px,calc(100% - 24px));background:#fff;color:#18203a;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.35);padding:16px;font:15px/1.4 system-ui,sans-serif';
 const SHEET_BTN = 'min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #cfd5e3;background:#eef0f7;color:#18203a;font:600 15px system-ui,sans-serif;cursor:pointer';
+/** Speicher der Apps leeren, deren Schlüssel mit prefix beginnen (z. B. „demo:“ nach einer Demo im Player; PF_STORE_PREFIX setzt der Player) */
+export async function clearAppStore(prefix) {
+  if (!prefix || typeof indexedDB === 'undefined') return 0;
+  const keys = (await appTx('readonly', st => st.getAllKeys())).filter(x => typeof x === 'string' && x.startsWith(prefix));
+  if (keys.length) await appTx('readwrite', st => { for (const k of keys) st.delete(k); });
+  return keys.length;
+}
 function appServices(el, post, allowMic, store = null) {
   let rec = null, cur = null, ind = null, sheet = null;
   const place = () => { if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; };
@@ -364,7 +371,7 @@ export function mountApp(el, { html, state = null, readonly = false, exam = fals
   let man = null; try { man = readManifest(html).m; } catch (e) { }
   const micOk = () => !!man?.mikrofon && !cur.readonly && !exam && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined';
   const storeOk = () => !!man?.speicher && !cur.readonly && !exam && typeof indexedDB !== 'undefined';
-  const svc = appServices(el, post, micOk, { ok: storeOk, ns: 'app:' + String(man?.name || 'app').toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').slice(0, 40) }),
+  const svc = appServices(el, post, micOk, { ok: storeOk, ns: (globalThis.PF_STORE_PREFIX || '') + 'app:' + String(man?.name || 'app').toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').slice(0, 40) }),
     caps = () => ({ tts: typeof speechSynthesis !== 'undefined', mic: micOk(), store: storeOk(), file: !cur.readonly, link: !cur.readonly });
   const on = ev => {
     if (ev.source !== ifr.contentWindow) return; // der Rahmen hat keinen eigenen Ursprung („null“) – erkannt wird er am Fenster
