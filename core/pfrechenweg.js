@@ -15,7 +15,7 @@ const P = {
   x: '<path d="M6 6l12 12M18 6 6 18"/>', min: '<path d="M5 18h14"/>', undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   pen: '<path d="m15 4 5 5-11 11H4v-5z"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><rect x="11" y="10" width="8" height="7" rx="1" fill="currentColor" fill-opacity=".3"/>',
   split: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/>', book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
-  check: '<path d="m5 12 5 5 9-10"/>', warn: '<path d="M12 4 2.5 20h19z"/><path d="M12 10v5M12 17.5v.5"/>', swap: '<path d="M7 7h13l-3-3M17 17H4l3 3"/>', back: '<path d="M21 6H9l-6 6 6 6h12zM17 9l-6 6M11 9l6 6"/>',
+  check: '<path d="m5 12 5 5 9-10"/>', unlink: '<path d="M9 15l-1.5 1.5a3.5 3.5 0 0 1-5-5L5 9M15 9l1.5-1.5a3.5 3.5 0 0 1 5 5L19 15M8 3v3M3 8h3M16 21v-3M21 16h-3"/>', warn: '<path d="M12 4 2.5 20h19z"/><path d="M12 10v5M12 17.5v.5"/>', swap: '<path d="M7 7h13l-3-3M17 17H4l3 3"/>', back: '<path d="M21 6H9l-6 6 6 6h12zM17 9l-6 6M11 9l6 6"/>',
   left: '<path d="m15 6-6 6 6 6"/>', right: '<path d="m9 6 6 6-6 6"/>', sum: '<path d="M6 8h12M6 16h12"/><path d="m9 12 3-2v4z" fill="currentColor"/>', calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h4M8 16h2M12 16h4"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', grip: '<circle cx="9" cy="7" r="1.3" fill="currentColor"/><circle cx="15" cy="7" r="1.3" fill="currentColor"/><circle cx="9" cy="12" r="1.3" fill="currentColor"/><circle cx="15" cy="12" r="1.3" fill="currentColor"/><circle cx="9" cy="17" r="1.3" fill="currentColor"/><circle cx="15" cy="17" r="1.3" fill="currentColor"/>',
   size: '<path d="M20 10v10H10M20 20 9 9"/>', arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', unit: '<path d="M4 17h16M4 17V9M8 17v-4M12 17V9M16 17v-4M20 17V9"/>',
@@ -96,10 +96,19 @@ export const RW_CSS = `
 @media (prefers-reduced-motion: reduce) { .rw-b.op.pulse { animation: none; } }
 .rw-hint { flex-basis: 100%; font-size: 13.5px; color: var(--rink2); padding: 0 2px 2px; }
 .rw-chipn { min-height: 44px; padding: 0 14px; border-radius: 12px; background: #fde68a; color: #1f2233; box-shadow: 0 0 0 2px #f59e0b; display: inline-flex; align-items: center; font: 20px "Times New Roman", Times, serif; cursor: grab; touch-action: none; }
-.rw-prev { margin-top: 4px; padding: 4px 8px; border-radius: 10px; border: 2px dashed #f59e0b; background: rgba(253, 230, 138, .16); display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.rw-prev { margin: 2px 0 6px; padding: 4px 8px; border-radius: 10px; border: 2px dashed #f59e0b; background: rgba(253, 230, 138, .16); display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .rw-prev .lab { font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #b45309; flex: none; }
 .rw-prev .rw-eqn { flex: 1; min-width: 0; } .rw-prev .off { color: var(--rink2); font-size: 14px; }
 .rw-prev .hl { background: #fde68a; color: #1f2233; border-radius: 5px; box-shadow: 0 0 0 2px #f59e0b; } .rw-prev .hlw { box-shadow: 0 0 0 2px rgba(245, 158, 11, .55); border-radius: 6px; }
+.rw-stage .rw-n.calc { animation: rwcalc .42s ease-in-out 3; border-radius: 6px; }
+@keyframes rwcalc { 50% { background: rgba(253, 230, 138, .9); box-shadow: 0 0 0 4px rgba(253, 230, 138, .55); transform: scale(1.08); } }
+.rw-stage .rw-eqn.calcin { animation: rwcalcin .45s ease-out; }
+@keyframes rwcalcin { 0% { opacity: .2; filter: blur(3px); } 100% { opacity: 1; filter: none; } }
+.rw-mfly { position: fixed; z-index: 995; transform: translate(-50%, -50%); border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #fff; font: italic 600 13px/1 "Times New Roman", serif; pointer-events: none; transition: transform .32s cubic-bezier(.5, 0, .3, 1), opacity .32s; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.rw .rw-gp.merged { animation: rwmerge .5s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes rwmerge { 0% { transform: translate(-50%, -50%) scale(.3); } 60% { transform: translate(-50%, -50%) scale(1.18); box-shadow: 0 0 0 8px rgba(253, 230, 138, .7); } 100% { transform: translate(-50%, -50%) scale(1); } }
+.rw .rw-unl { position: absolute; transform: translateY(-50%); z-index: 6; min-height: 40px; padding: 0 12px; border-radius: 999px; border: 0; background: var(--rink); color: var(--rcard); display: inline-flex; align-items: center; gap: 6px; font: 650 14px -apple-system, system-ui, sans-serif; box-shadow: 0 4px 14px rgba(0,0,0,.3); cursor: pointer; white-space: nowrap; }
+.rw .rw-unl .rw-ic { width: 18px; height: 18px; }
 .rw-slot { position: absolute; width: 4px; border-radius: 2px; background: #f59e0b; pointer-events: none; z-index: 3; }
 .rw-n.scope { background: rgba(253, 230, 138, .45); border-radius: 6px; box-shadow: 0 0 0 2px rgba(245, 158, 11, .6); }
 .rw-n.usel { background: #fde68a; color: #1f2233; border-radius: 6px; box-shadow: 0 0 0 2px #f59e0b; }
@@ -111,7 +120,8 @@ export const RW_CSS = `
 .rw-b.good { background: var(--rgood); border-color: var(--rgood); color: #fff; }
 .rw-b:disabled { opacity: .38; cursor: default; }
 .rw-gap { flex: 1; }
-.rw-msg { flex: none; padding: 5px 12px; font-size: 14px; font-weight: 650; background: #fef3c7; color: #78350f; } .rw-msg.bad { background: #fee2e2; color: #7f1d1d; } .rw-msg.ok { background: #dcfce7; color: #14532d; }
+.rw-msgw { flex: none; position: relative; height: 0; z-index: 8; } /* Hinweis schwebt über dem Rand, nichts verrutscht */
+.rw-msg { position: absolute; left: 8px; right: 8px; bottom: 6px; border-radius: 8px; box-shadow: 0 3px 12px rgba(0,0,0,.18); pointer-events: none; padding: 5px 12px; font-size: 14px; font-weight: 650; background: #fef3c7; color: #78350f; } .rw-msg.bad { background: #fee2e2; color: #7f1d1d; } .rw-msg.ok { background: #dcfce7; color: #14532d; }
 .rw-kb { flex: none; border-top: 1.5px solid var(--rline); background: var(--rcard); padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
 .rw-kq { font-size: 14px; color: var(--rink2); margin-bottom: 3px; display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; } .rw-kq .rw-eqn { font-size: 18px; display: inline-block; }
 .rw-in { display: flex; flex-wrap: wrap; align-items: center; gap: 1px; min-height: 46px; padding: 4px 8px; border: 2px solid var(--racc); border-radius: 11px; background: var(--rbg); font: 20px/1.4 "Times New Roman", Times, serif; cursor: text; }
@@ -172,7 +182,8 @@ export function openRechenweg(o = {}) {
   const ZOOMS = [1.5, 1.75, 2, 2.5, 3], BASE = 21;
   /* Führung „frei“: erst die Operation wählen, dann ziehen (+ − · :) oder antippen (² √). fop: gewählte Operation, chip: neue Zahl,
      draft: Entwurf aus Chip-Ablagen (wird mit ✓ übernommen), usel: Auswahl für ² und √, fprev: Live-Vorschau beim Ziehen */
-  let fop = null, chip = null, draft = null, usel = [], fprev = null;
+  let fop = null, chip = null, draft = null, usel = [], fprev = null, groups = [], openG = -1, shiftA = null; // groups: gekoppelte Elemente der aktuellen Zeile
+  const gReset = () => { groups = []; openG = -1; shiftA = null; };
   const fReset = () => { fop = null; chip = null; draft = null; usel = []; fprev = null; };
   let pref = { zoom: 1.5, sticks: true, ...(o.prefs || {}) }; pref.zoom = ZOOMS.includes(+pref.zoom) ? +pref.zoom : 1.5;
   const savePref = () => { UI.set('prefs', pref); try { o.onPrefs?.({ ...pref }); } catch (e) { } };
@@ -187,7 +198,7 @@ export function openRechenweg(o = {}) {
   const el = document.createElement('div'); el.className = 'rw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Rechenweg');
   el.innerHTML = `<div class="rw-hd"><span style="display:inline-flex;opacity:.8">${ic('calc')}</span><b>Rechenweg${o.title ? ' · ' + esc(o.title) : ''}</b>
       <button class="rw-hb" data-a="view" title="Fenster oder geteilte Ansicht"></button><button class="rw-hb" data-a="mini" title="Einklappen">${ic('min')}</button><button class="rw-hb" data-a="close" title="Schließen">${ic('x')}</button></div>
-    <div class="rw-body"></div><div class="rw-msg" hidden></div><div class="rw-tools"></div><div class="rw-kb" hidden></div>
+    <div class="rw-body"></div><div class="rw-msgw"><div class="rw-msg" hidden></div></div><div class="rw-tools"></div><div class="rw-kb" hidden></div>
     <span class="rw-rs" data-rs>${ic('size')}</span><span class="rw-div" data-div></span>`;
   (o.mount || document.body).appendChild(el);
   const $ = (s, r) => (r || el).querySelector(s), $$ = (s, r) => Array.from((r || el).querySelectorAll(s));
@@ -261,11 +272,11 @@ export function openRechenweg(o = {}) {
     if (!S.lines.length) h += `<div class="rw-empty">${readonly ? 'Kein Rechenweg notiert.' : 'Noch leer. Wähle eine Formel oder schreibe unten deine erste Gleichung.'}</div>`;
     S.lines.forEach((L, i) => {
       const eq = eqOf(L), act = A && L.id === A.id, st = feedback ? L.st : null;
-      const shown = act && draft ? draft : eq, eqh = shown ? K.eqHtml(shown, { dec: dec || undefined }) : '<i>?</i>', stIc = st ? `<span class="st ${st}">${ic(st === 'ok' ? 'check' : st === 'falsch' ? 'x' : 'warn')}</span>` : '';
+      const shown = act && draft ? draft : act && calcShow && calcShow.id === L.id ? calcShow.eq : eq, eqh = shown ? K.eqHtml(shown, { dec: dec || undefined }) : '<i>?</i>', stIc = st ? `<span class="st ${st}">${ic(st === 'ok' ? 'check' : st === 'falsch' ? 'x' : 'warn')}</span>` : '';
       if (act) { const zi = ZOOMS.indexOf(pref.zoom);
         h += `<div class="rw-line act${manip ? ' manip' : ''}${manip && FREI ? ' frei' : ''}${manip && pref.sticks ? ' sticks' : ''}" data-line="${L.id}"><div class="rw-ah"><span class="no">${i + 1}</span>${L.note ? `<span class="note">${esc(L.note)}</span>` : ''}${stIc}<span class="sp"></span>
           <span class="rw-zm">${manip ? `<button class="rw-zb${pref.sticks ? ' on' : ''}" data-z="sticks" title="Stäbe mit Griffen ein- oder ausblenden" aria-pressed="${pref.sticks}">Stäbe</button>` : ''}${zi > 0 ? `<button class="rw-zb" data-z="-" title="Kleiner" aria-label="Kleiner">−</button><span class="rw-zp">${Math.round(pref.zoom * 100)} %</span>` : ''}${zi < ZOOMS.length - 1 ? `<button class="rw-zb" data-z="+" title="Größer" aria-label="Größer">+</button>` : ''}</span></div>
-          <div class="rw-stage"><div class="rw-eqn">${eqh}</div></div>${FREI && manip ? `<div class="rw-prev"${draft || usel.length ? '' : ' hidden'}><span class="lab">${draft ? 'Entwurf' : 'Vorschau'}</span><div class="rw-eqn"></div></div>` : ''}${st && st !== 'ok' ? `<span class="why ${st}">${WHY[st]}</span>` : ''}</div>`; return; }
+          ${FREI && manip ? `<div class="rw-prev"${draft || usel.length || fop ? '' : ' hidden'}><span class="lab">${draft ? 'Entwurf' : 'Vorschau'}</span><div class="rw-eqn">${draft ? '' : '<span class="off">Die Vorschau erscheint hier, sobald du ziehst.</span>'}</div></div>` : ''}<div class="rw-stage"><div class="rw-eqn">${eqh}</div></div>${st && st !== 'ok' ? `<span class="why ${st}">${WHY[st]}</span>` : ''}</div>`; return; }
       h += `<div class="rw-line" data-line="${L.id}"><span class="no">${i + 1}</span><div class="rw-eqn">${eqh}</div>
         <span class="side">${L.note ? `<span>${esc(L.note)}</span>` : ''}${st ? `<span class="st ${st}">${ic(st === 'ok' ? 'check' : st === 'falsch' ? 'x' : 'warn')}</span>` : ''}</span>${st && st !== 'ok' ? `<span class="why ${st}">${WHY[st]}</span>` : ''}</div>`;
     });
@@ -299,37 +310,55 @@ export function openRechenweg(o = {}) {
     for (let i = 0; i < 12 && eqn.scrollWidth > eqn.clientWidth + 1 && fs > BASE; i++) { fs = Math.max(BASE, fs * .9); eqn.style.fontSize = fs + 'px'; }
     stage.querySelectorAll('.rw-stk, .rw-ul, .rw-gp').forEach(x => x.remove()); stage.style.paddingBottom = '';
     const A = actLine(), eq = draft || eqOf(A); if (!eq || !manip || !pref.sticks) return;
-    const sb = stage.getBoundingClientRect(), d = Math.round(40 + 8 * (pref.zoom - 1.5)), gap = 8, units = [];
-    ['l', 'r'].forEach(s => unitsOf(eq, s).forEach(u => units.push({ ...u, s, key: pkey(s, u.p) })));
-    units.forEach((u, i) => { u.col = PAL[i % PAL.length]; });
-    // ausgewählter Summand: seine Teile als zweite Ebene
-    const open = units.find(u => u.kids.length && sel.some(k => k === u.key || k.startsWith(u.key + '.'))), kids = open ? open.kids.map(k => ({ ...k, s: open.s, key: pkey(open.s, k.p), col: open.col, kid: 1 })) : [];
-    const geom = L => L.map(u => { const n = nodeEl(stage, u.key); if (!n) return null; const r = n.getBoundingClientRect(); return { ...u, x: r.left - sb.left + r.width / 2, l: r.left - sb.left, w: r.width, b: r.bottom - sb.top }; }).filter(Boolean);
+    const sb = stage.getBoundingClientRect(), d = Math.round(40 + 8 * (pref.zoom - 1.5)), gap = 8, units = []; let kids = [];
+    if (FREI) { // jedes Element einzeln, Gruppen als ein Griff; geöffnete Gruppe zeigt ihre Elemente
+      freiHandles(eq).forEach(h => units.push({ key: h.key, s: h.s, node: h.node, el: h.el, gi: h.gi })); units.forEach((u, i) => { u.col = PAL[i % PAL.length]; });
+      const og = units.find(u => u.gi != null && u.gi === openG); if (og) kids = gAtoms(eq, groups[openG]).map(p => ({ key: pkey(og.s, p), s: og.s, node: K.getAt(eq[og.s], p), el: [pkey(og.s, p)], col: og.col, kid: 1, nodrag: 1 }));
+    } else {
+      ['l', 'r'].forEach(s => unitsOf(eq, s).forEach(u => units.push({ ...u, s, key: pkey(s, u.p) })));
+      units.forEach((u, i) => { u.col = PAL[i % PAL.length]; });
+      // ausgewählter Summand: seine Teile als zweite Ebene
+      const open = units.find(u => u.kids.length && sel.some(k => k === u.key || k.startsWith(u.key + '.'))); kids = open ? open.kids.map(k => ({ ...k, s: open.s, key: pkey(open.s, k.p), col: open.col, kid: 1 })) : [];
+    }
+    const geom = L => L.map(u => { const els = (u.el || [u.key]).map(k => nodeEl(stage, k)).filter(Boolean); if (!els.length) return null; const R = els.map(n => n.getBoundingClientRect()), l = Math.min(...R.map(r => r.left)), rr = Math.max(...R.map(r => r.right)), bt = Math.max(...R.map(r => r.bottom));
+      return { ...u, x: (l + rr) / 2 - sb.left, l: l - sb.left, w: rr - l, b: bt - sb.top }; }).filter(Boolean);
     const G = geom(units), GK = geom(kids); if (!G.length) return;
-    const eqBottom = Math.max(...G.map(g => g.b)) + 2; G.forEach(g => { g.b = eqBottom; }); GK.forEach(g => { g.b = eqBottom; }); const _u = 0, rowY = k => eqBottom + 22 + d / 2 + k * (d + gap) * .72;
-    // Griffe staffeln: nächste freie Reihe, sonst seitlich ausweichen
-    const place = (L, rows0) => { const rows = []; const sorted = [...L].sort((a, b) => a.x - b.x);
-      sorted.forEach((g, i) => { const order = [i % 2, 1 - i % 2, 2]; let k = 3; for (const r of order) { const last = rows[r]; if (last == null || g.x - last >= d + 4) { k = r; break; } } /* abwechselnd hoch und tief, damit die Stäbe verschieden lang sind */ if (k === 3) { k = [0, 1, 2].map(r => [rows[r] ?? -1e9, r]).sort((a, b) => a[0] - b[0])[0][1]; g.gx = Math.max(g.x, (rows[k] ?? -1e9) + d + 4); } else g.gx = g.x; rows[k] = g.gx; g.row = rows0 + k; });
-      return Math.max(1, rows.filter(v => v != null).length ? rows.length : 1); };
-    const nKid = GK.length ? place(GK, 0) : 0, nTop = place(G, nKid);
-    const H = rowY(nKid + nTop - 1) + d / 2 + 6 - (eqBottom - 0); stage.style.paddingBottom = Math.max(0, H - (stage.clientHeight - eqBottom)) + 'px';
-    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'rw-stk'); svg.setAttribute('width', stage.clientWidth); svg.setAttribute('height', stage.clientHeight + 4);
+    const eqBottom = Math.max(...G.map(g => g.b)) + 2; G.forEach(g => { g.b = eqBottom; }); GK.forEach(g => { g.b = eqBottom; });
+    const GAP = 12, rowY = k => eqBottom + 22 + d / 2 + k * (d + GAP); // Reihen ganz übereinander, nie überlappend
     const all = [...G, ...GK];
+    // Griffe erst bauen und messen, dann so legen, dass sie sich nie berühren
+    for (const g of all) {
+      const b = document.createElement('button'); b.className = 'rw-gp' + (g.kid ? ' kid' : '') + (sel.includes(g.key) || (g.gi != null && g.gi === openG) ? ' sel' : '') + (g.nodrag ? ' nodrag' : ''); b.dataset.gp = g.key; b.dataset.col = g.kid ? mixCol(g.col) : g.col;
+      let t = K.toText(g.node); if (t.length > 6) t = t.slice(0, 5) + '…'; b.textContent = t; b.title = K.toText(g.node);
+      const dd = g.kid ? Math.round(d * .82) : d; b.style.cssText = `left:0;top:0;visibility:hidden;min-width:${dd}px;height:${dd}px;max-width:${dd * 1.9}px;background:${g.kid ? mixCol(g.col) : g.col};border-radius:${dd / 2}px;font-size:${Math.round(dd * .34)}px`;
+      stage.appendChild(b); g.btn = b;
+    }
+    all.forEach(g => { g.gw = Math.max(g.btn.offsetWidth, g.kid ? d * .82 : d); });
+    // Staffeln: abwechselnd obere/untere Reihe (verschieden lange Stäbe); passt ein Griff nirgends an seine Stelle, weicht er seitlich aus
+    const place = (L, rows0) => { const rows = [];
+      [...L].sort((a, b) => a.x - b.x).forEach((g, i) => { const half = g.gw / 2; let k = -1;
+        for (const r of [i % 2, 1 - i % 2, 2]) { const R = rows[r]; if (R == null || g.x - half >= R + GAP) { k = r; break; } }
+        if (k < 0) { k = [0, 1, 2].sort((x, y) => (rows[x] ?? -1e9) - (rows[y] ?? -1e9))[0]; g.gx = Math.max(g.x, (rows[k] ?? -1e9) + GAP + half); } else g.gx = g.x;
+        g.gx = Math.max(g.gx, half + 2); rows[k] = g.gx + half; g.row = rows0 + k; });
+      return rows.length || 1; };
+    const nKid = GK.length ? place(GK, 0) : 0, nTop = place(G, nKid);
+    const unl = FREI && openG >= 0 ? 1 : 0; // eigene Reihe für „Entkoppeln“ unter allen Griffen
+    const H = rowY(nKid + nTop - 1 + unl) + d / 2 + 6 - (eqBottom - 0); stage.style.paddingBottom = Math.max(0, H - (stage.clientHeight - eqBottom)) + 'px';
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'rw-stk'); svg.setAttribute('width', stage.clientWidth); svg.setAttribute('height', stage.clientHeight + 4);
     for (const g of all) {
       const gy = rowY(g.row), path = document.createElementNS(NS, 'path'), knee = g.b + Math.min(14, (gy - g.b) / 3);
-      path.setAttribute('d', g.gx === g.x ? `M${g.x} ${g.b + 2} V${gy - d / 2}` : `M${g.x} ${g.b + 2} V${knee} L${g.gx} ${knee + 8} V${gy - d / 2}`);
+      path.setAttribute('d', Math.abs(g.gx - g.x) < .5 ? `M${g.x} ${g.b + 2} V${gy - d / 2}` : `M${g.x} ${g.b + 2} V${knee} L${g.gx} ${knee + 8} V${gy - d / 2}`);
       path.setAttribute('fill', 'none'); path.setAttribute('stroke', g.col); path.setAttribute('stroke-width', g.kid ? 1.5 : 2); path.setAttribute('opacity', g.kid ? .75 : .7); if (g.kid) path.setAttribute('stroke-dasharray', '4 4');
       path.dataset.gp = g.key; svg.appendChild(path);
       if (!g.kid) { const ul = document.createElement('span'); ul.className = 'rw-ul'; ul.style.cssText = `left:${g.l}px;width:${g.w}px;top:${g.b}px;background:${g.col}`; stage.appendChild(ul); }
-      const b = document.createElement('button'); b.className = 'rw-gp' + (g.kid ? ' kid' : '') + (sel.includes(g.key) ? ' sel' : ''); b.dataset.gp = g.key; b.dataset.len = Math.round(gy - g.b); b.dataset.col = g.kid ? mixCol(g.col) : g.col;
-      let t = K.toText(g.node); if (t.length > 6) t = t.slice(0, 5) + '…'; b.textContent = t; b.title = K.toText(g.node);
-      const dd = g.kid ? Math.round(d * .82) : d; b.style.cssText = `left:${g.gx}px;top:${gy}px;min-width:${dd}px;height:${dd}px;max-width:${dd * 1.9}px;background:${g.kid ? mixCol(g.col) : g.col};border-radius:${dd / 2}px;font-size:${Math.round(dd * .34)}px`;
-      stage.appendChild(b);
+      const b = g.btn; b.dataset.len = Math.round(gy - g.b); b.style.left = g.gx + 'px'; b.style.top = gy + 'px'; b.style.visibility = '';
     }
     stage.insertBefore(svg, stage.firstChild); svg.setAttribute('height', stage.scrollHeight);
+    if (FREI && openG >= 0) { const og = all.find(g => g.gi === openG); if (og) { const u = document.createElement('button'); u.className = 'rw-unl'; u.dataset.a = 'unlink'; u.innerHTML = ic('unlink') + 'Entkoppeln'; u.style.top = rowY(nKid + nTop) + 'px'; stage.appendChild(u); u.style.left = Math.max(4, Math.min(og.gx - u.offsetWidth / 2, stage.clientWidth - u.offsetWidth - 4)) + 'px'; } }
   }
   const mixCol = c => { const n = parseInt(c.slice(1), 16), m = v => Math.round(v + (255 - v) * .35); return `rgb(${m(n >> 16)},${m(n >> 8 & 255)},${m(n & 255)})`; };
-  const toEnd = () => { requestAnimationFrame(() => { const a = body.querySelector('.rw-line.act'); if (a) a.scrollIntoView({ block: 'nearest' }); }); };
+  const toEnd = () => { requestAnimationFrame(() => { const a = body.querySelector('.rw-line.act'); if (!a) return; const r = a.getBoundingClientRect(), br = body.getBoundingClientRect();
+    if (r.height > br.height) body.scrollTop += r.bottom - br.bottom + 6; /* höher als der Platz: Gleichung und Griffe unten zeigen */ else a.scrollIntoView({ block: 'nearest' }); }); };
   function drawTools() {
     el.classList.toggle('rw-typing', !!kb); if (kb) { tools.hidden = true; return; } tools.hidden = false;
     if (readonly) { tools.innerHTML = `<span class="rw-empty" style="padding:4px">Nur ansehen · ${S.lines.length} ${S.lines.length === 1 ? 'Zeile' : 'Zeilen'}</span>`; return; }
@@ -341,7 +370,7 @@ export function openRechenweg(o = {}) {
         if (fop !== 'sq' && fop !== 'sqrt') h += chip ? `<span class="rw-chipn" data-chip title="Ziehe die Zahl in die Gleichung">${K.toHtml(chip, '', { dec: K.hasUnits(chip) })}</span>` : `<button class="rw-b" data-a="fchip">${ic('plus')} neue Zahl</button>`;
         if (draft || usel.length) h += `<button class="rw-b good" data-a="fok">${ic('check')} Übernehmen</button>`;
         h += `<button class="rw-b" data-a="fx">${ic('x')} Abbrechen</button>`;
-        h += `<span class="rw-hint">${fop === 'sq' || fop === 'sqrt' ? 'Tippe an, was ' + (fop === 'sq' ? 'quadriert' : 'unter die Wurzel') + ' soll – noch einmal tippen nimmt mehr dazu.' : chip ? 'Ziehe die gelbe Zahl an die Stelle, wo sie hin soll – auch nacheinander auf beide Seiten.' : 'Ziehe einen Teil der Gleichung an die Stelle, wo er hin soll. Ganz nach rechts gezogen kommt mehr in die Klammer.'}</span>`;
+        h += `<span class="rw-hint">${fop === 'sq' || fop === 'sqrt' ? 'Tippe an, was ' + (fop === 'sq' ? 'quadriert' : 'unter die Wurzel') + ' soll – noch einmal tippen nimmt mehr dazu.' : chip ? 'Ziehe die gelbe Zahl an die Stelle, wo sie hin soll – auch nacheinander auf beide Seiten.' : 'Zieh einen Griff an die Stelle, wo er hin soll – die Rechnung gilt für beide Seiten. Ganz nach rechts gezogen kommt mehr in die Klammer. Koppeln: einen Griff halten, zweiten antippen.'}</span>`;
       } else if (sel.length) h += `<button class="rw-b pri" data-a="combine">${ic('sum')} Zusammenfassen</button>`;
     }
     if (manip && eq && !FREI) {
@@ -368,10 +397,10 @@ export function openRechenweg(o = {}) {
   const PH = () => ({ t: 'ph' });
   function dropPh(x) { // Platzhalter (verschobener Teil) entfernen und den Baum glätten
     switch (x.t) {
-      case 'ph': return null;
+      case 'ph': case 'ph1': return null;
       case '+': { const L = x.a.map(dropPh).filter(Boolean); return !L.length ? null : L.length === 1 ? L[0] : K.add(L); }
-      case '*': { if (x.q) return x; const L = x.a.map(dropPh).filter(Boolean); return !L.length ? null : L.length === 1 ? L[0] : K.mul(L); }
-      case 'neg': { const y = dropPh(x.x); return y ? { t: 'neg', x: y } : null; }
+      case '*': { if (x.q) return x; const L = x.a.map(dropPh).filter(Boolean); return !L.length ? (x.a.some(y => y.t === 'ph1') ? K.N(1) : null) : L.length === 1 ? L[0] : K.mul(L); }
+      case 'neg': { const y = x.x.t === 'ph1' ? K.N(1) : dropPh(x.x); return y ? { t: 'neg', x: y } : null; }
       case '/': { const n = dropPh(x.n), d = dropPh(x.d); return !n && !d ? null : !d ? n : K.frac(n || K.N(1), d, x.inl); }
       case '^': { const b = dropPh(x.b); return b ? K.pow(b, dropPh(x.e) || K.N(1)) : null; }
       case 'sqrt': { const y = dropPh(x.x); return y ? K.sqrt(y) : null; }
@@ -380,6 +409,36 @@ export function openRechenweg(o = {}) {
   }
   const findPath = (x, target, p = []) => { if (x === target) return p; const k = K.kids(x); for (let i = 0; i < k.length; i++) { const r = findPath(k[i], target, [...p, i]); if (r) return r; } return null; };
   const summandsOf = (eq, s) => (eq[s].t === '+' ? eq[s].a.map((x, i) => ({ x, key: s + '.' + i })) : [{ x: eq[s], key: s }]);
+  /* Elemente in „frei“: jede Zahl, Variable, Größe, Potenz und Wurzel einzeln; gekoppelte Gruppen = Knoten oder Teilmenge der Kinder einer Summe/eines Produkts */
+  function atomsOf(x, p = []) {
+    if (x.t === 'n' || x.t === 'v' || x.t === 'U' || x.t === '^' || x.t === 'sqrt' || (x.t === '*' && x.q)) return [p];
+    if (x.t === 'neg') return atomsOf(x.x, [...p, 0]);
+    return K.kids(x).flatMap((k, i) => atomsOf(k, [...p, i]));
+  }
+  const pre = (a, b) => a.length <= b.length && a.every((v, i) => v === b[i]);
+  const gAtoms = (eq, g) => (g.idx ? g.idx.flatMap(i => atomsOf(K.getAt(eq[g.s], [...g.pp, i]), [...g.pp, i])) : atomsOf(K.getAt(eq[g.s], g.pp), g.pp));
+  const gNode = (eq, g) => { const par = K.getAt(eq[g.s], g.pp); if (!g.idx) return par; const L = g.idx.map(i => par.a[i]); return L.length === 1 ? L[0] : par.t === '+' ? K.add(L) : K.mul(L); };
+  const gSrc = g => (g.idx ? g.idx.map(i => pkey(g.s, [...g.pp, i])) : [pkey(g.s, g.pp)]);
+  /** Griffe in „frei“: freie Elemente und Gruppen → { key, s, node, src: [Pfade], el: [Pfade für die Lage], atoms } */
+  function freiHandles(eq) {
+    const out = [];
+    for (const s2 of ['l', 'r']) for (const p of atomsOf(eq[s2])) { if (groups.some(g => g.s === s2 && gAtoms(eq, g).some(a => a.join('.') === p.join('.')))) continue; out.push({ key: pkey(s2, p), s: s2, node: K.getAt(eq[s2], p), src: [pkey(s2, p)], el: [pkey(s2, p)], atoms: [p] }); }
+    groups.forEach((g, i) => out.push({ key: 'g' + i, gi: i, s: g.s, node: gNode(eq, g), src: gSrc(g), el: gSrc(g), atoms: gAtoms(eq, g) }));
+    return out;
+  }
+  /** zwei (oder mehr) Griffe koppeln → kleinster zusammenhängender Teil, der alle enthält */
+  function couple(eq, keys) {
+    const H = freiHandles(eq), hs = keys.map(k => H.find(h => h.key === k)).filter(Boolean); if (hs.length < 2) return false;
+    if (new Set(hs.map(h => h.s)).size > 1) { say('Koppeln geht nur auf einer Seite des „=“.'); return false; }
+    const s2 = hs[0].s, atoms = hs.flatMap(h => h.atoms); let lca = atoms[0].slice(); for (const a of atoms) { let i = 0; while (i < lca.length && i < a.length && lca[i] === a[i]) i++; lca = lca.slice(0, i); }
+    let node = K.getAt(eq[s2], lca), g;
+    if ((node.t === '+' || (node.t === '*' && !node.q)) && atoms.every(a => a.length > lca.length)) { const idx = [...new Set(atoms.map(a => a[lca.length]))].sort((a, b) => a - b); g = { s: s2, pp: lca, idx: idx.length === node.a.length ? null : idx }; }
+    else g = { s: s2, pp: lca, idx: null };
+    const mine = gAtoms(eq, g).map(a => a.join('.'));
+    groups = groups.filter(o => !(o.s === s2 && gAtoms(eq, o).every(a => mine.includes(a.join('.'))))); groups.push(g); openG = -1; sel = []; return groups.length - 1;
+  }
+  /** Knoten unter dem Finger → Griff (Element oder Gruppe) */
+  function handleOf(eq, key) { const q = splitP(key); for (const h of freiHandles(eq)) if (h.s === q.s && h.atoms.some(a => pre(a, q.path))) return h; return null; }
   /** Ablagestelle unter dem Finger: { s, mode: 'on' | 'gap' | 'before' | 'end', j, k } oder null */
   function dropTarget(cx, cy, base) {
     const line = body.querySelector('.rw-line.act'), stage = line?.querySelector('.rw-stage'), eqs = line?.querySelector('.rw-stage .rw-eq'); if (!stage || !eqs) return null;
@@ -397,9 +456,27 @@ export function openRechenweg(o = {}) {
     return null;
   }
   /** neue Gleichung: operand mit op an der Stelle tg einfügen; srcKey (Pfad) wird an der alten Stelle entfernt */
-  function buildFrei(base, tg, op, operand, srcKey) {
-    let L0 = base.l, R0 = base.r;
-    if (srcKey) { const q = splitP(srcKey); if (q.s === 'l') L0 = K.setAt(L0, q.path, PH()); else R0 = K.setAt(R0, q.path, PH()); }
+  /** Hebt sich der gezogene Teil auf seiner Seite durch die Operation weg? → 'ph' (Summand fällt weg), 'ph1' (Faktor wird 1) oder null */
+  function cancels(S, paths, op) {
+    if (op === '+' || op === '-') {
+      const neg = []; for (const p of paths) { let node = S, rest = p; if (S.t === '+') { if (!p.length) return null; node = S.a[p[0]]; rest = p.slice(1); }
+        if (rest.length === 0) neg.push(node.t === 'neg'); else if (rest.length === 1 && rest[0] === 0 && node.t === 'neg') neg.push(true); else return null; }
+      if (paths.length > 1) return op === '-' ? 'ph' : null; return (op === '+') === neg[0] ? 'ph' : null;
+    }
+    let b = S, pre = []; if (b.t === 'neg') { b = b.x; pre = [0]; }
+    if (b.t === '/') { if (op === '*') { b = b.d; pre = [...pre, 1]; } else { b = b.n; pre = [...pre, 0]; } } else if (op === '*') return null;
+    for (const p of paths) { if (p.length < pre.length || pre.some((v, i) => p[i] !== v)) return null; const r = p.slice(pre.length);
+      if (!(r.length === 0 || (r.length === 1 && b.t === '*' && !b.q))) return null; }
+    return 'ph1';
+  }
+  function buildFrei(base, tg, op, operand, srcKeys) {
+    let L0 = base.l, R0 = base.r, srcIns = null; const sq = (srcKeys || []).map(splitP), sside = sq.length ? sq[0].s : null;
+    if (sside && sside !== tg.s) { // über das „=“: dieselbe Rechnung auf der eigenen Seite
+      const S = base[sside], c = cancels(S, sq.map(q => q.path), op); let S2 = S;
+      if (c) for (const q of sq) S2 = K.setAt(S2, q.path, c === 'ph1' ? { t: 'ph1' } : PH());
+      else { srcIns = K.clone(operand); S2 = op === '+' ? K.add([...(S.t === '+' ? S.a : [S]), srcIns]) : op === '-' ? K.add([...(S.t === '+' ? S.a : [S]), { t: 'neg', x: srcIns }]) : op === '*' ? K.mul([S, srcIns]) : K.frac(S, srcIns); }
+      if (sside === 'l') L0 = S2; else R0 = S2;
+    } else for (const q of sq) { if (q.s === 'l') L0 = K.setAt(L0, q.path, PH()); else R0 = K.setAt(R0, q.path, PH()); }
     const work = { l: L0, r: R0 }, X = work[tg.s], L = X.t === '+' ? X.a.slice() : [X], n = L.length, t = K.clone(operand); let wrap = t;
     if (op === '+' || op === '-') {
       const tt = op === '-' ? { t: 'neg', x: t } : t, at = tg.mode === 'before' ? 0 : tg.mode === 'end' ? n : tg.j + 1; L.splice(at, 0, tt); wrap = tt;
@@ -411,26 +488,32 @@ export function openRechenweg(o = {}) {
         L.splice(a, b - a + 1, node); wrap = part.length > 1 ? core : null; }
     }
     work[tg.s] = L.length === 1 ? L[0] : K.add(L);
-    const eq = K.EQ(dropPh(work.l) || K.N(0), dropPh(work.r) || K.N(0));
-    return { eq, ins: t, wrap };
+    const fin = x => (x.t === 'ph1' ? K.N(1) : dropPh(x) || K.N(0));
+    const eq = K.EQ(fin(work.l), fin(work.r));
+    return { eq, ins: t, wrap, srcIns };
   }
   const unaryEq = () => { const A = actLine(); let e = draft || eqOf(A); if (!e) return null; for (const k of usel) { const q = splitP(k), n = K.getAt(e[q.s], q.path); if (!n) continue; const y = fop === 'sq' ? K.pow(n, K.N(2)) : K.sqrt(n); e = q.s === 'l' ? K.EQ(K.setAt(e.l, q.path, y), e.r) : K.EQ(e.l, K.setAt(e.r, q.path, y)); } return e; };
   function showPrev(res, tg) {
     const pv = body.querySelector('.rw-line.act .rw-prev'), stage = body.querySelector('.rw-line.act .rw-stage'); if (!pv) return;
     stage?.querySelectorAll('.rw-slot').forEach(x => x.remove()); stage?.querySelectorAll('.rw-n.scope').forEach(x => x.classList.remove('scope'));
     const box = pv.querySelector('.rw-eqn'), lab = pv.querySelector('.lab');
-    if (!res) { if (draft) { pv.hidden = false; lab.textContent = 'Entwurf'; box.innerHTML = '<span class="off">Hier loslassen bricht ab.</span>'; } else { pv.hidden = !fprev; box.innerHTML = '<span class="off">Hier loslassen bricht ab.</span>'; } return; }
+    if (!res) { pv.hidden = !(draft || fop || fprev); lab.textContent = draft ? 'Entwurf' : 'Vorschau'; box.style.fontSize = ''; box.innerHTML = `<span class="off">${fprev ? 'Hier loslassen bricht ab.' : 'Die Vorschau erscheint hier, sobald du ziehst.'}</span>`; if (draft && !fprev) { box.innerHTML = K.eqHtml(draft, { dec: hasUnitsCtx() || undefined }); box.style.fontSize = Math.round(BASE * Math.max(1.2, pref.zoom * .8)) + 'px'; } return; }
     pv.hidden = false; lab.textContent = 'Vorschau'; const eq = res.eq || res;
     box.innerHTML = K.eqHtml(eq, { dec: hasUnitsCtx() || undefined }); box.style.fontSize = Math.round(BASE * Math.max(1.2, pref.zoom * .8)) + 'px';
     const mark = (obj, cls) => { if (!obj) return; for (const s2 of ['l', 'r']) { const p = findPath(eq[s2], obj); if (p) { const n = box.querySelector(`[data-pp="${pkey(s2, p)}"]`) || box.querySelector(`[data-p="${pkey(s2, p)}"]`); n?.classList.add(cls); return; } } };
-    if (res.ins) { mark(res.ins, 'hl'); mark(res.wrap, 'hlw'); }
+    if (res.ins) { mark(res.ins, 'hl'); mark(res.wrap, 'hlw'); mark(res.srcIns, 'hl'); }
     if (tg && stage) { const sb = stage.getBoundingClientRect(), eqn = stage.querySelector('.rw-eqn').getBoundingClientRect(), bar = document.createElement('span'); bar.className = 'rw-slot'; bar.style.cssText = `left:${tg.x - sb.left - 2}px;top:${eqn.top - sb.top + 2}px;height:${eqn.height - 4}px`; stage.appendChild(bar);
       if (tg.from != null && (fop === '*' || fop === ':')) { const S0 = summandsOf(draft || eqOf(actLine()), tg.s); for (let j = tg.from; j <= tg.to; j++) nodeEl(stage, S0[j].key)?.classList.add('scope'); } }
   }
   /** Zeiger für „frei“ mit gewählter Operation: ziehen (+ − · :) oder antippen (² √) */
   let fd = null;
   function freiDown(e, src) {
+    if (calcShow) calcEnd();
     const A = actLine(), base = draft || eqOf(A); if (!base) return;
+    if (!src.chip) { const h = src.key && /^g\d+$/.test(src.key) ? freiHandles(base).find(x => x.key === src.key) : src.key ? handleOf(base, src.key) : null; if (!h) return; src = { ...src, key: h.key, h }; }
+    // zweiter Finger, während der erste einen Griff hält: koppeln
+    if (fd && fd.id !== e.pointerId && !fd.on && fd.h && src.h) { e.preventDefault(); const from = gripPos([fd.key, src.key]); const gi = couple(base, [fd.key, src.key]); if (gi !== false) { say(''); fd.key = 'g' + gi; fd.h = freiHandles(base).find(x => x.key === fd.key); fd.grip = null; fd.coupled = true; draw(); mergeAnim(from, fd.key); } return; }
+    if (fd) return;
     e.preventDefault(); fd = { ...src, sx: e.clientX, sy: e.clientY, on: false, id: e.pointerId, base };
     document.addEventListener('pointermove', freiMove, { passive: false }); document.addEventListener('pointerup', freiUp); document.addEventListener('pointercancel', freiCancel);
   }
@@ -441,10 +524,11 @@ export function openRechenweg(o = {}) {
   function freiMove(e) {
     if (!fd || e.pointerId !== fd.id) return;
     if (!fd.on) { if (Math.hypot(e.clientX - fd.sx, e.clientY - fd.sy) < 9 || fop === 'sq' || fop === 'sqrt') return;
+      if (!fop) { say('Wähle zuerst unten, wie du rechnen willst: + − · : x² oder √ – dann ziehen.'); freiEnd(); return; }
       fd.on = true; const base = fd.base;
-      if (!fd.chip) { fd.key = freiUnit(base, fd.key); const node = nodeAt(base, fd.key); fd.operand = node.t === 'neg' ? node.x : node; }
+      if (!fd.chip) { const h = freiHandles(base).find(x => x.key === fd.key) || fd.h; fd.h = h; fd.srcKeys = h.src; fd.side = h.s; fd.operand = h.node.t === 'neg' ? h.node.x : h.node; }
       else fd.operand = chip;
-      fd.src = fd.chip ? null : nodeEl(body.querySelector('.rw-line.act .rw-stage'), fd.key); fd.src?.classList.add('dragsrc'); fd.grip?.classList.add('dragsrc');
+      const st0 = body.querySelector('.rw-line.act .rw-stage'); fd.srcEls = fd.chip ? [] : fd.srcKeys.map(k => nodeEl(st0, k)).filter(Boolean); fd.srcEls.forEach(x => x.classList.add('dragsrc')); fd.grip?.classList.add('dragsrc');
       body.querySelector('.rw-line.act')?.classList.add('dragging'); fprev = true;
       const termH = K.toHtml(fd.operand, '', { dec: hasUnitsCtx() }); fd.ghost = document.createElement('div');
       if (fd.grip) { const g = fd.grip, gr = g.getBoundingClientRect(), dd = gr.height, len = +g.dataset.len || 60, col = g.dataset.col || '#4f46e5', fsz = body.querySelector('.rw-line.act .rw-eqn')?.style.fontSize || '21px';
@@ -455,28 +539,49 @@ export function openRechenweg(o = {}) {
     }
     e.preventDefault(); fd.ghost.style.left = (e.clientX - (fd.ox || 0)) + 'px'; fd.ghost.style.top = (e.clientY - (fd.oy || 0)) + 'px';
     const tg = dropTarget(e.clientX - (fd.ox || 0), fd.grip ? e.clientY - (fd.oy || 0) - (+fd.grip.dataset.len || 0) : e.clientY, fd.base); let res = null;
-    if (tg) try { res = buildFrei(fd.base, tg, fop, fd.operand, fd.key && !fd.chip ? fd.key : null); } catch (er) { res = null; }
+    if (tg) try { res = buildFrei(fd.base, tg, fop, fd.operand, fd.chip ? null : fd.srcKeys); } catch (er) { res = null; }
     if (res && !fd.chip && K.eqSrc(res.eq) === K.eqSrc(fd.base)) res = null;
     fd.res = res; fd.tg = tg; showPrev(res, res ? tg : null);
   }
   function freiEnd() { document.removeEventListener('pointermove', freiMove); document.removeEventListener('pointerup', freiUp); document.removeEventListener('pointercancel', freiCancel);
-    const d = fd; fd = null; fprev = null; if (!d) return null; d.ghost?.remove(); d.src?.classList.remove('dragsrc'); d.grip?.classList.remove('dragsrc'); body.querySelector('.rw-line.act')?.classList.remove('dragging'); return d; }
+    const d = fd; fd = null; fprev = null; if (!d) return null; d.ghost?.remove(); (d.srcEls || []).forEach(x => x.classList.remove('dragsrc')); d.grip?.classList.remove('dragsrc'); body.querySelector('.rw-line.act')?.classList.remove('dragging'); return d; }
   function freiCancel() { freiEnd(); draw(); }
   function freiUp(e) {
     if (!fd || e.pointerId !== fd.id) return; const d = freiEnd(); const A = actLine();
-    if (!d.on) { // Tippen: bei ² und √ auswählen (noch einmal = mehr dazunehmen)
-      if ((fop === 'sq' || fop === 'sqrt') && d.key) { const k = d.key, q = splitP(k);
+    if (!d.on) {
+      if (d.coupled || d.chip) { draw(); return; }
+      const base = draft || eqOf(A), h = d.h; if (!h) return;
+      if (e.shiftKey) { // Umschalt-Klick (ohne Touch): koppeln
+        if (shiftA && shiftA !== h.key) { const from = gripPos([shiftA, h.key]); const gi = couple(base, [shiftA, h.key]); if (gi !== false) { say(''); shiftA = 'g' + gi; draw(); mergeAnim(from, shiftA); } return; }
+        shiftA = h.key; say('Umschalt-Taste halten und den nächsten Griff anklicken, um zu koppeln.'); return; }
+      shiftA = null;
+      if (fop === 'sq' || fop === 'sqrt') { // ² und √: antippen wählt aus, noch einmal = mehr dazunehmen
+        if (h.gi != null && groups[h.gi].idx) { say('Diese Kopplung ist kein ganzer Term – koppele so, dass ein ganzer Summand oder eine ganze Seite entsteht.'); return; }
+        const k = h.src[0], q = splitP(k);
         const hit = usel.find(x => x === k || k.startsWith(x + '.')); 
         if (hit) { const hq = splitP(hit); usel = usel.filter(x => x !== hit); if (hq.path.length) { let up = hq.path.slice(0, -1); const par = K.getAt((draft || eqOf(A))[hq.s], up); if (par && par.t === 'neg' && up.length) up = up.slice(0, -1); usel.push(pkey(hq.s, up)); } }
         else { usel = usel.filter(x => !x.startsWith(k + '.') && !k.startsWith(x + '.')); usel.push(k); }
-        draw(); }
-      return;
+        draw(); return; }
+      // sonst: Gruppe antippen öffnet sie (Einzelteile, „Entkoppeln“); Element antippen wählt es zum Zusammenfassen
+      if (h.gi != null) { if (openG === h.gi) { openG = -1; sel = []; } else { openG = h.gi; sel = h.src.slice(); } draw(); toEnd(); return; }
+      openG = -1; const k = h.key, q = splitP(k), cur = sel.map(splitP);
+      if (sel.includes(k)) sel = sel.filter(x => x !== k);
+      else if (cur.length && cur[0].s === q.s && cur.every(c => c.path.length === q.path.length && c.path.slice(0, -1).join('.') === q.path.slice(0, -1).join('.'))) sel = [...sel, k];
+      else sel = [k];
+      draw(); return;
     }
     if (!d.res) { draw(); return; }
-    if (d.chip) { draft = d.res.eq; draw(); say('Noch eine Stelle? Sonst mit „Übernehmen“ in den Rechenweg.'); return; }
-    const note = opNoteFree(fop, d.operand, d.key, d.tg); snap(); const keep = fop; fReset(); addLine(d.res.eq, note, 'frei', A.id); ev('term-gezogen'); void keep;
+    if (d.chip) { draft = d.res.eq; gReset(); draw(); say('Noch eine Stelle? Sonst mit „Übernehmen“ in den Rechenweg.'); return; }
+    const note = opNoteFree(fop, d.operand, d.side, d.tg); snap(); fReset(); addLine(d.res.eq, note, 'frei', A.id); ev('term-gezogen');
   }
-  const opNoteFree = (op, t, key, tg) => { const sym = ({ '+': '+ ', '-': '− ', '*': '· ', ':': ': ' })[op] + K.toText(t, true); return key && tg && splitP(key).s !== tg.s ? '| ' + sym : sym + ' verschoben'; };
+  const gripPos = keys => keys.map(k => { const g = body.querySelector(`.rw-line.act .rw-gp[data-gp="${k}"]`); if (!g) return null; const r = g.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, bg: g.style.background, t: g.textContent }; }).filter(Boolean);
+  function mergeAnim(from, key) {
+    const g = body.querySelector(`.rw-line.act .rw-gp[data-gp="${key}"]`); if (!g) return; const r = g.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    g.classList.add('merged');
+    for (const f of from) { const c = document.createElement('div'); c.className = 'rw-mfly'; c.textContent = f.t; c.style.cssText = `left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px;background:${f.bg}`; document.body.appendChild(c);
+      requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transform = `translate(calc(-50% + ${cx - f.x}px), calc(-50% + ${cy - f.y}px)) scale(.4)`; c.style.opacity = '0'; })); setTimeout(() => c.remove(), 420); }
+  }
+  const opNoteFree = (op, t, side, tg) => { const sym = ({ '+': '+ ', '-': '− ', '*': '· ', ':': ': ' })[op] + K.toText(t, true); return side && tg && side !== tg.s ? '| ' + sym : sym + ' verschoben'; };
   /* ----- Pfade: „l.0.1“ → Seite und Indexliste ----- */
   const splitP = p => { const a = String(p).split('.'); return { s: a[0], path: a.slice(1).map(Number) }; };
   const nodeAt = (eq, p) => { const q = splitP(p); return K.getAt(eq[q.s], q.path); };
@@ -498,8 +603,32 @@ export function openRechenweg(o = {}) {
     for (const c of cands) { const ce = eqOf(c); for (let i = 0; i < variants.length; i++) { let r; try { const a = both(ce, variants[i]), b = both(eq, variants[i]); if (i && K.isZero(K.add([b.l, K.neg(b.r)])) ) continue; r = K.relate(a, b, { pos }); } catch (e) { r = 'unklar'; } if (first === null) first = r; if (r === 'ok') return 'ok'; if (i === 0 && c === base && (r === 'teil' || r === 'mehr')) return r; } }
     return first || 'unklar';
   }
+  /* Triviale Rechnungen mit Zahlen (+ − · :) ausrechnen → { eq, paths: [vorher markierte Stellen] } oder null */
+  const isC = x => x.t === 'n' || (x.t === 'neg' && isC(x.x)) || (x.t === '+' && x.a.every(isC)) || (x.t === '*' && !x.q && x.a.every(isC)) || (x.t === '/' && isC(x.n) && isC(x.d));
+  const hasOp = x => x.t === '+' || (x.t === '*' && !x.q) || (x.t === 'neg' ? hasOp(x.x) : x.t === '/' ? hasOp(x.n) || hasOp(x.d) : false);
+  const intLike = x => x.t === 'n' || (x.t === 'neg' && x.x.t === 'n');
+  function foldC(x, p, marks) {
+    if (isC(x)) { if (x.t === 'n' || (x.t === 'neg' && x.x.t === 'n')) return x; let v; try { v = K.simplify(x); } catch (e) { return x; }
+      if (intLike(v) || hasOp(x)) { marks.push(p); return v; } return x; }
+    if (x.t === '+' || (x.t === '*' && !x.q)) {
+      let a = x.a.map((y, i) => foldC(y, [...p, i], marks)); const ci = a.map((y, i) => (isC(y) ? i : -1)).filter(i => i >= 0);
+      if (ci.length >= 2) { const C = x.t === '+' ? K.add(ci.map(i => a[i])) : K.mul(ci.map(i => a[i])); let v; try { v = K.simplify(C); } catch (e) { v = null; }
+        if (v) { ci.forEach(i => marks.push([...p, i])); const neu = []; a.forEach((y, i) => { if (i === ci[0]) neu.push(v); else if (!ci.includes(i)) neu.push(y); }); a = neu; } }
+      a = a.filter(y => !(a.length > 1 && (x.t === '+' ? K.isZero(y) : y.t === 'n' && K.toText(y) === '1')));
+      return a.length === 1 ? a[0] : x.t === '+' ? K.add(a) : K.mul(a);
+    }
+    if (x.t === 'neg') { const y = foldC(x.x, [...p, 0], marks); return y === x.x ? x : { t: 'neg', x: y }; }
+    if (x.t === '/') { const n = foldC(x.n, [...p, 0], marks), d = foldC(x.d, [...p, 1], marks); return n === x.n && d === x.d ? x : K.frac(n, d, x.inl); }
+    return x;
+  }
+  function foldEq(eq) { const m = []; const l = foldC(eq.l, ['l'], m), r = foldC(eq.r, ['r'], m); return m.length ? { eq: K.EQ(l, r), paths: m.map(q => q.join('.')) } : null; }
+  let calcShow = null, calcT = 0; // { id, eq (vorher), paths }
+  function calcEnd() { if (!calcShow) return; clearTimeout(calcT); const id = calcShow.id; calcShow = null; draw();
+    body.querySelectorAll(`.rw-line[data-line="${id}"] .rw-stage .rw-eqn`).forEach(x => { x.classList.remove('calcin'); void x.offsetWidth; x.classList.add('calcin'); }); }
   function addLine(eq, note, k, baseId, st) {
-    const L = { id: uid(), src: K.eqSrc(eq), k: k || 'op' }; if (note) L.note = note;
+    if (k === 'frei' && FREI && !st) { const f = foldEq(eq); if (f) { const id0 = S.lines.length; addLine(f.eq, note, 'frei', baseId); const L1 = S.lines[S.lines.length - 1];
+      if (S.lines.length > id0) { calcShow = { id: L1.id, eq, paths: f.paths }; draw(); const st0 = body.querySelector('.rw-line.act .rw-stage'); f.paths.forEach(k2 => st0 && nodeEl(st0, k2)?.classList.add('calc')); clearTimeout(calcT); calcT = setTimeout(calcEnd, 1300); } return; } }
+    const L = { id: uid(), src: K.eqSrc(eq), k: k || 'op' }; if (note) L.note = note; gReset();
     if (st) L.st = st; else if (feedback && (k === 'frei')) { const j = judge(eq, baseId); if (j) L.st = j; }
     S.lines.push(L); S.act = L.id; sel = []; changed(); draw(); toEnd();
     if (L.st === 'ok' && k === 'frei') ev('zeile-richtig'); const res = K.resultOf(eq); if (res && L.st !== 'falsch' && (!S.ges.length || S.ges.some(g => g.s === res.name))) ev('ergebnis');
@@ -545,13 +674,14 @@ export function openRechenweg(o = {}) {
     if (a === 'mini') return setMini(true);
     if (a === 'view') { if (view !== 'voll') { view = view === 'fenster' ? 'geteilt' : 'fenster'; place(); } return; }
     if (readonly) return;
-    if (a === 'undo') { if (undo.length) { S = JSON.parse(undo.pop()); sel = []; fReset(); if (kb) kbClose(); changed(); draw(); } return; }
+    if (a === 'undo') { if (undo.length) { S = JSON.parse(undo.pop()); sel = []; fReset(); gReset(); calcShow = null; clearTimeout(calcT); if (kb) kbClose(); changed(); draw(); } return; }
     if (a === 'geg') return kbOpen({ mode: 'geg', q: 'Gegeben: Größe = Wert Einheit', units: true, ok(q) { snap(); const i = S.geg.findIndex(g => g.s === q.s); if (i >= 0) S.geg[i] = q; else S.geg.push(q); changed(); draw(); ev('gegeben-notiert'); } });
     if (a === 'ges') return kbOpen({ mode: 'ges', q: 'Gesucht: Größe (und Einheit)', units: true, ok(q) { snap(); if (!S.ges.some(g => g.s === q.s)) S.ges.push(q); changed(); draw(); ev('gesucht-notiert'); } });
     if (a === 'sammlung') return openSammlung();
     if (a === 'new') return kbOpen({ mode: 'eq', q: 'Neue Gleichung', units: hasUnitsCtx(), ok(e) { snap(); addLine(e, S.lines.length ? 'Ansatz' : '', 'ansatz'); } });
     if (a === 'next') { if (!eq) return; return kbOpen({ mode: 'eq', q: 'Nächste Zeile', units: hasUnitsCtx(), tokens: [...K.toTokens(eq.l), { k: 'o', v: '=' }, ...K.toTokens(eq.r)], ok(e) { if (K.eqSrc(e) === K.eqSrc(eq)) return 'Das ist dieselbe Zeile – forme sie um.'; snap(); addLine(e, '', 'frei', A.id); } }); }
     if (!eq) return;
+    if (a === 'unlink') { if (openG >= 0) { groups.splice(openG, 1); openG = -1; sel = []; draw(); } return; }
     if (a === 'fx') { fReset(); draw(); return; }
     if (a === 'fchip') return kbOpen({ mode: 'expr', q: 'Neue Zahl oder neuer Term zum Hineinziehen', units: hasUnitsCtx(), ok(x) { chip = x; draw(); } });
     if (a === 'fok') { const A2 = actLine(), e2 = usel.length ? unaryEq() : draft; if (!e2) return; const note = usel.length ? K.opNote(fop) : K.opNote(fop, chip); snap(); fReset(); addLine(e2, note, 'frei', A2 && A2.id); ev('operation'); return; }
@@ -638,7 +768,7 @@ export function openRechenweg(o = {}) {
   let drag = null;
   body.addEventListener('pointerdown', e => {
     if (!manip || kb) return; const line = e.target.closest('.rw-line.act'), gp = e.target.closest('[data-gp]'), n = e.target.closest('.rw-n'); if (!line || (!n && !gp)) return;
-    if (FREI && fop) { freiDown(e, { key: gp ? gp.dataset.gp : n.dataset.pp || n.dataset.p, grip: gp || null }); return; }
+    if (FREI) { if (gp && gp.classList.contains('nodrag')) return; freiDown(e, { key: gp ? gp.dataset.gp : n.dataset.p, grip: gp || null }); return; }
     if (gp) e.preventDefault();
     drag = { p: gp ? gp.dataset.gp : n.dataset.pp || n.dataset.p, grip: gp || null, sx: e.clientX, sy: e.clientY, on: false, id: e.pointerId };
   });
@@ -694,7 +824,7 @@ export function openRechenweg(o = {}) {
       savePref(); draw(); return; }
     const a = t.closest('[data-a]'); if (a) { act(a.dataset.a, a); return; }
     const op = t.closest('[data-op]'); if (op && !readonly) { doOp(op.dataset.op); return; }
-    const fo = t.closest('[data-fop]'); if (fo && !readonly) { const k = fo.dataset.fop; if (fop === k) fReset(); else { const keepDraft = draft && (k !== 'sq' && k !== 'sqrt') && (fop !== 'sq' && fop !== 'sqrt'); const d0 = draft; fReset(); fop = k; if (keepDraft) draft = d0; } sel = []; draw(); return; }
+    const fo = t.closest('[data-fop]'); if (fo && !readonly) { const k = fo.dataset.fop; if (fop === k) fReset(); else { const keepDraft = draft && (k !== 'sq' && k !== 'sqrt') && (fop !== 'sq' && fop !== 'sqrt'); const d0 = draft; fReset(); fop = k; if (keepDraft) draft = d0; } sel = []; draw(); toEnd(); return; }
     if (readonly) { const ln = t.closest('[data-line]'); if (ln) { S.act = ln.dataset.line; draw(); } return; }
     const gd = t.closest('[data-gdel]'); if (gd) { snap(); S.geg.splice(+gd.dataset.gdel, 1); changed(); draw(); return; }
     const sd = t.closest('[data-sdel]'); if (sd) { snap(); S.ges.splice(+sd.dataset.sdel, 1); changed(); draw(); return; }
@@ -702,7 +832,7 @@ export function openRechenweg(o = {}) {
     const gg = t.closest('[data-geg]'); if (gg) { const g = S.geg[+gg.dataset.geg]; if (kb) { if (kb.mode === 'eq' || kb.mode === 'expr') { const T = [{ k: 'n', v: g.v.replace('-', '') }, ...(g.u ? [{ k: 'U', f: K.parseUnit(g.u).f }] : [])]; if (g.v.startsWith('-')) T.unshift({ k: 'o', v: '-' }); kb.tokens.splice(kb.car, 0, ...T); kb.car += T.length; kbDraw(); } return; }
       if (manip && !FREI) { const A = actLine(), eq = eqOf(A); if (eq && [...K.varsOf(eq.l), ...K.varsOf(eq.r)].includes(g.s)) { derived(K.EQ(K.substitute(eq.l, g.s, qNode(g)), K.substitute(eq.r, g.s, qNode(g))), 'Wert eingesetzt', true); ev('werte-eingesetzt'); } else say('Diese Größe kommt in der aktiven Zeile nicht vor.'); } return; }
     const tf = t.closest('[data-tf]'); if (tf) { const f = taskFormeln()[+tf.dataset.tf]; if (kb && kb.mode === 'eq' && !kb.tokens.length) { kb.tokens = [...K.toTokens(f.eq.l), { k: 'o', v: '=' }, ...K.toTokens(f.eq.r)]; kb.car = kb.tokens.length; kbDraw(); return; } if (kb) return; snap(); addLine(f.eq, f.name || 'Formel', 'formel'); ev('formel-gewaehlt'); return; }
-    const ln = t.closest('[data-line]'); if (ln && !kb && ln.dataset.line !== (actLine() || {}).id) { S.act = ln.dataset.line; sel = []; fReset(); changed(); draw(); return; }
+    const ln = t.closest('[data-line]'); if (ln && !kb && ln.dataset.line !== (actLine() || {}).id) { S.act = ln.dataset.line; sel = []; fReset(); gReset(); changed(); draw(); return; }
     if (!t.closest('.rw-line.act') && !t.closest('.rw-tools') && sel.length && !kb) { sel = []; draw(); }
   });
 
