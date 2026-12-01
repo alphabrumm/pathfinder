@@ -235,6 +235,8 @@ function appSection(app, name) {
   } };
 }
 
+/** Titel sind Klartext (beim Anzeigen maskiert): Markdown entfernen, „&“ und Co. nicht maskiert speichern */
+const plainOf = t => inline(t).replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 /* ---------- Rechenweg (Werkzeug an Rechenaufgaben): „Rechenweg: geteilt, geführt“ ---------- */
 /** Angabe lesen → { view: 'fenster' | 'geteilt' | 'aus', guide: 'frei' | 'halb' | 'gefuehrt' } (nur was genannt ist); bad: nicht erkannte Wörter */
 export function rwWords(v) {
@@ -541,12 +543,12 @@ export function parseText(src, env) {
     }
     if (/^%%/.test(l)) continue; // Kommentar
     let m;
-    if ((m = l.match(/^#\s+(?!#)(.+)$/))) { doc.title = inline(m[1].replace(/^titel\s*:\s*/i, '')).replace(/<[^>]+>/g, ''); inHead = true; continue; }
+    if ((m = l.match(/^#\s+(?!#)(.+)$/))) { doc.title = plainOf(m[1].replace(/^titel\s*:\s*/i, '')); inHead = true; continue; }
     if ((m = l.match(/^##\s+(?!#)(.+)$/))) {
       closeSec(); flushPara(); inHead = false; goalsMode = false;
       const t = m[1].replace(/^station\s*\d*\s*[:.–-]?\s*/i, '').trim();
       const [title, sub] = t.split(/\s+\|\s+/);
-      st = { id: uid(), title: inline(title || 'Station').replace(/<[^>]+>/g, ''), sub: sub ? sub.trim() : '', check: false, blocks: [] }; doc.stations.push(st); continue;
+      st = { id: uid(), title: plainOf(title || 'Station'), sub: sub ? sub.trim() : '', check: false, blocks: [] }; doc.stations.push(st); continue;
     }
     if (inHead && (m = l.match(/^([A-Za-zÄÖÜäöüß -]{3,24}):\s*(.*)$/))) {
       const k = norm(m[1]), v = m[2].trim();

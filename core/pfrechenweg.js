@@ -52,7 +52,23 @@ export const RW_CSS = `
 .rw-typing .rw-fo, .rw-typing .rw-gg > div:nth-child(2), .rw-typing .rw-chip.add, .rw-typing .rw-chip.sug, .rw-typing .rw-chip .del { display: none; } .rw-typing .rw-gg { grid-template-columns: 1fr; }
 .rw-lines { display: flex; flex-direction: column; gap: 4px; }
 .rw-line { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 12px; border: 2px solid transparent; background: var(--rcard); cursor: pointer; min-height: 46px; }
-.rw-line.act { border-color: var(--racc); cursor: default; }
+.rw-line.act { border-color: var(--racc); cursor: default; display: block; position: relative; padding: 4px 8px 6px; }
+.rw-ah { display: flex; align-items: center; gap: 6px; min-height: 30px; font-size: 13px; color: var(--rink2); }
+.rw-ah .note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } .rw-ah .sp { flex: 1; }
+.rw-ah .st { display: inline-flex; } .rw-ah .st.ok { color: var(--rgood); } .rw-ah .st.falsch { color: var(--rbad); } .rw-ah .st.teil, .rw-ah .st.mehr, .rw-ah .st.unklar { color: var(--rwarn); } .rw-ah .st .rw-ic { width: 18px; height: 18px; }
+.rw-zm { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.rw .rw-zb { min-width: 36px; height: 32px; padding: 0 7px; border-radius: 9px; border: 1.5px solid var(--rline); background: var(--rbg); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font: 700 17px -apple-system, system-ui, sans-serif; color: var(--rink); }
+.rw .rw-zb[data-z="sticks"] { font-size: 13px; padding: 0 9px; }
+.rw .rw-zb.on { background: var(--racc); border-color: var(--racc); color: var(--rcard); } .rw-zb .rw-ic { width: 18px; height: 18px; }
+.rw-zp { font-size: 12.5px; font-weight: 700; color: var(--rink2); min-width: 42px; text-align: center; }
+.rw-stage { position: relative; }
+.rw-line.act .rw-eqn { line-height: 1.45; padding: 4px 2px; }
+.rw-line.act .why { display: block; }
+.rw-stk { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.rw-ul { position: absolute; height: 4px; border-radius: 2px; opacity: .55; pointer-events: none; }
+.rw .rw-gp { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: 0; padding: 0 4px; display: flex; align-items: center; justify-content: center; color: #fff; cursor: grab; touch-action: none; opacity: .82;
+  font: italic 600 13px/1 "Times New Roman", Times, Georgia, serif; white-space: nowrap; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.rw .rw-gp.kid { opacity: .78; color: #1c1f2e; } .rw .rw-gp.sel { opacity: 1; box-shadow: 0 0 0 3px #fde68a, 0 2px 8px rgba(0,0,0,.3); } .rw-gp.dragsrc { opacity: .3; }
 .rw-line .no { font-size: 12px; color: var(--rink2); font-weight: 700; }
 .rw-line .side { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; font-size: 13px; color: var(--rink2); white-space: nowrap; }
 .rw-line .side .st { display: inline-flex; } .rw-line .st.ok { color: var(--rgood); } .rw-line .st.falsch { color: var(--rbad); } .rw-line .st.teil, .rw-line .st.mehr, .rw-line .st.unklar { color: var(--rwarn); }
@@ -74,7 +90,7 @@ export const RW_CSS = `
 .rw-tools { flex: none; display: flex; flex-wrap: wrap; gap: 5px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); border-top: 1.5px solid var(--rline); background: var(--rcard); align-items: center; }
 .rw-b { min-width: 44px; min-height: 44px; padding: 0 11px; border-radius: 11px; border: 1.5px solid var(--rline); background: var(--rcard); display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; font-weight: 650; font-size: 15px; white-space: nowrap; }
 .rw-b.op { font: 700 21px "Times New Roman", Times, serif; padding: 0 6px; }
-.rw-b.pri { background: var(--racc); border-color: var(--racc); color: #fff; }
+.rw-b.pri { background: var(--racc); border-color: var(--racc); color: var(--rcard); }
 .rw-b.good { background: var(--rgood); border-color: var(--rgood); color: #fff; }
 .rw-b:disabled { opacity: .38; cursor: default; }
 .rw-gap { flex: 1; }
@@ -135,6 +151,10 @@ export function openRechenweg(o = {}) {
   const okState = s => s && s.v === 1 && Array.isArray(s.lines) && Array.isArray(s.geg) && Array.isArray(s.ges);
   let S = okState(o.state) ? JSON.parse(JSON.stringify(o.state)) : fresh();
   const undo = []; let sel = [], msgT = 0, kb = null, popEl = null;
+  /* Ansicht der aktuellen Zeile: Vergrößerung (1,5 bis 3) und Stäbe mit Griffen – je Gerät gemerkt */
+  const ZOOMS = [1.5, 1.75, 2, 2.5, 3], BASE = 21;
+  let pref = { zoom: 1.5, sticks: true, ...(o.prefs || {}) }; pref.zoom = ZOOMS.includes(+pref.zoom) ? +pref.zoom : 1.5;
+  const savePref = () => { UI.set('prefs', pref); try { o.onPrefs?.({ ...pref }); } catch (e) { } };
   const cache = new Map();
   const eqOf = L => { if (!L) return null; if (!cache.has(L.src)) { try { cache.set(L.src, K.fromSrc(L.src).eq || null); } catch (e) { cache.set(L.src, null); } } return cache.get(L.src); };
   const actLine = () => S.lines.find(l => l.id === S.act) || S.lines[S.lines.length - 1] || null;
@@ -152,7 +172,7 @@ export function openRechenweg(o = {}) {
   const $ = (s, r) => (r || el).querySelector(s), $$ = (s, r) => Array.from((r || el).querySelectorAll(s));
   const body = $('.rw-body'), tools = $('.rw-tools'), kbEl = $('.rw-kb'), msgEl = $('.rw-msg');
   // Farben des Lernpfads übernehmen
-  try { const cs = getComputedStyle(o.theme || document.documentElement), g = n => cs.getPropertyValue(n).trim(); const m = { '--rbg': '--bg', '--rcard': '--surface', '--rink': '--ink', '--rink2': '--ink-2', '--rline': '--line', '--racc': '--a1' }; let n = 0; for (const k in m) { const v = g(m[k]); if (v) { el.style.setProperty(k, v); n++; } } if (!n) el.classList.add('rw-auto'); } catch (e) { el.classList.add('rw-auto'); }
+  try { const cs = getComputedStyle(o.theme || document.documentElement), g = n => cs.getPropertyValue(n).trim(); const m = { '--rbg': '--bg', '--rcard': '--surface', '--rink': '--ink', '--rink2': '--ink-2', '--rline': '--line', '--racc': '--a1' }; el.classList.add('rw-auto'); for (const k in m) { const v = g(m[k]); if (v) el.style.setProperty(k, v); } } catch (e) { el.classList.add('rw-auto'); } // fehlt eine Farbe, gilt die eigene (passend zu hell/dunkel)
   const say = (t, k) => { clearTimeout(msgT); msgEl.textContent = t || ''; msgEl.className = 'rw-msg' + (k ? ' ' + k : ''); msgEl.hidden = !t; if (t) msgT = setTimeout(() => { msgEl.hidden = true; }, k === 'bad' ? 6000 : 4200); };
 
   /* ----- Lage: Fenster und geteilte Ansicht ----- */
@@ -177,7 +197,8 @@ export function openRechenweg(o = {}) {
   }
   const saveGeo = () => UI.set('geo', geo);
   UI.get('geo').then(g => { if (g && typeof g === 'object') { geo = { ...geo, ...g }; if (el.isConnected && !pill) place(); } });
-  const onResize = () => { if (el.isConnected && !pill) place(); }; addEventListener('resize', onResize);
+  if (!o.prefs) UI.get('prefs').then(p => { if (p && typeof p === 'object') { pref = { ...pref, ...p }; if (!ZOOMS.includes(+pref.zoom)) pref.zoom = 1.5; if (el.isConnected) draw(); } });
+  const onResize = () => { if (el.isConnected && !pill) { place(); layoutAct(); } }; addEventListener('resize', onResize);
   function setMini(on) {
     if (on && !pill) { undock(); el.style.display = 'none'; pill = document.createElement('button'); pill.className = 'rw-pill'; pill.innerHTML = ic('calc') + 'Rechenweg'; pill.onclick = () => setMini(false); (o.mount || document.body).appendChild(pill); }
     else if (!on && pill) { pill.remove(); pill = null; el.style.display = ''; place(); }
@@ -219,14 +240,73 @@ export function openRechenweg(o = {}) {
     if (!S.lines.length) h += `<div class="rw-empty">${readonly ? 'Kein Rechenweg notiert.' : 'Noch leer. Wähle eine Formel oder schreibe unten deine erste Gleichung.'}</div>`;
     S.lines.forEach((L, i) => {
       const eq = eqOf(L), act = A && L.id === A.id, st = feedback ? L.st : null;
-      h += `<div class="rw-line${act ? ' act' : ''}${act && manip ? ' manip' : ''}" data-line="${L.id}"><span class="no">${i + 1}</span><div class="rw-eqn">${eq ? K.eqHtml(eq, { dec: dec || undefined }) : '<i>?</i>'}</div>
+      const eqh = eq ? K.eqHtml(eq, { dec: dec || undefined }) : '<i>?</i>', stIc = st ? `<span class="st ${st}">${ic(st === 'ok' ? 'check' : st === 'falsch' ? 'x' : 'warn')}</span>` : '';
+      if (act) { const zi = ZOOMS.indexOf(pref.zoom);
+        h += `<div class="rw-line act${manip ? ' manip' : ''}${manip && pref.sticks ? ' sticks' : ''}" data-line="${L.id}"><div class="rw-ah"><span class="no">${i + 1}</span>${L.note ? `<span class="note">${esc(L.note)}</span>` : ''}${stIc}<span class="sp"></span>
+          <span class="rw-zm">${manip ? `<button class="rw-zb${pref.sticks ? ' on' : ''}" data-z="sticks" title="Stäbe mit Griffen ein- oder ausblenden" aria-pressed="${pref.sticks}">Stäbe</button>` : ''}${zi > 0 ? `<button class="rw-zb" data-z="-" title="Kleiner" aria-label="Kleiner">−</button><span class="rw-zp">${Math.round(pref.zoom * 100)} %</span>` : ''}${zi < ZOOMS.length - 1 ? `<button class="rw-zb" data-z="+" title="Größer" aria-label="Größer">+</button>` : ''}</span></div>
+          <div class="rw-stage"><div class="rw-eqn">${eqh}</div></div>${st && st !== 'ok' ? `<span class="why ${st}">${WHY[st]}</span>` : ''}</div>`; return; }
+      h += `<div class="rw-line" data-line="${L.id}"><span class="no">${i + 1}</span><div class="rw-eqn">${eqh}</div>
         <span class="side">${L.note ? `<span>${esc(L.note)}</span>` : ''}${st ? `<span class="st ${st}">${ic(st === 'ok' ? 'check' : st === 'falsch' ? 'x' : 'warn')}</span>` : ''}</span>${st && st !== 'ok' ? `<span class="why ${st}">${WHY[st]}</span>` : ''}</div>`;
     });
     h += '</div></div>';
     const top = body.scrollTop; body.innerHTML = h; body.scrollTop = top;
     if (A && manip) for (const p of sel) { const n = body.querySelector(`.rw-line.act [data-pp="${p}"]`) || body.querySelector(`.rw-line.act [data-p="${p}"]`); n?.classList.add('sel'); }
+    layoutAct();
     drawTools();
   }
+  /* Bewegliche Teile einer Seite: Summanden; sonst Faktoren, Zähler/Nenner (bzw. deren Faktoren). kids: Teile eines Summanden (nur zum Auswählen) */
+  const isProd = x => x.t === '*' && !x.q;
+  function partsOf(x, p) {
+    if (x.t === 'neg') return partsOf(x.x, [...p, 0]);
+    if (isProd(x)) return x.a.map((c, i) => ({ p: [...p, i], node: c }));
+    if (x.t === '/' && !x.inl) return [0, 1].flatMap(k => { const part = k ? x.d : x.n; if (isProd(part)) return part.a.map((c, i) => ({ p: [...p, k, i], node: c })); if (!k && part.t === 'n' && part.r.p === 1n && part.r.q === 1n) return []; return [{ p: [...p, k], node: part }]; });
+    return [];
+  }
+  function unitsOf(eq, s) {
+    const X = eq[s];
+    if (X.t === '+') return X.a.map((c, i) => ({ p: [i], node: c, kids: partsOf(c, [i]) }));
+    const L = partsOf(X, []); return L.length ? L.map(u => ({ ...u, kids: [] })) : [{ p: [], node: X, kids: [] }];
+  }
+  const PAL = ['#4f46e5', '#0f8a6a', '#d0582c', '#c0367a', '#2f7fd6', '#a76a00', '#6d28d9', '#0e7490'];
+  const pkey = (s, p) => s + (p.length ? '.' + p.join('.') : '');
+  const nodeEl = (st, key) => st.querySelector(`[data-pp="${key}"]`) || st.querySelector(`[data-p="${key}"]`);
+  /** aktuelle Zeile einpassen (Vergrößerung, höchstens so breit wie der Platz) und Stäbe mit Griffen setzen */
+  function layoutAct() {
+    const line = body.querySelector('.rw-line.act'); if (!line) return; const stage = line.querySelector('.rw-stage'), eqn = line.querySelector('.rw-eqn'); if (!stage || !eqn) return;
+    let fs = BASE * pref.zoom; eqn.style.fontSize = fs + 'px';
+    for (let i = 0; i < 12 && eqn.scrollWidth > eqn.clientWidth + 1 && fs > BASE; i++) { fs = Math.max(BASE, fs * .9); eqn.style.fontSize = fs + 'px'; }
+    stage.querySelectorAll('.rw-stk, .rw-ul, .rw-gp').forEach(x => x.remove()); stage.style.paddingBottom = '';
+    const A = actLine(), eq = eqOf(A); if (!eq || !manip || !pref.sticks) return;
+    const sb = stage.getBoundingClientRect(), d = Math.round(40 + 8 * (pref.zoom - 1.5)), gap = 8, units = [];
+    ['l', 'r'].forEach(s => unitsOf(eq, s).forEach(u => units.push({ ...u, s, key: pkey(s, u.p) })));
+    units.forEach((u, i) => { u.col = PAL[i % PAL.length]; });
+    // ausgewählter Summand: seine Teile als zweite Ebene
+    const open = units.find(u => u.kids.length && sel.some(k => k === u.key || k.startsWith(u.key + '.'))), kids = open ? open.kids.map(k => ({ ...k, s: open.s, key: pkey(open.s, k.p), col: open.col, kid: 1 })) : [];
+    const geom = L => L.map(u => { const n = nodeEl(stage, u.key); if (!n) return null; const r = n.getBoundingClientRect(); return { ...u, x: r.left - sb.left + r.width / 2, l: r.left - sb.left, w: r.width, b: r.bottom - sb.top }; }).filter(Boolean);
+    const G = geom(units), GK = geom(kids); if (!G.length) return;
+    const eqBottom = Math.max(...G.map(g => g.b)) + 2; G.forEach(g => { g.b = eqBottom; }); GK.forEach(g => { g.b = eqBottom; }); const _u = 0, rowY = k => eqBottom + 22 + d / 2 + k * (d + gap) * .72;
+    // Griffe staffeln: nächste freie Reihe, sonst seitlich ausweichen
+    const place = (L, rows0) => { const rows = []; const sorted = [...L].sort((a, b) => a.x - b.x);
+      sorted.forEach((g, i) => { const order = [i % 2, 1 - i % 2, 2]; let k = 3; for (const r of order) { const last = rows[r]; if (last == null || g.x - last >= d + 4) { k = r; break; } } /* abwechselnd hoch und tief, damit die Stäbe verschieden lang sind */ if (k === 3) { k = [0, 1, 2].map(r => [rows[r] ?? -1e9, r]).sort((a, b) => a[0] - b[0])[0][1]; g.gx = Math.max(g.x, (rows[k] ?? -1e9) + d + 4); } else g.gx = g.x; rows[k] = g.gx; g.row = rows0 + k; });
+      return Math.max(1, rows.filter(v => v != null).length ? rows.length : 1); };
+    const nKid = GK.length ? place(GK, 0) : 0, nTop = place(G, nKid);
+    const H = rowY(nKid + nTop - 1) + d / 2 + 6 - (eqBottom - 0); stage.style.paddingBottom = Math.max(0, H - (stage.clientHeight - eqBottom)) + 'px';
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'rw-stk'); svg.setAttribute('width', stage.clientWidth); svg.setAttribute('height', stage.clientHeight + 4);
+    const all = [...G, ...GK];
+    for (const g of all) {
+      const gy = rowY(g.row), path = document.createElementNS(NS, 'path'), knee = g.b + Math.min(14, (gy - g.b) / 3);
+      path.setAttribute('d', g.gx === g.x ? `M${g.x} ${g.b + 2} V${gy - d / 2}` : `M${g.x} ${g.b + 2} V${knee} L${g.gx} ${knee + 8} V${gy - d / 2}`);
+      path.setAttribute('fill', 'none'); path.setAttribute('stroke', g.col); path.setAttribute('stroke-width', g.kid ? 1.5 : 2); path.setAttribute('opacity', g.kid ? .75 : .7); if (g.kid) path.setAttribute('stroke-dasharray', '4 4');
+      svg.appendChild(path);
+      if (!g.kid) { const ul = document.createElement('span'); ul.className = 'rw-ul'; ul.style.cssText = `left:${g.l}px;width:${g.w}px;top:${g.b}px;background:${g.col}`; stage.appendChild(ul); }
+      const b = document.createElement('button'); b.className = 'rw-gp' + (g.kid ? ' kid' : '') + (sel.includes(g.key) ? ' sel' : ''); b.dataset.gp = g.key;
+      let t = K.toText(g.node); if (t.length > 6) t = t.slice(0, 5) + '…'; b.textContent = t; b.title = K.toText(g.node);
+      const dd = g.kid ? Math.round(d * .82) : d; b.style.cssText = `left:${g.gx}px;top:${gy}px;min-width:${dd}px;height:${dd}px;max-width:${dd * 1.9}px;background:${g.kid ? mixCol(g.col) : g.col};border-radius:${dd / 2}px;font-size:${Math.round(dd * .34)}px`;
+      stage.appendChild(b);
+    }
+    stage.insertBefore(svg, stage.firstChild); svg.setAttribute('height', stage.scrollHeight);
+  }
+  const mixCol = c => { const n = parseInt(c.slice(1), 16), m = v => Math.round(v + (255 - v) * .35); return `rgb(${m(n >> 16)},${m(n >> 8 & 255)},${m(n & 255)})`; };
   const toEnd = () => { requestAnimationFrame(() => { const a = body.querySelector('.rw-line.act'); if (a) a.scrollIntoView({ block: 'nearest' }); }); };
   function drawTools() {
     el.classList.toggle('rw-typing', !!kb); if (kb) { tools.hidden = true; return; } tools.hidden = false;
@@ -409,8 +489,9 @@ export function openRechenweg(o = {}) {
   /* ----- Tippen und Ziehen in der aktiven Zeile ----- */
   let drag = null;
   body.addEventListener('pointerdown', e => {
-    if (!manip || kb) return; const line = e.target.closest('.rw-line.act'), n = e.target.closest('.rw-n'); if (!line || !n) return;
-    drag = { p: n.dataset.pp || n.dataset.p, sx: e.clientX, sy: e.clientY, on: false, id: e.pointerId };
+    if (!manip || kb) return; const line = e.target.closest('.rw-line.act'), gp = e.target.closest('[data-gp]'), n = e.target.closest('.rw-n'); if (!line || (!n && !gp)) return;
+    if (gp) e.preventDefault();
+    drag = { p: gp ? gp.dataset.gp : n.dataset.pp || n.dataset.p, grip: gp || null, sx: e.clientX, sy: e.clientY, on: false, id: e.pointerId };
   });
   body.addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id) return; const A = actLine(), eq = eqOf(A); if (!eq) return;
@@ -420,7 +501,7 @@ export function openRechenweg(o = {}) {
       for (let p = q.path.slice(); ; p = p.slice(0, -1)) { const m = K.moveInfo(eq, q.s, p); if (m.err === undefined) { info = m; path = p; break; } if (!msg && m.err) msg = m.err; if (!p.length) break; }
       drag.on = true; drag.s = q.s; drag.path = path; drag.info = info; drag.msg = msg;
       const src = body.querySelector(`.rw-line.act [data-pp="${q.s}${path.length ? '.' + path.join('.') : ''}"]`) || body.querySelector(`.rw-line.act [data-p="${q.s}${path.length ? '.' + path.join('.') : ''}"]`);
-      drag.src = src; src?.classList.add('dragsrc'); drag.ghost = document.createElement('div'); drag.ghost.className = 'rw-ghost'; drag.ghost.innerHTML = info ? K.toHtml(info.term, '', { dec: hasUnitsCtx() }) : (src ? src.innerHTML : ''); document.body.appendChild(drag.ghost);
+      drag.src = src; src?.classList.add('dragsrc'); drag.grip?.classList.add('dragsrc'); drag.ghost = document.createElement('div'); drag.ghost.className = 'rw-ghost'; drag.ghost.innerHTML = info ? K.toHtml(info.term, '', { dec: hasUnitsCtx() }) : (src ? src.innerHTML : ''); document.body.appendChild(drag.ghost);
       try { body.setPointerCapture(e.pointerId); } catch (er) { }
     }
     e.preventDefault(); drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px';
@@ -428,11 +509,12 @@ export function openRechenweg(o = {}) {
     const mid = eqs.getBoundingClientRect(), cx = mid.left + mid.width / 2; drag.over = drag.s === 'l' ? e.clientX > cx : e.clientX < cx; other.classList.toggle('drop', !!drag.over && !!drag.info);
   }, { passive: false });
   const endDrag = e => {
-    if (!drag || (e && e.pointerId !== drag.id)) return; const d = drag; drag = null; d.ghost?.remove(); d.src?.classList.remove('dragsrc'); $$('.rw-s.drop', body).forEach(x => x.classList.remove('drop'));
+    if (!drag || (e && e.pointerId !== drag.id)) return; const d = drag; drag = null; d.ghost?.remove(); d.src?.classList.remove('dragsrc'); d.grip?.classList.remove('dragsrc'); $$('.rw-s.drop', body).forEach(x => x.classList.remove('drop'));
     const A = actLine(), eq = eqOf(A); if (!eq) return;
     if (!d.on) { // Tippen: auswählen
       const p = d.p, q = splitP(p), cur = sel.map(splitP);
-      if (sel.includes(p)) { if (sel.length === 1 && q.path.length) { let up = q.path.slice(0, -1); const par = K.getAt(eq[q.s], up); if (par && par.t === 'neg') up = up; sel = [q.s + (up.length ? '.' + up.join('.') : '')]; } else sel = sel.filter(x => x !== p); }
+      if (d.grip && sel.includes(p)) sel = sel.filter(x => x !== p); // Griff noch einmal: abwählen
+      else if (sel.includes(p)) { if (sel.length === 1 && q.path.length) { let up = q.path.slice(0, -1); const par = K.getAt(eq[q.s], up); if (par && par.t === 'neg') up = up; sel = [q.s + (up.length ? '.' + up.join('.') : '')]; } else sel = sel.filter(x => x !== p); }
       else if (cur.length && cur[0].s === q.s && q.path.length && cur.every(c => c.path.length === q.path.length && c.path.slice(0, -1).join('.') === q.path.slice(0, -1).join('.')) && ['+', '*'].includes((K.getAt(eq[q.s], q.path.slice(0, -1)) || {}).t)) sel = [...sel, p];
       else sel = [p];
       draw(); return;
@@ -448,6 +530,9 @@ export function openRechenweg(o = {}) {
     if (t.closest('.rw-pop')) return;
     const ti = t.closest('[data-ti]'); if (ti && kb) { const b = ti.getBoundingClientRect(); kb.car = +ti.dataset.ti + (e.clientX > b.left + b.width / 2 ? 1 : 0); kbDraw(); return; }
     if (t.closest('[data-in]') && kb) { kb.car = kb.tokens.length; kbDraw(); return; }
+    const z = t.closest('[data-z]'); if (z) { const k = z.dataset.z, i = ZOOMS.indexOf(pref.zoom);
+      if (k === 'sticks') pref.sticks = !pref.sticks; else pref.zoom = ZOOMS[clamp(i + (k === '+' ? 1 : -1), 0, ZOOMS.length - 1)];
+      savePref(); draw(); return; }
     const a = t.closest('[data-a]'); if (a) { act(a.dataset.a, a); return; }
     const op = t.closest('[data-op]'); if (op && !readonly) { doOp(op.dataset.op); return; }
     if (readonly) { const ln = t.closest('[data-line]'); if (ln) { S.act = ln.dataset.line; draw(); } return; }
