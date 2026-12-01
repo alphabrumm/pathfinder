@@ -65,7 +65,7 @@ gespeichert (`prog.rw`) und ist für die Lehrkraft im Nur-Lesen sichtbar. Nicht 
   oder geteilte Ansicht neben dem Lernpfad (im Hochformat darunter). Ohne Angabe: geteilt ab 900 px Breite, sonst Fenster.
 - **Führung** (`frei | halb | geführt`): *frei* – Schüler wählen zuerst die Rechenart (+ − · : ² √), ziehen dann einen Teil an die gewünschte Stelle
   (Live-Vorschau über der Zeile, Klammern je nach Zugweite) oder schreiben die Zeile mit der Formel-Tastatur. Jede Zahl und Variable hat
-  einen eigenen Griff; Koppeln: Griff halten und zweiten antippen (Computer: Umschalt-Klick), Entkoppeln über den Knopf am geöffneten Griff.
+  einen eigenen Griff; Koppeln: ohne gewählte Rechenart eine Kugel auf eine andere derselben Seite ziehen, Entkoppeln über den Knopf am geöffneten Griff.
   Die Rechnung gilt für beide Seiten (der gezogene Teil verschwindet nur, wenn er sich weghebt); einfache Zahlenrechnungen (+ − · :)
   rechnet die App nach dem Loslassen aus, sonst prüft sie nur, ob die Zeile zu einer früheren passt; *halb* – Umformung per Geste oder Knopf, zusammenfassen und ausrechnen müssen sie
   selbst; *geführt* – die App rechnet nach jeder Umformung aus. Ohne Angabe: frei.
