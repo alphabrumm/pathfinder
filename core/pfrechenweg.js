@@ -104,6 +104,7 @@ export const RW_CSS = `
 .rw-prev .lab { font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #b45309; flex: none; }
 .rw-prev .rw-eqn { flex: 1; min-width: 0; } .rw-prev .off { color: var(--rink2); font-size: 14px; }
 .rw-prev .hl { background: #fde68a; color: #1f2233; border-radius: 5px; box-shadow: 0 0 0 2px #f59e0b; } .rw-prev .hlw { box-shadow: 0 0 0 2px rgba(245, 158, 11, .55); border-radius: 6px; }
+.rw-stage .rw-u.facf { animation: rwfacf .42s ease-in-out 3; border-radius: 6px; }
 .rw-stage .rw-n.facf { animation: rwfacf .42s ease-in-out 3; border-radius: 6px; }
 @keyframes rwfacf { 50% { background: rgba(45, 212, 191, .55); box-shadow: 0 0 0 4px rgba(45, 212, 191, .45); color: #0f3d3a; } }
 .rw-ffly { position: fixed; z-index: 996; pointer-events: none; padding: 0 2px; border-radius: 6px; background: rgba(45, 212, 191, .55); color: #0f3d3a; transition: transform .55s cubic-bezier(.4, 0, .2, 1), opacity .55s; white-space: nowrap; }
@@ -844,7 +845,7 @@ export function openRechenweg(o = {}) {
     const step3 = () => { stage = 3; document.querySelectorAll('.rw-ffly').forEach(x => x.remove()); const f = foldEq(eqD); facAnim = null; if (f) addLine(eqD, 'zusammengefasst', 'op', null, feedback ? 'ok' : null); ev('zusammengefasst'); };
     snap(); sel = []; openG = -1; draw();
     const finish = () => { if (!facAnim) return; facAnim.timers.forEach(clearTimeout); const fa = facAnim; facAnim = { timers: [], finish: () => {} }; if (stage < 2) step2(); facAnim = fa; facAnim.timers = []; step3(); if (calcShow) calcEnd(); };
-    facAnim = { timers: [], finish };
+    facAnim = { timers: [], finish, t0: Date.now() };
     const S0 = st(); fkeys.forEach(k => S0 && nodeEl(S0, k)?.classList.add('facf'));
     facAnim.timers.push(setTimeout(() => { if (facAnim) step2(); }, 1300));
     facAnim.timers.push(setTimeout(() => { if (facAnim) step3(); }, 2700));
@@ -909,7 +910,7 @@ export function openRechenweg(o = {}) {
     const A = actLine(); if (!A) return; const st = () => body.querySelector('.rw-line.act .rw-stage');
     const finish = () => { if (!facAnim) return; facAnim.timers.forEach(clearTimeout); document.querySelectorAll('.rw-ffly').forEach(x => x.remove()); facAnim = null; addLine(eqY, note, 'op', null, feedback ? 'ok' : null); ev('zusammengefasst');
       const e2 = st()?.querySelector('.rw-eqn'); if (e2) { e2.classList.remove('calcin'); void e2.offsetWidth; e2.classList.add('calcin'); } };
-    facAnim = { timers: [], finish };
+    facAnim = { timers: [], finish, t0: Date.now() };
     const at = (ms, f) => facAnim.timers.push(setTimeout(() => { if (facAnim) f(); }, ms));
     marks.forEach(k => st() && nodeEl(st(), k)?.classList.add('calc'));
     at(1300, () => { const S2 = st(); if (!S2) return; S2.querySelectorAll('.rw-n.calc').forEach(x => x.classList.remove('calc')); facs.forEach(k => nodeEl(S2, k)?.classList.add('facf')); });
@@ -995,7 +996,25 @@ export function openRechenweg(o = {}) {
     if (a === 'replace') { const p = sel[0], n = nodeAt(eq, p); const R = replacements(n.n, A); if (!R.length) return; const go = r => { const q = splitP(p), side = K.setAt(eq[q.s], q.path, K.clone(r.node)); closePop(); derived(q.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side), r.note, true); ev(r.note === 'Wert eingesetzt' ? 'werte-eingesetzt' : 'formel-eingesetzt'); }; if (R.length === 1) return go(R[0]);
       popup('Ersetzen durch', R.map((r, i) => `<button class="rw-fl" data-i="${i}">${r.label}</button>`).join(''), e => { const b = e.target.closest('[data-i]'); if (b) go(R[+b.dataset.i]); }); return; }
     if (a === 'unit') { const p = qtyPath(eq, sel[0]); if (!p) return; const n = nodeAt(eq, p); let u = null; K.walk(n, x => { if (x.t === 'U') u = u || x; }); const L = K.unitsLike(u.f).filter(x => x !== K.unitText(u.f)); if (!L.length) { say('Dafür ist keine andere Einheit hinterlegt.'); return; }
-      popup('Umrechnen in', `<div class="rw-ugrid">${L.map(x => `<button class="rw-b" data-u="${esc(x)}">${esc(x)}</button>`).join('')}</div>`, e => { const b = e.target.closest('[data-u]'); if (!b) return; const y = K.convert(simp(n), b.dataset.u); closePop(); if (!y) return; const q = splitP(p), side = K.setAt(eq[q.s], q.path, y); snap(); addLine(q.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side), 'umgerechnet', 'op', null, feedback ? 'ok' : null); ev('einheit-umgerechnet'); }); return; }
+      popup('Umrechnen in', `<div class="rw-ugrid">${L.map(x => `<button class="rw-b" data-u="${esc(x)}">${esc(x)}</button>`).join('')}</div>`, e => { const b = e.target.closest('[data-u]'); if (!b) return; closePop(); convertAnim(eq, p, n, u, b.dataset.u); }); return; }
+  }
+  /* Einheit umrechnen in zwei Zeilen: 1. Einheit blinkt türkis, Zwischenzeile „v = 8 · 3,6 km/h“ (Vermerk „1 m/s = 3,6 km/h“),
+     2. die Rechnung blinkt gelb und wird zu „v = 28,8 km/h“. Faktor 1 (kg·m/s² → N): eine Zeile, nur die Einheit blinkt. */
+  function convertAnim(eq, p, n, u, to) {
+    const y = K.convert(simp(n), to); if (!y) return; const q = splitP(p), put = x => { const side = K.setAt(eq[q.s], q.path, x); return q.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side); };
+    const from = K.unitText(u.f), tu = K.parseUnit(to), f = K.unitBase(u.f).f / K.unitBase(tu.f).f, fmt = v => String(+v.toPrecision(10)).replace('.', ','), nice = v => Math.abs(v * 1e4 - Math.round(v * 1e4)) < 1e-6;
+    const val = n.t === '*' && n.q ? n.a[0] : null; snap(); sel = [];
+    if (Math.abs(f - 1) < 1e-12 || !val) { noFold = true; try { addLine(put(y), Math.abs(f - 1) < 1e-12 ? `1 ${from} = 1 ${to}` : 'umgerechnet', 'op', null, feedback ? 'ok' : null); } finally { noFold = false; } showCalc(eq, [p]); ev('einheit-umgerechnet'); return; }
+    const mulBy = f >= 1, F = mulBy ? f : 1 / f; if (!nice(F)) { noFold = true; try { addLine(put(y), 'umgerechnet', 'op', null, feedback ? 'ok' : null); } finally { noFold = false; } showCalc(eq, [p]); ev('einheit-umgerechnet'); return; }
+    const TU = K.U(tu.f), mid = mulBy ? K.mul([K.clone(val), K.N(F), TU]) : K.mul([K.frac(K.clone(val), K.N(F), true), TU]), eqZ = put(mid), note = mulBy ? `1 ${from} = ${fmt(F)} ${to}` : `1 ${to} = ${fmt(F)} ${from}`;
+    const st = () => body.querySelector('.rw-line.act .rw-stage'); let stage = 0;
+    const step2 = () => { stage = 2; noFold = true; try { addLine(eqZ, note, 'op', null, feedback ? 'ok' : null); } finally { noFold = false; } const S1 = st(); const fp = pkey(q.s, mulBy ? [...q.path, 1] : [...q.path, 0, 1]), fe = S1 && nodeEl(S1, fp); fe && (fe.querySelector(':scope > .rw-n') || fe).classList.add('facf'); }; // der Umrechnungsfaktor leuchtet
+    const step3 = () => { stage = 3; facAnim = null; noFold = true; try { addLine(put(y), 'umgerechnet', 'op', null, feedback ? 'ok' : null); } finally { noFold = false; } showCalc(eqZ, [p]); ev('einheit-umgerechnet'); };
+    const finish = () => { if (!facAnim) return; facAnim.timers.forEach(clearTimeout); if (stage < 2) step2(); step3(); if (calcShow) calcEnd(); };
+    facAnim = { timers: [], finish, t0: Date.now() }; draw();
+    const S0 = st(), qe = S0 && nodeEl(S0, p); qe && (qe.querySelector('.rw-u') || qe).classList.add('facf');
+    facAnim.timers.push(setTimeout(() => { if (facAnim) step2(); }, 1300));
+    facAnim.timers.push(setTimeout(() => { if (facAnim) step3(); }, 2700));
   }
   function openSammlung() {
     const L = K.formelnFuer(cfg.fach, cfg.jg); let h = '', grp = '';
@@ -1143,7 +1162,7 @@ export function openRechenweg(o = {}) {
 
   tools.addEventListener('pointerdown', e => { const c = e.target.closest('[data-chip]'); if (c && fop && chip) freiDown(e, { chip: true }); });
   el.addEventListener('click', e => {
-    if (facAnim) facAnim.finish(); // jeder Klick beendet die Ausklammer-Animation sofort
+    if (facAnim && !e.target.closest('.rw-pop, .rw-dd') && Date.now() - (facAnim.t0 || 0) > 300) facAnim.finish(); // jeder Klick beendet eine laufende Animation sofort
     const t = e.target, k = t.closest('[data-key]'); if (k) { kbKey(k.dataset.key); return; }
     if (t.closest('.rw-pop')) return;
     const ti = t.closest('[data-ti]'); if (ti && kb) { const b = ti.getBoundingClientRect(); kb.car = +ti.dataset.ti + (e.clientX > b.left + b.width / 2 ? 1 : 0); kbDraw(); return; }
