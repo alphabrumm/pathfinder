@@ -4,9 +4,9 @@
    antippen und zusammenfassen, Werte einsetzen – oder (Führung „frei“) selbst schreiben; die App prüft dann nur.
    Zwei Darstellungen: schwebendes Fenster und geteilte Ansicht neben dem Lernpfad.
    Aufruf: openRechenweg({ dock, theme, view, guide, title, text, cfg, state, readonly, feedback, onChange, onResult, onClose }) */
-// Rechenkern laden: neben dieser Datei (mit derselben Versionsangabe) – im exportierten Lernpfad aus der Datei selbst
+/*<rw-kern>*/ // Rechenkern laden: neben dieser Datei (mit derselben Versionsangabe) – im exportierten Lernpfad aus der Datei selbst
 const K = await import(globalThis.__pfRwCore || new URL('pfrwcore.js' + (new URL(import.meta.url).search || ''), import.meta.url).href);
-export const core = K;
+export const core = K; /*</rw-kern>*/
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const uid = () => Math.random().toString(36).slice(2, 8);
@@ -31,6 +31,7 @@ export const RW_CSS = `
 .rw button { font: inherit; color: inherit; }
 .rw-fenster { border-radius: 16px; border: 1.5px solid var(--rline); box-shadow: 0 14px 50px rgba(15, 18, 50, .32); }
 .rw-geteilt { border-left: 2px solid var(--rline); }
+.rw-voll { position: absolute; inset: 0; z-index: auto; }
 .rw-geteilt.rw-unten { border-left: 0; border-top: 2px solid var(--rline); box-shadow: 0 -6px 24px rgba(15, 18, 50, .14); }
 .rw-ic { width: 22px; height: 22px; flex: none; }
 .rw-hd { display: flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; background: var(--racc); color: #fff; flex: none; touch-action: none; }
@@ -106,11 +107,11 @@ export const RW_CSS = `
 `;
 
 /* ---------- kleine Ablage für Fenstergröße und -lage (IndexedDB, je Gerät) ---------- */
-const UI = (() => {
+/*<rw-ablage>*/ const UI = (() => {
   let dbp = null; const open = () => dbp || (dbp = new Promise(ok => { try { const r = indexedDB.open('pf-rechenweg', 1); r.onupgradeneeded = () => r.result.createObjectStore('ui'); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch (e) { ok(null); } }));
   return { get: async k => { const db = await open(); if (!db) return null; return new Promise(ok => { try { const q = db.transaction('ui').objectStore('ui').get(k); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); } catch (e) { ok(null); } }); },
     set: async (k, v) => { const db = await open(); if (!db) return; try { db.transaction('ui', 'readwrite').objectStore('ui').put(v, k); } catch (e) { } } };
-})();
+})(); /*</rw-ablage>*/
 
 const GUIDES = { frei: 'frei', halb: 'halb', gefuehrt: 'gefuehrt', 'geführt': 'gefuehrt' };
 const WHY = { falsch: 'Passt nicht zu einer früheren Zeile – rechne nach.', teil: 'Achtung: Hier geht eine Lösung verloren.', mehr: 'Achtung: Diese Zeile hat mehr Lösungen als die vorige.', unklar: 'Konnte nicht geprüft werden.' };
@@ -121,13 +122,14 @@ const gegHtml = g => `<span class="rw-eqn" style="font-size:17px;padding:0">${sy
 export function openRechenweg(o = {}) {
   if (!document.getElementById('pf-rw-css')) { const st = document.createElement('style'); st.id = 'pf-rw-css'; st.textContent = RW_CSS; document.head.appendChild(st); }
   const cfg = o.cfg || {}, readonly = !!o.readonly, feedback = o.feedback !== false, guide = GUIDES[String(o.guide || '').toLowerCase()] || 'frei', manip = guide !== 'frei' && !readonly;
-  let view = o.view === 'geteilt' ? 'geteilt' : 'fenster';
+  let view = o.view === 'voll' ? 'voll' : o.view === 'geteilt' ? 'geteilt' : 'fenster'; // voll: füllt das Element o.mount (probe-App „Rechenweg“)
+  const ev = n => { if (!readonly) try { o.onEvent?.(n); } catch (e) { } };
   /* ----- Stand ----- */
   const fresh = () => {
     const S = { v: 1, geg: [], ges: [], lines: [], act: null };
     for (const t of cfg.geg || []) { const q = K.parseQuantity(t); if (q && q.val) S.geg.push({ s: q.sym, v: K.numText(q.val).replace('−', '-'), u: q.unit ? K.unitText(q.unit) : '' }); }
     for (const t of cfg.ges || []) { const q = K.parseQuantity(t); if (q) S.ges.push({ s: q.sym, u: q.unit ? K.unitText(q.unit) : '' }); }
-    if (cfg.start) try { const eq = K.parseEq(cfg.start); S.lines.push({ id: uid(), src: K.eqSrc(eq), k: 'start', note: 'Aufgabe' }); S.act = S.lines[0].id; } catch (e) { }
+    if (cfg.start) try { const q = K.parseQuantity(cfg.start), eq = q && q.val && q.unit ? K.EQ(K.V(q.sym), K.qty(K.N(q.val), K.U(q.unit))) : K.parseEq(cfg.start); /* „v = 8 m/s“ beginnt mit einer Größe */ S.lines.push({ id: uid(), src: K.eqSrc(eq), k: 'start', note: 'Aufgabe' }); S.act = S.lines[0].id; } catch (e) { }
     return S;
   };
   const okState = s => s && s.v === 1 && Array.isArray(s.lines) && Array.isArray(s.geg) && Array.isArray(s.ges);
@@ -158,6 +160,7 @@ export function openRechenweg(o = {}) {
   const dockEl = o.dock || null;
   function undock() { if (dockEl && dockPrev) { dockEl.style.paddingRight = dockPrev.r; dockEl.style.paddingBottom = dockPrev.b; dockPrev = null; } }
   function place() {
+    if (view === 'voll') { el.classList.add('rw-voll'); $('.rw-hd').hidden = true; $('[data-rs]').hidden = true; $('[data-div]').hidden = true; return; }
     const vw = innerWidth, vh = innerHeight; $('[data-a="view"]').innerHTML = ic(view === 'geteilt' ? 'win' : 'split');
     el.classList.toggle('rw-fenster', view === 'fenster'); el.classList.toggle('rw-geteilt', view === 'geteilt'); $('[data-rs]').hidden = view !== 'fenster'; $('[data-div]').hidden = view !== 'geteilt';
     if (view === 'fenster') {
@@ -273,7 +276,9 @@ export function openRechenweg(o = {}) {
   function addLine(eq, note, k, baseId, st) {
     const L = { id: uid(), src: K.eqSrc(eq), k: k || 'op' }; if (note) L.note = note;
     if (st) L.st = st; else if (feedback && (k === 'frei')) { const j = judge(eq, baseId); if (j) L.st = j; }
-    S.lines.push(L); S.act = L.id; sel = []; changed(); draw(); toEnd(); return L;
+    S.lines.push(L); S.act = L.id; sel = []; changed(); draw(); toEnd();
+    if (L.st === 'ok' && k === 'frei') ev('zeile-richtig'); const res = K.resultOf(eq); if (res && L.st !== 'falsch' && (!S.ges.length || S.ges.some(g => g.s === res.name))) ev('ergebnis');
+    return L;
   }
   const simp = x => K.simplify(x, { approx: hasUnitsCtx() || K.hasUnits(x) });
   const simpEq = eq => K.EQ(simp(eq.l), simp(eq.r));
@@ -285,58 +290,58 @@ export function openRechenweg(o = {}) {
     const out = []; const g = S.geg.find(x => x.s === name); if (g) out.push({ label: gegHtml(g), node: qNode(g), note: 'Wert eingesetzt' });
     const srcs = [...S.lines.filter(l => l !== A).map((l, i) => ({ eq: eqOf(l), tag: 'Zeile ' + (S.lines.indexOf(l) + 1) })), ...taskFormeln().map(f => ({ eq: f.eq, tag: f.name || 'Formel' }))];
     const seen = new Set();
-    for (const s of srcs) { if (!s.eq || K.solvedFor(s.eq) !== name) continue; const x = K.solvedSide(s.eq, name), key = K.toSrc(x); if (seen.has(key)) continue; seen.add(key); out.push({ label: `<span class="rw-eqn" style="font-size:18px">${K.eqHtml(K.EQ(K.V(name), x))}</span><small>${esc(s.tag)}</small>`, node: x, note: 'eingesetzt' }); }
+    for (const s of srcs) { if (!s.eq || K.solvedFor(s.eq) !== name) continue; const x = K.solvedSide(s.eq, name), key = K.toSrc(x); if (seen.has(key)) continue; const own = eqOf(A) && K.solvedFor(eqOf(A)) === name ? K.solvedSide(eqOf(A), name) : null; if (own && K.toSrc(own) === key) continue; /* nicht durch sich selbst ersetzen */ seen.add(key); out.push({ label: `<span class="rw-eqn" style="font-size:18px">${K.eqHtml(K.EQ(K.V(name), x))}</span><small>${esc(s.tag)}</small>`, node: x, note: 'eingesetzt' }); }
     return out;
   }
   function combine() {
     const A = actLine(), eq = eqOf(A); if (!eq) return;
     if (!sel.length) { // nur mit voller Führung: alles vereinfachen
       let n; try { n = simpEq(eq); } catch (e) { say(e.message, 'bad'); return; }
-      if (K.eqSrc(n) === K.eqSrc(eq)) { say('Hier gibt es nichts mehr zu vereinfachen.'); return; } snap(); addLine(n, 'vereinfacht', 'op', null, feedback ? 'ok' : null); return;
+      if (K.eqSrc(n) === K.eqSrc(eq)) { say('Hier gibt es nichts mehr zu vereinfachen.'); return; } snap(); addLine(n, 'vereinfacht', 'op', null, feedback ? 'ok' : null); ev('zusammengefasst'); return;
     }
     const q = sel.map(splitP), s = q[0].s; let target, apply;
     if (q.length === 1) { target = K.getAt(eq[s], q[0].path); apply = y => K.setAt(eq[s], q[0].path, y); }
     else { const pp = q[0].path.slice(0, -1), par = K.getAt(eq[s], pp), idx = q.map(x => x.path[x.path.length - 1]).sort((a, b) => a - b); target = par.t === '+' ? K.add(idx.map(i => par.a[i])) : K.mul(idx.map(i => par.a[i]));
-      apply = y => { const kidsNew = par.a.filter((_, i) => !idx.includes(i)); kidsNew.splice(idx[0], 0, y); return K.setAt(eq[s], pp, par.t === '+' ? K.add(kidsNew) : K.mul(kidsNew)); }; }
-    const done = (y, note) => { const side = apply(y), n = s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side); snap(); addLine(n, note, 'op', null, feedback ? 'ok' : null); };
+      apply = y => { const kidsNew = par.a.filter((_, i) => !idx.includes(i)), drop = kidsNew.length && y.t === 'n' && (par.t === '+' ? y.r.p === 0n : y.r.p === 1n && y.r.q === 1n); if (!drop) kidsNew.splice(idx[0], 0, y); /* „+ 0“ und „· 1“ fallen weg */ return K.setAt(eq[s], pp, par.t === '+' ? K.add(kidsNew) : K.mul(kidsNew)); }; }
+    const done = (y, note) => { const side = apply(y), n = s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side); snap(); addLine(n, note, 'op', null, feedback ? 'ok' : null); ev('zusammengefasst'); };
     if (guide === 'gefuehrt') { let y; try { y = simp(target); } catch (e) { say(e.message, 'bad'); return; } if (K.toSrc(y) === K.toSrc(target)) { say('Hier gibt es nichts zusammenzufassen.'); return; } done(y, 'vereinfacht'); return; }
     kbOpen({ mode: 'expr', q: `<span class="rw-eqn">${K.toHtml(target, '', { dec: hasUnitsCtx() })}</span> =`, units: K.hasUnits(target), ok(x) { if (!K.sameExpr(target, x) && !approxSame(target, x)) return 'Das stimmt noch nicht. Rechne nochmal nach.'; if (K.toSrc(x) === K.toSrc(target)) return 'Fasse zusammen oder rechne aus.'; done(x, 'zusammengefasst'); } });
   }
   const approxSame = (a, b) => { try { return K.relate(K.EQ(K.V('z_0'), a), K.EQ(K.V('z_0'), b), { pos: false, tol: 3e-3 }) === 'ok' && K.hasUnits(a) === K.hasUnits(b); } catch (e) { return false; } };
   function doOp(op) {
     const A = actLine(), eq = eqOf(A); if (!eq) return;
-    if (op === 'sq' || op === 'sqrt') { derived(K.applyOp(eq, op), K.opNote(op)); return; }
-    const run = t => { if (op === ':' && K.isZero(t)) return 'Durch 0 kann man nicht teilen.'; if (op === '*' && K.isZero(t)) return 'Mal 0 macht aus jeder Gleichung 0 = 0.'; derived(K.applyOp(eq, op, t), K.opNote(op, t)); };
+    if (op === 'sq' || op === 'sqrt') { derived(K.applyOp(eq, op), K.opNote(op)); ev('operation'); return; }
+    const run = t => { if (op === ':' && K.isZero(t)) return 'Durch 0 kann man nicht teilen.'; if (op === '*' && K.isZero(t)) return 'Mal 0 macht aus jeder Gleichung 0 = 0.'; derived(K.applyOp(eq, op, t), K.opNote(op, t)); ev('operation'); };
     kbOpen({ mode: 'expr', q: `Auf beiden Seiten <b style="font:700 19px serif">${{ '+': '+', '-': '−', '*': '·', ':': ':' }[op]}</b>`, units: hasUnitsCtx(), ok: run });
   }
   function act(a, btn) {
     const A = actLine(), eq = eqOf(A);
     if (a === 'close') return close();
     if (a === 'mini') return setMini(true);
-    if (a === 'view') { view = view === 'fenster' ? 'geteilt' : 'fenster'; place(); return; }
+    if (a === 'view') { if (view !== 'voll') { view = view === 'fenster' ? 'geteilt' : 'fenster'; place(); } return; }
     if (readonly) return;
     if (a === 'undo') { if (undo.length) { S = JSON.parse(undo.pop()); sel = []; if (kb) kbClose(); changed(); draw(); } return; }
-    if (a === 'geg') return kbOpen({ mode: 'geg', q: 'Gegeben: Größe = Wert Einheit', units: true, ok(q) { snap(); const i = S.geg.findIndex(g => g.s === q.s); if (i >= 0) S.geg[i] = q; else S.geg.push(q); changed(); draw(); } });
-    if (a === 'ges') return kbOpen({ mode: 'ges', q: 'Gesucht: Größe (und Einheit)', units: true, ok(q) { snap(); if (!S.ges.some(g => g.s === q.s)) S.ges.push(q); changed(); draw(); } });
+    if (a === 'geg') return kbOpen({ mode: 'geg', q: 'Gegeben: Größe = Wert Einheit', units: true, ok(q) { snap(); const i = S.geg.findIndex(g => g.s === q.s); if (i >= 0) S.geg[i] = q; else S.geg.push(q); changed(); draw(); ev('gegeben-notiert'); } });
+    if (a === 'ges') return kbOpen({ mode: 'ges', q: 'Gesucht: Größe (und Einheit)', units: true, ok(q) { snap(); if (!S.ges.some(g => g.s === q.s)) S.ges.push(q); changed(); draw(); ev('gesucht-notiert'); } });
     if (a === 'sammlung') return openSammlung();
     if (a === 'new') return kbOpen({ mode: 'eq', q: 'Neue Gleichung', units: hasUnitsCtx(), ok(e) { snap(); addLine(e, S.lines.length ? 'Ansatz' : '', 'ansatz'); } });
     if (a === 'next') { if (!eq) return; return kbOpen({ mode: 'eq', q: 'Nächste Zeile', units: hasUnitsCtx(), tokens: [...K.toTokens(eq.l), { k: 'o', v: '=' }, ...K.toTokens(eq.r)], ok(e) { if (K.eqSrc(e) === K.eqSrc(eq)) return 'Das ist dieselbe Zeile – forme sie um.'; snap(); addLine(e, '', 'frei', A.id); } }); }
     if (!eq) return;
     if (a === 'combine') return combine();
     if (a === 'swap') { snap(); addLine(K.EQ(eq.r, eq.l), 'Seiten getauscht', 'op', null, feedback ? 'ok' : null); return; }
-    if (a === 'werte') { const n = K.EQ(gegSub(eq.l), gegSub(eq.r)); if (K.eqSrc(n) === K.eqSrc(eq)) return; derived(n, 'Werte eingesetzt', true); return; }
+    if (a === 'werte') { const n = K.EQ(gegSub(eq.l), gegSub(eq.r)); if (K.eqSrc(n) === K.eqSrc(eq)) return; derived(n, 'Werte eingesetzt', true); ev('werte-eingesetzt'); return; }
     if (a === 'result') { const r = K.resultOf(eq); if (!r) return; let v = r.value; const g = S.ges.find(x => x.s === r.name); if (g && g.u && r.unit && g.u !== r.unit) { const a1 = K.unitBase(K.parseUnit(r.unit).f), b1 = K.unitBase(K.parseUnit(g.u).f); v = v * a1.f / b1.f; } try { o.onResult((+v.toPrecision(6)).toString().replace('.', ','), g?.u || r.unit); say('Ergebnis in das Antwortfeld übernommen.', 'ok'); } catch (e) { } return; }
-    if (a === 'replace') { const p = sel[0], n = nodeAt(eq, p); const R = replacements(n.n, A); if (!R.length) return; const go = r => { const q = splitP(p), side = K.setAt(eq[q.s], q.path, K.clone(r.node)); closePop(); derived(q.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side), r.note, true); }; if (R.length === 1) return go(R[0]);
+    if (a === 'replace') { const p = sel[0], n = nodeAt(eq, p); const R = replacements(n.n, A); if (!R.length) return; const go = r => { const q = splitP(p), side = K.setAt(eq[q.s], q.path, K.clone(r.node)); closePop(); derived(q.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side), r.note, true); ev(r.note === 'Wert eingesetzt' ? 'werte-eingesetzt' : 'formel-eingesetzt'); }; if (R.length === 1) return go(R[0]);
       popup('Ersetzen durch', R.map((r, i) => `<button class="rw-fl" data-i="${i}">${r.label}</button>`).join(''), e => { const b = e.target.closest('[data-i]'); if (b) go(R[+b.dataset.i]); }); return; }
     if (a === 'unit') { const p = qtyPath(eq, sel[0]); if (!p) return; const n = nodeAt(eq, p); let u = null; K.walk(n, x => { if (x.t === 'U') u = u || x; }); const L = K.unitsLike(u.f).filter(x => x !== K.unitText(u.f)); if (!L.length) { say('Dafür ist keine andere Einheit hinterlegt.'); return; }
-      popup('Umrechnen in', `<div class="rw-ugrid">${L.map(x => `<button class="rw-b" data-u="${esc(x)}">${esc(x)}</button>`).join('')}</div>`, e => { const b = e.target.closest('[data-u]'); if (!b) return; const y = K.convert(simp(n), b.dataset.u); closePop(); if (!y) return; const q = splitP(p), side = K.setAt(eq[q.s], q.path, y); snap(); addLine(q.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side), 'umgerechnet', 'op', null, feedback ? 'ok' : null); }); return; }
+      popup('Umrechnen in', `<div class="rw-ugrid">${L.map(x => `<button class="rw-b" data-u="${esc(x)}">${esc(x)}</button>`).join('')}</div>`, e => { const b = e.target.closest('[data-u]'); if (!b) return; const y = K.convert(simp(n), b.dataset.u); closePop(); if (!y) return; const q = splitP(p), side = K.setAt(eq[q.s], q.path, y); snap(); addLine(q.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side), 'umgerechnet', 'op', null, feedback ? 'ok' : null); ev('einheit-umgerechnet'); }); return; }
   }
   function openSammlung() {
     const L = K.formelnFuer(cfg.fach, cfg.jg); let h = '', grp = '';
     for (let i = 0; i < L.length; i++) { const f = L[i]; if (f.fach !== grp) { grp = f.fach; h += `<div class="rw-grp">${esc(grp)}</div>`; } let eqh = ''; try { eqh = K.eqHtml(K.parseEq(f.f)); } catch (e) { continue; } h += `<button class="rw-fl" data-i="${i}"><span class="rw-eqn">${eqh}</span><span><b>${esc(f.name)}</b><small>${esc(f.gr)}</small></span></button>`; }
     h += `<div class="rw-grp">Konstanten</div><div class="rw-ugrid">${K.KONSTANTEN.map((c, i) => `<button class="rw-b" data-c="${i}">${esc(c[0])} = ${esc(c[1])} ${esc(c[2])}</button>`).join('')}</div>`;
     popup('Formelsammlung', h, e => { const b = e.target.closest('[data-i]'), c = e.target.closest('[data-c]');
-      if (b) { const f = L[+b.dataset.i]; closePop(); snap(); addLine(K.parseEq(f.f), f.name, 'formel'); }
+      if (b) { const f = L[+b.dataset.i]; closePop(); snap(); addLine(K.parseEq(f.f), f.name, 'formel'); ev('formel-gewaehlt'); }
       else if (c) { const k = K.KONSTANTEN[+c.dataset.c]; closePop(); snap(); const i = S.geg.findIndex(g => g.s === k[0]); const q = { s: k[0], v: k[1], u: k[2] }; if (i >= 0) S.geg[i] = q; else S.geg.push(q); changed(); draw(); } });
   }
   function popup(title, html, onClick) { closePop(); popEl = document.createElement('div'); popEl.className = 'rw-pop'; popEl.innerHTML = `<div class="ph"><span>${esc(title)}</span><button class="rw-hb" data-pclose aria-label="Schließen">${ic('x')}</button></div><div class="pb">${html}</div>`; el.appendChild(popEl); popEl.addEventListener('click', e => { if (e.target.closest('[data-pclose]')) return closePop(); onClick(e); }); }
@@ -434,7 +439,7 @@ export function openRechenweg(o = {}) {
     }
     if (!d.over) return;
     if (!d.info) { say(d.msg || 'Das lässt sich so nicht auf die andere Seite bringen.'); return; }
-    const r = K.moveAcross(eq, d.s, d.path); if (r.err !== undefined) { say(r.err || 'Das geht so nicht.'); return; } sel = []; derived(r.eq, r.note);
+    const r = K.moveAcross(eq, d.s, d.path); if (r.err !== undefined) { say(r.err || 'Das geht so nicht.'); return; } sel = []; derived(r.eq, r.note); ev('term-gezogen');
   };
   body.addEventListener('pointerup', endDrag); body.addEventListener('pointercancel', e => { if (drag) { drag.over = false; endDrag(e); } });
 
@@ -448,16 +453,16 @@ export function openRechenweg(o = {}) {
     if (readonly) { const ln = t.closest('[data-line]'); if (ln) { S.act = ln.dataset.line; draw(); } return; }
     const gd = t.closest('[data-gdel]'); if (gd) { snap(); S.geg.splice(+gd.dataset.gdel, 1); changed(); draw(); return; }
     const sd = t.closest('[data-sdel]'); if (sd) { snap(); S.ges.splice(+sd.dataset.sdel, 1); changed(); draw(); return; }
-    const sg = t.closest('[data-sug]'); if (sg) { const [v, u] = sg.dataset.sug.split('|'); kbOpen({ mode: 'geg', q: 'Welche Größe ist das? Größe = Wert Einheit', units: true, tokens: [{ k: 'o', v: '=' }, { k: 'n', v }, { k: 'U', f: K.parseUnit(u).f }], ok(q) { snap(); const i = S.geg.findIndex(g => g.s === q.s); if (i >= 0) S.geg[i] = q; else S.geg.push(q); changed(); draw(); } }); kb.car = 0; kb.abc = 1; kbDraw(); return; }
+    const sg = t.closest('[data-sug]'); if (sg) { const [v, u] = sg.dataset.sug.split('|'); kbOpen({ mode: 'geg', q: 'Welche Größe ist das? Größe = Wert Einheit', units: true, tokens: [{ k: 'o', v: '=' }, { k: 'n', v }, { k: 'U', f: K.parseUnit(u).f }], ok(q) { snap(); const i = S.geg.findIndex(g => g.s === q.s); if (i >= 0) S.geg[i] = q; else S.geg.push(q); changed(); draw(); ev('gegeben-notiert'); } }); kb.car = 0; kb.abc = 1; kbDraw(); return; }
     const gg = t.closest('[data-geg]'); if (gg) { const g = S.geg[+gg.dataset.geg]; if (kb) { if (kb.mode === 'eq' || kb.mode === 'expr') { const T = [{ k: 'n', v: g.v.replace('-', '') }, ...(g.u ? [{ k: 'U', f: K.parseUnit(g.u).f }] : [])]; if (g.v.startsWith('-')) T.unshift({ k: 'o', v: '-' }); kb.tokens.splice(kb.car, 0, ...T); kb.car += T.length; kbDraw(); } return; }
-      if (manip) { const A = actLine(), eq = eqOf(A); if (eq && [...K.varsOf(eq.l), ...K.varsOf(eq.r)].includes(g.s)) derived(K.EQ(K.substitute(eq.l, g.s, qNode(g)), K.substitute(eq.r, g.s, qNode(g))), 'Wert eingesetzt', true); else say('Diese Größe kommt in der aktiven Zeile nicht vor.'); } return; }
-    const tf = t.closest('[data-tf]'); if (tf) { const f = taskFormeln()[+tf.dataset.tf]; if (kb && kb.mode === 'eq' && !kb.tokens.length) { kb.tokens = [...K.toTokens(f.eq.l), { k: 'o', v: '=' }, ...K.toTokens(f.eq.r)]; kb.car = kb.tokens.length; kbDraw(); return; } if (kb) return; snap(); addLine(f.eq, f.name || 'Formel', 'formel'); return; }
+      if (manip) { const A = actLine(), eq = eqOf(A); if (eq && [...K.varsOf(eq.l), ...K.varsOf(eq.r)].includes(g.s)) { derived(K.EQ(K.substitute(eq.l, g.s, qNode(g)), K.substitute(eq.r, g.s, qNode(g))), 'Wert eingesetzt', true); ev('werte-eingesetzt'); } else say('Diese Größe kommt in der aktiven Zeile nicht vor.'); } return; }
+    const tf = t.closest('[data-tf]'); if (tf) { const f = taskFormeln()[+tf.dataset.tf]; if (kb && kb.mode === 'eq' && !kb.tokens.length) { kb.tokens = [...K.toTokens(f.eq.l), { k: 'o', v: '=' }, ...K.toTokens(f.eq.r)]; kb.car = kb.tokens.length; kbDraw(); return; } if (kb) return; snap(); addLine(f.eq, f.name || 'Formel', 'formel'); ev('formel-gewaehlt'); return; }
     const ln = t.closest('[data-line]'); if (ln && !kb && ln.dataset.line !== (actLine() || {}).id) { S.act = ln.dataset.line; sel = []; changed(); draw(); return; }
     if (!t.closest('.rw-line.act') && !t.closest('.rw-tools') && sel.length && !kb) { sel = []; draw(); }
   });
 
   place(); draw(); toEnd();
-  return { el, close, state: () => JSON.parse(JSON.stringify(S)), setView(v) { view = v === 'geteilt' ? 'geteilt' : 'fenster'; if (pill) setMini(false); else place(); }, show() { setMini(false); }, summary: () => summaryOf(S) };
+  return { el, close, state: () => JSON.parse(JSON.stringify(S)), setView(v) { if (view === 'voll') return; view = v === 'geteilt' ? 'geteilt' : 'fenster'; if (pill) setMini(false); else place(); }, show() { setMini(false); }, summary: () => summaryOf(S) };
 }
 
 /** Kurzfassung eines gespeicherten Rechenwegs (für Übersichten): Zeilen als Text mit Vermerk */
