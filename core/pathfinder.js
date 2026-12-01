@@ -1876,7 +1876,7 @@ export function startPathFinder(opts = {}) {
     if (cmd === 'hiliteColor') document.execCommand('styleWithCSS', false, false);
     fmtState();
   }
-  const FMT_BTNS = [['bold', '<b>B</b>', 'Fett (⌘/Strg+B)'], ['italic', '<i>I</i>', 'Kursiv (⌘/Strg+I)'], ['underline', '<u>U</u>', 'Unterstrichen (⌘/Strg+U)'], ['subscript', '<span>x<sub>2</sub></span>', 'Tiefgestellt (⌘/Strg+,)'], ['superscript', '<span>x<sup>2</sup></span>', 'Hochgestellt (⌘/Strg+.)'], ['tex', '∑', 'Formel (LaTeX) einfügen'], ['|'],
+  const FMT_BTNS = [['bold', '<b>B</b>', 'Fett (⌘/Strg+B)'], ['italic', '<i>I</i>', 'Kursiv (⌘/Strg+I)'], ['underline', '<u>U</u>', 'Unterstrichen (⌘/Strg+U)'], ['subscript', '<span>x<sub>2</sub></span>', 'Tiefgestellt (⌘/Strg+,)'], ['superscript', '<span>x<sup>2</sup></span>', 'Hochgestellt (⌘/Strg+.)'], ['tex', '∑', 'Formel (LaTeX) einfügen'], ['br'],
     ['insertUnorderedList', '•≡', 'Stichpunkte (⌘/Strg+⇧+8)'], ['insertOrderedList', '1.≡', 'Aufzählung (⌘/Strg+⇧+7)'], ['|'],
     ['m:c', '<span class="fc">A</span>', 'Textfarbe'], ['m:h', '<span class="fh">A</span>', 'Hervorheben'], ['m:s', 'aA', 'Schriftgrad'], ['|'], ['removeFormat', '⌫', 'Formatierung entfernen']];
   function fmtShow(el) {
@@ -1884,7 +1884,8 @@ export function startPathFinder(opts = {}) {
     fmtEl = el; const host = el.closest('.blk') || el.parentElement;
     if (!fmtBar) {
       fmtBar = document.createElement('div'); fmtBar.className = 'pf-fmt'; fmtBar.contentEditable = 'false';
-      fmtBar.innerHTML = FMT_BTNS.map(([c, l, t]) => c === '|' ? '<i class="sep"></i>' : `<button type="button" data-fmt="${c}" title="${t}" aria-label="${t}">${l}</button>`).join('');
+      const btn = ([c, l, t]) => c === '|' ? '<i class="sep"></i>' : `<button type="button" data-fmt="${c}" title="${t}" aria-label="${t}">${l}</button>`, br = FMT_BTNS.findIndex(x => x[0] === 'br');
+      fmtBar.innerHTML = [FMT_BTNS.slice(0, br), FMT_BTNS.slice(br + 1)].map(r => `<div class="row">${r.map(btn).join('')}</div>`).join(''); // zwei Zeilen: schmal genug, um nicht mit der Bausteinleiste zu kollidieren
       fmtBar.addEventListener('pointerdown', e => e.preventDefault()); // Fokus und Markierung im Text behalten
       fmtBar.addEventListener('click', e => {
         const b = e.target.closest('[data-fmt]'); if (!b) return; e.stopPropagation(); const c = b.dataset.fmt;

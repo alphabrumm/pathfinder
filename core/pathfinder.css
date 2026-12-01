@@ -865,8 +865,9 @@ label.lp-btn { display: inline-flex; align-items: center; justify-content: cente
 .pf-wframe { position: absolute; border: 0; background: transparent; color-scheme: normal; }
 
 /* Formatierungsleiste (links über dem Baustein, Gegenstück zur Werkzeugleiste rechts) */
-.pf-fmt { position: absolute; z-index: 26; bottom: calc(100% + 3px); left: 8px; display: flex; align-items: center; gap: 1px; background: var(--ed-bg, #2b2340); border-radius: 10px; padding: 3px; box-shadow: 0 4px 14px rgba(0,0,0,.25); user-select: none; -webkit-user-select: none; }
+.pf-fmt { position: absolute; z-index: 26; bottom: calc(100% + 3px); left: 8px; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; background: var(--ed-bg, #2b2340); border-radius: 10px; padding: 3px; box-shadow: 0 4px 14px rgba(0,0,0,.25); user-select: none; -webkit-user-select: none; }
 .pf-fmt[hidden] { display: none; }
+.pf-fmt .row { display: flex; align-items: center; gap: 1px; }
 .pf-fmt.stuck { position: fixed; bottom: auto; }
 .pf-fmt button { min-width: 32px; height: 32px; padding: 0 5px; border: 0; background: transparent; color: var(--ed-ink, #fff); border-radius: 7px; cursor: pointer; font: 600 14px/1 system-ui, sans-serif; display: grid; place-items: center; }
 .pf-fmt button:hover { background: var(--ed-mid, #463b63); }
