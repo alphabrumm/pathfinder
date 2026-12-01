@@ -1,7 +1,7 @@
 /* PathFinder – „Rechenweg“: Werkzeug zum Dokumentieren von Rechenwegen an Rechenaufgaben.
    Gegeben/Gesucht als Chips, Formeln (aus der Aufgabe und aus der Sammlung), darunter der Rechenweg als Zeilenfolge.
    Jede Zeile entsteht aus einer früheren: Term über das Gleichheitszeichen ziehen, Operation auf beiden Seiten,
-   antippen und zusammenfassen, Werte einsetzen – oder (Führung „frei“) selbst schreiben; die App prüft dann nur.
+   koppeln (Kugel auf Kugel), antippen und zusammenfassen, Werte einsetzen – oder (Führung „frei“) selbst schreiben; die App prüft dann nur.
    Zwei Darstellungen: schwebendes Fenster und geteilte Ansicht neben dem Lernpfad.
    Aufruf: openRechenweg({ dock, theme, view, guide, title, text, cfg, state, readonly, feedback, onChange, onResult, onClose }) */
 /*<rw-kern>*/ // Rechenkern laden: neben dieser Datei (mit derselben Versionsangabe) – im exportierten Lernpfad aus der Datei selbst
@@ -188,7 +188,7 @@ export function openRechenweg(o = {}) {
      draft: Entwurf aus Chip-Ablagen (wird mit ✓ übernommen), usel: Auswahl für ² und √, fprev: Live-Vorschau beim Ziehen */
   let fop = null, chip = null, draft = null, usel = [], fprev = null, groups = [], openG = -1, shiftA = null; // groups: gekoppelte Elemente der aktuellen Zeile
   const gReset = () => { groups = []; openG = -1; shiftA = null; };
-  const fReset = () => { fop = null; chip = null; draft = null; usel = []; fprev = null; };
+  const fReset = () => { const hadDraft = !!draft; fop = null; chip = null; draft = null; usel = []; fprev = null; if (hadDraft) loadG(); };
   let pref = { zoom: 1.5, sticks: true, ...(o.prefs || {}) }; pref.zoom = ZOOMS.includes(+pref.zoom) ? +pref.zoom : 1.5;
   const savePref = () => { UI.set('prefs', pref); try { o.onPrefs?.({ ...pref }); } catch (e) { } };
   const cache = new Map();
@@ -315,14 +315,12 @@ export function openRechenweg(o = {}) {
     stage.querySelectorAll('.rw-stk, .rw-ul, .rw-gp').forEach(x => x.remove()); stage.style.paddingBottom = '';
     const A = actLine(), eq = draft || eqOf(A); if (!eq || !manip || !pref.sticks) return;
     const sb = stage.getBoundingClientRect(), d = Math.round(40 + 8 * (pref.zoom - 1.5)), gap = 8, units = []; let kids = [];
-    if (FREI) { // jedes Element einzeln, Gruppen als ein Griff; geöffnete Gruppe zeigt ihre Elemente
-      freiHandles(eq).forEach(h => units.push({ key: h.key, s: h.s, node: h.node, el: h.el, gi: h.gi })); units.forEach((u, i) => { u.col = PAL[i % PAL.length]; });
-      const og = units.find(u => u.gi != null && u.gi === openG); if (og) kids = gAtoms(eq, groups[openG]).map(p => ({ key: pkey(og.s, p), s: og.s, node: K.getAt(eq[og.s], p), el: [pkey(og.s, p)], col: og.col, kid: 1, nodrag: 1 }));
-    } else {
-      ['l', 'r'].forEach(s => unitsOf(eq, s).forEach(u => units.push({ ...u, s, key: pkey(s, u.p) })));
-      units.forEach((u, i) => { u.col = PAL[i % PAL.length]; });
-      // ausgewählter Summand: seine Teile als zweite Ebene
-      const open = units.find(u => u.kids.length && sel.some(k => k === u.key || k.startsWith(u.key + '.'))); kids = open ? open.kids.map(k => ({ ...k, s: open.s, key: pkey(open.s, k.p), col: open.col, kid: 1 })) : [];
+    { // Griffe: einzelne Teile (in „frei“ jedes Element) und gekoppelte Gruppen; eine geöffnete Gruppe zeigt ihre Teile gestrichelt
+      freiHandles(eq).forEach(h => units.push({ key: h.key, s: h.s, node: h.node, el: h.el, gi: h.gi, kids: h.kids || [] })); units.forEach((u, i) => { u.col = PAL[i % PAL.length]; });
+      const og = units.find(u => u.gi != null && u.gi === openG);
+      if (og) kids = gAtoms(eq, groups[openG]).map(p => ({ key: pkey(og.s, p), s: og.s, node: K.getAt(eq[og.s], p), el: [pkey(og.s, p)], col: og.col, kid: 1, nodrag: 1 }));
+      else if (!FREI) { // ausgewählter Summand: seine Teile als zweite Ebene (zum Herausziehen eines Faktors)
+        const open = units.find(u => u.gi == null && u.kids.length && sel.some(k => k === u.key || k.startsWith(u.key + '.'))); kids = open ? open.kids.map(k => ({ ...k, s: open.s, key: pkey(open.s, k.p), col: open.col, kid: 1 })) : []; }
     }
     const geom = L => L.map(u => { const els = (u.el || [u.key]).map(k => nodeEl(stage, k)).filter(Boolean); if (!els.length) return null; const R = els.map(n => n.getBoundingClientRect()), l = Math.min(...R.map(r => r.left)), rr = Math.max(...R.map(r => r.right)), bt = Math.max(...R.map(r => r.bottom));
       return { ...u, x: (l + rr) / 2 - sb.left, l: l - sb.left, w: rr - l, b: bt - sb.top }; }).filter(Boolean);
@@ -354,7 +352,7 @@ export function openRechenweg(o = {}) {
         g.gx = best.gx; g.row = rows0 + best.r; P.push({ gx: g.gx, r: g.row, gw: g.gw }); });
       return Math.max(1, ...L.map(g => g.row - rows0 + 1)); };
     const nKid = GK.length ? place(GK, 0) : 0, nTop = place(G, nKid);
-    const unl = FREI && openG >= 0 ? 1 : 0; // eigene Reihe für „Entkoppeln“ unter allen Griffen
+    const unl = openG >= 0 ? 1 : 0; // eigene Reihe für „Entkoppeln“ unter allen Griffen
     const H = rowY(nKid + nTop - 1 + unl) + d / 2 + 6 - (eqBottom - 0); stage.style.paddingBottom = Math.max(0, H - (stage.clientHeight - eqBottom)) + 'px';
     const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'rw-stk'); svg.setAttribute('width', stage.clientWidth); svg.setAttribute('height', stage.clientHeight + 4);
     for (const g of all) {
@@ -366,7 +364,7 @@ export function openRechenweg(o = {}) {
       const b = g.btn; b.dataset.len = Math.round(gy - g.b); b.dataset.ax = g.x; b.dataset.ay = g.b + 2; b.style.left = g.gx + 'px'; b.style.top = gy + 'px'; b.style.visibility = '';
     }
     stage.insertBefore(svg, stage.firstChild); svg.setAttribute('height', stage.scrollHeight);
-    if (FREI && openG >= 0) { const og = all.find(g => g.gi === openG); if (og) { const u = document.createElement('button'); u.className = 'rw-unl'; u.dataset.a = 'unlink'; u.innerHTML = ic('unlink') + 'Entkoppeln'; u.style.top = rowY(nKid + nTop) + 'px'; stage.appendChild(u); u.style.left = Math.max(4, Math.min(og.gx - u.offsetWidth / 2, stage.clientWidth - u.offsetWidth - 4)) + 'px'; } }
+    if (openG >= 0) { const og = all.find(g => g.gi === openG); if (og) { const u = document.createElement('button'); u.className = 'rw-unl'; u.dataset.a = 'unlink'; u.innerHTML = ic('unlink') + 'Entkoppeln'; u.style.top = rowY(nKid + nTop) + 'px'; stage.appendChild(u); u.style.left = Math.max(4, Math.min(og.gx - u.offsetWidth / 2, stage.clientWidth - u.offsetWidth - 4)) + 'px'; } }
   }
   const mixCol = c => { const n = parseInt(c.slice(1), 16), m = v => Math.round(v + (255 - v) * .35); return `rgb(${m(n >> 16)},${m(n >> 8 & 255)},${m(n & 255)})`; };
   const toEnd = () => { requestAnimationFrame(() => { const a = body.querySelector('.rw-line.act'); if (!a) return; const r = a.getBoundingClientRect(), br = body.getBoundingClientRect();
@@ -429,13 +427,16 @@ export function openRechenweg(o = {}) {
     return K.kids(x).flatMap((k, i) => atomsOf(k, [...p, i]));
   }
   const pre = (a, b) => a.length <= b.length && a.every((v, i) => v === b[i]);
-  const gAtoms = (eq, g) => (g.idx ? g.idx.flatMap(i => atomsOf(K.getAt(eq[g.s], [...g.pp, i]), [...g.pp, i])) : atomsOf(K.getAt(eq[g.s], g.pp), g.pp));
+  /** Grund-Griffe: in „frei“ jedes Element, sonst die Teile (Summanden, Faktoren, Zähler/Nenner) */
+  const baseUnits = eq => FREI ? ['l', 'r'].flatMap(s2 => atomsOf(eq[s2]).map(p => ({ s: s2, p, kids: [] }))) : ['l', 'r'].flatMap(s2 => unitsOf(eq, s2).map(u => ({ s: s2, p: u.p, kids: u.kids })));
+  const covers = (g, s2, p) => g.s === s2 && pre(g.pp, p) && (!g.idx || (p.length > g.pp.length && g.idx.includes(p[g.pp.length])));
+  const gAtoms = (eq, g) => baseUnits(eq).filter(b => covers(g, b.s, b.p)).map(b => b.p);
   const gNode = (eq, g) => { const par = K.getAt(eq[g.s], g.pp); if (!g.idx) return par; const L = g.idx.map(i => par.a[i]); return L.length === 1 ? L[0] : par.t === '+' ? K.add(L) : K.mul(L); };
   const gSrc = g => (g.idx ? g.idx.map(i => pkey(g.s, [...g.pp, i])) : [pkey(g.s, g.pp)]);
   /** Griffe in „frei“: freie Elemente und Gruppen → { key, s, node, src: [Pfade], el: [Pfade für die Lage], atoms } */
   function freiHandles(eq) {
     const out = [];
-    for (const s2 of ['l', 'r']) for (const p of atomsOf(eq[s2])) { if (groups.some(g => g.s === s2 && gAtoms(eq, g).some(a => a.join('.') === p.join('.')))) continue; out.push({ key: pkey(s2, p), s: s2, node: K.getAt(eq[s2], p), src: [pkey(s2, p)], el: [pkey(s2, p)], atoms: [p] }); }
+    for (const { s: s2, p, kids } of baseUnits(eq)) { if (groups.some(g => covers(g, s2, p))) continue; out.push({ key: pkey(s2, p), s: s2, node: K.getAt(eq[s2], p), src: [pkey(s2, p)], el: [pkey(s2, p)], atoms: [p], kids }); }
     groups.forEach((g, i) => out.push({ key: 'g' + i, gi: i, s: g.s, node: gNode(eq, g), src: gSrc(g), el: gSrc(g), atoms: gAtoms(eq, g) }));
     return out;
   }
@@ -449,8 +450,29 @@ export function openRechenweg(o = {}) {
     else g = { s: s2, pp: lca, idx: null };
     if (dry) return g;
     const mine = gAtoms(eq, g).map(a => a.join('.'));
-    groups = groups.filter(o => !(o.s === s2 && gAtoms(eq, o).every(a => mine.includes(a.join('.'))))); groups.push(g); openG = -1; sel = []; return groups.length - 1;
+    groups = groups.filter(o => !(o.s === s2 && gAtoms(eq, o).every(a => mine.includes(a.join('.'))))); groups.push(g); openG = -1; sel = []; saveG(); return groups.length - 1;
   }
+  /* Kopplungen gehören zur Zeile (L.g) und bleiben bestehen, bis sie entkoppelt werden */
+  const validG = (eq, g) => { const X = eq && eq[g.s], n = X && K.getAt(X, g.pp); if (!n) return false; if (g.idx && !((n.t === '+' || (n.t === '*' && !n.q)) && g.idx.every(i => i < n.a.length) && g.idx.length >= 2)) return false; return gAtoms(eq, g).length >= 2; };
+  function saveG() { const A = actLine(); if (!A || draft) return; if (groups.length) A.g = groups.map(g => ({ s: g.s, pp: g.pp.slice(), idx: g.idx ? g.idx.slice() : null })); else delete A.g; changed(); }
+  function loadG() { const A = actLine(), eq = A && eqOf(A); groups = []; openG = -1; if (!eq || !Array.isArray(A.g)) return; for (const g of A.g) if (g && validG(eq, g) && !groups.some(o => o.s === g.s && gAtoms(eq, o).some(a => covers(g, g.s, a)))) groups.push({ s: g.s, pp: g.pp.slice(), idx: g.idx ? g.idx.slice() : null }); }
+  const normT = x => K.toText(x && x.t === 'neg' ? x.x : x);
+  /** Kopplungen der alten Zeile in der neuen wiederfinden (gleicher Inhalt); mv: { gi, to } = gezogene Kopplung und Zielseite */
+  function remapG(e0, gs, e1, mv) {
+    if (!e0 || !e1 || !gs.length) return [];
+    const cand = []; const walk = (s2, x, p) => { if (x.t !== 'neg') cand.push({ s: s2, pp: p, idx: null, t: normT(x) }); /* „−5x“: gekoppelt bleibt das 5x darin */
+      if ((x.t === '+' || (x.t === '*' && !x.q)) && x.a.length > 2) for (let i = 0; i < x.a.length; i++) for (let j = i + 1; j < x.a.length; j++) if (j - i + 1 < x.a.length) { const L = x.a.slice(i, j + 1); cand.push({ s: s2, pp: p, idx: L.map((_, k) => i + k), t: normT(x.t === '+' ? K.add(L) : K.mul(L)) }); }
+      K.kids(x).forEach((k, i) => walk(s2, k, [...p, i])); };
+    walk('l', e1.l, []); walk('r', e1.r, []);
+    const out = [];
+    gs.forEach((g, i) => { let t; try { t = normT(gNode(e0, g)); } catch (e) { return; }
+      const side = mv && mv.gi === i && mv.to ? mv.to : g.s, same = c => c.pp.join('.') === g.pp.join('.') && String(c.idx) === String(g.idx);
+      const ok = cand.filter(c => c.t === t && validG(e1, c) && !out.some(o => o.s === c.s && gAtoms(e1, o).some(a => covers(c, c.s, a))));
+      const best = ok.find(c => c.s === side && same(c)) || ok.find(c => c.s === side) || ok[0];
+      if (best) out.push({ s: best.s, pp: best.pp, idx: best.idx }); });
+    return out;
+  }
+  let lastMove = null;
   /** Knoten unter dem Finger → Griff (Element oder Gruppe) */
   function handleOf(eq, key) { const q = splitP(key); for (const h of freiHandles(eq)) if (h.s === q.s && h.atoms.some(a => pre(a, q.path))) return h; return null; }
   /** Ablagestelle unter dem Finger: { s, mode: 'on' | 'gap' | 'before' | 'end', j, k } oder null */
@@ -597,15 +619,11 @@ export function openRechenweg(o = {}) {
         draw(); return; }
       // sonst: Gruppe antippen öffnet sie (Einzelteile, „Entkoppeln“); Element antippen wählt es zum Zusammenfassen
       if (h.gi != null) { if (openG === h.gi) { openG = -1; sel = []; } else { openG = h.gi; sel = h.src.slice(); } draw(); toEnd(); return; }
-      openG = -1; const k = h.key, q = splitP(k), cur = sel.map(splitP);
-      if (sel.includes(k)) sel = sel.filter(x => x !== k);
-      else if (cur.length && cur[0].s === q.s && cur.every(c => c.path.length === q.path.length && c.path.slice(0, -1).join('.') === q.path.slice(0, -1).join('.'))) sel = [...sel, k];
-      else sel = [k];
-      draw(); return;
+      openG = -1; sel = sel.length === 1 && sel[0] === h.key ? [] : [h.key]; draw(); return;
     }
     if (!d.res) { draw(); return; }
     if (d.chip) { draft = d.res.eq; gReset(); draw(); say('Noch eine Stelle? Sonst mit „Übernehmen“ in den Rechenweg.'); return; }
-    const note = opNoteFree(fop, d.operand, d.side, d.tg); snap(); fReset(); addLine(d.res.eq, note, 'frei', A.id); ev('term-gezogen');
+    const note = opNoteFree(fop, d.operand, d.side, d.tg); snap(); fReset(); lastMove = d.h && d.h.gi != null ? { gi: d.h.gi, to: d.tg.s } : null; addLine(d.res.eq, note, 'frei', A.id); ev('term-gezogen');
   }
   const gripPos = keys => keys.map(k => { const g = body.querySelector(`.rw-line.act .rw-gp[data-gp="${k}"]`); if (!g) return null; const r = g.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, bg: g.style.background, t: g.textContent }; }).filter(Boolean);
   function mergeAnim(from, key) {
@@ -661,7 +679,8 @@ export function openRechenweg(o = {}) {
   function addLine(eq, note, k, baseId, st) {
     if (k === 'frei' && FREI && !st) { const f = foldEq(eq); if (f) { const id0 = S.lines.length; addLine(f.eq, note, 'frei', baseId); const L1 = S.lines[S.lines.length - 1];
       if (S.lines.length > id0) { calcShow = { id: L1.id, eq, paths: f.paths }; draw(); const st0 = body.querySelector('.rw-line.act .rw-stage'); f.paths.forEach(k2 => st0 && nodeEl(st0, k2)?.classList.add('calc')); clearTimeout(calcT); calcT = setTimeout(calcEnd, 1300); } return; } }
-    const L = { id: uid(), src: K.eqSrc(eq), k: k || 'op' }; if (note) L.note = note; gReset();
+    const A0 = actLine(), e0 = A0 && eqOf(A0), mv = lastMove; lastMove = null; let g1 = []; try { g1 = remapG(e0, groups, eq, mv); } catch (er) { g1 = []; }
+    const L = { id: uid(), src: K.eqSrc(eq), k: k || 'op' }; if (note) L.note = note; if (g1.length) L.g = g1; groups = g1.map(g => ({ ...g })); openG = -1; shiftA = null;
     if (st) L.st = st; else if (feedback && (k === 'frei')) { const j = judge(eq, baseId); if (j) L.st = j; }
     S.lines.push(L); S.act = L.id; sel = []; changed(); draw(); toEnd();
     if (L.st === 'ok' && k === 'frei') ev('zeile-richtig'); const res = K.resultOf(eq); if (res && L.st !== 'falsch' && (!S.ges.length || S.ges.some(g => g.s === res.name))) ev('ergebnis');
@@ -707,14 +726,14 @@ export function openRechenweg(o = {}) {
     if (a === 'mini') return setMini(true);
     if (a === 'view') { if (view !== 'voll') { view = view === 'fenster' ? 'geteilt' : 'fenster'; place(); } return; }
     if (readonly) return;
-    if (a === 'undo') { if (undo.length) { S = JSON.parse(undo.pop()); sel = []; fReset(); gReset(); calcShow = null; clearTimeout(calcT); if (kb) kbClose(); changed(); draw(); } return; }
+    if (a === 'undo') { if (undo.length) { S = JSON.parse(undo.pop()); sel = []; fReset(); loadG(); calcShow = null; clearTimeout(calcT); if (kb) kbClose(); changed(); draw(); } return; }
     if (a === 'geg') return kbOpen({ mode: 'geg', q: 'Gegeben: Größe = Wert Einheit', units: true, ok(q) { snap(); const i = S.geg.findIndex(g => g.s === q.s); if (i >= 0) S.geg[i] = q; else S.geg.push(q); changed(); draw(); ev('gegeben-notiert'); } });
     if (a === 'ges') return kbOpen({ mode: 'ges', q: 'Gesucht: Größe (und Einheit)', units: true, ok(q) { snap(); if (!S.ges.some(g => g.s === q.s)) S.ges.push(q); changed(); draw(); ev('gesucht-notiert'); } });
     if (a === 'sammlung') return openSammlung();
     if (a === 'new') return kbOpen({ mode: 'eq', q: 'Neue Gleichung', units: hasUnitsCtx(), ok(e) { snap(); addLine(e, S.lines.length ? 'Ansatz' : '', 'ansatz'); } });
     if (a === 'next') { if (!eq) return; return kbOpen({ mode: 'eq', q: 'Nächste Zeile', units: hasUnitsCtx(), tokens: [...K.toTokens(eq.l), { k: 'o', v: '=' }, ...K.toTokens(eq.r)], ok(e) { if (K.eqSrc(e) === K.eqSrc(eq)) return 'Das ist dieselbe Zeile – forme sie um.'; snap(); addLine(e, '', 'frei', A.id); } }); }
     if (!eq) return;
-    if (a === 'unlink') { if (openG >= 0) { groups.splice(openG, 1); openG = -1; sel = []; draw(); } return; }
+    if (a === 'unlink') { if (openG >= 0) { groups.splice(openG, 1); openG = -1; sel = []; saveG(); draw(); } return; }
     if (a === 'fx') { fReset(); draw(); return; }
     if (a === 'fchip') return kbOpen({ mode: 'expr', q: 'Neue Zahl oder neuer Term zum Hineinziehen', units: hasUnitsCtx(), ok(x) { chip = x; draw(); } });
     if (a === 'fok') { const A2 = actLine(), e2 = usel.length ? unaryEq() : draft; if (!e2) return; const note = usel.length ? K.opNote(fop) : K.opNote(fop, chip); snap(); fReset(); addLine(e2, note, 'frei', A2 && A2.id); ev('operation'); return; }
@@ -803,15 +822,19 @@ export function openRechenweg(o = {}) {
     if (!manip || kb) return; const line = e.target.closest('.rw-line.act'), gp = e.target.closest('[data-gp]'), n = e.target.closest('.rw-n'); if (!line || (!n && !gp)) return;
     if (FREI) { if (gp && gp.classList.contains('nodrag')) return; freiDown(e, { key: gp ? gp.dataset.gp : n.dataset.p, grip: gp || null }); return; }
     if (gp) e.preventDefault();
-    drag = { p: gp ? gp.dataset.gp : n.dataset.pp || n.dataset.p, grip: gp || null, sx: e.clientX, sy: e.clientY, on: false, id: e.pointerId };
+    if (gp && gp.classList.contains('nodrag')) return;
+    drag = { p: gp ? gp.dataset.gp : n.dataset.pp || n.dataset.p, grip: gp || null, kid: !!(gp && gp.classList.contains('kid')), sx: e.clientX, sy: e.clientY, on: false, id: e.pointerId };
   });
   body.addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id) return; const A = actLine(), eq = eqOf(A); if (!eq) return;
     if (!drag.on) { if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 9) return;
       if (FREI) { drag = null; say('Wähle zuerst unten, wie du rechnen willst: + − · : x² oder √ – dann ziehen.'); return; }
-      // was lässt sich bewegen? vom angefassten Knoten aus nach oben suchen
-      const q = splitP(drag.p); let info = null, path = q.path, msg = '';
-      for (let p = q.path.slice(); ; p = p.slice(0, -1)) { const m = K.moveInfo(eq, q.s, p); if (m.err === undefined) { info = m; path = p; break; } if (!msg && m.err) msg = m.err; if (!p.length) break; }
+      // gekoppelte Kugel: als Ganzes; sonst: was lässt sich bewegen? vom angefassten Knoten aus nach oben suchen
+      let info = null, path, msg = '', q;
+      const gh = /^g\d+$/.test(drag.p) ? freiHandles(eq).find(x => x.key === drag.p) : null; drag.h = gh || (drag.kid ? null : handleOf(eq, drag.p));
+      if (gh) { const g = groups[gh.gi]; q = { s: g.s, path: g.pp }; path = g.pp; if (g.idx) { drag.multi = g.idx.map(i => [...g.pp, i]); info = { term: gh.node }; } else { const m = K.moveInfo(eq, g.s, g.pp); if (m.err === undefined) info = m; else msg = m.err; } }
+      else { q = splitP(drag.p); path = q.path;
+        for (let p = q.path.slice(); ; p = p.slice(0, -1)) { const m = K.moveInfo(eq, q.s, p); if (m.err === undefined) { info = m; path = p; break; } if (!msg && m.err) msg = m.err; if (!p.length) break; } }
       drag.on = true; drag.s = q.s; drag.path = path; drag.info = info; drag.msg = msg;
       const src = body.querySelector(`.rw-line.act [data-pp="${q.s}${path.length ? '.' + path.join('.') : ''}"]`) || body.querySelector(`.rw-line.act [data-p="${q.s}${path.length ? '.' + path.join('.') : ''}"]`);
       drag.src = src; src?.classList.add('dragsrc'); drag.grip?.classList.add('dragsrc'); const termH = info ? K.toHtml(info.term, '', { dec: hasUnitsCtx() }) : (src ? src.innerHTML : '');
@@ -826,23 +849,37 @@ export function openRechenweg(o = {}) {
       try { body.setPointerCapture(e.pointerId); } catch (er) { }
     }
     e.preventDefault(); drag.ghost.style.left = (e.clientX - (drag.ox || 0)) + 'px'; drag.ghost.style.top = (e.clientY - (drag.oy || 0)) + 'px';
+    // über einer Kugel derselben Seite: koppeln statt verschieben
+    drag.cplTo = null; const bx = e.clientX - (drag.ox || 0), by = e.clientY - (drag.oy || 0), st0 = body.querySelector('.rw-line.act .rw-stage');
+    st0?.querySelectorAll('.rw-gp.cpl-tg, .rw-gp.cpl-no').forEach(o => o.classList.remove('cpl-tg', 'cpl-no'));
+    if (drag.grip && drag.h && st0) { for (const o of st0.querySelectorAll('.rw-gp')) { if (o === drag.grip || o.classList.contains('kid')) continue; const r = o.getBoundingClientRect(); if (bx > r.left - 6 && bx < r.right + 6 && by > r.top - 6 && by < r.bottom + 6) {
+        const gr = couple(eq, [drag.h.key, o.dataset.gp], true); o.classList.add(gr ? 'cpl-tg' : 'cpl-no'); if (gr) { drag.cplTo = o.dataset.gp; say('Loslassen koppelt zu „' + K.toText(gNode(eq, gr)) + '“'); } break; } } }
+    if (!drag.cplTo && drag.cplSaid !== false) { say(''); } drag.cplSaid = !!drag.cplTo;
     const other = body.querySelector(`.rw-line.act .rw-s[data-s="${drag.s === 'l' ? 'r' : 'l'}"]`), eqs = body.querySelector('.rw-line.act .rw-eq'); if (!other || !eqs) return;
-    const mid = eqs.getBoundingClientRect(), cx = mid.left + mid.width / 2; drag.over = drag.s === 'l' ? e.clientX > cx : e.clientX < cx; other.classList.toggle('drop', !!drag.over && !!drag.info);
+    const mid = eqs.getBoundingClientRect(), cx = mid.left + mid.width / 2; drag.over = !drag.cplTo && (drag.s === 'l' ? e.clientX > cx : e.clientX < cx); other.classList.toggle('drop', !!drag.over && !!drag.info);
   }, { passive: false });
   const endDrag = e => {
     if (!drag || (e && e.pointerId !== drag.id)) return; const d = drag; drag = null; d.ghost?.remove(); d.src?.classList.remove('dragsrc'); d.grip?.classList.remove('dragsrc'); $$('.rw-s.drop', body).forEach(x => x.classList.remove('drop'));
     const A = actLine(), eq = eqOf(A); if (!eq) return;
-    if (!d.on) { // Tippen: auswählen
-      const p = d.p, q = splitP(p), cur = sel.map(splitP);
-      if (d.grip && sel.includes(p)) sel = sel.filter(x => x !== p); // Griff noch einmal: abwählen
-      else if (sel.includes(p)) { if (sel.length === 1 && q.path.length) { let up = q.path.slice(0, -1); const par = K.getAt(eq[q.s], up); if (par && par.t === 'neg') up = up; sel = [q.s + (up.length ? '.' + up.join('.') : '')]; } else sel = sel.filter(x => x !== p); }
-      else if (cur.length && cur[0].s === q.s && q.path.length && cur.every(c => c.path.length === q.path.length && c.path.slice(0, -1).join('.') === q.path.slice(0, -1).join('.')) && ['+', '*'].includes((K.getAt(eq[q.s], q.path.slice(0, -1)) || {}).t)) sel = [...sel, p];
-      else sel = [p];
-      draw(); return;
+    $$('.rw-gp.cpl-tg, .rw-gp.cpl-no', body).forEach(o => o.classList.remove('cpl-tg', 'cpl-no'));
+    if (!d.on) { // Antippen: genau eine Kugel (Teil oder Kopplung) auswählen – mehrere Teile koppelt man durch Ziehen
+      const H = freiHandles(eq), h = /^g\d+$/.test(d.p) ? H.find(x => x.key === d.p) : null;
+      if (h) { if (openG === h.gi) { openG = -1; sel = []; } else { openG = h.gi; sel = h.src.slice(); } draw(); toEnd(); return; }
+      openG = -1;
+      if (d.kid) { sel = sel.length === 1 && sel[0] === d.p ? [] : [d.p]; draw(); return; } // Teil eines geöffneten Summanden
+      const hh = handleOf(eq, d.p); if (!hh) return;
+      if (hh.gi != null) { openG = hh.gi; sel = hh.src.slice(); draw(); toEnd(); return; }
+      if (!d.grip && d.p !== hh.key && sel.length === 1 && (sel[0] === hh.key || sel[0].startsWith(hh.key + '.')) && sel[0] !== d.p) { sel = [d.p]; draw(); return; } // schon gewählt: noch einmal tippen wählt das Einzelne darin
+      sel = sel.length === 1 && sel[0] === hh.key ? [] : [hh.key]; draw(); return;
     }
+    if (d.cplTo) { const from = gripPos([d.h.key, d.cplTo]); const gi = couple(eq, [d.h.key, d.cplTo]); say(''); draw(); if (gi !== false) mergeAnim(from, 'g' + gi); return; }
     if (!d.over) return;
     if (!d.info) { say(d.msg || 'Das lässt sich so nicht auf die andere Seite bringen.'); return; }
-    const r = K.moveAcross(eq, d.s, d.path); if (r.err !== undefined) { say(r.err || 'Das geht so nicht.'); return; } sel = []; derived(r.eq, r.note); ev('term-gezogen');
+    const gi0 = d.h && d.h.gi != null ? d.h.gi : null;
+    if (d.multi) { // mehrere gekoppelte Summanden/Faktoren nacheinander hinüber (von hinten, damit die Pfade gültig bleiben)
+      let e2 = eq; const notes = []; for (const p of d.multi.slice().sort((a, b) => b[b.length - 1] - a[a.length - 1])) { const r = K.moveAcross(e2, d.s, p); if (r.err !== undefined) { say(r.err || 'Das geht so nicht.'); return; } e2 = r.eq; if (r.note) notes.push(r.note); }
+      sel = []; lastMove = gi0 != null ? { gi: gi0, to: d.s === 'l' ? 'r' : 'l' } : null; derived(e2, notes.reverse().join(' ')); ev('term-gezogen'); return; }
+    const r = K.moveAcross(eq, d.s, d.path); if (r.err !== undefined) { say(r.err || 'Das geht so nicht.'); return; } sel = []; lastMove = gi0 != null ? { gi: gi0, to: d.s === 'l' ? 'r' : 'l' } : null; derived(r.eq, r.note); ev('term-gezogen');
   };
   body.addEventListener('pointerup', endDrag); body.addEventListener('pointercancel', e => { if (drag) { drag.over = false; endDrag(e); } });
 
@@ -865,11 +902,11 @@ export function openRechenweg(o = {}) {
     const gg = t.closest('[data-geg]'); if (gg) { const g = S.geg[+gg.dataset.geg]; if (kb) { if (kb.mode === 'eq' || kb.mode === 'expr') { const T = [{ k: 'n', v: g.v.replace('-', '') }, ...(g.u ? [{ k: 'U', f: K.parseUnit(g.u).f }] : [])]; if (g.v.startsWith('-')) T.unshift({ k: 'o', v: '-' }); kb.tokens.splice(kb.car, 0, ...T); kb.car += T.length; kbDraw(); } return; }
       if (manip && !FREI) { const A = actLine(), eq = eqOf(A); if (eq && [...K.varsOf(eq.l), ...K.varsOf(eq.r)].includes(g.s)) { derived(K.EQ(K.substitute(eq.l, g.s, qNode(g)), K.substitute(eq.r, g.s, qNode(g))), 'Wert eingesetzt', true); ev('werte-eingesetzt'); } else say('Diese Größe kommt in der aktiven Zeile nicht vor.'); } return; }
     const tf = t.closest('[data-tf]'); if (tf) { const f = taskFormeln()[+tf.dataset.tf]; if (kb && kb.mode === 'eq' && !kb.tokens.length) { kb.tokens = [...K.toTokens(f.eq.l), { k: 'o', v: '=' }, ...K.toTokens(f.eq.r)]; kb.car = kb.tokens.length; kbDraw(); return; } if (kb) return; snap(); addLine(f.eq, f.name || 'Formel', 'formel'); ev('formel-gewaehlt'); return; }
-    const ln = t.closest('[data-line]'); if (ln && !kb && ln.dataset.line !== (actLine() || {}).id) { S.act = ln.dataset.line; sel = []; fReset(); gReset(); changed(); draw(); return; }
+    const ln = t.closest('[data-line]'); if (ln && !kb && ln.dataset.line !== (actLine() || {}).id) { S.act = ln.dataset.line; sel = []; fReset(); loadG(); changed(); draw(); return; }
     if (!t.closest('.rw-line.act') && !t.closest('.rw-tools') && sel.length && !kb) { sel = []; draw(); }
   });
 
-  place(); draw(); toEnd();
+  loadG(); place(); draw(); toEnd();
   return { el, close, state: () => JSON.parse(JSON.stringify(S)), setView(v) { if (view === 'voll') return; view = v === 'geteilt' ? 'geteilt' : 'fenster'; if (pill) setMini(false); else place(); }, show() { setMini(false); }, summary: () => summaryOf(S) };
 }
 

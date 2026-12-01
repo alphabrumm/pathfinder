@@ -69,6 +69,9 @@ gespeichert (`prog.rw`) und ist für die Lehrkraft im Nur-Lesen sichtbar. Nicht 
   Die Rechnung gilt für beide Seiten (der gezogene Teil verschwindet nur, wenn er sich weghebt); einfache Zahlenrechnungen (+ − · :)
   rechnet die App nach dem Loslassen aus, sonst prüft sie nur, ob die Zeile zu einer früheren passt; *halb* – Umformung per Geste oder Knopf, zusammenfassen und ausrechnen müssen sie
   selbst; *geführt* – die App rechnet nach jeder Umformung aus. Ohne Angabe: frei.
+- **Koppeln statt Markieren (alle Stufen):** Jede Kugel steht für einen Teil; mehrere Teile nimmt man zusammen, indem man eine Kugel
+  auf eine andere derselben Seite zieht (z. B. 2 auf (x + 3) → „2(x + 3)“, dann Vereinfachen). Antippen wählt genau eine Kugel.
+  Kopplungen gehören zur Zeile (`L.g` im Stand) und werden in neue Zeilen übernommen, bis man entkoppelt.
 - **Rechenwege fürs Heft:** Gibt es Rechenweg-Aufgaben, steht am Ende automatisch ein Download: alle Aufgaben mit Aufgabenstellung,
   Gegeben/Gesucht und sauber gesetztem Rechenweg („=“ untereinander, Ergebnis doppelt unterstrichen) als A4-PDF (`heftPdf` in
   `core/pfrechenweg.js`, ohne Bibliothek: das gesetzte HTML wird in PDF-Befehle übersetzt).
