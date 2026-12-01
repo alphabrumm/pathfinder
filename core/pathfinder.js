@@ -2987,6 +2987,8 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const a = (opts.kiApps || []).find(x => x.id === info.proj && x.ready !== false);
     return a && kiAppFits(a, info) ? a : null;
   }
+  /** „Weitere Aufgabenarten · 2 gewählt“ im KI-Dialog */
+  function kiMoreN() { const n = $('#kiMoreN'); if (!n) return; const k = $$('#kiMore [data-kty]').filter(x => x.checked && !x.closest('[hidden]')).length; n.textContent = k ? '· ' + k + ' gewählt' : ''; }
   function kiAppFits(a, info) {
     const fach = (info.fsel === '*' ? (info.ffrei || '') : (info.fsel || '')).trim().toLowerCase(), L = String(a.fach || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
     if (L.length && (!fach || !L.includes(fach))) return false;
@@ -3411,7 +3413,12 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
           <div class="ex-lv" id="kiLv"></div>
         </div>
         ${JP ? '<div id="kiProj" hidden></div>' : ''}${opts.kiApp ? `<p class="ed-hint" id="kiAppFix">🧩 Umsetzung mit der App <b>${esc(opts.kiApp.name || 'App')}</b> (links). Die KI kennt ihre Ereignisse und baut App-Aufgaben, die die App prüft.</p>` : ''}
-        <div id="kiTypes" hidden><label>Aufgabenstile</label><div class="ex-types">${T.EXAM_STYLES.map(([k, n, h]) => `<label class="chk"${k === 'essay' || k === 'hand' || k === 'jpad' ? ' data-exonly="1"' : ''}><input type="checkbox" data-kty="${k}"${(info.types || T.EXAM_STYLES_DEFAULT).includes(k) ? ' checked' : ''}>${esc(n)} <span class="help">– ${esc(h)}</span></label>`).join('')}</div><span class="help">Die KI nimmt jede angekreuzte Art mindestens einmal auf – und keine anderen.</span></div>
+        <div id="kiTypes" hidden><label>Aufgabenstile</label>${(() => { const sel = info.types || T.EXAM_STYLES_DEFAULT, BASIC = ['quiz', 'gapbank', 'gap', 'match', 'short', 'essay'];
+          const tile = ([k, n, h]) => `<label class="ex-ty"${k === 'essay' || k === 'hand' || k === 'jpad' ? ' data-exonly="1"' : ''}${k === 'jpad' ? ' data-inf="1"' : ''}><input type="checkbox" data-kty="${k}"${sel.includes(k) ? ' checked' : ''}><span><b>${esc(n)}</b><small>${esc(h)}</small></span></label>`;
+          const more = T.EXAM_STYLES.filter(x => !BASIC.includes(x[0]));
+          return `<div class="ex-tys">${T.EXAM_STYLES.filter(x => BASIC.includes(x[0])).map(tile).join('')}</div>
+          <details class="ex-more" id="kiMore"${more.some(x => sel.includes(x[0])) ? ' open' : ''}><summary>Weitere Aufgabenarten <span id="kiMoreN" class="help"></span></summary><div class="ex-tys">${more.map(tile).join('')}</div></details>`; })()}
+          <span class="help">Die KI nimmt jede angekreuzte Art mindestens einmal auf – und keine anderen.</span></div>
         <div class="row"><label>Jahrgangsstufe<select data-k="jg">${opt('', '– wählen –', info.jg || '')}${[5, 6, 7, 8, 9, 10, 11, 12, 13].map(j => opt(j, j + '. Jahrgangsstufe', info.jg)).join('')}</select></label>
           <label>Fach<select data-k="fsel">${opt('', '– wählen –', info.fsel || '')}${L.FAECHER.map(f => opt(f, f, info.fsel)).join('')}${opt('*', 'anderes Fach …', info.fsel)}</select></label></div>
         <label id="kiFrei" hidden>Fach<input type="text" data-k="ffrei" value="${esc(info.ffrei || '')}" placeholder="z. B. Chemie"></label>
@@ -3494,10 +3501,12 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (pj) { // Umsetzung: Apps, die zu Fach (und Jahrgangsstufe) passen – höchstens eine
         const EX = info.art === 'pruefung', A = EX ? (opts.examApps || []).filter(a => kiAppFits(a, info)) : ['lernpfad', 'challenge'].includes(info.art || 'lernpfad') ? (opts.kiApps || []).filter(a => kiAppFits(a, info)) : [];
         pj.hidden = !A.length;
-        pj.innerHTML = A.length ? `<label>${EX ? 'App-Aufgaben in der Prüfung <span class="help">(die Schüler arbeiten in der App, bewertet wird nach der Abgabe)</span>' : 'Umsetzung als App <span class="help">(links die App, rechts der Lernpfad)</span>'}</label>${A.map(a => `<label class="chk"><input type="checkbox" data-kproj="${esc(a.id)}"${info.proj === a.id ? ' checked' : ''}${a.ready === false ? ' disabled' : ''}>${esc(a.label || `Als ${a.name}-Projekt realisieren`)} <span class="help">– ${esc(a.ready === false ? 'in Vorbereitung' : a.hint || a.beschreibung || '')}</span></label>`).join('')}` : '';
+        pj.innerHTML = A.length ? `<label>${EX ? 'App-Aufgaben in der Prüfung <span class="help">(die Schüler arbeiten in der App, bewertet wird nach der Abgabe)</span>' : 'Umsetzung als App <span class="help">(links die App, rechts der Lernpfad)</span>'}</label><div class="ex-tys">${A.map(a => `<label class="ex-ty"><input type="checkbox" data-kproj="${esc(a.id)}"${info.proj === a.id ? ' checked' : ''}${a.ready === false ? ' disabled' : ''}><span><b>${a.icon ? esc(a.icon) + ' ' : ''}${esc(EX ? a.name : a.label || `Als ${a.name}-Projekt realisieren`)}</b><small>${esc(a.ready === false ? 'in Vorbereitung' : a.hint || a.beschreibung || '')}</small></span></label>`).join('')}</div>` : '';
       }
       $('#kiTypes', el).hidden = info.art !== 'pruefung' && info.art !== 'challenge';
       $$('[data-exonly]', el).forEach(x => { x.hidden = info.art !== 'pruefung'; }); // Freitext gibt es nur in Prüfungen
+      const inf = /informatik/i.test(info.fsel === '*' ? info.ffrei || '' : info.fsel || ''); $$('[data-inf]', el).forEach(x => { x.hidden = info.art !== 'pruefung' || !inf; }); // JPad nur in Informatik
+      kiMoreN();
       const ch = info.art === 'challenge' || info.art === 'pruefung'; $('#kiMix', el).hidden = !ch; if (!ch) return;
       const p1 = info.p1 ?? 40, p2 = info.p2 ?? 80, N = info.art === 'pruefung' ? ['AFB I – Reproduktion', 'AFB II – Transfer', 'AFB III – Problemlösen'] : ['Grundlagen', 'Fortgeschritten', 'Experte'];
       $('#kiBar', el).style.background = `linear-gradient(90deg, #8fd19e 0 ${p1}%, #f6bf3a ${p1}% ${p2}%, #ef8a7a ${p2}% 100%)`;
@@ -3559,7 +3568,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (t.dataset.kproj) { info.proj = t.checked ? t.dataset.kproj : ''; $$('[data-kproj]', el).forEach(x => { if (x !== t) x.checked = false; });
         const ls = $('#kiLook [data-look="theme"]', el), A = appLook(info); if (ls) { if (A && !info.look?.theme) { info.look = { ...(info.look || {}), theme: 'app' }; ls.value = 'app'; } else if (!A && info.look?.theme === 'app') { info.look = { ...info.look, theme: '' }; ls.value = ''; } } // App mit eigenem Design gewählt: vorwählen
         save(); } // höchstens eine Umsetzung
-      if (t.dataset.kty != null) { info.types = $$('[data-kty]', el).filter(x => x.checked).map(x => x.dataset.kty); save(); }
+      if (t.dataset.kty != null) { info.types = $$('[data-kty]', el).filter(x => x.checked).map(x => x.dataset.kty); kiMoreN(); save(); }
       if (t.id === 'kiP1' || t.id === 'kiP2') {
         let p1 = +$('#kiP1', el).value, p2 = +$('#kiP2', el).value;
         if (p1 > p2) { if (t.id === 'kiP1') p2 = p1; else p1 = p2; $('#kiP1', el).value = p1; $('#kiP2', el).value = p2; }
