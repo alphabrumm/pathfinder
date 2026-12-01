@@ -840,7 +840,7 @@ Kopfbild: anhang:logo          (optional, Bild aus dem Anhang)
 Kopfbild-Art: klein | groß | Hintergrund | kein
 Titel-Animation: tippen | einblenden | glitch | leuchten   (optional, ebenso Untertitel-Animation)
 Seiten: Stationen              (optional: jede Station auf einer eigenen Seite mit „Weiter“ und „Zurück“)
-${RWH ? `Rechenweg: geteilt, frei       (optional: Werkzeug „Rechenweg“ an Rechenaufgaben – Ansicht fenster | geteilt | aus und Führung frei | halb | geführt; ohne Angabe erscheint es in MINT-Fächern – auf breiten Bildschirmen geteilt, sonst als Fenster – mit Führung „frei“)
+${RWH ? `Rechenweg: geteilt, halb       (optional: Werkzeug „Rechenweg“ an Rechenaufgaben – Ansicht fenster | geteilt | aus und Führung halb | geführt | frei; ohne Angabe erscheint es in MINT-Fächern – auf breiten Bildschirmen geteilt, sonst als Fenster – mit Führung „halb“)
 ` : ''}
 Aufdecken: schrittweise        (optional, nicht in Prüfungen: in allen Stationen erscheint der nächste Baustein erst, wenn die Aufgabe davor gelöst ist)
 

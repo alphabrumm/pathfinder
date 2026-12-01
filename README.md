@@ -63,12 +63,16 @@ gespeichert (`prog.rw`) und ist für die Lehrkraft im Nur-Lesen sichtbar. Nicht 
 
 - **Ansicht** (`Rechenweg: fenster | geteilt | aus`): schwebendes Fenster (verschieben, Größe ändern, zur Pille einklappen)
   oder geteilte Ansicht neben dem Lernpfad (im Hochformat darunter). Ohne Angabe: geteilt ab 900 px Breite, sonst Fenster.
-- **Führung** (`frei | halb | geführt`): *frei* – Schüler wählen zuerst die Rechenart (+ − · : ² √), ziehen dann einen Teil an die gewünschte Stelle
-  (Live-Vorschau über der Zeile, Klammern je nach Zugweite) oder schreiben die Zeile mit der Formel-Tastatur. Jede Zahl und Variable hat
-  einen eigenen Griff; Koppeln: ohne gewählte Rechenart eine Kugel auf eine andere derselben Seite ziehen, Entkoppeln über den Knopf am geöffneten Griff.
-  Die Rechnung gilt für beide Seiten (der gezogene Teil verschwindet nur, wenn er sich weghebt); einfache Zahlenrechnungen (+ − · :)
-  rechnet die App nach dem Loslassen aus, sonst prüft sie nur, ob die Zeile zu einer früheren passt; *halb* – Umformung per Geste oder Knopf, zusammenfassen und ausrechnen müssen sie
-  selbst; *geführt* – die App rechnet nach jeder Umformung aus. Ohne Angabe: frei.
+- **Bedienung (alle Stufen gleich):** Unter jeder Zahl und Variable hängt eine Kugel an einem Stab (immer sichtbar; die Formel selbst ist
+  nicht antippbar). Kugel auf Kugel derselben Seite ziehen koppelt; zum Umformen zuerst die Rechenart wählen (+ − · : ² √), dann eine
+  Kugel an die gewünschte Stelle ziehen (Live-Vorschau über der Zeile, Klammern je nach Zugweite, die Rechnung gilt für beide Seiten).
+  Eine gekoppelte Kugel antippen: „Vereinfachen“ (Klammern ausmultiplizieren), „Ausklammern“ (eindeutig: sofort; sonst wird die
+  Kopplung grau, ihre Teile werden Kugeln, man koppelt den Faktor und tippt OK), „Zusammenfassen“ (trivial: sofort; sonst schwebendes
+  Eingabefeld mit Ziffern und den Variablen der Kopplung). Gegeben/Gesucht wählt man aus einer Vorschlagsliste unter der Pille.
+- **Führung** (`halb | geführt | frei`, ohne Angabe: halb): *halb* – Zahlen (auch mit Einheiten) und gleichartige Terme rechnet die App
+  nach dem Loslassen aus (gelbes Blinken); *geführt* – wie halb, dazu schlägt die App den nächsten Schritt vor (Kopplung angelegt,
+  Rechenart vorgewählt, Kugel pulsiert; auch „Werte einsetzen“/„Einheit“); *frei* – nur Zahlen werden ausgerechnet, Zusammenfassen tippen
+  die Schüler selbst, eigene Zeilen und neue Zahlen sind möglich.
 - **Koppeln statt Markieren (alle Stufen):** Jede Kugel steht für einen Teil; mehrere Teile nimmt man zusammen, indem man eine Kugel
   auf eine andere derselben Seite zieht (z. B. 2 auf (x + 3) → „2(x + 3)“, dann Vereinfachen). Antippen wählt genau eine Kugel.
   Kopplungen gehören zur Zeile (`L.g` im Stand) und werden in neue Zeilen übernommen, bis man entkoppelt.

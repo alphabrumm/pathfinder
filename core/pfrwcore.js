@@ -328,6 +328,7 @@ export function parseTokens(T) {
   const expr = () => { const L = [term()]; while (isO('+') || isO('-')) { const o = T[i++].v, t = term(); L.push(o === '-' ? neg(t) : t); } return add(L); };
   const startsAtom = () => { const t = peek(); return t && (t.k === 'n' || t.k === 'v' || t.k === 'U' || t.k === 'f' || (t.k === 'o' && t.v === '(')); };
   const term = () => {
+    if (isO('-')) { i++; return neg(term()); } // „−20x“ ist −(20x), nicht (−20)·x
     let x = unary();
     for (;;) {
       if (isO('*')) { i++; x = mul([x, unary()]); }
