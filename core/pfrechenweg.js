@@ -101,6 +101,9 @@ export const RW_CSS = `
 .rw-prev .lab { font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #b45309; flex: none; }
 .rw-prev .rw-eqn { flex: 1; min-width: 0; } .rw-prev .off { color: var(--rink2); font-size: 14px; }
 .rw-prev .hl { background: #fde68a; color: #1f2233; border-radius: 5px; box-shadow: 0 0 0 2px #f59e0b; } .rw-prev .hlw { box-shadow: 0 0 0 2px rgba(245, 158, 11, .55); border-radius: 6px; }
+.rw-stage .rw-n.facf { animation: rwfacf .42s ease-in-out 3; border-radius: 6px; }
+@keyframes rwfacf { 50% { background: rgba(45, 212, 191, .55); box-shadow: 0 0 0 4px rgba(45, 212, 191, .45); color: #0f3d3a; } }
+.rw-ffly { position: fixed; z-index: 996; pointer-events: none; padding: 0 2px; border-radius: 6px; background: rgba(45, 212, 191, .55); color: #0f3d3a; transition: transform .55s cubic-bezier(.4, 0, .2, 1), opacity .55s; white-space: nowrap; }
 .rw-stage .rw-n.calc { animation: rwcalc .42s ease-in-out 3; border-radius: 6px; }
 @keyframes rwcalc { 50% { background: rgba(253, 230, 138, .9); box-shadow: 0 0 0 4px rgba(253, 230, 138, .55); transform: scale(1.08); } }
 .rw-stage .rw-eqn.calcin { animation: rwcalcin .45s ease-out; }
@@ -592,6 +595,7 @@ export function openRechenweg(o = {}) {
   /** Zeiger für „frei“ mit gewählter Operation: ziehen (+ − · :) oder antippen (² √) */
   let fd = null;
   function freiDown(e, src) {
+    if (facAnim) { facAnim.finish(); return; }
     if (calcShow) { calcEnd(); if (src.grip) { const k = src.grip.dataset.gp; src = { ...src, grip: body.querySelector(`.rw-line.act .rw-gp[data-gp="${k}"]`) }; if (!src.grip) return; } } // Animation beenden: Griffe sind danach neu gezeichnet
     const A = actLine(), base = draft || eqOf(A); if (!base) return;
     if (!src.chip) { const h = src.key && /^g\d+$/.test(src.key) ? freiHandles(base).find(x => x.key === src.key) : src.key ? handleOf(base, src.key) : null; if (!h) return; src = { ...src, key: h.key, h }; }
@@ -848,9 +852,40 @@ export function openRechenweg(o = {}) {
   let factorM = null; // { s, keys (Summanden), atoms: [Pfade], picked: Set(Pfad-Schlüssel), sum }
   function factorSel() {
     const A = actLine(), eq = eqOf(A), T = eq && selTarget(eq); if (!T) return; const fo = factorOf(T.target); if (!fo) { say('Hier gibt es keinen gemeinsamen Faktor.'); return; }
-    if (fo.trivial) { const y = factorOut(T.target, fo.f); if (!y) return; const side = T.apply(y), n = T.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side); snap(); addLine(n, K.toText(fo.f) + ' ausgeklammert', 'op', null, feedback ? 'ok' : null); ev('zusammengefasst'); return; }
+    if (fo.trivial) { factorAnimate(eq, T, fo.f); return; }
     openG = -1; const sp = sel.map(splitP); factorM = { s: sp[0].s, sel: sel.slice(), atoms: baseUnits(eq).filter(b => b.s === sp[0].s && sp.some(q => pre(q.path, b.p))).map(b => b.p), picked: new Set() };
     say('Kopple, was du ausklammern willst – dann OK.'); draw(); toEnd();
+  }
+  /* Ausklammern in zwei Zeilen mit Animation: 1. jeder Summand als „Faktor · Rest“ (Geändertes blinkt gelb), 2. der gemeinsame Faktor
+     blinkt türkis, 3. die Faktoren gleiten nach vorn und verschmelzen → „F(…)“. Antippen überspringt. */
+  let facAnim = null;
+  function factorAnimate(eq, T, F) {
+    const y = factorOut(T.target, F); if (!y) return; const Ff = F.t === '*' && !F.q ? F.a : [F], note = K.toText(F) + ' ausgeklammert';
+    // Zerlegung bauen: Summand → Faktor · Rest (Minus bleibt außen)
+    const D = T.target.a.map(t => { const ng = t.t === 'neg', core = ng ? t.x : t; let q; try { q = normNeg(simp(K.frac(core, F))); } catch (e) { return null; }
+      const qn = q.t === 'neg', qc = qn ? q.x : q, qf = qc.t === 'n' && K.toText(qc) === '1' ? [] : qc.t === '*' && !qc.q ? qc.a : [qc];
+      const m = { t: '*', a: [...Ff.map(f => K.clone(f)), ...qf] }, node = qf.length || Ff.length > 1 ? m : K.clone(Ff[0]); return { node: (ng !== qn) ? { t: 'neg', x: node } : node, changed: K.toSrc(node) !== K.toSrc(core), n: Ff.length }; });
+    if (D.some(d => !d)) return;
+    const sideD = T.apply(K.add(D.map(d => d.node))), eqD = T.s === 'l' ? K.EQ(sideD, eq.r) : K.EQ(eq.l, sideD);
+    const sideY = T.apply(y), eqY = T.s === 'l' ? K.EQ(sideY, eq.r) : K.EQ(eq.l, sideY);
+    // Pfade der Summanden und der Faktoren in der Zerlegung
+    const marks = [], facs = []; D.forEach(d => { const p = findPath(eqD[T.s], d.node); if (!p) return; const pk = pkey(T.s, p); if (d.changed) marks.push(pk); const inner = d.node.t === 'neg' ? [...p, 0] : p;
+      if (d.node.t === 'neg' ? d.node.x.t === '*' : d.node.t === '*') for (let j = 0; j < d.n; j++) facs.push(pkey(T.s, [...inner, j])); else facs.push(pkey(T.s, inner)); });
+    snap(); sel = []; openG = -1; noFold = true; try { addLine(eqD, 'zerlegt', 'op', null, feedback ? 'ok' : null); } finally { noFold = false; }
+    const A = actLine(); if (!A) return; const st = () => body.querySelector('.rw-line.act .rw-stage');
+    const finish = () => { if (!facAnim) return; facAnim.timers.forEach(clearTimeout); document.querySelectorAll('.rw-ffly').forEach(x => x.remove()); facAnim = null; addLine(eqY, note, 'op', null, feedback ? 'ok' : null); ev('zusammengefasst');
+      const e2 = st()?.querySelector('.rw-eqn'); if (e2) { e2.classList.remove('calcin'); void e2.offsetWidth; e2.classList.add('calcin'); } };
+    facAnim = { timers: [], finish };
+    const at = (ms, f) => facAnim.timers.push(setTimeout(() => { if (facAnim) f(); }, ms));
+    marks.forEach(k => st() && nodeEl(st(), k)?.classList.add('calc'));
+    at(1300, () => { const S2 = st(); if (!S2) return; S2.querySelectorAll('.rw-n.calc').forEach(x => x.classList.remove('calc')); facs.forEach(k => nodeEl(S2, k)?.classList.add('facf')); });
+    at(2400, () => { const S2 = st(); if (!S2) return finish(); const els = facs.map(k => nodeEl(S2, k)).filter(Boolean); if (!els.length) return finish();
+      const first = nodeEl(S2, pkey(T.s, findPath(eqD[T.s], D[0].node) || [])) || els[0], tx = first.getBoundingClientRect().left;
+      els.forEach((n, i) => { const r = n.getBoundingClientRect(), c = document.createElement('div'); c.className = 'rw-ffly'; c.innerHTML = n.innerHTML; const cs = getComputedStyle(n);
+        c.style.cssText = `left:${r.left}px;top:${r.top}px;font:${cs.font};`; document.body.appendChild(c); n.style.visibility = 'hidden';
+        const dx = tx - r.left + (i % Ff.length) * 0 - 6; requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transform = `translate(${dx}px, 0)`; c.style.opacity = i >= Ff.length ? '0' : '1'; })); });
+    });
+    at(3000, finish);
   }
   function factorDown(e, gp) {
     const k = gp.dataset.gp; if (gp.classList.contains('grey')) return; e.preventDefault();
@@ -872,7 +907,7 @@ export function openRechenweg(o = {}) {
     const A = actLine(), eq = eqOf(A); if (!factorM || !eq) return; const save = sel; sel = factorM.sel; const T = selTarget(eq); sel = save; if (!T) { factorM = null; draw(); return; }
     const P = [...factorM.picked].map(k => k.split('.').map(Number)).sort((a, b) => (a.join('.') < b.join('.') ? -1 : 1)), F = P.length === 1 ? K.getAt(eq[factorM.s], P[0]) : K.mul(P.map(p => K.getAt(eq[factorM.s], p)));
     const Fc = F.t === 'neg' ? F.x : F, y = factorOut(T.target, Fc); if (!y) { say('„' + K.toText(Fc) + '“ steckt nicht in jedem Summanden – wähle einen anderen Faktor.', 'bad'); return; }
-    factorM = null; const side = T.apply(y), n = T.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side); snap(); sel = []; addLine(n, K.toText(Fc) + ' ausgeklammert', 'op', null, feedback ? 'ok' : null); ev('zusammengefasst');
+    factorM = null; sel = []; factorAnimate(eq, T, Fc);
   }
   function combine() {
     const A = actLine(), eq = eqOf(A); if (!eq) return;
@@ -895,6 +930,7 @@ export function openRechenweg(o = {}) {
     kbOpen({ mode: 'expr', q: `Auf beiden Seiten <b style="font:700 19px serif">${{ '+': '+', '-': '−', '*': '·', ':': ':' }[op]}</b>`, units: hasUnitsCtx(), ok: run });
   }
   function act(a, btn) {
+    if (facAnim) facAnim.finish();
     const A = actLine(), eq = eqOf(A);
     if (a === 'close') return close();
     if (a === 'mini') return setMini(true);
@@ -1005,6 +1041,7 @@ export function openRechenweg(o = {}) {
   /* ----- Tippen und Ziehen in der aktiven Zeile ----- */
   let drag = null;
   body.addEventListener('pointerdown', e => {
+    if (facAnim) { facAnim.finish(); return; } // Antippen überspringt die Ausklammer-Animation
     if (!manip || kb) return; const line = e.target.closest('.rw-line.act'), gp = e.target.closest('[data-gp]'); if (!line || !gp) return; // nur die Kugeln sind anfassbar
     if (factorM) { factorDown(e, gp); return; }
     if (gp.classList.contains('nodrag')) return; freiDown(e, { key: gp.dataset.gp, grip: gp }); return;
@@ -1072,6 +1109,7 @@ export function openRechenweg(o = {}) {
 
   tools.addEventListener('pointerdown', e => { const c = e.target.closest('[data-chip]'); if (c && fop && chip) freiDown(e, { chip: true }); });
   el.addEventListener('click', e => {
+    if (facAnim) facAnim.finish(); // jeder Klick beendet die Ausklammer-Animation sofort
     const t = e.target, k = t.closest('[data-key]'); if (k) { kbKey(k.dataset.key); return; }
     if (t.closest('.rw-pop')) return;
     const ti = t.closest('[data-ti]'); if (ti && kb) { const b = ti.getBoundingClientRect(); kb.car = +ti.dataset.ti + (e.clientX > b.left + b.width / 2 ? 1 : 0); kbDraw(); return; }
