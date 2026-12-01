@@ -771,7 +771,8 @@ export function startPathFinder(opts = {}) {
     if (E()) h += `<button class="ed-add-station" data-act="addStation">＋ Neue Station</button>`;
     if (lastPage && EXAMF()) h += examFootHtml();
     else if (lastPage && SURVEYF()) h += surveyFootHtml();
-    else if (lastPage && (doc.cert.on || E())) h += certHtml();
+    if (lastPage && !EXAMF() && !SURVEYF() && !doc.skin) h += rwHeftHtml(); // Rechenwege fürs Heft (nur wenn es Rechenweg-Aufgaben gibt)
+    if (lastPage && !EXAMF() && !SURVEYF() && (doc.cert.on || E())) h += certHtml();
     if (lastPage && LPSUB()) h += lpSubmitHtml(!doc.cert.on);
     if (PG) h += `<nav class="lp-pager">${pageNo > 0 ? '<button class="lp-btn alt" data-pg="-1">‹ Zurück</button>' : '<span></span>'}<span class="lp-pgno">Seite ${pageNo + 1} von ${PG.length}</span>${lastPage ? '<span></span>' : '<button class="lp-btn" data-pg="1">Weiter ›</button>'}</nav>`;
     h += `</main><footer class="lp-foot">${doc.form === 'challenge' ? 'Challenge' : EXAMF() ? 'Digitale Prüfung' : SURVEYF() ? 'Befragung' : 'Lernpfad'} · läuft komplett im Browser${scorm?.ok ? ' · Fortschritt wird in der Lernplattform gespeichert' : ''}</footer>`;
@@ -1681,6 +1682,7 @@ export function startPathFinder(opts = {}) {
       if (a === 'addStation') { const s = { id: uid(), title: '', sub: '', check: !!doc.skin, blocks: [{ id: uid(), type: 'text', html: '' }] }; doc.stations.push(s); curSid = s.id; commit(); render(); goStation(s.id, true); setTimeout(() => $(`#st-${s.id} h2[data-f]`)?.focus(), 350); return; }
       if (a === 'certcfg') { openForm('cert'); return; }
       if (a === 'certprev') { certPreview(); return; }
+      if (a === 'rwheft') { rwHeft(); return; }
       if (a === 'lpsubmit') { host.lpSubmit?.(); return; }
       if (a === 'examprot') { examProtocol(); return; }
       if (a === 'examsubmit') { examSubmit(); return; }
@@ -4103,6 +4105,23 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     if (!has && !view && !own.guide && !own.start && !own.formeln && !own.geg && !own.ges && !(fachText.trim() ? RW_MINT.test(fachText) : numeric)) return null; // ohne Angabe nur in MINT-Fächern
     const jg = +doc.meta?.jg || +opts.jg || +((String(doc.kicker || '').match(/\b(5|6|7|8|9|1[0-3])\b/) || [])[1] || 0);
     return { view: (view === 'aus' ? '' : view) || (innerWidth >= 900 ? 'geteilt' : 'fenster'), guide: own.guide || all.guide || 'frei', cfg: { geg: own.geg || [], ges: own.ges || [], start: own.start || '', formeln: own.formeln || [], nur: !!own.nur, fach: fachText, jg } };
+  }
+  /** Aufgaben mit Rechenweg in Reihenfolge: [{ b, st }] */
+  function rwTasks() { const out = []; for (const st of doc.stations) for (const b of st.blocks) if (!b.hide && b.type !== 'page' && rwSetup(b)) out.push({ b, st }); return out; }
+  function rwHeftHtml() {
+    if (NOLEARN()) return ''; const T = rwTasks(); if (!T.length && !E()) return '';
+    const ico = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>';
+    return `<div class="lp-cert lp-heft"><div class="seal">${ico}</div><div><b>Rechenwege fürs Heft</b><br>${E() ? 'Erscheint am Ende automatisch, sobald es Rechenweg-Aufgaben gibt: alle Aufgaben mit Aufgabenstellung und sauber gesetztem Rechenweg als A4-PDF.' : `Alle Aufgaben mit Aufgabenstellung und deinem Rechenweg als A4-PDF – füge es in dein digitales Heft ein.`}<br><button class="lp-btn" data-act="rwheft">PDF herunterladen</button></div></div>`;
+  }
+  async function rwHeft() {
+    let M; try { M = await loadRW(); } catch (e) { toast('Der Rechenweg konnte nicht geladen werden.'); return; }
+    const T = rwTasks(); if (!T.length) { toast('Hier gibt es keine Rechenweg-Aufgaben.'); return; }
+    toast('PDF wird erstellt …', 1600);
+    try {
+      const items = T.map(({ b, st }) => ({ title: plain(b.title), station: plain(st.title), html: b.html || '', state: prog.rw?.[b.id] || null, solved: !!prog.solved?.[b.id] }));
+      const u8 = await M.heftPdf({ title: plain(doc.title), sub: plain(doc.kicker), items });
+      download(new Blob([u8], { type: 'application/pdf' }), (plain(doc.title) || 'Rechenwege').replace(/[^\wäöüÄÖÜß -]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) + '-Rechenwege.pdf');
+    } catch (e) { console.error(e); toast('Das PDF konnte nicht erstellt werden.'); }
   }
   function rwClose() { if (rwOpen) { const r = rwOpen; rwOpen = null; try { r.api.close(); } catch (e) { } } }
   async function openRw(id) {
