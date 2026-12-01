@@ -930,6 +930,7 @@ label.lp-btn { display: inline-flex; align-items: center; justify-content: cente
 /* Stil „Lumi“ (Standard für Befragungen): Nachthimmel mit Pixel-Sternen, Inhalt auf einem Papierblatt, Pixel-Eule als Kopfbild */
 .lp[data-theme="lumi"] { background: #221e44 var(--lumi-stars) repeat; background-size: 288px 288px; }
 .lp[data-theme="lumi"] .lp-hero { background: transparent; color: #f6f4fc; padding: 22px 18px 18px; }
+.lp[data-theme="lumi"]:not([style*="--lumi-stars"]) { background-color: #221e44; } /* ohne Sternenbild trotzdem dunkel – die Kopfschrift ist hell */
 .lp[data-theme="lumi"] .lp-hero::before { display: none; }
 .lp[data-theme="lumi"] .lp-hero small { color: #ffe58a; opacity: 1; }
 .lp[data-theme="lumi"] .lp-hero h1 { color: #f6f4fc; }

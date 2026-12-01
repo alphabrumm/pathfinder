@@ -652,7 +652,8 @@ export function startPathFinder(opts = {}) {
     const grid = D.theme === 'grid', lumi = D.theme === 'lumi', sch = grid ? 'dunkel' : lumi ? 'hell' : own && !D.colors.d ? 'hell' : own && !D.colors.l ? 'dunkel' : scheme();
     const cols = grid ? GRID_THEME.dunkel : lumi ? LUMI_THEME : own ? themeCols(sch === 'dunkel' ? D.colors.d : D.colors.l) : sch === 'dunkel' ? p.d || p.l : p.l; lp.dataset.scheme = sch; // „Hack“ ist immer dunkel, „Lumi“ immer hell
     lp.dataset.theme = grid ? 'grid' : lumi ? 'lumi' : 'standard'; lp.dataset.fx = grid || lumi || own ? '' : p.fx || '';
-    for (const [a, k] of [['corner', 'corner'], ['frame', 'frame'], ['fill', 'fill'], ['btn', 'btn'], ['btnstyle', 'btnStyle']]) { if (D[k]) lp.dataset[a] = D[k]; else delete lp.dataset[a]; } // Gestaltung der Bausteine und Knöpfe (leer = wie das Theme) if (lumi) st.setProperty('--lumi-stars', `url(${LUMI_STARS})`); // besondere Kopf-Effekte einzelner Paletten
+    for (const [a, k] of [['corner', 'corner'], ['frame', 'frame'], ['fill', 'fill'], ['btn', 'btn'], ['btnstyle', 'btnStyle']]) { if (D[k]) lp.dataset[a] = D[k]; else delete lp.dataset[a]; } // Gestaltung der Bausteine und Knöpfe (leer = wie das Theme)
+    if (lumi) st.setProperty('--lumi-stars', `url(${LUMI_STARS})`); // Lumi: Pixel-Sternenhimmel
     for (const k in cols) st.setProperty('--' + k, cols[k]);
     st.setProperty('--font-display', f.d); st.setProperty('--display-weight', f.w); st.setProperty('--display-ls', f.ls); st.setProperty('--fz', fz);
     lp.dataset.shape = doc.design.shape; lp.dataset.form = doc.form;
