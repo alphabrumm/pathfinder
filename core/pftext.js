@@ -874,7 +874,7 @@ Bild: anhang:skizze     (optional: Bild zur Aufgabe)
                         („Tipp (verborgen):“ bzw. „Lösung (verborgen):“ = nur für die Lehrkraft, Schüler sehen sie nicht)
 XP: 20
 ${RWH ? `Rechenweg: geteilt, geführt          (optional, nur bei Aufgaben mit „Antwort:“: Werkzeug zum Notieren des Rechenwegs.
-                                      Ansicht: fenster | geteilt | aus. Führung: frei = Schüler schreiben jede Zeile selbst, die App prüft nur ·
+                                      Ansicht: fenster | geteilt | aus. Führung: frei = Schüler wählen die Rechenart und ziehen selbst (mit Vorschau) oder schreiben die Zeile, die App rechnet nichts aus und prüft nur ·
                                       halb = Schüler wählen die Umformung, die App wendet sie an, zusammenfassen müssen sie selbst · geführt = die App rechnet)
 Rechenweg-Start: 3x + 5 = 11         (optional: Gleichung, mit der der Rechenweg beginnt)
 Rechenweg-Gegeben: s = 120 m; t = 8 s   (optional: gegebene Größen vorbelegen – sonst tragen die Schüler sie selbst ein)

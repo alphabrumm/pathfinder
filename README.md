@@ -63,8 +63,9 @@ gespeichert (`prog.rw`) und ist für die Lehrkraft im Nur-Lesen sichtbar. Nicht 
 
 - **Ansicht** (`Rechenweg: fenster | geteilt | aus`): schwebendes Fenster (verschieben, Größe ändern, zur Pille einklappen)
   oder geteilte Ansicht neben dem Lernpfad (im Hochformat darunter). Ohne Angabe: geteilt ab 900 px Breite, sonst Fenster.
-- **Führung** (`frei | halb | geführt`): *frei* – Schüler schreiben jede Zeile selbst (Formel-Tastatur), die App prüft nur,
-  ob sie zu einer früheren Zeile passt; *halb* – Umformung per Geste oder Knopf, zusammenfassen und ausrechnen müssen sie
+- **Führung** (`frei | halb | geführt`): *frei* – Schüler wählen zuerst die Rechenart (+ − · : ² √), ziehen dann einen Teil an die gewünschte Stelle
+  (Live-Vorschau, Klammern je nach Zugweite) oder schreiben die Zeile mit der Formel-Tastatur; die App rechnet nichts aus und prüft nur,
+  ob die Zeile zu einer früheren passt; *halb* – Umformung per Geste oder Knopf, zusammenfassen und ausrechnen müssen sie
   selbst; *geführt* – die App rechnet nach jeder Umformung aus. Ohne Angabe: frei.
 - Im Kopf gilt die Angabe für den ganzen Lernpfad, an der Aufgabe für diese Aufgabe; dort auch `Rechenweg-Start:`,
   `Rechenweg-Gegeben:`, `Rechenweg-Gesucht:`, `Rechenweg-Formel:` und `Rechenweg-Sammlung: aus`.
