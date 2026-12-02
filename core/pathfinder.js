@@ -225,6 +225,11 @@ const txH = t => { t = String(t ?? ''); if (!TEXM || !t.includes('$')) return es
   const re = new RegExp(TEXM.TEX_RE.source, 'g'); let out = '', last = 0, m;
   while ((m = re.exec(t))) { out += esc(t.slice(last, m.index)) + TEXM.texSpan(m[1] != null ? m[1].trim() : m[2], m[1] != null); last = re.lastIndex; }
   return out + esc(t.slice(last)); };
+/** wie txH, dazu Formelzeichen außerhalb von $…$ tief/hoch (E_{Höhe}, v_0, m/s^2) – für Karten und Titel im Player */
+const txS = t => { t = String(t ?? ''); if (!TEXM || !t.includes('$')) return subSupT(esc(t));
+  const re = new RegExp(TEXM.TEX_RE.source, 'g'); let out = '', last = 0, m;
+  while ((m = re.exec(t))) { out += subSupT(esc(t.slice(last, m.index))) + TEXM.texSpan(m[1] != null ? m[1].trim() : m[2], m[1] != null); last = re.lastIndex; }
+  return out + subSupT(esc(t.slice(last))); };
 const mdLite = t => { if (!TEXM) return mdLite0(t); const tx = []; return mdLite0(TEXM.texReplace(String(t || ''), (x, d) => `\u0003${tx.push([x, d]) - 1}\u0003`)).replace(/\u0003(\d+)\u0003/g, (m, i) => TEXM.texSpan(tx[i][0], tx[i][1])); };
 const unLite = h => String(h || '').replace(/<span class="pf-tex[^"]*" data-tex="([^"]*)"( data-display="1")?[^>]*>[\s\S]*?<\/math><\/span>/g, (m, x, d) => d ? `$$${x}$$` : `$${x}$`).replace(/<br\s*\/?>|<\/p>\s*<p>/gi, '\n').replace(/<sub>([^<]*)<\/sub>/gi, (m, x) => x.length === 1 ? '_' + x : `_{${x}}`).replace(/<sup>([^<]*)<\/sup>/gi, (m, x) => x.length === 1 || /^-?\d+$/.test(x) ? '^' + x : `^{${x}}`)
   .replace(/<span class="([^"]*)">(?:<u>)?([^<]*)(<\/u>)?<\/span>/gi, (m, c, x, u) => { const ks = c.split(/\s+/).map(k => LITE_NAME[k.replace(/^pf-/, '')]).filter(Boolean); if (u) ks.push('unterstrichen'); return ks.length ? `[${x}]{${ks.join(' ')}}` : x; }).replace(/<u>([^<]*)<\/u>/gi, '[$1]{unterstrichen}')
@@ -615,7 +620,7 @@ export function startPathFinder(opts = {}) {
   const E = () => mode === 'edit';
   /** tex: Feld mit reinem Text, in dem Formeln $…$ stehen dürfen – zeigt sie als Formel, beim Antippen den Text zum Bearbeiten */
   function ce(path, val, ph, { rich = false, tag = 'div', cls = '', anim = '', key = '', tex = false } = {}) {
-    if (!E()) { const pl = tex ? txH(val) : esc(val); return `<${tag}${cls ? ` class="${cls}"` : ''}${anim ? ` data-anim="${anim}" data-ak="${esc(key || path)}"` : ''}>${rich ? (val || '') : /(^|\.)(title|sub|subtitle)$/.test(path) ? subSupT(pl) : pl}</${tag}>`; }
+    if (!E()) { const T = /(^|\.)(title|sub|subtitle)$/.test(path), pl = tex ? (T ? txS(val) : txH(val)) : T ? subSupT(esc(val)) : esc(val); return `<${tag}${cls ? ` class="${cls}"` : ''}${anim ? ` data-anim="${anim}" data-ak="${esc(key || path)}"` : ''}>${rich ? (val || '') : pl}</${tag}>`; }
     return `<${tag} class="${cls}" contenteditable="true" data-f="${path}"${rich ? ' data-rich="1"' : ''}${tex ? ` data-tex="1" data-raw="${esc(val ?? '')}"` : ''}${anim ? ` data-anim-ed="${ANIMS[anim] || anim}"` : ''} data-ph="${esc(ph)}" spellcheck="true">${rich ? (val || '') : tex ? txH(val) : esc(val)}</${tag}>`;
   }
 
@@ -1036,8 +1041,8 @@ export function startPathFinder(opts = {}) {
       case 'match': {
         if (E()) return wrap(b, `<div class="lp-card lp-match">${ce('title', b.title, 'Ordne zu', { tag: 'b', cls: 'lp-ctitle', tex: true })}${xpTag(b)}<div class="grid">${b.pairs.map((p, i) => `<div class="chip" style="cursor:text">${ce(`pairs.${i}.a`, p.a, 'Karte', { tag: 'span', tex: true })}</div><div class="slot">${ce(`pairs.${i}.b`, p.b, 'passt zu …', { tag: 'span', tex: true })}</div>`).join('')}</div><div class="ed-hint">Links die Karten, rechts das Passende – in der Vorschau werden die Karten gemischt. Paare über ⚙.</div></div>`);
         const got = prog.quiz[b.id] || {}, order = shuffled(b.pairs.map((_, i) => i), b.id), used = new Set(Object.values(got));
-        return wrap(b, `<div class="lp-card lp-match"><b class="lp-ctitle">${txH(b.title)}</b>${xpTag(b)}<div class="grid">`
-          + b.pairs.map((p, i) => { const ci = order[i], g = got[i]; return `<div class="chip${used.has(ci) ? ' used' : ''}" data-chip="${ci}">${txH(b.pairs[ci].a)}</div><div class="slot${g != null ? (g === i ? ' ok' : ' no') : ''}" data-slot="${i}"><span>${txH(p.b)}</span>${g != null ? `<span class="got">${txH(b.pairs[g].a)}</span>` : ''}</div>`; }).join('')
+        return wrap(b, `<div class="lp-card lp-match"><b class="lp-ctitle">${txS(b.title)}</b>${xpTag(b)}<div class="grid">`
+          + b.pairs.map((p, i) => { const ci = order[i], g = got[i]; return `<div class="chip${used.has(ci) ? ' used' : ''}" data-chip="${ci}">${txS(b.pairs[ci].a)}</div><div class="slot${g != null ? (g === i ? ' ok' : ' no') : ''}" data-slot="${i}"><span>${txS(p.b)}</span>${g != null ? `<span class="got">${txS(b.pairs[g].a)}</span>` : ''}</div>`; }).join('')
           + `</div><div class="lp-state" style="margin-top:6px">${ok ? '✓ alles richtig zugeordnet' : Object.keys(got).some(k => got[k] !== +k) ? 'Rotes Feld antippen – die Karte kommt zurück.' : 'Karte antippen, dann das Passende – oder ziehen.'}</div></div>`);
       }
       case 'mark': if (E()) return wrap(b, `<div class="lp-card lp-mark">${ce('title', b.title, 'Arbeitsauftrag, z. B. Markiere alle Verben', { tag: 'b', cls: 'lp-ctitle' })}${xpTag(b)}${ce('html', b.html, 'Text mit {{Zielwort}} …', { rich: true })}<div class="ed-hint">Richtige Wörter in <b>{{…}}</b> setzen, z. B. Yesterday I {{went}} home. Mehrere Wörter: {{has been}}. Schüler sehen die Klammern nicht.</div></div>`);
@@ -1379,7 +1384,7 @@ export function startPathFinder(opts = {}) {
   }
   const stOf = (b, exam) => (exam ? prog.ans?.[b.id] : prog.quiz[b.id]) || {};
   const seqOf = (b, exam) => { const a = exam ? prog.ans?.[b.id] : prog.quiz[b.id]; return Array.isArray(a) ? a : []; };
-  const cardHead = (b, exam, name) => `<div class="hd"><b class="lp-ctitle">${txH(plain(b.title)) || name}</b><span class="hd-tags">${exam ? examState(b) : xpTag(b)}</span></div>`;
+  const cardHead = (b, exam, name) => `<div class="hd"><b class="lp-ctitle">${txS(plain(b.title)) || name}</b><span class="hd-tags">${exam ? examState(b) : xpTag(b)}</span></div>`;
   const cardFoot = (b, exam, run, hint, okText) => exam ? `<div class="lp-state" style="margin-top:6px">${hint}</div>`
     : `<div><button class="lp-btn" data-run="${run}">Prüfen</button><span class="lp-state" style="margin-left:8px">${prog.solved[b.id] ? okText : hint}</span></div>`;
   /** Im Text markieren (Lernpfad: mit Prüfen; Prüfung: nur erfassen) */
@@ -1391,17 +1396,17 @@ export function startPathFinder(opts = {}) {
   /** In Gruppen sortieren */
   function sortCard(b, exam) {
     const { I, G } = sortSides(b), got = stOf(b, exam), chk = !exam && prog.quiz[b.id + ':chk'];
-    const chip = (x, placed) => `<span class="gchip schip${placed && chk ? (x.g === got[x.k] ? ' ok' : ' no') : ''}" ${placed ? `data-sput="${esc(x.k)}"` : `data-schip="${esc(x.k)}"`} role="button" tabindex="0">${txH(x.t)}</span>`;
+    const chip = (x, placed) => `<span class="gchip schip${placed && chk ? (x.g === got[x.k] ? ' ok' : ' no') : ''}" ${placed ? `data-sput="${esc(x.k)}"` : `data-schip="${esc(x.k)}"`} role="button" tabindex="0">${txS(x.t)}</span>`;
     const pool = I.filter(x => got[x.k] == null);
     return `<div class="lp-card lp-sort${exam ? ' lp-exam' : ''}${!exam && prog.solved[b.id] ? ' ok' : ''}">${cardHead(b, exam, 'Sortieren')}`
       + `<div class="bank sbank">${pool.length ? pool.map(x => chip(x)).join('') : '<span class="bl">Alle Begriffe sind einsortiert.</span>'}</div>`
-      + `<div class="scols">${G.map((g, gi) => `<div class="scol" data-scol="${gi}"><div class="sh">${txH(g)}</div>${I.filter(x => got[x.k] === gi).map(x => chip(x, true)).join('')}</div>`).join('')}</div>`
+      + `<div class="scols">${G.map((g, gi) => `<div class="scol" data-scol="${gi}"><div class="sh">${txS(g)}</div>${I.filter(x => got[x.k] === gi).map(x => chip(x, true)).join('')}</div>`).join('')}</div>`
       + cardFoot(b, exam, 'sortcheck', 'Begriff antippen, dann die Gruppe – oder ziehen. Einsortierten Begriff antippen legt ihn zurück.', '✓ alles richtig sortiert') + '</div>';
   }
   /** Satzpuzzle (Wörter nebeneinander) und Reihenfolge (Abschnitte untereinander) */
   function orderCard(b, exam) {
     const pool = orderPool(b), seq = seqOf(b, exam), byK = Object.fromEntries(pool.map(x => [x.k, x])), chk = !exam && prog.quiz[b.id + ':chk'];
-    const best = chk ? orderBest(b, seq.map(k => ordText(byK[k]?.t))) : null, show = (x, first) => b.words ? txH(first && !/^\$/.test(x.t) ? x.t.charAt(0).toUpperCase() + x.t.slice(1) : x.t) : x.t; // Satzanfang groß
+    const best = chk ? orderBest(b, seq.map(k => ordText(byK[k]?.t))) : null, show = (x, first) => b.words ? txS(first && !/^\$/.test(x.t) ? x.t.charAt(0).toUpperCase() + x.t.slice(1) : x.t) : x.t; // Satzanfang groß
     const cls = `gchip ochip${b.words ? '' : ' para'}`;
     const placed = seq.map((k, i) => { const x = byK[k]; if (!x) return ''; return `<span class="${cls}${best ? (ordText(x.t) === best[i] ? ' ok' : ' no') : ''}" data-oput="${esc(k)}" role="button" tabindex="0">${b.words ? '' : `<i>${i + 1}</i>`}${show(x, i === 0)}</span>`; }).join('');
     return `<div class="lp-card lp-order ${b.words ? 'words' : 'paras'}${exam ? ' lp-exam' : ''}${!exam && prog.solved[b.id] ? ' ok' : ''}">${cardHead(b, exam, b.words ? 'Satzpuzzle' : 'Reihenfolge')}`
@@ -1495,8 +1500,8 @@ export function startPathFinder(opts = {}) {
     if (b.type === 'order') return wrap(b, orderCard(b, true));
     if (b.type === 'match') {
       const { L, R } = matchSides(b), placed = new Set(Object.values(a || {}));
-      return wrap(b, `<div class="lp-card lp-match lp-exam"><b class="lp-ctitle">${esc(b.title)}</b><div class="grid">`
-        + R.map((r, i) => { const l = L[i], got = L.find(x => x.k === a?.[r.k]); return `<div class="chip${l && placed.has(l.k) ? ' used' : ''}" data-chip="${i}">${esc(l?.t ?? '')}</div><div class="slot${got ? ' filled' : ''}" data-slot="${i}"><span>${esc(r.t)}</span>${got ? `<span class="got">${esc(got.t)}</span>` : ''}</div>`; }).join('')
+      return wrap(b, `<div class="lp-card lp-match lp-exam"><b class="lp-ctitle">${txS(b.title)}</b><div class="grid">`
+        + R.map((r, i) => { const l = L[i], got = L.find(x => x.k === a?.[r.k]); return `<div class="chip${l && placed.has(l.k) ? ' used' : ''}" data-chip="${i}">${txS(l?.t ?? '')}</div><div class="slot${got ? ' filled' : ''}" data-slot="${i}"><span>${txS(r.t)}</span>${got ? `<span class="got">${txS(got.t)}</span>` : ''}</div>`; }).join('')
         + `</div><div class="lp-state" style="margin-top:6px" data-xstate>${answered(b) ? '✓ beantwortet' : 'Karte antippen, dann das Passende – oder ziehen. Feld antippen zum Leeren.'}</div></div>`);
     }
     // Aufgabe mit Ergebnis: kurze Antwort; ohne Ergebnis und Freitext: freie Antwort
