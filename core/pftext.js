@@ -507,7 +507,7 @@ export function parseText(src, env) {
   Object.assign(att, env.files || {}); // mitgelieferte Dateien haben Vorrang
   let st = null, sec = null, para = [], i = 0, inHead = true, goalsMode = false, pendAnim = '', stepAll = false, pendHide = false, pendDeko = null;
   const uid = env.uid;
-  const station = (n) => { if (!st) { H.warn(n, 'Inhalt vor der ersten Station – eine Station „Start“ wurde angelegt.'); st = { id: uid(), title: 'Start', sub: '', check: false, blocks: [] }; doc.stations.push(st); } return st; };
+  const station = (n) => { if (!st) { const zl = String(lines[n - 1] || '').trim(); H.warn(n, `Inhalt vor der ersten Station${zl ? ` („${zl.length > 50 ? zl.slice(0, 50) + ' …' : zl}“)` : ''} – eine Station „Start“ wurde angelegt.`); st = { id: uid(), title: 'Start', sub: '', check: false, blocks: [] }; doc.stations.push(st); } return st; };
   const push = (b, n) => { b.id = b.id || uid(); if (pendAnim && (b.type === 'text' || b.type === 'info')) b.anim = pendAnim; pendAnim = ''; if (pendHide) b.hide = true; pendHide = false; if (pendDeko) { b.deko = pendDeko; pendDeko = null; } station(n).blocks.push(b); };
   const flushPara = () => {
     if (!para.length) return; const n = para[0][1]; const L = para.map(x => x[0]); para = [];
