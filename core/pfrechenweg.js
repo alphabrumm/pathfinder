@@ -190,7 +190,10 @@ export const RW_CSS = `
 .rw-k.v { font: italic 20px "Times New Roman", Times, serif; background: var(--rcard); border-color: var(--racc); }
 .rw-k.o { font-size: 21px; } .rw-k.w2 { grid-column: span 2; } .rw-k.on { background: var(--racc); color: #fff; border-color: var(--racc); }
 .rw-k.ok { background: var(--rgood); border-color: var(--rgood); color: #fff; } .rw-k.sm { font-size: 14px; }
-.rw-vars { display: flex; gap: 4px; overflow-x: auto; padding: 4px 0 2px; -webkit-overflow-scrolling: touch; } .rw-vars .rw-k { flex: none; min-width: 44px; padding: 0 9px; }
+.rw-vars { display: flex; gap: 4px; overflow-x: auto; padding: 4px 0 2px; -webkit-overflow-scrolling: touch; align-items: center; } .rw-vars .rw-k { flex: none; min-width: 44px; padding: 0 9px; }
+.rw-vsep { flex: none; align-self: stretch; width: 2px; margin: 4px 6px; border-radius: 2px; background: var(--rline); }
+.rw-vars .rw-k.ru { border-radius: 999px; min-width: 44px; height: 44px; padding: 0 10px; font: 500 15px -apple-system, system-ui, "Segoe UI", Arial, sans-serif; } /* Einheiten als Kreise (lange als Kapsel) */
+.rw-k.w3 { grid-column: span 3; }
 .rw-pop { position: absolute; left: 8px; right: 8px; bottom: 8px; max-height: 76%; z-index: 5; background: var(--rcard); border: 1.5px solid var(--rline); border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.3); display: flex; flex-direction: column; overflow: hidden; }
 .rw-pop .ph { display: flex; align-items: center; padding: 4px 4px 4px 12px; font-weight: 750; border-bottom: 1.5px solid var(--rline); } .rw-pop .ph span { flex: 1; } .rw-pop .ph .rw-hb { color: var(--rink); }
 .rw-pop .pb { overflow-y: auto; padding: 8px; -webkit-overflow-scrolling: touch; }
@@ -1247,12 +1250,25 @@ export function openRechenweg(o = {}) {
     } catch (e) { return { err: e.message }; }
     return { err: '' };
   }
+  /** Einheiten passend zu den Größen der oberen Leiste (Grundeinheit, zwei gängige, dazu die bei Gegeben und in der Gleichung) – höchstens 8 */
+  function padUnits(V) {
+    const out = [], add = u => { if (u && !out.includes(u) && K.parseUnit(u)) out.push(u); };
+    S.geg.forEach(g => add(g.u)); S.ges.forEach(g => add(g.u));
+    const A = actLine(), e = A && eqOf(A); if (e) [e.l, e.r].forEach(n => K.walk(n, x => { if (x.t === 'U') add(K.unitText(x.f)); }));
+    V.forEach(v => { const d = symDim(v); if (!d) return; add(d[3]); try { K.unitsLike(K.parseUnit(d[3]).f).slice(0, 3).forEach(add); } catch (er) { } });
+    return out.slice(0, 8);
+  }
+  const shuffle = L => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   function kbDraw() {
     if (!kb) return; const r = kbParse(), V = ctxVars();
     const K8 = (label, key, cls = '', title = '') => `<button class="rw-k ${cls}" data-key="${esc(key)}"${title ? ` title="${esc(title)}" aria-label="${esc(title)}"` : ''}>${label}</button>`;
     let keys = '';
     if (kb.abc) { const L = kb.abc === 3 ? GREEKK : 'abcdefghijklmnopqrstuvwxyz'.split('').map(c => (kb.abc === 2 ? c.toUpperCase() : c));
       keys = L.map(c => K8(c, 'v:' + c, 'v')).join('') + K8('abc', 'abc:1', 'sm' + (kb.abc === 1 ? ' on' : '')) + K8('ABC', 'abc:2', 'sm' + (kb.abc === 2 ? ' on' : '')) + K8('αβγ', 'abc:3', 'sm' + (kb.abc === 3 ? ' on' : '')) + K8('Index', 'idx', 'sm' + (kb.idx ? ' on' : ''), 'Tiefgestellt schreiben') + K8('=', 'o:=', 'o') + K8('123', 'abc:0', 'sm') + K8(ic('back'), 'bs', '', 'Löschen') + K8('Abbrechen', 'esc', 'sm w2');
+    } else if (!kb.full && !kb.pad) { // kompakt: Ziffern, Grundrechenarten, Größen und Einheiten oben – „mehr …“ zeigt das ganze Pad
+      keys = K8('7', '7') + K8('8', '8') + K8('9', '9') + K8('+', 'o:+', 'o') + K8('−', 'o:-', 'o') + (kb.mode === 'expr' || kb.mode === 'gap' ? '<span></span>' : K8('=', 'o:=', 'o')) + K8(ic('back'), 'bs', 'w2', 'Löschen')
+        + K8('4', '4') + K8('5', '5') + K8('6', '6') + K8('·', 'o:*', 'o') + K8(':', 'o::', 'o') + K8('mehr …', 'more', 'sm w3', 'Alle Tasten: Klammern, Bruch, Hochzahl, Wurzel, Buchstaben, Einheiten')
+        + K8('1', '1') + K8('2', '2') + K8('3', '3') + K8('0', '0') + K8(',', ',') + K8('Abbrechen', 'esc', 'sm w2') + K8(ic('check'), 'ok', 'ok', 'Fertig');
     } else keys = K8('7', '7') + K8('8', '8') + K8('9', '9') + K8('+', 'o:+', 'o') + K8('−', 'o:-', 'o') + K8('(', 'o:(', 'o') + K8(')', 'o:)', 'o') + K8(ic('back'), 'bs', '', 'Löschen')
       + K8('4', '4') + K8('5', '5') + K8('6', '6') + K8('·', 'o:*', 'o') + K8(':', 'o::', 'o') + K8('<span style="font-size:14px">a/b</span>', 'o:/', '', 'Bruch') + K8('x²', 'sq', '', 'Quadrat') + K8('xⁿ', 'o:^', '', 'Hoch')
       + K8('1', '1') + K8('2', '2') + K8('3', '3') + K8('0', '0') + K8(',', ',') + K8('√', 'sqrt', '', 'Wurzel') + K8('=', 'o:=', 'o') + K8('abc', 'abc:1', 'sm', 'Buchstaben')
@@ -1266,8 +1282,14 @@ export function openRechenweg(o = {}) {
     kbEl.innerHTML = `<div class="rw-kq">${kb.q || ''}</div>
       <div class="rw-in" data-in>${kb.tokens.map((t, i) => (i === kb.car ? '<span class="rw-car"></span>' : '') + `<span class="rw-tk ${t.k === 'o' ? 'o' : ''}" data-ti="${i}">${tkHtml(t)}</span>`).join('')}${kb.car >= kb.tokens.length ? '<span class="rw-car"></span>' : ''}</div>
       <div class="rw-pv">${r.html ? `<span class="rw-eqn">${r.html}</span>` : ''}<span class="err">${esc(kb.err || (kb.tokens.length ? r.err || '' : ''))}</span></div>
-      ${V.length && !kb.pad ? `<div class="rw-vars">${V.map(v => `<button class="rw-k v" data-key="v:${esc(v)}">${symHtml(v)}</button>`).join('')}</div>` : ''}
+      ${(V.length || kb.units) && !kb.pad ? padRow(V) : ''}
       <div class="rw-keys">${keys}</div>`;
+  }
+  /** obere Leiste: links die Größen, rechts (Trennstrich) die passenden Einheiten als Kreise – beim Öffnen gemischt, danach fest */
+  function padRow(V) {
+    if (!kb.mix) kb.mix = { v: shuffle(V), u: kb.units ? shuffle(padUnits(V)) : [] };
+    const v = kb.mix.v.filter(x => V.includes(x)), u = kb.mix.u; if (!v.length && !u.length) return '';
+    return `<div class="rw-vars">${v.map(x => `<button class="rw-k v" data-key="v:${esc(x)}">${symHtml(x)}</button>`).join('')}${v.length && u.length ? '<span class="rw-vsep" aria-hidden="true"></span>' : ''}${u.map(x => `<button class="rw-k ru" data-key="u:${esc(x)}" title="Einheit ${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
   }
   function kbKey(key) {
     if (!kb) return; const T = kb.tokens, ins = t => { T.splice(kb.car, 0, t); kb.car++; }, prev = () => T[kb.car - 1]; kb.err = '';
@@ -1276,6 +1298,8 @@ export function openRechenweg(o = {}) {
     else if (key.startsWith('o:')) { kb.idx = false; ins({ k: 'o', v: key.slice(2) }); if (key === 'o:=' && kb.mode === 'geg') kb.abc = 0; /* nach „=“ kommt die Zahl */ }
     else if (key.startsWith('v:')) { const n = key.slice(2), p = prev(); if (kb.idx && p && p.k === 'v' && n.length === 1) p.v = p.v.includes('_') ? p.v + n : p.v + '_' + n; else if (n === 'Δ') ins({ k: 'v', v: 'Δ', pre: 1 }); else if (p && p.k === 'v' && p.pre) { p.v += n; delete p.pre; } else ins({ k: 'v', v: n }); }
     else if (key === 'sq') { ins({ k: 'o', v: '^' }); ins({ k: 'n', v: '2' }); }
+    else if (key === 'more') { kb.full = true; }
+    else if (key.startsWith('u:')) { const pu = K.parseUnit(key.slice(2)); if (pu) ins({ k: 'U', f: pu.f }); }
     else if (key === 'sqrt') { ins({ k: 'f', v: 'sqrt' }); ins({ k: 'o', v: '(' }); }
     else if (key === 'bs') { const p = prev(); if (!p) return; if (p.k === 'n' && p.v.length > 1) p.v = p.v.slice(0, -1); else if (p.k === 'v' && p.v.includes('_')) { p.v = p.v.slice(0, -1); if (p.v.endsWith('_')) p.v = p.v.slice(0, -1); } else { T.splice(kb.car - 1, 1); kb.car--; } }
     else if (key === 'left') kb.car = Math.max(0, kb.car - 1);
