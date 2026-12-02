@@ -62,6 +62,13 @@ jobs:
           else
             RUN=$(gh run list -R "$REPO" --workflow pages.yml --branch main --status success -L 1 --json databaseId -q '.[0].databaseId')
           fi
+          # Die Filter von „gh run list“ (--commit, --branch) liefern manchmal minutenlang nichts, obwohl der Lauf fertig ist:
+          # dann in der ungefilterten Liste nach genau diesem Commit (bzw. dem neuesten erfolgreichen auf main) suchen
+          if [ -z "$RUN" ]; then
+            if [ "$EVENT" = "push" ]; then Q="[.[] | select(.headSha == \"$SHA\" and .conclusion == \"success\")][0].databaseId // empty"
+            else Q='[.[] | select(.headBranch == "main" and .conclusion == "success")][0].databaseId // empty'; fi
+            RUN=$(gh run list -R "$REPO" --workflow pages.yml -L 30 --json databaseId,headSha,headBranch,conclusion -q "$Q")
+          fi
           if [ -z "$RUN" ]; then
             echo "::error::Kein erfolgreicher Pages-Lauf für diesen Stand gefunden – erst auf main pushen, auf GitHub Pages testen, dann live schalten."
             exit 1
