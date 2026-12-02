@@ -521,14 +521,17 @@ export function createAppHost({ events = [], name = 'App', vorlagen = '', icon =
       const b = api.doc.stations.flatMap(s => s.blocks).find(x => x.type === 'apptask' && x.id === id);
       if (b && !api.prog.solved[b.id]) done(b);
     },
-    event(n) {
+    event(n, appId) { // appId: welche App meldet (Lernpfad mit mehreren Apps daneben) – sonst gilt das Ereignis für alle App-Aufgaben
       if (!api) return;
-      count[n] = (count[n] || 0) + 1;
-      const open = api.doc.stations.flatMap(s => s.blocks).filter(b => b.type === 'apptask' && b.event === n && !api.prog.solved[b.id]);
+      const ck = appId ? appId + ':' + n : n; count[ck] = (count[ck] || 0) + 1; n = String(n);
+      const open = api.doc.stations.flatMap(s => s.blocks).filter(b => b.type === 'apptask' && b.event === n && (!appId || !b.app || b.app === appId) && !api.prog.solved[b.id]);
+      if (appId) { for (const b of open) if (count[ck] >= (+b.count || 1)) done(b); return; }
       for (const b of open) if (count[n] >= (+b.count || 1)) done(b);
     },
   };
 }
+/** App einer App-Aufgabe im normalen Lernpfad (b.app): eingepackt im Lernpfad (doc.apps) oder aus der Liste des Hosts (Editor) */
+const lpApp = (b, x) => !b.app || x.doc?.form === 'pruefung' ? null : (x.doc?.apps?.[b.app] || (x.host.lpApps || []).find(a => a.id === b.app) || (x.host.lpApps ? { id: b.app, name: b.app, icon: '' } : null));
 export const pappPlugin = {
   id: 'papp', name: 'probe-App',
   css: '.pa-vorlage{font:12.5px/1.4 ui-monospace,Menlo,monospace;background:var(--surface-2,#f3f3f3);padding:8px;border-radius:8px;white-space:pre-wrap;overflow-x:auto;margin-top:8px}',
@@ -545,11 +548,12 @@ export const pappPlugin = {
           if (x.E()) h = h.replace(/<\/div>$/, `<pre class="pa-vorlage">${b.vorlage ? 'Vorlage:\n' + esc(b.vorlage.length > 400 ? b.vorlage.slice(0, 400) + ' …' : b.vorlage) : ''}${b.pruefung ? `${b.vorlage ? '\n' : ''}Prüfung (nur für dich): ${esc(b.pruefung)}` : ''}</pre></div>`);
           return h;
         }
-        const ev = (x.host.appEvents || []).find(e => e.name === b.event), task = !!(b.vorlage || b.pruefung);
-        const hint = b.event ? `Die App links prüft: ${esc(ev?.text || b.event)}${+b.count > 1 ? ` (${+b.count}×)` : ''}.`
+        const A = lpApp(b, x), evs = A ? (A.m?.events || A.events || []) : (x.host.appEvents || []); // A: eigene App dieser Aufgabe (öffnet sich neben dem Lernpfad)
+        const ev = evs.find(e => e.name === b.event), task = !!(b.vorlage || b.pruefung);
+        const hint = b.event ? `Die App${A ? '' : ' links'} prüft: ${esc(ev?.text || b.event)}${+b.count > 1 ? ` (${+b.count}×)` : ''}.`
           : task ? (b.pruefung ? 'Öffne die Aufgabe in der App – die App prüft deine Lösung.' : 'Öffne die Aufgabe in der App.') : '⚙ → Ereignis der App wählen oder Vorlage/Prüfung eintragen';
-        const buttons = task && !x.prog.solved[b.id] ? '<button class="lp-btn" data-run="open">▶ In der App öffnen</button>' : '';
-        let h = x.taskCard(b, { hint, buttons, whereHtml: appTag(x.host.icon, x.host.name) });
+        const buttons = (task || A) && !x.prog.solved[b.id] ? `<button class="lp-btn" data-run="open">▶ ${A ? `${esc(A.name)} öffnen` : 'In der App öffnen'}</button>` : '';
+        let h = x.taskCard(b, { hint, buttons, whereHtml: A ? appTag(A.icon, A.name) : appTag(x.host.icon, x.host.name) });
         if (task && x.E()) h = h.replace(/<\/div>$/, `<pre class="pa-vorlage">${b.vorlage ? 'Vorlage:\n' + esc(b.vorlage.length > 400 ? b.vorlage.slice(0, 400) + ' …' : b.vorlage) : ''}${b.pruefung ? `${b.vorlage ? '\n' : ''}Prüfung: ${esc(b.pruefung)}` : ''}</pre></div>`);
         return h;
       },
@@ -557,6 +561,7 @@ export const pappPlugin = {
       exportAs: b => ({ type: 'task', id: b.id, title: b.title, html: b.html || '' }),
       form: [
         { k: 'title', l: 'Titel', t: 'text' },
+        { k: 'app', l: 'App', t: 'pa-lpapp' },
         { k: 'event', l: 'Gelöst, wenn die App meldet …', t: 'pa-event' },
         { k: 'count', l: 'Wie oft? (meist 1)', t: 'number' },
         { k: 'vorlage', l: 'Vorlage für die App (optional – wird beim Öffnen der Aufgabe in die App geladen)', t: 'pa-vorlage', rows: 6 },
@@ -588,7 +593,7 @@ export const pappPlugin = {
     },
     'pa-vorlage': {
       html(f, v, b, x) {
-        const ea = (x.host.examApps || []).find(a => a.id === b.app), vf = ea ? ea.vorlagen : x.host.appVorlagen, fmt = vf ? `<span class="help">${esc(vf)}</span>` : '';
+        const ea = (x.host.examApps || []).find(a => a.id === b.app), LA = ea ? null : lpApp(b, x), vf = ea ? ea.vorlagen : LA ? (LA.m?.vorlagen || LA.vorlagen || '') : x.host.appVorlagen, fmt = vf ? `<span class="help">${esc(vf)}</span>` : '';
         return `<label>${esc(f.l)}${fmt}<textarea class="mono" data-k="${f.k}" rows="${f.rows || 5}" spellcheck="false" autocapitalize="off">${esc(v || '')}</textarea></label>
           <div class="row"><button class="take" data-pafile="${f.k}">⤒ Datei als Vorlage (z. B. .ggb)</button>${v && x.host.task ? `<button class="take" data-patry="1">▶ In der App ausprobieren</button>` : ''}</div>`;
       },
@@ -602,9 +607,15 @@ export const pappPlugin = {
         inp.click();
       },
     },
+    'pa-lpapp': { // normaler Lernpfad: welche App öffnet diese Aufgabe (neben dem Lernpfad); im Lernpfad + App ohne Auswahl
+      html(f, v, b, x) {
+        const A = x.host.lpApps || []; if (!A.length && !v) return '';
+        return `<label>${esc(f.l)}<select data-k="${f.k}"><option value="">– App wählen –</option>${A.map(a => `<option value="${esc(a.id)}"${a.id === v ? ' selected' : ''}>${esc((a.icon || '🧩') + ' ' + a.name)}</option>`).join('')}${v && !A.some(a => a.id === v) ? `<option value="${esc(v)}" selected>${esc(v)}</option>` : ''}</select><span class="help">Die App öffnet sich neben dem Lernpfad, bis „Erledigt“ getippt wird.</span></label>`;
+      },
+    },
     'pa-event': {
       html(f, v, b, x) {
-        const E = x.host.appEvents || [], has = E.some(e => e.name === v);
+        const LA = lpApp(b, x), E = LA ? (LA.m?.events || LA.events || []) : (x.host.appEvents || []), has = E.some(e => e.name === v);
         return `<label>${esc(f.l)}<select data-k="${f.k}"><option value="">– Ereignis wählen –</option>${E.map(e => `<option value="${esc(e.name)}"${e.name === v ? ' selected' : ''}>${esc(e.text || e.name)} (${esc(e.name)})</option>`).join('')}${v && !has ? `<option value="${esc(v)}" selected>${esc(v)} (nicht im Steckbrief)</option>` : ''}</select></label>`;
       },
     },
@@ -641,7 +652,7 @@ Prüfung: …                      (Bedingung im Format der App; die App meldet 
         return [`### App-Aufgabe: ${md(b.title || '')}`, md(b.html || ''), b.app ? `App: ${b.app}` : '', b.event ? `Ereignis: ${b.event}` : '', +b.count > 1 ? `Anzahl: ${+b.count}` : '',
           b.vorlage ? '```vorlage\n' + b.vorlage + '\n```' : '', b.pruefung ? `Prüfung: ${b.pruefung}` : '',
           ...(b.rubric || []).map(r => `Erwartung: ${r.t} (${String(r.p).replace('.', ',')})`),
-          ...(b.tips || []).map(t => `Tipp: ${md(t)}`), b.solution ? `Lösung: ${md(b.solution)}` : '', b.app ? '' : `XP: ${b.xp ?? 20}`].filter(Boolean).join('\n');
+          ...(b.tips || []).map(t => `Tipp: ${md(t)}`), b.solution ? `Lösung: ${md(b.solution)}` : '', b.app && b.xp == null ? '' : `XP: ${b.xp ?? 20}`].filter(Boolean).join('\n');
       },
     },
   },
