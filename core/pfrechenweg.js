@@ -141,6 +141,7 @@ export const RW_CSS = `
 .rw-prev .rw-eqn { position: relative; z-index: 0; }
 .rw-pair { position: absolute; z-index: -1; pointer-events: none; border-radius: 10px; background: rgba(196, 181, 253, .45); border: 2px solid #a78bfa; box-shadow: 0 0 0 3px rgba(196, 181, 253, .35); animation: rwpair calc(.5s * var(--rwsp, 1)) ease-in-out 2; }
 @keyframes rwpair { 50% { box-shadow: 0 0 0 7px rgba(196, 181, 253, .45); } }
+.rw-stage .rw-eqn.rw-wegb { position: relative; z-index: 0; } /* Wegheben: lavendelfarbene Rahmen um das Paar in der Zeile */
 .rw-hlb.still { animation: none; } /* beim Ziehen wird die Vorschau laufend neu gezeichnet: ohne Animation, sonst flimmert sie */
 .rw-prev .rw-hlt, .rw-prev .rw-hlt * { color: #2b2300; } /* dunkle Schrift auf Gelb bzw. Lavendel – auch im Dunkelmodus lesbar */
 .rw-hlb { position: absolute; z-index: -1; pointer-events: none; border-radius: 7px; background: #fde68a; box-shadow: 0 0 0 2px #f59e0b; animation: rwhlb calc(.35s * var(--rwsp, 1)) ease-out; }
@@ -422,7 +423,7 @@ export function openRechenweg(o = {}) {
     if (A && manip) for (const p of usel) { const n = body.querySelector(`.rw-line.act [data-pp="${p}"]`) || body.querySelector(`.rw-line.act [data-p="${p}"]`); n?.classList.add('usel'); }
     if (A && manip) for (const p of sel) { const n = body.querySelector(`.rw-line.act [data-pp="${p}"]`) || body.querySelector(`.rw-line.act [data-p="${p}"]`); n?.classList.add('sel'); }
     layoutAct(); if (usel.length) showPrev(unaryEq(), null);
-    showTrace(); drawTools();
+    showTrace(); if (wegOn) body.querySelector('.rw-line.act .rw-stage')?.classList.add('rw-tracing'); drawTools();
     if (body.scrollTop !== top) body.scrollTop = top; // erst nach dem Aufbau der Kugeln ist der Bereich wieder so hoch wie vorher – sonst springt die Ansicht nach oben
   }
   /* Bewegliche Teile einer Seite: Summanden; sonst Faktoren, Zähler/Nenner (bzw. deren Faktoren). kids: Teile eines Summanden (nur zum Auswählen) */
@@ -523,7 +524,7 @@ export function openRechenweg(o = {}) {
       const OPS = [['+', '+'], ['-', '−'], ['*', '·'], [':', ':'], ['sq', 'x²'], ['sqrt', '√']], sg = GEF && !fop ? suggestion() : null;
       h += OPS.map(([k, n]) => `<button class="rw-b op${fop === k ? ' pulse' : ''}${sg && sg.op === k ? ' sug' : ''}" data-fop="${k}" title="${({ '+': 'Plus', '-': 'Minus', '*': 'Mal', ':': 'Geteilt', sq: 'Quadrieren', sqrt: 'Wurzel ziehen' })[k]}">${n}</button>`).join('');
       if (fop) {
-        if (fop !== 'sq' && fop !== 'sqrt' && !draft && !chip) h += `<button class="rw-b" data-a="beide" title="Auf beiden Seiten dieselbe Rechnung">Beide Seiten <b style="font:700 17px serif">${{ '+': '+', '-': '−', '*': '·', ':': ':' }[fop]}</b> …</button>`;
+        if (!draft && !chip && !usel.length) h += `<button class="rw-b" data-a="beide" title="Auf beiden Seiten dieselbe Rechnung">Beide Seiten <b style="font:700 17px serif">${{ '+': '+', '-': '−', '*': '·', ':': ':', sq: 'x²', sqrt: '√' }[fop]}</b>${fop === 'sq' || fop === 'sqrt' ? '' : ' …'}</button>`;
         if (FREI && fop !== 'sq' && fop !== 'sqrt') h += chip ? `<span class="rw-chipn" data-chip title="Ziehe die Zahl in die Gleichung">${K.toHtml(chip, '', { dec: K.hasUnits(chip) })}</span>` : `<button class="rw-b" data-a="fchip">${ic('plus')} neue Zahl</button>`;
         if (draft || usel.length) h += `<button class="rw-b good" data-a="fok">${ic('check')} Übernehmen</button>`;
         h += `<button class="rw-b" data-a="fx">${ic('x')} Abbrechen</button>`;
@@ -533,6 +534,7 @@ export function openRechenweg(o = {}) {
         if (x && !FREI && canExpand(x)) h += `<button class="rw-b pri" data-a="expand">${ic('sum')} Vereinfachen</button>`;
         else if (x && !FREI && foldsTo(x)) h += `<button class="rw-b pri" data-a="fold">${ic('sum')} Zusammenfassen</button>`;
         else if (x && !FREI && factorOf(x)) h += `<button class="rw-b pri" data-a="factor">${ic('sum')} Ausklammern</button>`;
+        else if (x && selPairs(eq).length) h += `<button class="rw-b pri" data-a="weg">${ic('sum')} Wegheben</button>`;
         else if (x && (many || FREI) && !atomic(x)) h += `<button class="rw-b pri" data-a="combine">${ic('sum')} Zusammenfassen …</button>`;
         const selVar = sel.length === 1 ? nodeAt(eq, sel[0]) : null;
         if (selVar && selVar.t === 'v' && S.geg.some(g => g.s === selVar.n)) h += `<button class="rw-b pri" data-a="wert1">Wert einsetzen</button>`; // gegebene Größe: ihr Wert
@@ -942,6 +944,14 @@ export function openRechenweg(o = {}) {
     return out;
   }
   /** ausgewählte Kugel(n) → { target, apply(y) → neue Seite, s } */
+  /** Gegenpaar innerhalb der Auswahl (gekoppelte Kugeln): beide Teile müssen ausgewählt sein */
+  function selPairs(eq) {
+    if (!sel.length) return []; const q = sel.map(splitP), s2 = q[0].s; if (q.some(x => x.s !== s2)) return [];
+    const inSel = kk => sel.some(z => kk === z || kk.startsWith(z + '.'));
+    const pp = q.length === 1 ? q[0].path : q[0].path.slice(0, -1); // gemeinsamer Oberbaum der Auswahl
+    let sub = pp, pr = null; for (let d = pp.length; d >= 0 && !pr; d--) { sub = pp.slice(0, d); const nd = K.getAt(eq[s2], sub); const f2 = nd && findPair(nd); if (f2) { const full = { ...f2, p: [...sub, ...f2.p] }; if (pairKeys(s2, full).every(inSel) || pairKeys(s2, full).every(kk => sel.some(z => z.startsWith(kk) || kk.startsWith(z)))) pr = full; } }
+    return pr ? [{ s: s2, pr }] : [];
+  }
   function selTarget(eq) {
     if (!sel.length) return null; const q = sel.map(splitP), s2 = q[0].s;
     if (q.length === 1) { const target = K.getAt(eq[s2], q[0].path); return target ? { s: s2, target, apply: y => K.setAt(eq[s2], q[0].path, y) } : null; }
@@ -1121,8 +1131,75 @@ export function openRechenweg(o = {}) {
     kbOpen({ mode: 'expr', pad: { vars: K.varsOf(target) }, q: `<span class="rw-eqn">${K.toHtml(target, '', { dec: hasUnitsCtx() })}</span> =`, units: K.hasUnits(target), ok(x) { if (!K.sameExpr(target, x) && !approxSame(target, x)) return 'Das stimmt noch nicht. Rechne nochmal nach.'; if (K.toSrc(x) === K.toSrc(target)) return 'Fasse zusammen oder rechne aus.'; done(x, 'zusammengefasst'); } });
   }
   const approxSame = (a, b) => { try { return K.relate(K.EQ(K.V('z_0'), a), K.EQ(K.V('z_0'), b), { pos: false, tol: 3e-3 }) === 'ok' && K.hasUnits(a) === K.hasUnits(b); } catch (e) { return false; } };
+  /* ---------- Wegheben: Gegenpaare (+ b − b, m im Zähler und Nenner, √(v²), (√x)²) erkennen, mit Animation entfernen ---------- */
+  const isTwo = x => x && x.t === 'n' && x.r && x.r.p === 2n && x.r.q === 1n;
+  const facs = x => (x.t === '*' && !x.q ? x.a : [x]), mulOf = L => (!L.length ? K.N(1) : L.length === 1 ? L[0] : K.mul(L));
+  /** erstes Gegenpaar in einem Teilbaum → { kind, p, i, j, k } (Pfade relativ zum Teilbaum) */
+  function findPair(x, p = []) {
+    if (!x || typeof x !== 'object') return null;
+    if (x.t === '+') for (let i = 0; i < x.a.length; i++) for (let j = i + 1; j < x.a.length; j++) { const A = x.a[i], B = x.a[j];
+      if ((A.t === 'neg') !== (B.t === 'neg') && K.sameExpr(A.t === 'neg' ? A.x : A, B.t === 'neg' ? B.x : B)) return { kind: 'add', p, i, j }; }
+    if (x.t === '/' && !x.inl) { const nf = facs(x.n), df = facs(x.d); for (let i = 0; i < nf.length; i++) for (let j = 0; j < df.length; j++) if (K.sameExpr(nf[i], df[j])) return { kind: 'mul', p, i: nf.length > 1 ? i : -1, j: df.length > 1 ? j : -1 }; }
+    if (x.t === '*' && !x.q) for (let k = 0; k < x.a.length; k++) { const F = x.a[k]; if (F.t !== '/' || F.inl) continue; const df = facs(F.d);
+      for (let i = 0; i < x.a.length; i++) if (i !== k) for (let j = 0; j < df.length; j++) if (K.sameExpr(x.a[i], df[j])) return { kind: 'mulf', p, i, k, j: df.length > 1 ? j : -1 }; }
+    if ((x.t === 'sqrt' && x.x.t === '^' && isTwo(x.x.e)) || (x.t === '^' && x.b.t === 'sqrt' && isTwo(x.e))) return { kind: 'root', p };
+    const K2 = K.kids(x); for (let i = 0; i < K2.length; i++) { const r = findPair(K2[i], [...p, i]); if (r) return r; }
+    return null;
+  }
+  /** Paar entfernen (z: statt zu entfernen 0 bzw. 1 hinschreiben – Zwischenbild der Animation) */
+  function dropPair(side, pr, z) {
+    const x = K.getAt(side, pr.p); let y;
+    if (pr.kind === 'add') { if (z) { const L = x.a.slice(); L[pr.i] = K.N(0); L.splice(pr.j, 1); y = K.add(L); } else { const L = x.a.filter((_, k) => k !== pr.i && k !== pr.j); y = !L.length ? K.N(0) : L.length === 1 ? L[0] : K.add(L); } }
+    else if (pr.kind === 'mul') { const nf = facs(x.n).slice(), df = facs(x.d).slice();
+      if (z) { nf[Math.max(pr.i, 0)] = K.N(1); df[Math.max(pr.j, 0)] = K.N(1); y = K.frac(mulOf(nf), mulOf(df)); }
+      else { nf.splice(Math.max(pr.i, 0), 1); df.splice(Math.max(pr.j, 0), 1); y = df.length ? K.frac(mulOf(nf), mulOf(df)) : mulOf(nf); } }
+    else if (pr.kind === 'mulf') { const L = x.a.slice(), F = L[pr.k], df = facs(F.d).slice();
+      if (z) { L[pr.i] = K.N(1); df[Math.max(pr.j, 0)] = K.N(1); L[pr.k] = K.frac(F.n, mulOf(df)); y = K.mul(L); }
+      else { df.splice(Math.max(pr.j, 0), 1); L[pr.k] = df.length ? K.frac(F.n, mulOf(df)) : F.n; L.splice(pr.i, 1); y = mulOf(L); } }
+    else y = x.t === 'sqrt' ? x.x.b : x.b.x;
+    return K.setAt(side, pr.p, y);
+  }
+  /** Schlüssel der Paar-Elemente (für die Rahmen) bzw. der 0/1 im Zwischenbild */
+  function pairKeys(s2, pr, z) {
+    const P = pr.p;
+    if (pr.kind === 'add') return z ? [pkey(s2, [...P, pr.i])] : [pkey(s2, [...P, pr.i]), pkey(s2, [...P, pr.j])];
+    if (pr.kind === 'mul') return [pkey(s2, pr.i < 0 ? [...P, 0] : [...P, 0, pr.i]), pkey(s2, pr.j < 0 ? [...P, 1] : [...P, 1, pr.j])];
+    if (pr.kind === 'mulf') return [pkey(s2, [...P, pr.i]), pkey(s2, pr.j < 0 ? [...P, pr.k, 1] : [...P, pr.k, 1, pr.j])];
+    return [pkey(s2, P)];
+  }
+  /** Gegenpaare einer Gleichung (je Seite das erste; nur in den Teilbäumen unter „within“, falls angegeben) */
+  function eqPairs(eq, within) {
+    const out = [];
+    for (const s2 of ['l', 'r']) { const roots = within ? within.filter(w => w.s === s2).map(w => w.path) : [[]];
+      for (const r0 of roots) { const sub = K.getAt(eq[s2], r0); const pr = sub && findPair(sub); if (pr) { out.push({ s: s2, pr: { ...pr, p: [...r0, ...pr.p] } }); break; } } }
+    return out;
+  }
+  let wegOn = false;
+  /** Wegheben mit Animation: Rechnung (fällt hinein) → Paar lavendel → 0 bzw. 1 → weg → Zahlen ausrechnen; gespeichert wird nur das Ergebnis */
+  function wegFlow(eq1, P, note, k, drop, within) {
+    const A0 = actLine(); let eqD = eq1; for (const x of P) eqD = x.s === 'l' ? K.EQ(dropPair(eqD.l, x.pr), eqD.r) : K.EQ(eqD.l, dropPair(eqD.r, x.pr));
+    for (let g = 0; g < 6; g++) { const Q = eqPairs(eqD, within && null); if (!Q.length || within) break; for (const x of Q) eqD = x.s === 'l' ? K.EQ(dropPair(eqD.l, x.pr), eqD.r) : K.EQ(eqD.l, dropPair(eqD.r, x.pr)); } // weitere Paare gleich mit
+    let eqZ = eq1; P.forEach(x => { if (x.pr.kind !== 'root') eqZ = x.s === 'l' ? K.EQ(dropPair(eqZ.l, x.pr, true), eqZ.r) : K.EQ(eqZ.l, dropPair(eqZ.r, x.pr, true)); });
+    const f = foldEq(eqD), fin = f ? f.eq : eqD;
+    snap(); noFold = true; let L; try { L = addLine(fin, note, k, A0 && A0.id, feedback ? 'ok' : null); } finally { noFold = false; } if (!L) return;
+    ev('weggehoben'); if (facAnim) facAnim.finish();
+    const T = [], show = (eq, after) => { calcShow = { id: L.id, eq, paths: [] }; wegOn = true; draw(); after && after(); };
+    const boxes = (keys, z) => { const st0 = body.querySelector('.rw-line.act .rw-stage'), eqn = st0 && st0.querySelector('.rw-eqn'); if (!eqn) return; eqn.classList.add('rw-wegb'); const bb = eqn.getBoundingClientRect();
+      keys.forEach(kk => { const n = nodeEl(st0, kk); if (!n) return; const els = [n], pre = n.previousElementSibling; if (pre && pre.classList.contains('rw-o') && /[+−-]/.test(pre.textContent) && !z) els.unshift(pre);
+        els.forEach(e2 => e2.classList.add('rw-hlt')); const R = els.map(e2 => e2.getBoundingClientRect()), l = Math.min(...R.map(r => r.left)), t = Math.min(...R.map(r => r.top)), r2 = Math.max(...R.map(r => r.right)), b2 = Math.max(...R.map(r => r.bottom));
+        const fb = document.createElement('span'); fb.className = 'rw-pair' + (z ? ' z' : ''); fb.style.cssText = `left:${l - bb.left - 5}px;top:${t - bb.top - 3}px;width:${r2 - l + 10}px;height:${b2 - t + 6}px`; eqn.appendChild(fb); }); };
+    const end = () => { T.forEach(clearTimeout); wegOn = false; calcShow = null; facAnim = null; draw(); };
+    let tm = 0; const at = (ms, fn) => { tm += ms; T.push(setTimeout(() => { if (facAnim && facAnim.weg === L.id) fn(); }, dur(tm))); };
+    facAnim = { timers: T, finish: end, t0: Date.now(), weg: L.id };
+    show(eq1, () => { if (drop) dropIn(drop.op, drop.t, true); });
+    at(drop ? 1100 : 250, () => { const st0 = body.querySelector('.rw-line.act .rw-stage'); st0 && st0.querySelectorAll('.rw-drop').forEach(e2 => e2.classList.remove('rw-drop')); boxes(P.flatMap(x => pairKeys(x.s, x.pr))); });
+    if (P.some(x => x.pr.kind !== 'root')) at(900, () => show(eqZ, () => boxes(P.filter(x => x.pr.kind !== 'root').flatMap(x => pairKeys(x.s, x.pr, true)), true)));
+    at(800, () => show(eqD, () => { if (f) { const st0 = body.querySelector('.rw-line.act .rw-stage'); f.paths.forEach(k2 => st0 && nodeEl(st0, k2)?.classList.add('calc')); } }));
+    at(f ? 1300 : 500, end);
+    return L;
+  }
   /** „Beide Seiten“: die neue Rechnung fällt auf beiden Seiten von oben hinein (mit Rechenzeichen) */
-  function dropIn(op, t) {
+  function dropIn(op, t, own) {
     const A = actLine(); if (!A) return; const shown = calcShow && calcShow.id === A.id ? calcShow.eq : eqOf(A), st0 = body.querySelector('.rw-line.act .rw-stage'); if (!shown || !st0) return;
     const nt = op === '*' && t.t === '*' && !t.q ? t.a.length : op === '+' && t.t === '+' ? t.a.length : 1, D = [];
     ['l', 'r'].forEach((s2, si) => { const x = shown[s2]; let idx = [];
@@ -1131,13 +1208,15 @@ export function openRechenweg(o = {}) {
       if (op === '*') { const o = els[els.length - 1].nextElementSibling; if (o && o.classList.contains('rw-o')) els.push(o); } else if (op !== ':') { const o = els[0].previousElementSibling; if (o && o.classList.contains('rw-o')) els.unshift(o); }
       els.forEach(e => { e.style.animationDelay = `calc(${si * .16}s * var(--rwsp, 1))`; D.push(e); }); });
     if (!D.length) return;
-    if (calcShow && calcShow.id === A.id) { clearTimeout(calcT); const P = calcShow.paths; st0.querySelectorAll('.calc').forEach(e => e.classList.remove('calc')); calcT = setTimeout(() => { if (!calcShow) return; const s1 = body.querySelector('.rw-line.act .rw-stage'); P.forEach(k2 => s1 && nodeEl(s1, k2)?.classList.add('calc')); calcT = setTimeout(calcEnd, dur(1300)); }, dur(1150)); } // erst hineinfallen, dann ausrechnen
+    if (!own && calcShow && calcShow.id === A.id) { clearTimeout(calcT); const P = calcShow.paths; st0.querySelectorAll('.calc').forEach(e => e.classList.remove('calc')); calcT = setTimeout(() => { if (!calcShow) return; const s1 = body.querySelector('.rw-line.act .rw-stage'); P.forEach(k2 => s1 && nodeEl(s1, k2)?.classList.add('calc')); calcT = setTimeout(calcEnd, dur(1300)); }, dur(1150)); } // erst hineinfallen, dann ausrechnen
     D.forEach(e => e.classList.add('rw-drop'));
   }
   function doOp(op) {
     const A = actLine(), eq = eqOf(A); if (!eq) return;
-    if (op === 'sq' || op === 'sqrt') { derived(K.applyOp(eq, op), K.opNote(op)); ev('operation'); return; }
-    const run = t => { if (op === ':' && K.isZero(t)) return 'Durch 0 kann man nicht teilen.'; if (op === '*' && K.isZero(t)) return 'Mal 0 macht aus jeder Gleichung 0 = 0.'; const n = S.lines.length; derived(K.applyOp(eq, op, t, true), K.opNote(op, t)); if (S.lines.length === n) return; ev('operation'); ev('beide-seiten'); setTimeout(() => dropIn(op, t), 0); };
+    if (op === 'sq' || op === 'sqrt') { const e1 = K.applyOp(eq, op), P = !FREI && manip ? eqPairs(e1) : []; if (P.length) wegFlow(e1, P, K.opNote(op), 'op'); else derived(e1, K.opNote(op)); ev('operation'); ev('beide-seiten'); return; }
+    const run = t => { if (op === ':' && K.isZero(t)) return 'Durch 0 kann man nicht teilen.'; if (op === '*' && K.isZero(t)) return 'Mal 0 macht aus jeder Gleichung 0 = 0.'; const n = S.lines.length, e1 = K.applyOp(eq, op, t, true), P = !FREI && manip ? eqPairs(e1) : [];
+      if (P.length) { wegFlow(e1, P, K.opNote(op, t), 'op', { op, t }); ev('operation'); ev('beide-seiten'); return; } // halb/geführt: was sich aufhebt, hebt die App mit Animation weg
+      derived(e1, K.opNote(op, t)); if (S.lines.length === n) return; ev('operation'); ev('beide-seiten'); setTimeout(() => dropIn(op, t), 0); };
     kbOpen({ mode: 'expr', q: `Auf beiden Seiten <b style="font:700 19px serif">${{ '+': '+', '-': '−', '*': '·', ':': ':' }[op]}</b>`, units: hasUnitsCtx(), ok: run });
   }
   function act(a, btn) {
@@ -1168,6 +1247,7 @@ export function openRechenweg(o = {}) {
     if (a === 'beide') { const op = fop; fReset(); draw(); return doOp(op); }
     if (a === 'fchip') return kbOpen({ mode: 'expr', q: 'Neue Zahl oder neuer Term zum Hineinziehen', units: hasUnitsCtx(), ok(x) { chip = x; draw(); } });
     if (a === 'fok') { const A2 = actLine(), e2 = usel.length ? unaryEq() : draft; if (!e2) return; const note = usel.length ? K.opNote(fop) : K.opNote(fop, chip); snap(); fReset(); addLine(e2, note, 'frei', A2 && A2.id); ev('operation'); return; }
+    if (a === 'weg') { const P = selPairs(eq); if (!P.length) return; sel = []; openG = -1; wegFlow(eq, P, 'weggehoben', FREI ? 'frei' : 'op', null, true); return; }
     if (a === 'combine') return combine();
     if (a === 'expand') return expandSel();
     if (a === 'fold') return foldSel();
