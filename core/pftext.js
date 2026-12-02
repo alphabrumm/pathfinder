@@ -238,11 +238,11 @@ function appSection(app, name) {
 /** Titel sind Klartext (beim Anzeigen maskiert): Markdown entfernen, „&“ und Co. nicht maskiert speichern */
 const plainOf = t => inline(t).replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 /* ---------- Rechenweg (Werkzeug an Rechenaufgaben): „Rechenweg: geteilt, geführt“ ---------- */
-/** Angabe lesen → { view: 'fenster' | 'geteilt' | 'aus', guide: 'frei' | 'halb' | 'gefuehrt' } (nur was genannt ist); bad: nicht erkannte Wörter */
+/** Angabe lesen → { view: 'geteilt' | 'aus', guide: 'frei' | 'halb' | 'gefuehrt' } (nur was genannt ist); bad: nicht erkannte Wörter */
 export function rwWords(v) {
   const out = {}, bad = [];
   for (const w of String(v || '').split(/[,;|]+|\s+und\s+/).map(x => norm(x)).filter(Boolean)) {
-    if (/^(fenster|schwebend|overlay)$/.test(w)) out.view = 'fenster'; else if (/^(geteilt|splitscreen|split|nebeneinander)$/.test(w)) out.view = 'geteilt'; else if (/^(aus|nein|kein|keiner|ohne)$/.test(w)) out.view = 'aus'; else if (/^(an|ein|ja)$/.test(w)) { /* Standard */ }
+    if (/^(fenster|schwebend|overlay)$/.test(w)) out.view = 'geteilt'; /* das schwebende Fenster gibt es nicht mehr */ else if (/^(geteilt|splitscreen|split|nebeneinander)$/.test(w)) out.view = 'geteilt'; else if (/^(aus|nein|kein|keiner|ohne)$/.test(w)) out.view = 'aus'; else if (/^(an|ein|ja)$/.test(w)) { /* Standard */ }
     else if (w === 'frei') out.guide = 'frei'; else if (/^halb/.test(w)) out.guide = 'halb'; else if (/^(gefuehrt|voll|gefuhrt)$/.test(w)) out.guide = 'gefuehrt'; else bad.push(w);
   }
   return { out, bad };
@@ -258,7 +258,7 @@ export { rwGroessen, rwAngaben, rwUmrechnen };
 /** Rechenweg-Angaben einer Aufgabe aus dem Abschnitt lesen */
 function rwOfSection(S, H) {
   const rw = {};
-  if (S.one('rechenweg') != null) { const r = rwWords(S.one('rechenweg')); Object.assign(rw, r.out); if (r.bad.length) H.warn(S.line, `Rechenweg: „${r.bad.join(', ')}“ nicht erkannt – möglich sind fenster, geteilt oder aus und frei, halb oder geführt.`); }
+  if (S.one('rechenweg') != null) { const r = rwWords(S.one('rechenweg')); Object.assign(rw, r.out); if (r.bad.length) H.warn(S.line, `Rechenweg: „${r.bad.join(', ')}“ nicht erkannt – möglich sind geteilt oder aus und frei, halb oder geführt.`); }
   const fo = S.all('rechenweg-formel').flatMap(x => x.split(/\s*;\s*/)).filter(Boolean); if (fo.length) rw.formeln = fo;
   const ge = S.all('rechenweg-gegeben').flatMap(x => x.split(/\s*;\s*/)).filter(Boolean); if (ge.length) rw.geg = ge;
   const gs = S.all('rechenweg-gesucht').flatMap(x => x.split(/\s*;\s*/)).filter(Boolean); if (gs.length) rw.ges = gs;
@@ -571,7 +571,7 @@ export function parseText(src, env) {
       if (k === 'untertitel') { doc.subtitle = v; continue; }
       if (k === 'art') { doc.form = /challenge/i.test(v) ? 'challenge' : /pr(ü|ue|u)fung|klausur|schulaufgabe|test/i.test(v) ? 'pruefung' : /befragung|umfrage|fragebogen|gespr(ä|ae)chsbogen|reflexion|feedback/i.test(v) ? 'befragung' : 'lernpfad'; if (doc.form === 'befragung') { doc.pointsOn = false; doc.cert.on = false; doc.design.font = 'schlicht'; doc.design.shape = 'eckig'; doc.design.theme = 'lumi'; continue; } if (doc.form === 'pruefung') { doc.pointsOn = true; doc.cert.on = false; } else doc.kicker = doc.kicker.replace(/Lernpfad|Challenge/, doc.form === 'challenge' ? 'Challenge' : 'Lernpfad'); continue; }
       if (k === 'kopfzeile') { doc.kicker = v; continue; }
-      if (k === 'rechenweg') { const r = rwWords(v); if (Object.keys(r.out).length) doc.rw = { ...(doc.rw || {}), ...r.out }; if (r.bad.length) H.warn(n, `Rechenweg: „${r.bad.join(', ')}“ nicht erkannt – möglich sind fenster, geteilt oder aus und frei, halb oder geführt.`); continue; }
+      if (k === 'rechenweg') { const r = rwWords(v); if (Object.keys(r.out).length) doc.rw = { ...(doc.rw || {}), ...r.out }; if (r.bad.length) H.warn(n, `Rechenweg: „${r.bad.join(', ')}“ nicht erkannt – möglich sind geteilt oder aus und frei, halb oder geführt.`); continue; }
       if (k === 'rechenweg-groessen' || k === 'rechenweg-angaben' || k === 'rechenweg-umrechnen') { doc.rw = doc.rw || {}; if (k === 'rechenweg-groessen') { const g = rwGroessen(v); if (g) doc.rw.groessen = g; } else if (k === 'rechenweg-angaben') { const a = rwAngaben(v); if (a) doc.rw.angaben = a; } else { const u = rwUmrechnen(v); if (u) doc.rw.umrechnen = u; } }
       if (k === 'aufdecken') { if (/schritt/i.test(v)) stepAll = true; continue; }
       if (k === 'seiten') { if (/station/i.test(v)) doc.pages = 'stationen'; else if (!/^(nein|aus|keine|eine)$/i.test(v.trim())) H.warn(n, 'Seiten: „Stationen“ (jede Station auf einer eigenen Seite) oder weglassen.'); continue; }
@@ -859,7 +859,7 @@ Kopfbild: anhang:logo          (optional, Bild aus dem Anhang)
 Kopfbild-Art: klein | groß | Hintergrund | kein
 Titel-Animation: tippen | einblenden | glitch | leuchten   (optional, ebenso Untertitel-Animation)
 Seiten: Stationen              (optional: jede Station auf einer eigenen Seite mit „Weiter“ und „Zurück“)
-${RWH ? `Rechenweg: geteilt, halb       (optional: Werkzeug „Rechenweg“ an Rechenaufgaben – Ansicht fenster | geteilt | aus und Führung halb | geführt | frei; ohne Angabe erscheint es in MINT-Fächern – auf breiten Bildschirmen geteilt, sonst als Fenster – mit Führung „halb“)
+${RWH ? `Rechenweg: geteilt, halb       (optional: Werkzeug „Rechenweg“ an Rechenaufgaben – Ansicht geteilt | aus und Führung halb | geführt | frei; ohne Angabe erscheint es in MINT-Fächern – auf breiten Bildschirmen geteilt, sonst als Fenster – mit Führung „halb“)
 ` : ''}
 Aufdecken: schrittweise        (optional, nicht in Prüfungen: in allen Stationen erscheint der nächste Baustein erst, wenn die Aufgabe davor gelöst ist)
 
@@ -893,7 +893,7 @@ Bild: anhang:skizze     (optional: Bild zur Aufgabe)
                         („Tipp (verborgen):“ bzw. „Lösung (verborgen):“ = nur für die Lehrkraft, Schüler sehen sie nicht)
 XP: 20
 ${RWH ? `Rechenweg: geteilt, geführt          (optional, nur bei Aufgaben mit „Antwort:“: Werkzeug zum Notieren des Rechenwegs.
-                                      Ansicht: fenster | geteilt | aus. Führung: frei = Schüler wählen die Rechenart und ziehen selbst (mit Vorschau) oder schreiben die Zeile, die App rechnet nichts aus und prüft nur ·
+                                      Ansicht: geteilt | aus. Führung: frei = Schüler wählen die Rechenart und ziehen selbst (mit Vorschau) oder schreiben die Zeile, die App rechnet nichts aus und prüft nur ·
                                       halb = Schüler wählen die Umformung, die App wendet sie an, zusammenfassen müssen sie selbst · geführt = die App rechnet)
 Rechenweg-Start: 3x + 5 = 11         (optional: Gleichung, mit der der Rechenweg beginnt)
 Rechenweg-Gegeben: s = 120 m; t = 8 s   (optional: gegebene Größen vorbelegen – sonst tragen die Schüler sie selbst ein)
