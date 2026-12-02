@@ -505,9 +505,9 @@ export function parseText(src, env) {
       for (;;) { const t = lines.length ? lines[lines.length - 1].trim() : null; if (t === '') { lines.pop(); continue; } if (t !== null && /^(`{3,}|~{3,})(text|markdown|md|txt)$/i.test(t)) { lines.pop(); continue; } if (t !== null && isF(t) && lines.filter(isF).length % 2 === 1) { lines.pop(); continue; } break; }
     } }
   Object.assign(att, env.files || {}); // mitgelieferte Dateien haben Vorrang
-  let st = null, sec = null, para = [], i = 0, inHead = true, goalsMode = false, pendAnim = '', stepAll = false, pendHide = false, pendDeko = null;
+  let st = null, preSt = null, preN = 0, hdN = 0, sec = null, para = [], i = 0, inHead = true, goalsMode = false, pendAnim = '', stepAll = false, pendHide = false, pendDeko = null;
   const uid = env.uid;
-  const station = (n) => { if (!st) { const zl = String(lines[n - 1] || '').trim(); H.warn(n, `Inhalt vor der ersten Station${zl ? ` („${zl.length > 50 ? zl.slice(0, 50) + ' …' : zl}“)` : ''} – eine Station „Start“ wurde angelegt.`); st = { id: uid(), title: 'Start', sub: '', check: false, blocks: [] }; doc.stations.push(st); } return st; };
+  const station = (n) => { if (!st) { preN = n; hdN = 0; st = preSt = { id: uid(), title: 'Start', sub: '', check: false, blocks: [] }; doc.stations.push(st); } return st; };
   const push = (b, n) => { b.id = b.id || uid(); if (pendAnim && (b.type === 'text' || b.type === 'info')) b.anim = pendAnim; pendAnim = ''; if (pendHide) b.hide = true; pendHide = false; if (pendDeko) { b.deko = pendDeko; pendDeko = null; } station(n).blocks.push(b); };
   const flushPara = () => {
     if (!para.length) return; const n = para[0][1]; const L = para.map(x => x[0]); para = [];
@@ -561,6 +561,9 @@ export function parseText(src, env) {
       closeSec(); flushPara(); inHead = false; goalsMode = false;
       const t = m[1].replace(/^station\s*\d*\s*[:.–-]?\s*/i, '').trim();
       const [title, sub] = t.split(/\s+\|\s+/);
+      if (preSt && st === preSt && doc.stations.length === 1) { // Begrüßung o. Ä. vor der ersten Station: gehört an den Anfang dieser Station (keine eigene Station „Start“)
+        st.title = plainOf(title || 'Station'); st.sub = sub ? sub.trim() : ''; hdN = st.blocks.length; preSt = null; continue; }
+      preSt = null; hdN = 0;
       st = { id: uid(), title: plainOf(title || 'Station'), sub: sub ? sub.trim() : '', check: false, blocks: [] }; doc.stations.push(st); continue;
     }
     if (inHead && (m = l.match(/^([A-Za-zÄÖÜäöüß -]{3,24}):\s*(.*)$/))) {
@@ -588,9 +591,9 @@ export function parseText(src, env) {
       if (k === 'ziele' || k === 'lernziele') { goalsMode = true; if (v) doc.goals.push(inline(v)); continue; }
     }
     if (inHead && goalsMode && (m = l.match(/^[-•*]\s+(.+)$/))) { doc.goals.push(inline(m[1])); continue; }
-    if (st && !sec && !st.blocks.length && !para.length && (m = l.match(/^aufdecken:\s*(.+)$/i))) { if (/schritt/i.test(m[1])) st.step = true; else if (!/^(nein|aus|alles|sofort)$/i.test(m[1].trim())) H.warn(n, 'Aufdecken: „schrittweise“ (nächster Baustein erst, wenn die Aufgabe davor gelöst ist) oder weglassen.'); continue; }
-    if (st && !sec && !st.blocks.length && !para.length && (m = l.match(/^app:\s*(.+)$/i))) { const v = norm(m[1]); if (/^(aus|ausblenden|verbergen|verstecken|nein|volle breite)/.test(v)) st.appView = 'aus'; else if (/^(ein|einblenden|zeigen|ja|an)/.test(v)) st.appView = 'ein'; else H.warn(n, 'App: „ausblenden“ oder „einblenden“.'); continue; }
-    if (st && !sec && !st.blocks.length && !para.length && (m = l.match(/^animation:\s*(.+)$/i))) { const a = ANIM[norm(m[1])]; if (a) st.anim = a; else H.warn(n, 'Animation: tippen, einblenden, glitch oder leuchten.'); continue; }
+    if (st && !sec && st.blocks.length === hdN && !para.length && (m = l.match(/^aufdecken:\s*(.+)$/i))) { if (/schritt/i.test(m[1])) st.step = true; else if (!/^(nein|aus|alles|sofort)$/i.test(m[1].trim())) H.warn(n, 'Aufdecken: „schrittweise“ (nächster Baustein erst, wenn die Aufgabe davor gelöst ist) oder weglassen.'); continue; }
+    if (st && !sec && st.blocks.length === hdN && !para.length && (m = l.match(/^app:\s*(.+)$/i))) { const v = norm(m[1]); if (/^(aus|ausblenden|verbergen|verstecken|nein|volle breite)/.test(v)) st.appView = 'aus'; else if (/^(ein|einblenden|zeigen|ja|an)/.test(v)) st.appView = 'ein'; else H.warn(n, 'App: „ausblenden“ oder „einblenden“.'); continue; }
+    if (st && !sec && st.blocks.length === hdN && !para.length && (m = l.match(/^animation:\s*(.+)$/i))) { const a = ANIM[norm(m[1])]; if (a) st.anim = a; else H.warn(n, 'Animation: tippen, einblenden, glitch oder leuchten.'); continue; }
     if (/^\{\s*(ausgeblendet|verborgen|versteckt)\s*\}$/i.test(l)) { closeSec(); flushPara(); pendHide = true; continue; }
     if (st && (m = l.match(/^(stations?-?deko|deko)\s*:\s*(.+)$/i))) { // Schmuck im schmalen Streifen neben einer Station oder dem nächsten Baustein
       closeSec(); flushPara();
@@ -652,6 +655,7 @@ export function parseText(src, env) {
   closeSec(); flushPara();
   if (!doc.title) H.err(1, 'Titel fehlt – die erste Zeile sollte „# Titel“ sein.');
   if (!doc.stations.length) H.err(1, 'Keine Station gefunden – Stationen beginnen mit „## Station: Titel“.');
+  if (preSt) { const zl = String(lines[preN - 1] || '').trim(); H.warn(preN, `Inhalt ohne Station${zl ? ` („${zl.length > 50 ? zl.slice(0, 50) + ' …' : zl}“)` : ''} – eine Station „Start“ wurde angelegt.`); }
   doc.stations.forEach(s => { if (!s.blocks.length) s.blocks.push({ id: uid(), type: 'text', html: '' }); if (stepAll) s.step = true; });
   const all = doc.stations.flatMap(s => s.blocks);
   const stats = { stations: doc.stations.length, blocks: all.length, tasks: all.filter(b => CHECK_TYPES.includes(b.type) || (env.isCheck && env.isCheck(b))).length };
