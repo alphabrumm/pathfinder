@@ -4172,10 +4172,10 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const r = findBlock(id), cf = r && rwSetup(r.b); if (!cf) return; const b = r.b;
     if (rwOpen) { const same = rwOpen.id === id; rwClose(); if (same) return; } // derselbe Knopf schließt wieder
     let M; try { M = await loadRW(); } catch (e) { toast('Der Rechenweg konnte nicht geladen werden.'); return; }
-    if (!prog.rw) prog.rw = {};
+    if (!prog.rw) prog.rw = {}; if (solvedView && progReal) { progReal.rw = progReal.rw || {}; if (!prog.rw[id] && progReal.rw[id]) prog.rw[id] = progReal.rw[id]; } // Vorschau „gelöst“: Rechenweg bleibt benutzbar, notiert wird im echten Vorschau-Stand
     const mark = () => { const n = $(`.blk[data-id="${id}"] [data-rwn]`, lp), k = prog.rw[id]?.lines?.length || 0; if (n) n.textContent = k ? `(${k})` : ''; };
-    const api = M.openRechenweg({ dock: scroller, theme: lp, view: cf.view, guide: cf.guide, title: plain(b.title), text: plain(b.html), cfg: cf.cfg, state: prog.rw[id] || null, readonly: !!(PLAYER && opts.readonly) || solvedView,
-      onChange: s => { prog.rw[id] = s; mark(); clearTimeout(rwT); rwT = setTimeout(() => { if (PLAYER) progSave(); else prevSave(); }, 400); },
+    const api = M.openRechenweg({ dock: scroller, theme: lp, view: cf.view, guide: cf.guide, title: plain(b.title), text: plain(b.html), cfg: cf.cfg, state: prog.rw[id] || null, readonly: !!(PLAYER && opts.readonly),
+      onChange: s => { prog.rw[id] = s; if (solvedView && progReal) progReal.rw[id] = s; mark(); clearTimeout(rwT); rwT = setTimeout(() => { if (PLAYER) progSave(); else prevSave(); }, 400); },
       onResult: v => { const inp = $(`.blk[data-id="${id}"] [data-ans]`, lp); if (inp && !inp.disabled) { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); } },
       onClose: () => { if (rwOpen && rwOpen.api === api) rwOpen = null; } });
     rwOpen = { id, api };
