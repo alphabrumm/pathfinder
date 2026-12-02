@@ -260,8 +260,8 @@ export function relate(A, B, o = {}) {
 export const EQ = (l, r) => ({ l, r });
 const other = s => (s === 'l' ? 'r' : 'l');
 /** Operation auf beiden Seiten (noch nicht vereinfacht). op: '+', '-', '*', ':', 'sq', 'sqrt' */
-export function applyOp(eq, op, t) {
-  const f = x => (op === '+' ? add([x, clone(t)]) : op === '-' ? add([x, neg(clone(t))]) : op === '*' ? mul([x, clone(t)]) : op === ':' ? frac(x, clone(t)) : op === 'sq' ? pow(x, N(2)) : sqrt(x));
+export function applyOp(eq, op, t, vorne) { // vorne: Faktor davor schreiben (2·a statt a·2)
+  const f = x => (op === '+' ? add([x, clone(t)]) : op === '-' ? add([x, neg(clone(t))]) : op === '*' ? (vorne ? mul([clone(t), x]) : mul([x, clone(t)])) : op === ':' ? frac(x, clone(t)) : op === 'sq' ? pow(x, N(2)) : sqrt(x));
   return EQ(f(eq.l), f(eq.r));
 }
 export const opNote = (op, t) => (op === 'sq' ? '| ²' : op === 'sqrt' ? '| √' : '| ' + ({ '+': '+ ', '-': '− ', '*': '· ', ':': ': ' })[op] + toText(t, true));
@@ -442,7 +442,7 @@ export function toText(x, top) {
       case 'U': s = unitText(n.f); break;
       case '+': s = n.a.map((k, i) => (k.t === 'neg' ? (i ? ' − ' : '−') + go(k.x, 2) : (i ? ' + ' : '') + go(k, 2))).join(''); break;
       case 'neg': s = '−' + go(n.x, 3); break;
-      case '*': s = n.a.map((k, i) => { const prev = n.a[i - 1]; return (i ? (k.t === 'U' ? ' ' : prev.t === 'n' && k.t !== 'n' && !isQ(k) ? '' : '·') : '') + go(k, isQ(k) ? 0 : 4); }).join(''); break;
+      case '*': s = n.a.map((k, i) => { const prev = n.a[i - 1]; return (i ? (k.t === 'U' ? ' ' : prev.t === 'n' && k.t !== 'n' && k.t !== '/' && !isQ(k) ? '' : '·') : '') + go(k, isQ(k) ? 0 : 4); }).join(''); break;
       case '/': s = go(n.n, 3) + (n.inl ? ' : ' : '/') + go(n.d, 5); break;
       case '^': s = go(n.b, 6) + (n.e.t === 'n' && n.e.r.q === 1n && n.e.r.p === 2n ? '²' : n.e.t === 'n' && n.e.r.p === 3n && n.e.r.q === 1n ? '³' : '^' + go(n.e, 6)); break;
       case 'sqrt': s = '√(' + go(n.x, 0) + ')'; break;

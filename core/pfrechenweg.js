@@ -122,6 +122,9 @@ export const RW_CSS = `
 .rw-dd .dh { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--rink2); padding: 4px 8px 6px; display: flex; align-items: center; gap: 8px; }
 .rw-dlt { margin-left: auto; min-height: 34px; padding: 0 10px; border-radius: 9px; border: 1.5px solid var(--rline); background: var(--rcard); color: var(--rink); font: inherit; font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; cursor: pointer; }
 .rw-dlt[aria-pressed="true"] { background: var(--racc); border-color: var(--racc); color: #fff; } .rw-dd.dl .dsym::before { content: 'Δ'; }
+.rw-drop { display: inline-block; animation: rwdrop calc(.95s * var(--rwsp, 1)) cubic-bezier(.3, .7, .4, 1) both; border-radius: 5px; }
+.rw-o.rw-drop { white-space: pre; }
+@keyframes rwdrop { 0% { opacity: 0; transform: translateY(-1.7em); } 45% { opacity: 1; transform: translateY(0); background: rgba(253, 230, 138, .9); } 62% { transform: translateY(-.32em); } 78% { transform: translateY(0); } 88% { transform: translateY(-.08em); } 100% { transform: none; background: transparent; } }
 .rw-b.no { animation: rwcalc calc(.45s * var(--rwsp, 1)) 2; }
 .rw-chip.geg.open { border-style: dashed; border-color: var(--rwarn); } .rw-chip .q { color: var(--rwarn); font-weight: 700; }
 .rw-flr { display: flex; align-items: stretch; border-bottom: 1px solid var(--rline); } .rw-flr .rw-fl { border-bottom: 0; flex: 1; min-width: 0; }
@@ -503,6 +506,7 @@ export function openRechenweg(o = {}) {
       const OPS = [['+', '+'], ['-', '−'], ['*', '·'], [':', ':'], ['sq', 'x²'], ['sqrt', '√']], sg = GEF && !fop ? suggestion() : null;
       h += OPS.map(([k, n]) => `<button class="rw-b op${fop === k ? ' pulse' : ''}${sg && sg.op === k ? ' sug' : ''}" data-fop="${k}" title="${({ '+': 'Plus', '-': 'Minus', '*': 'Mal', ':': 'Geteilt', sq: 'Quadrieren', sqrt: 'Wurzel ziehen' })[k]}">${n}</button>`).join('');
       if (fop) {
+        if (fop !== 'sq' && fop !== 'sqrt' && !draft && !chip) h += `<button class="rw-b" data-a="beide" title="Auf beiden Seiten dieselbe Rechnung">Beide Seiten <b style="font:700 17px serif">${{ '+': '+', '-': '−', '*': '·', ':': ':' }[fop]}</b> …</button>`;
         if (FREI && fop !== 'sq' && fop !== 'sqrt') h += chip ? `<span class="rw-chipn" data-chip title="Ziehe die Zahl in die Gleichung">${K.toHtml(chip, '', { dec: K.hasUnits(chip) })}</span>` : `<button class="rw-b" data-a="fchip">${ic('plus')} neue Zahl</button>`;
         if (draft || usel.length) h += `<button class="rw-b good" data-a="fok">${ic('check')} Übernehmen</button>`;
         h += `<button class="rw-b" data-a="fx">${ic('x')} Abbrechen</button>`;
@@ -1090,10 +1094,23 @@ export function openRechenweg(o = {}) {
     kbOpen({ mode: 'expr', pad: { vars: K.varsOf(target) }, q: `<span class="rw-eqn">${K.toHtml(target, '', { dec: hasUnitsCtx() })}</span> =`, units: K.hasUnits(target), ok(x) { if (!K.sameExpr(target, x) && !approxSame(target, x)) return 'Das stimmt noch nicht. Rechne nochmal nach.'; if (K.toSrc(x) === K.toSrc(target)) return 'Fasse zusammen oder rechne aus.'; done(x, 'zusammengefasst'); } });
   }
   const approxSame = (a, b) => { try { return K.relate(K.EQ(K.V('z_0'), a), K.EQ(K.V('z_0'), b), { pos: false, tol: 3e-3 }) === 'ok' && K.hasUnits(a) === K.hasUnits(b); } catch (e) { return false; } };
+  /** „Beide Seiten“: die neue Rechnung fällt auf beiden Seiten von oben hinein (mit Rechenzeichen) */
+  function dropIn(op, t) {
+    const A = actLine(); if (!A) return; const shown = calcShow && calcShow.id === A.id ? calcShow.eq : eqOf(A), st0 = body.querySelector('.rw-line.act .rw-stage'); if (!shown || !st0) return;
+    const nt = op === '*' && t.t === '*' && !t.q ? t.a.length : op === '+' && t.t === '+' ? t.a.length : 1, D = [];
+    ['l', 'r'].forEach((s2, si) => { const x = shown[s2]; let idx = [];
+      if (op === '*' && x.t === '*') idx = [...Array(Math.min(nt, x.a.length)).keys()]; else if ((op === '+' || op === '-') && x.t === '+') idx = [...Array(Math.min(nt, x.a.length)).keys()].map(i => x.a.length - nt + i); else if (op === ':' && x.t === '/') idx = [1];
+      const els = idx.map(i => nodeEl(st0, pkey(s2, [i]))).filter(Boolean); if (!els.length) return;
+      if (op === '*') { const o = els[els.length - 1].nextElementSibling; if (o && o.classList.contains('rw-o')) els.push(o); } else if (op !== ':') { const o = els[0].previousElementSibling; if (o && o.classList.contains('rw-o')) els.unshift(o); }
+      els.forEach(e => { e.style.animationDelay = `calc(${si * .16}s * var(--rwsp, 1))`; D.push(e); }); });
+    if (!D.length) return;
+    if (calcShow && calcShow.id === A.id) { clearTimeout(calcT); const P = calcShow.paths; st0.querySelectorAll('.calc').forEach(e => e.classList.remove('calc')); calcT = setTimeout(() => { if (!calcShow) return; const s1 = body.querySelector('.rw-line.act .rw-stage'); P.forEach(k2 => s1 && nodeEl(s1, k2)?.classList.add('calc')); calcT = setTimeout(calcEnd, dur(1300)); }, dur(1150)); } // erst hineinfallen, dann ausrechnen
+    D.forEach(e => e.classList.add('rw-drop'));
+  }
   function doOp(op) {
     const A = actLine(), eq = eqOf(A); if (!eq) return;
     if (op === 'sq' || op === 'sqrt') { derived(K.applyOp(eq, op), K.opNote(op)); ev('operation'); return; }
-    const run = t => { if (op === ':' && K.isZero(t)) return 'Durch 0 kann man nicht teilen.'; if (op === '*' && K.isZero(t)) return 'Mal 0 macht aus jeder Gleichung 0 = 0.'; derived(K.applyOp(eq, op, t), K.opNote(op, t)); ev('operation'); };
+    const run = t => { if (op === ':' && K.isZero(t)) return 'Durch 0 kann man nicht teilen.'; if (op === '*' && K.isZero(t)) return 'Mal 0 macht aus jeder Gleichung 0 = 0.'; const n = S.lines.length; derived(K.applyOp(eq, op, t, true), K.opNote(op, t)); if (S.lines.length === n) return; ev('operation'); ev('beide-seiten'); setTimeout(() => dropIn(op, t), 0); };
     kbOpen({ mode: 'expr', q: `Auf beiden Seiten <b style="font:700 19px serif">${{ '+': '+', '-': '−', '*': '·', ':': ':' }[op]}</b>`, units: hasUnitsCtx(), ok: run });
   }
   function act(a, btn) {
@@ -1118,6 +1135,7 @@ export function openRechenweg(o = {}) {
     if (!eq) return;
     if (a === 'unlink') { if (openG >= 0) { groups.splice(openG, 1); openG = -1; sel = []; saveG(); draw(); } return; }
     if (a === 'fx') { fReset(); draw(); return; }
+    if (a === 'beide') { const op = fop; fReset(); draw(); return doOp(op); }
     if (a === 'fchip') return kbOpen({ mode: 'expr', q: 'Neue Zahl oder neuer Term zum Hineinziehen', units: hasUnitsCtx(), ok(x) { chip = x; draw(); } });
     if (a === 'fok') { const A2 = actLine(), e2 = usel.length ? unaryEq() : draft; if (!e2) return; const note = usel.length ? K.opNote(fop) : K.opNote(fop, chip); snap(); fReset(); addLine(e2, note, 'frei', A2 && A2.id); ev('operation'); return; }
     if (a === 'combine') return combine();
