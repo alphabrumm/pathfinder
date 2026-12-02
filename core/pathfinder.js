@@ -215,6 +215,11 @@ const loadRW = () => RWM ? Promise.resolve(RWM) : (async () => { const a = docum
   if (a && c) { globalThis.__pfRwCore = blob(c.textContent); RWM = await import(blob(a.textContent)); } else RWM = await import(modUrl('pfrechenweg.js')); return RWM; })();
 const RW_MINT = /mathe|physik|chemie|informatik|natur|technik|biologie|\bnut\b|\bmint\b/i;
 const RW_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:5px"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h4M8 16h2M12 16h4"/></svg>';
+/** Formelzeichen in Titeln (schon maskiert): v_{End}, v_Anfang, E_kin, m/s^2 → <sub>/<sup> (wie im Text; snake_case bleibt) */
+const subSupT = h => String(h).replace(/([\p{L}\p{N})\]])_\{([^{}]{1,24})\}/gu, '$1<sub>$2</sub>')
+  .replace(/(^|[^\p{L}\p{N}_\\&#;])(\p{L})_(\p{L}[\p{L}\p{N}]{1,23})(?![\p{L}\p{N}_])/gu, '$1$2<sub>$3</sub>')
+  .replace(/([\p{L}\p{N})])_([\p{L}\p{N}])(?![\p{L}\p{N}])/gu, '$1<sub>$2</sub>')
+  .replace(/([\p{L}\p{N})\]])\^\{([^{}]{1,24})\}/gu, '$1<sup>$2</sup>').replace(/([\p{L}\p{N})])\^(-?\p{N}+|\p{L})(?![\p{L}\p{N}])/gu, '$1<sup>$2</sup>');
 /** Text einer Karte (Zuordnen, Sortieren, Satzpuzzle) oder eines Titels: Formeln $…$ als MathML, sonst nur maskiert */
 const txH = t => { t = String(t ?? ''); if (!TEXM || !t.includes('$')) return esc(t);
   const re = new RegExp(TEXM.TEX_RE.source, 'g'); let out = '', last = 0, m;
@@ -610,7 +615,7 @@ export function startPathFinder(opts = {}) {
   const E = () => mode === 'edit';
   /** tex: Feld mit reinem Text, in dem Formeln $…$ stehen dürfen – zeigt sie als Formel, beim Antippen den Text zum Bearbeiten */
   function ce(path, val, ph, { rich = false, tag = 'div', cls = '', anim = '', key = '', tex = false } = {}) {
-    if (!E()) return `<${tag}${cls ? ` class="${cls}"` : ''}${anim ? ` data-anim="${anim}" data-ak="${esc(key || path)}"` : ''}>${rich ? (val || '') : tex ? txH(val) : esc(val)}</${tag}>`;
+    if (!E()) { const pl = tex ? txH(val) : esc(val); return `<${tag}${cls ? ` class="${cls}"` : ''}${anim ? ` data-anim="${anim}" data-ak="${esc(key || path)}"` : ''}>${rich ? (val || '') : /(^|\.)(title|sub|subtitle)$/.test(path) ? subSupT(pl) : pl}</${tag}>`; }
     return `<${tag} class="${cls}" contenteditable="true" data-f="${path}"${rich ? ' data-rich="1"' : ''}${tex ? ` data-tex="1" data-raw="${esc(val ?? '')}"` : ''}${anim ? ` data-anim-ed="${ANIMS[anim] || anim}"` : ''} data-ph="${esc(ph)}" spellcheck="true">${rich ? (val || '') : tex ? txH(val) : esc(val)}</${tag}>`;
   }
 
