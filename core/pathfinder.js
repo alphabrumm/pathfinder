@@ -1519,16 +1519,21 @@ export function startPathFinder(opts = {}) {
   }
   /** Foto verarbeiten und fragen, ob alles gut erkennbar ist; erst dann wird es die Antwort */
   async function handTake(id, file) {
-    let mode = 'bw', res;
+    let mode = 'bw', res, rq = 0; // rq: Vierteldrehungen im Uhrzeigersinn
     const cr = { l: 0, t: 0, r: 1, b: 1 }; // Zuschnitt als Anteil der Bildbreite/-höhe
+    const ROT = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${d < 0 ? ' style="transform:scaleX(-1)"' : ''}><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>`;
     const ov = document.createElement('div'); ov.className = 'lp-hand-dlg'; ov.innerHTML = '<div class="box"><p class="wait">Foto wird aufbereitet …</p></div>'; lp.append(ov);
     const close = () => ov.remove();
     const place = () => { const c = $('.cbox', ov); if (c) Object.assign(c.style, { left: cr.l * 100 + '%', top: cr.t * 100 + '%', width: (cr.r - cr.l) * 100 + '%', height: (cr.b - cr.t) * 100 + '%' }); };
     const draw = async () => {
-      try { res = await (await import(modUrl('pfscan.js'))).scanPhoto(file, { mode }); }
+      try { const S = await import(modUrl('pfscan.js')); res = await S.scanPhoto(file, { mode }); if (rq) res = await S.rotScan(res, rq); }
       catch (e) { ov.querySelector('.box').innerHTML = `<p>${esc(e.message || 'Das Foto ließ sich nicht verarbeiten.')}</p><div class="btns"><button type="button" class="lp-btn" data-x="no">Schließen</button></div>`; return; }
+      show();
+    };
+    const show = () => {
       ov.querySelector('.box').innerHTML = `<b>Schneide das Bild zu</b>
         <p class="help">Ziehe die blinkenden Griffe links, rechts, oben und unten, bis nur noch deine Lösung zu sehen ist – alles andere wird weggeschnitten.</p>
+        <div class="rots"><button type="button" class="lp-btn alt" data-x="rl" title="Nach links drehen" aria-label="Foto nach links drehen">${ROT(-1)}<span>Links drehen</span></button><button type="button" class="lp-btn alt" data-x="rr" title="Nach rechts drehen" aria-label="Foto nach rechts drehen">${ROT(1)}<span>Rechts drehen</span></button></div>
         <div class="pic"><div class="crop"><img src="${res.img}" alt="Aufbereitetes Foto" draggable="false"><div class="cbox"><i data-h="l" aria-label="linker Rand"></i><i data-h="r" aria-label="rechter Rand"></i><i data-h="t" aria-label="oberer Rand"></i><i data-h="b" aria-label="unterer Rand"></i></div></div></div>
         <p class="help"><b>Ist dann alles gut erkennbar?</b> Prüfe, ob du jede Zeile lesen kannst. Sonst fotografiere noch einmal – gerade von oben, mit gutem Licht, ohne Schatten.</p>
         <div class="btns"><button type="button" class="lp-btn alt" data-x="mode">${mode === 'bw' ? 'Graustufen versuchen (blasse Schrift)' : 'Schwarz-Weiß versuchen'}</button><button type="button" class="lp-btn alt" data-x="no">Neu fotografieren</button><button type="button" class="lp-btn" data-x="ok">Ja, gut lesbar – verwenden</button></div>`;
@@ -1551,6 +1556,10 @@ export function startPathFinder(opts = {}) {
     ov.onclick = async e => {
       const x = e.target.closest('[data-x]')?.dataset.x; if (!x) return;
       if (x === 'mode') { mode = mode === 'bw' ? 'gray' : 'bw'; ov.querySelector('.box').innerHTML = '<p class="wait">Foto wird aufbereitet …</p>'; await draw(); return; }
+      if ((x === 'rl' || x === 'rr') && res) { // drehen: Zuschnitt beginnt danach wieder beim ganzen Bild
+        const d = x === 'rr' ? 1 : -1; rq = (rq + d + 4) % 4; ov.querySelectorAll('[data-x]').forEach(b => { b.disabled = true; });
+        try { res = await (await import(modUrl('pfscan.js'))).rotScan(res, d); } catch (er) { }
+        Object.assign(cr, { l: 0, t: 0, r: 1, b: 1 }); show(); return; }
       if (x === 'ok' && res && !EXAM_DONE()) {
         let out = res;
         try { out = await (await import(modUrl('pfscan.js'))).cropScan(res, cr); } catch (er) { /* dann ungeschnitten */ }

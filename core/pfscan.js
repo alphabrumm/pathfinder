@@ -59,3 +59,14 @@ export async function cropScan(res, c) {
   const img = await new Promise((r, j) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = j; fr.readAsDataURL(blob); });
   return { img, w, h, mode: res.mode, kb: Math.round(blob.size / 1024) };
 }
+/** Ergebnis von scanPhoto um q Vierteldrehungen drehen (1 = 90° im Uhrzeigersinn, -1 = gegen den Uhrzeigersinn) – gleiches Format */
+export async function rotScan(res, q) {
+  q = ((q % 4) + 4) % 4; if (!q) return res;
+  const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Bild')); i.src = res.img; });
+  const odd = q % 2 === 1, w = odd ? im.height : im.width, h = odd ? im.width : im.height;
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+  g.translate(w / 2, h / 2); g.rotate(q * Math.PI / 2); g.drawImage(im, -im.width / 2, -im.height / 2);
+  const blob = await new Promise(r => cv.toBlob(r, res.mode === 'gray' ? 'image/jpeg' : 'image/png', 0.72));
+  const img = await new Promise((r, j) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = j; fr.readAsDataURL(blob); });
+  return { img, w, h, mode: res.mode, kb: Math.round(blob.size / 1024) };
+}
