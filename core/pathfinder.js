@@ -3024,11 +3024,11 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   let kiBasis = null; const basisOf = () => kiBasis;
   /** Angaben aus dem KI-Dialog → Beschreibung für den Prompt */
   /** gewählte App-Umsetzung im KI-Dialog (nur Lernpfade; Liste kommt vom Host: opts.kiApps) */
-  function kiAppOf(info) {
+  function kiAppOf(info, loose = false) {
     if (info.art === 'pruefung' && info.proj) { const e = (opts.examApps || []).find(x => x.id === info.proj); return e && kiAppFits(e, info) ? e : null; } // Prüfung mit App-Aufgaben
     if (!['lernpfad', 'challenge'].includes(info.art || 'lernpfad') || !info.proj) return null; // Lernpfad oder Challenge mit App
     const a = (opts.kiApps || []).find(x => x.id === info.proj && x.ready !== false);
-    return a && kiAppFits(a, info) ? a : null;
+    return a && (kiAppFits(a, info) || loose) ? a : null; // loose: beim Öffnen der KI-Antwort zählt die Wahl aus Schritt 2, auch wenn Fach/Jahrgang inzwischen anders sind
   }
   /** „Weitere Aufgabenarten · 2 gewählt“ im KI-Dialog */
   function kiMoreN() { const n = $('#kiMoreN'); if (!n) return; const k = $$('#kiMore [data-kty]').filter(x => x.checked && !x.closest('[hidden]')).length; n.textContent = k ? '· ' + k + ' gewählt' : ''; }
@@ -3421,7 +3421,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     if (info.art === 'jpad') { info.art = 'lernpfad'; info.proj = 'jpad'; } // ältere Angaben
     if (info.proj === 'java') info.proj = 'jpad';
     if (!formOk(info.art || 'lernpfad')) info.art = FORMS_OK.find(f => f !== 'befragung') || 'lernpfad';
-    const asApp = () => JP ? kiAppOf(info) : null;
+    const asApp = (loose = false) => JP ? kiAppOf(info, loose) : null;
     if (pre.fach) {
       const f = String(pre.fach).trim(), hit = L.FAECHER.find(x => x.toLowerCase() === f.toLowerCase()) || '*';
       if (hit !== info.fsel || (hit === '*' && info.ffrei !== f)) { info.lb = ''; info.inh = []; }
@@ -3568,6 +3568,16 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       res.innerHTML = (errors.length ? `<div class="bad">✗ ${errors.length} Fehler – bitte korrigieren (oder die KI bitten, es zu korrigieren):</div><ul>${errors.map(e => `<li>Zeile ${e.n}: ${esc(e.m)}</li>`).join('')}</ul>${direct ? '<div class="ki-btns"><button class="lp-btn" data-direct="fix">⚡ Von Claude beheben lassen</button></div>' : ''}` : `<div class="good">✓ Erkannt: „${esc(parsed.doc.title)}“ · ${stats.stations} Station${stats.stations === 1 ? '' : 'en'} · ${stats.blocks} Bausteine · ${stats.tasks} Aufgabe${stats.tasks === 1 ? '' : 'n'}${stats.images ? ` · ${stats.images} Bild${stats.images === 1 ? '' : 'er'}` : ''}</div>`)
         + (warnings.length ? `<div class="warn">Hinweise:</div><ul>${warnings.map(e => `<li>Zeile ${e.n}: ${esc(e.m)}</li>`).join('')}</ul>` : '');
       openB.disabled = !!errors.length;
+      // App-Aufgaben, aber keine App gewählt (z. B. Seite zwischendurch neu geladen): nachfragen statt die App stillschweigend wegzulassen
+      if (!errors.length && JP && info.art !== 'pruefung' && !asApp(true) && parsed.doc.stations.some(st => st.blocks.some(b => b.type === 'apptask'))) {
+        const A = (opts.kiApps || []).filter(a => a.ready !== false && a.id !== 'jpad');
+        if (A.length) {
+          res.insertAdjacentHTML('beforeend', `<div class="warn">Diese Antwort enthält App-Aufgaben. Zu welcher App gehören sie? Dann steht die App links neben ${info.art === 'challenge' ? 'der Challenge' : 'dem Lernpfad'}.</div>
+            <select id="kiAppPick" class="ki-apppick" style="min-height:44px;font:inherit;margin:4px 0 8px"><option value="">– bitte wählen –</option>${A.map(a => `<option value="${esc(a.id)}">${a.icon ? esc(a.icon) + ' ' : ''}${esc(a.name)}</option>`).join('')}<option value="-">ohne App (App-Aufgaben lassen sich dann nicht lösen)</option></select>`);
+          openB.disabled = true;
+          $('#kiAppPick', el).onchange = ev => { const v = ev.target.value; info.proj = v && v !== '-' ? v : ''; openB.disabled = !v; };
+        }
+      }
       // Bilder wirklich laden – erfundenes Base64 fällt erst hier auf
       const my = ++tok, bad = [];
       imgCheck = Promise.all((parsed.images || []).map(im => new Promise(ok => { const x = new Image(); x.onload = () => ok(); x.onerror = () => { bad.push(im); ok(); }; x.src = im.src; }))).then(() => {
@@ -3656,7 +3666,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (t.dataset.copy === 'show') { const pre = document.createElement('pre'); pre.className = 'ki-fmt'; pre.textContent = T.formatHelp(env); t.closest('.ki-btns').after(pre); t.remove(); }
       if (t.id === 'kiOpen' && parsed && !parsed.errors.length) {
         const d = parsed.doc, pi = kiPromptInfo(info, L); if (!plain(d.kicker || '').trim()) d.kicker = esc(pi.kopf); applyLook(d, info.look, info);
-        const app0 = asApp(), app = app0 && info.art !== 'pruefung' ? app0 : null; if (app) { d.form = 'lernpfad'; delete d.exam; }
+        const app0 = asApp(true), app = app0 && info.art !== 'pruefung' ? app0 : null; if (app) { d.form = app.id !== 'jpad' && (d.form === 'challenge' || info.art === 'challenge') ? 'challenge' : 'lernpfad'; delete d.exam; } // Challenge bleibt Challenge, nur JPad braucht einen Lernpfad
         if (app0 && info.art === 'pruefung') d.stations.forEach(s => s.blocks.forEach(b => { if (b.type === 'apptask') { b.app = app0.id; delete b.event; delete b.xp; } })); // Prüfung mit App-Aufgaben
         if (d.form !== 'pruefung' && d.form !== 'befragung' && (pi.fach || info.jg)) { // Einordnung aus dem KI-Dialog übernehmen
           const lb = L.lernbereiche(info.fsel, +info.jg || 0).find(x => x.id === info.lb);
