@@ -145,6 +145,8 @@ export const RW_CSS = `
 .rw-kbh .rw-kx { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent; color: var(--rink2); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .rw-kbh .rw-kx:hover { background: var(--rbg); } .rw-kb.drag .rw-kbh { cursor: grabbing; } .rw-kb.drag { animation: none; }
 .rw-k.w5 { grid-column: span 5; }
+.rw-ph { display: inline-block; min-width: .7em; text-align: center; color: var(--racc); font-weight: 700; animation: rwph calc(1.1s * var(--rwsp, 1)) ease-in-out infinite; } .rw-ph2 { color: var(--rink2); opacity: .55; font-size: .85em; }
+@keyframes rwph { 50% { opacity: .2; transform: scale(.85); } }
 .rw-kb.up { animation: rwkbup calc(.28s * var(--rwsp, 1)) ease-out; }
 @keyframes rwkbin { from { opacity: 0; transform: translateY(10px) scale(.96); } }
 @keyframes rwkbup { from { opacity: .3; transform: translateY(28px); } }
@@ -368,10 +370,10 @@ export function openRechenweg(o = {}) {
   /** Größen zum Auswählen (Lernpfad: cfg.groessen, sonst je Dimension das übliche Zeichen); passende zur Einheit zuerst */
   function grList(u) {
     let L = (cfg.groessen || []).map(x => String(x).trim()).filter(Boolean); if (!L.length) L = DIMS.map(d => d[1][0]);
-    const D = u ? dimOf(u) : null, it = [...new Set(L)].map(sy => { const d = symDim(sy); return { s: sy, name: d ? (sy.startsWith('Δ') ? 'Änderung: ' : '') + d[2] : '', fit: !D || !d || d === D }; });
+    const D = u ? dimOf(u) : null, it = [...new Set(L)].map(sy => { const d = symDim(sy); return { s: sy, name: d ? (sy.startsWith('Δ') ? 'Delta ' : '') + d[2] : '', fit: !D || !d || d === D }; });
     return D ? [...it.filter(x => x.fit), ...it.filter(x => !x.fit)] : it;
   }
-  /** Größe wählen (mit Schalter „Δ Änderung“) */
+  /** Größe wählen (mit Schalter „Δ Delta“) */
   function pickSym(anchor, title, u, cb) { const L = grList(u); dropdown(anchor, title, L.map(x => `<span class="rw-eqn" style="font-size:18px;padding:0">${itemSym(x.s)}</span>${x.name ? `<small>${esc(x.name)}</small>` : ''}`), (i, b, dl) => { if (i < 0) return; closePop(); cb(withD(L[i].s, dl)); }, '', { delta: true }); }
   /** Wert aus der Angabe für eine offene Größe wählen (alle Zahlen mit Einheit aus dem Text, auch überflüssige) */
   function pickVal(anchor, i) {
@@ -407,13 +409,13 @@ export function openRechenweg(o = {}) {
     if (wd) wd[1].forEach(sy => add(sy, K.unitText(K.parseUnit(want).f), wd[2]));
     for (const d of DIMS) if (WORDS[d[2]] && WORDS[d[2]].test(t)) d[1].slice(0, 1).forEach(sy => add(sy, wd && wd === d ? K.unitText(K.parseUnit(want).f) : d[3], d[2]));
     const vs = new Set(); taskFormeln().forEach(f => [...K.varsOf(f.eq.l), ...K.varsOf(f.eq.r)].forEach(v => vs.add(v))); S.lines.forEach(l => { const e = eqOf(l); if (e) [...K.varsOf(e.l), ...K.varsOf(e.r)].forEach(v => vs.add(v)); });
-    for (const v of vs) { const d = symDim(v); add(v, d ? d[3] : '', d ? (String(v).startsWith('Δ') ? 'Änderung: ' : '') + d[2] : ''); }
+    for (const v of vs) { const d = symDim(v); add(v, d ? d[3] : '', d ? (String(v).startsWith('Δ') ? 'Delta ' : '') + d[2] : ''); }
     return out.slice(0, 10);
   }
   /** kleine Liste direkt unter einer Pille */
   function dropdown(anchor, title, items, onPick, more, dopt = {}) {
     closePop(); const r = anchor.getBoundingClientRect(), er = el.getBoundingClientRect(); popEl = document.createElement('div'); popEl.className = 'rw-dd'; let dl = false;
-    popEl.innerHTML = `<div class="dh"><span>${esc(title)}</span>${dopt.delta ? '<button class="rw-dlt" data-dlt aria-pressed="false" title="Größe als Änderung markieren">Δ Änderung</button>' : ''}</div>${items.length ? items.map((it, i) => `<button class="rw-ddi" data-i="${i}">${it}</button>`).join('') : '<div class="rw-ddn">Keine Vorschläge.</div>'}${more ? `<button class="rw-ddi more" data-more="1">${esc(more)}</button>` : ''}`;
+    popEl.innerHTML = `<div class="dh"><span>${esc(title)}</span>${dopt.delta ? '<button class="rw-dlt" data-dlt aria-pressed="false" title="Delta vor die Größe setzen (Δt, Δv …)">Δ Delta</button>' : ''}</div>${items.length ? items.map((it, i) => `<button class="rw-ddi" data-i="${i}">${it}</button>`).join('') : '<div class="rw-ddn">Keine Vorschläge.</div>'}${more ? `<button class="rw-ddi more" data-more="1">${esc(more)}</button>` : ''}`;
     popEl.style.left = Math.max(6, Math.min(r.left - er.left, er.width - 270)) + 'px'; popEl.style.top = (r.bottom - er.top + 6) + 'px'; el.appendChild(popEl);
     popEl.addEventListener('click', e => { const t0 = e.target.closest('[data-dlt]'); if (t0) { dl = !dl; t0.setAttribute('aria-pressed', String(dl)); popEl.classList.toggle('dl', dl); return; } const b = e.target.closest('[data-i]'); if (b) { onPick(+b.dataset.i, b, dl); return; } if (e.target.closest('[data-more]')) { closePop(); more && onPick(-1); } });
     setTimeout(() => { const off = e => { if (popEl && !popEl.contains(e.target) && !anchor.contains(e.target)) { closePop(); document.removeEventListener('pointerdown', off, true); } }; document.addEventListener('pointerdown', off, true); }, 0);
@@ -1373,10 +1375,10 @@ export function openRechenweg(o = {}) {
       keys = L.map(c => K8(c, 'v:' + c, 'v')).join('') + K8('abc', 'abc:1', 'sm' + (kb.abc === 1 ? ' on' : '')) + K8('ABC', 'abc:2', 'sm' + (kb.abc === 2 ? ' on' : '')) + K8('αβγ', 'abc:3', 'sm' + (kb.abc === 3 ? ' on' : '')) + K8('Index', 'idx', 'sm' + (kb.idx ? ' on' : ''), 'Tiefgestellt schreiben') + K8('=', 'o:=', 'o') + K8('123', 'abc:0', 'sm') + K8(ic('back'), 'bs', '', 'Löschen') + K8('Abbrechen', 'esc', 'sm w2');
     } else if (!kb.full && !kb.pad) { // kompakt (schwebend rechts unten an der Zeile): Ziffern, Grundrechenarten, Größen und Einheiten oben – „mehr …“ zeigt das ganze Pad unten
       const eqm = !(kb.mode === 'expr' || kb.mode === 'gap'), MORE = c => K8('mehr …', 'more', 'sm ' + c, 'Alle Tasten: Buchstaben, Klammern, Bruch, Hochzahl, Wurzel, Einheiten'), OK = c => K8(ic('check'), 'ok', 'ok ' + c, 'Fertig');
-      if (kb.mode === 'ges') keys = K8('Δ', 'v:Δ', 'v', 'Änderung (Δt, Δv …)') + K8(ic('back'), 'bs', '', 'Löschen') + MORE('w3') + OK('w5'); // Gesucht: Größe (mit Δ) und Einheit
-      else if (kb.mode === 'geg') keys = K8('7', '7') + K8('8', '8') + K8('9', '9') + K8('=', 'o:=', 'o') + K8('Δ', 'v:Δ', 'v', 'Änderung (Δt, Δv …)') // Gegeben: s = 120 m
-        + K8('4', '4') + K8('5', '5') + K8('6', '6') + K8('−', 'o:-', 'o', 'Minus (negativer Wert)') + K8(ic('back'), 'bs', '', 'Löschen')
-        + K8('1', '1') + K8('2', '2') + K8('3', '3') + K8('0', '0') + K8(',', ',') + MORE('w3') + OK('w2');
+      if (kb.mode === 'ges') keys = K8('Δ', 'v:Δ', 'v', 'Delta (Δt, Δv …)') + K8(ic('back'), 'bs', '', 'Löschen') + MORE('w3') + OK('w5'); // Gesucht: Größe (mit Δ) und Einheit
+      else if (kb.mode === 'geg') keys = K8('7', '7') + K8('8', '8') + K8('9', '9') + K8('Δ', 'v:Δ', 'v', 'Delta (Δt, Δv …)') + K8(ic('back'), 'bs', '', 'Löschen') // Gegeben: „s = 120 m“ – das „=“ setzt die App
+        + K8('4', '4') + K8('5', '5') + K8('6', '6') + K8('−', 'o:-', 'o', 'Minus (negativer Wert)') + K8(',', ',')
+        + K8('1', '1') + K8('2', '2') + K8('3', '3') + K8('0', '0', 'w2') + MORE('w3') + OK('w2');
       else keys = K8('7', '7') + K8('8', '8') + K8('9', '9') + K8('+', 'o:+', 'o') + K8('−', 'o:-', 'o') + K8('4', '4') + K8('5', '5') + K8('6', '6') + K8('·', 'o:*', 'o') + K8(':', 'o::', 'o')
         + K8('1', '1') + K8('2', '2') + K8('3', '3') + K8('0', '0') + K8(',', ',') + (eqm ? K8('=', 'o:=', 'o') + K8(ic('back'), 'bs', '', 'Löschen') : K8(ic('back'), 'bs', 'w2', 'Löschen')) + MORE(eqm ? 'w2' : 'w2') + OK('');
     } else keys = K8('7', '7') + K8('8', '8') + K8('9', '9') + K8('+', 'o:+', 'o') + K8('−', 'o:-', 'o') + K8('(', 'o:(', 'o') + K8(')', 'o:)', 'o') + K8(ic('back'), 'bs', '', 'Löschen')
@@ -1391,8 +1393,8 @@ export function openRechenweg(o = {}) {
       kbEl.classList.add('pad'); } else kbEl.classList.remove('pad');
     const fl0 = !kb.full && !kb.pad && !kb.abc;
     kbEl.innerHTML = `${fl0 ? `<div class="rw-kbh" data-kbh><span class="q">${kb.q || ''}</span><button class="rw-kx" data-key="esc" aria-label="Abbrechen" title="Abbrechen">${ic('x')}</button></div>` : `<div class="rw-kq">${kb.q || ''}</div>`}
-      <div class="rw-in" data-in>${kb.tokens.map((t, i) => (i === kb.car ? '<span class="rw-car"></span>' : '') + `<span class="rw-tk ${t.k === 'o' ? 'o' : ''}" data-ti="${i}">${tkHtml(t)}</span>`).join('')}${kb.car >= kb.tokens.length ? '<span class="rw-car"></span>' : ''}</div>
-      <div class="rw-pv">${r.html ? `<span class="rw-eqn">${r.html}</span>` : ''}<span class="err">${esc(kb.err || (kb.tokens.length ? r.err || '' : ''))}</span></div>
+      <div class="rw-in" data-in>${inHtml()}</div>
+      <div class="rw-pv">${r.html ? `<span class="rw-eqn">${r.html}</span>` : ''}<span class="err">${esc(kb.err || (kb.tokens.length && !((kb.mode === 'geg' || kb.mode === 'ges') && !kb.abc) ? r.err || '' : ''))}</span></div>
       ${(V.length || kb.units) && !kb.pad ? padRow(kb.mode === 'geg' || kb.mode === 'ges' ? gegVars(V) : V) : ''}
       <div class="rw-keys">${keys}</div>`;
     const flt = !kb.full && !kb.pad && !kb.abc; kbEl.classList.toggle('flt', flt); if (kb.grow) { kb.grow = false; kbEl.classList.remove('up'); void kbEl.offsetWidth; kbEl.classList.add('up'); }
@@ -1410,6 +1412,37 @@ export function openRechenweg(o = {}) {
     // Platz unter der Zeile: direkt darunter (die Gleichung bleibt frei); sonst rechts unten an der Zeile, nach oben wachsend
     const below = er.bottom - lb - 6 - h; kbEl.style.bottom = (below >= 8 ? below : Math.max(8, Math.min(er.bottom - lb - 6, er.height - h - 8))) + 'px';
   }
+  /** Gegeben „Größe = Wert Einheit“ und Gesucht „Größe in Einheit“: Größe immer links, das „=“ setzt die App und lässt sich nicht löschen → true, wenn erledigt */
+  function gegKey(key) {
+    const T = kb.tokens, isSym = key.startsWith('v:') && key !== 'v:Δ', eq = () => T.findIndex(t => t.k === 'o' && t.v === '='), left = () => { const e = eq(); return e < 0 ? (kb.mode === 'ges' ? T.filter(t => t.k === 'v') : T.slice()) : T.slice(0, e); };
+    const dPend = () => { const L = left(); return L.length === 1 && L[0].k === 'v' && L[0].v === 'Δ'; };
+    if (key === 'v:Δ') { const L = left(), v0 = L.find(t => t.k === 'v'); if (!v0) { T.unshift({ k: 'v', v: 'Δ', pre: 1 }); kb.car = T.length; } else if (v0.v === 'Δ') { T.splice(T.indexOf(v0), 1); kb.car = Math.min(kb.car, T.length); } else v0.v = v0.v.startsWith('Δ') ? v0.v.slice(1) : 'Δ' + v0.v; return true; }
+    if (isSym) { const n = key.slice(2), d = dPend(), vt = { k: 'v', v: d && !n.startsWith('Δ') ? 'Δ' + n : n };
+      if (kb.mode === 'ges') { const i = T.findIndex(t => t.k === 'v'); if (i >= 0) T.splice(i, 1, vt); else T.unshift(vt); kb.car = T.length; return true; }
+      const e = eq(); if (e < 0) { T.length = 0; T.push(vt, { k: 'o', v: '=' }); } else T.splice(0, e, vt); kb.car = T.length; return true; }
+    if (kb.mode === 'ges') { if (key.startsWith('u:')) { const pu = K.parseUnit(key.slice(2)); if (!pu) return true; const i = T.findIndex(t => t.k === 'U'); if (i >= 0) T.splice(i, 1, { k: 'U', f: pu.f }); else T.push({ k: 'U', f: pu.f }); kb.car = T.length; return true; }
+      if (key === 'bs') { if (T.length) { T.pop(); kb.car = T.length; } return true; } return false; }
+    const isVal = /^[0-9]$/.test(key) || key === ',' || key === 'o:-' || key.startsWith('u:');
+    if (isVal && eq() < 0) { const L = left(); T.length = 0; T.push(...L.filter(t => t.k === 'v'), { k: 'o', v: '=' }); kb.car = T.length; return false; } // Wert zuerst: steht rechts vom „=“, links pulsiert das ?
+    if (key === 'o:=') { if (eq() < 0) { T.push({ k: 'o', v: '=' }); kb.car = T.length; } return true; }
+    if (key === 'bs') { const e = eq(); if (e >= 0 && kb.car === e + 1) { T.splice(0, e); kb.car = T.findIndex(t => t.k === 'o' && t.v === '=') + 1; if (T.length === 1) { T.length = 0; kb.car = 0; } return true; } } // das „=“ bleibt; Löschen davor nimmt die Größe weg
+    return false;
+  }
+  /** Eingabefeld; bei Gegeben/Gesucht mit pulsierenden Platzhaltern: „? = ?“ bzw. „? in ?“ */
+  function inHtml() {
+    const T = kb.tokens, car = i => (i === kb.car ? '<span class="rw-car"></span>' : ''), tk = (t, i) => car(i) + `<span class="rw-tk ${t.k === 'o' ? 'o' : ''}" data-ti="${i}">${tkHtml(t)}</span>`, PH = '<span class="rw-ph">?</span>';
+    const end = kb.car >= T.length ? '<span class="rw-car"></span>' : '';
+    if (kb.mode === 'geg' && !kb.abc) {
+      const e = T.findIndex(t => t.k === 'o' && t.v === '='), hasSym = (e < 0 ? T : T.slice(0, e)).some(t => t.k === 'v' && t.v !== 'Δ');
+      if (e < 0) return T.map(tk).join('') + (hasSym ? '' : PH) + end;
+      return T.slice(0, e).map(tk).join('') + (hasSym ? '' : PH) + tk(T[e], e) + T.slice(e + 1).map((t, j) => tk(t, e + 1 + j)).join('') + (e === T.length - 1 ? end + PH : end);
+    }
+    if (kb.mode === 'ges' && !kb.abc) {
+      const hasSym = T.some(t => t.k === 'v' && t.v !== 'Δ'), u = T.findIndex(t => t.k === 'U');
+      return T.map((t, i) => (i === u ? '<span class="rw-tk o"> in </span>' : '') + tk(t, i)).join('') + (hasSym ? '' : PH) + end + (u < 0 ? '<span class="rw-ph2"> in ?</span>' : '');
+    }
+    return T.map(tk).join('') + end;
+  }
   /** Größen für Gegeben/Gesucht: die der Lernpfad vorgibt (Rechenweg-Größen), sonst die aus Formeln und Rechenweg */
   const gegVars = V => (Array.isArray(cfg.groessen) && cfg.groessen.length ? cfg.groessen.slice(0, 10) : V);
   /** obere Leiste: links die Größen, rechts (Trennstrich) die passenden Einheiten als Kreise – beim Öffnen gemischt, danach fest */
@@ -1420,6 +1453,7 @@ export function openRechenweg(o = {}) {
   }
   function kbKey(key) {
     if (!kb) return; const T = kb.tokens, ins = t => { T.splice(kb.car, 0, t); kb.car++; }, prev = () => T[kb.car - 1]; kb.err = '';
+    if ((kb.mode === 'geg' || kb.mode === 'ges') && !kb.abc && gegKey(key)) { kbDraw(); return; }
     if (/^[0-9]$/.test(key)) { const p = prev(); if (kb.idx && p && p.k === 'v') p.v = p.v.includes('_') ? p.v + key : p.v + '_' + key; else if (p && p.k === 'n') p.v += key; else ins({ k: 'n', v: key }); }
     else if (key === ',') { const p = prev(); if (p && p.k === 'n') { if (!p.v.includes(',')) p.v += ','; } else ins({ k: 'n', v: '0,' }); }
     else if (key.startsWith('o:')) { kb.idx = false; ins({ k: 'o', v: key.slice(2) }); if (key === 'o:=' && kb.mode === 'geg') kb.abc = 0; /* nach „=“ kommt die Zahl */ }
@@ -1541,7 +1575,7 @@ export function openRechenweg(o = {}) {
       if (!manip) return; const gi = +gg.dataset.geg, A = actLine(), eq = eqOf(A), canIns = !FREI && eq && [...K.varsOf(eq.l), ...K.varsOf(eq.r)].includes(g.s);
       const ins = () => { derived(K.EQ(K.substitute(eq.l, g.s, qNode(g)), K.substitute(eq.r, g.s, qNode(g))), 'Wert eingesetzt', true); ev('werte-eingesetzt'); };
       let U = []; try { const pu = g.u ? K.parseUnit(g.u) : null; U = pu ? K.unitsLike(pu.f).filter(x => x !== K.unitText(pu.f)) : []; } catch (er) { U = []; }
-      const M = [...(canIns ? [{ k: 'ins', h: 'In die Gleichung einsetzen' }] : []), ...U.map(u => ({ k: 'u', u, h: `In ${u} umrechnen` })), { k: 'd', h: g.s.startsWith('Δ') ? 'Δ entfernen' : 'Als Änderung markieren (Δ)' }];
+      const M = [...(canIns ? [{ k: 'ins', h: 'In die Gleichung einsetzen' }] : []), ...U.map(u => ({ k: 'u', u, h: `In ${u} umrechnen` })), { k: 'd', h: g.s.startsWith('Δ') ? 'Delta entfernen' : 'Delta setzen (Δ)' }];
       return dropdown(gg, g.s, M.map(x => esc(x.h)), j => { const x = M[j]; if (!x) return; closePop(); if (x.k === 'ins') ins(); else if (x.k === 'u') convPill(gi, x.u); else { snap(); S.geg[gi] = { ...g, s: g.s.startsWith('Δ') ? g.s.slice(1) : 'Δ' + g.s }; changed(); draw(); } }); }
     const tf = t.closest('[data-tf]'); if (tf) { const f = taskFormeln()[+tf.dataset.tf]; if (kb && kb.mode === 'eq' && !kb.tokens.length) { kb.tokens = [...K.toTokens(f.eq.l), { k: 'o', v: '=' }, ...K.toTokens(f.eq.r)]; kb.car = kb.tokens.length; kbDraw(); return; } if (kb) return; snap(); addLine(f.eq, f.name || 'Formel', 'formel'); ev('formel-gewaehlt'); return; }
     const ln = t.closest('[data-line]'); if (ln && !kb && ln.dataset.line !== (actLine() || {}).id) { S.act = ln.dataset.line; sel = []; fReset(); loadG(); changed(); draw(); return; }
