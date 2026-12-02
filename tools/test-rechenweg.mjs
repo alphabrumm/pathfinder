@@ -133,5 +133,12 @@ eq('Sammlung Physik 8', K.formelnFuer('Physik', 8)[0].fach, 'Physik');
 eq('html', K.toHtml(K.parseExpr('3x'), 'l').replace(/<[^>]+>/g, ''), '3x');
 eq('html Bruch', /rw-f/.test(K.eqHtml(E('v = s/t'))), true);
 
+// Umwandlung verfolgen (Herleitung der Einheit)
+const TR = (v, a, b) => { const T = K.unitTrace(v, U(a).f, U(b).f); if (!T) return 'null'; const f = L => L.map(x => x.n !== undefined ? String(+x.n.toPrecision(8)) : x.u + (x.e > 1 ? '^' + x.e : '')).join('·'); const z = T[T.length - 1]; return T.length + ': ' + f(z.up) + (z.dn.length ? '/' + f(z.dn) : ''); };
+eq('trace N·s/kg', TR(2, 'N*s/kg', 'm/s'), '4: 2·m/s');
+eq('trace km/h', TR(18, 'km/h', 'm/s'), '4: 5·m/s');
+eq('trace m/s→km/h', TR(5, 'm/s', 'km/h'), '2: 18·km/h');
+eq('trace g', TR(500, 'g', 'kg'), '3: 0.5·kg');
+eq('trace Notiz', K.unitTrace(2, U('N*s/kg').f, U('m/s').f)[1].note, '1 N = 1 kg·m/s²');
 console.log(fail ? `${fail} von ${n} Tests fehlgeschlagen` : `Alle ${n} Tests bestanden`);
 process.exit(fail ? 1 : 0);

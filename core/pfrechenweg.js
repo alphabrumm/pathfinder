@@ -196,6 +196,14 @@ export const RW_CSS = `
 .rw-fl .rw-eqn { font-size: 19px; flex: none; min-width: 120px; } .rw-fl small { color: var(--rink2); font-size: 12.5px; white-space: normal; display: block; } .rw-fl b { font-size: 14px; display: block; }
 .rw-grp { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--racc); margin: 8px 4px 2px; }
 .rw-ugrid { display: flex; flex-wrap: wrap; gap: 6px; }
+.rw-trk { display: flex; align-items: center; gap: 10px; margin: 0 4px 10px; font-size: 15px; cursor: pointer; min-height: 44px; }
+.rw-trk input { width: 22px; height: 22px; accent-color: var(--racc); }
+.rw-stage.rw-tracing .rw-stk, .rw-stage.rw-tracing .rw-gp, .rw-stage.rw-tracing .rw-ul, .rw-stage.rw-tracing .rw-unl { visibility: hidden; }
+.rw-trn { display: inline-block; border-radius: 4px; animation: rwtrn calc(.9s * var(--rwsp, 1)) ease-out both; }
+@keyframes rwtrn { 0% { opacity: 0; transform: translateY(-.6em); } 40% { opacity: 1; transform: none; background: rgba(253, 230, 138, .95); } 100% { background: rgba(253, 230, 138, .45); } }
+.rw-trx { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: #e11d48; animation: rwtrx calc(.9s * var(--rwsp, 1)) ease-out both; }
+@keyframes rwtrx { from { text-decoration-color: transparent; } }
+.rw-trstep { font-size: 13px; color: var(--rink2); }
 .rw-rs { position: absolute; right: 0; bottom: 0; width: 34px; height: 34px; display: flex; align-items: flex-end; justify-content: flex-end; padding: 3px; color: var(--rink2); touch-action: none; cursor: nwse-resize; z-index: 4; }
 .rw-div { position: absolute; left: -9px; top: 0; bottom: 0; width: 18px; cursor: col-resize; touch-action: none; z-index: 4; }
 .rw-unten .rw-div { left: 0; right: 0; top: -9px; bottom: auto; width: auto; height: 18px; cursor: row-resize; }
@@ -409,7 +417,7 @@ export function openRechenweg(o = {}) {
     if (A && manip) for (const p of usel) { const n = body.querySelector(`.rw-line.act [data-pp="${p}"]`) || body.querySelector(`.rw-line.act [data-p="${p}"]`); n?.classList.add('usel'); }
     if (A && manip) for (const p of sel) { const n = body.querySelector(`.rw-line.act [data-pp="${p}"]`) || body.querySelector(`.rw-line.act [data-p="${p}"]`); n?.classList.add('sel'); }
     layoutAct(); if (usel.length) showPrev(unaryEq(), null);
-    drawTools();
+    showTrace(); drawTools();
     if (body.scrollTop !== top) body.scrollTop = top; // erst nach dem Aufbau der Kugeln ist der Bereich wieder so hoch wie vorher – sonst springt die Ansicht nach oben
   }
   /* Bewegliche Teile einer Seite: Summanden; sonst Faktoren, Zähler/Nenner (bzw. deren Faktoren). kids: Teile eines Summanden (nur zum Auswählen) */
@@ -499,7 +507,11 @@ export function openRechenweg(o = {}) {
     el.classList.toggle('rw-typing', !!kb); const lt0 = body.querySelector('.rw-line.act .rw-ltools'); if (lt0) lt0.hidden = !!kb; if (kb) { tools.hidden = true; return; } tools.hidden = false;
     if (readonly) { tools.innerHTML = `<span class="rw-empty" style="padding:4px">Nur ansehen · ${S.lines.length} ${S.lines.length === 1 ? 'Zeile' : 'Zeilen'}</span>`; return; }
     const A = actLine(), eq = eqOf(A); let h = `<button class="rw-b" data-a="undo" title="Rückgängig"${undo.length ? '' : ' disabled'}>${ic('undo')}</button>`;
-    if (manip && eq && factorM) { // Ausklammern: Faktor koppeln, dann OK
+    if (trace) { // Umwandlung verfolgen: Schritt für Schritt bis zur Zieleinheit
+      const T = trace, last = T.i >= T.steps.length - 1, note = T.steps[T.i].note;
+      h = `<button class="rw-b pri" data-a="trnext">${last ? `${ic('check')} Fertig – in ${esc(T.to)}` : 'Nächster Schritt'}</button><button class="rw-b" data-a="trx">${ic('x')} Abbrechen</button>`
+        + `<span class="rw-hint"><span class="rw-trstep">Schritt ${T.i} von ${T.steps.length - 1}</span>${note ? ` · ${esc(note)}` : ''}</span>`;
+    } else if (manip && eq && factorM) { // Ausklammern: Faktor koppeln, dann OK
       h += `<span class="rw-hint">Kopple die Teile, die du ausklammern willst (Kugel auf Kugel) – eine einzelne Kugel tippst du an.</span>`;
       h += `<button class="rw-b good" data-a="factok"${factorM.picked.size ? '' : ' disabled'}>${ic('check')} OK</button><button class="rw-b" data-a="factx">${ic('x')} Abbrechen</button>`;
     } else if (manip && eq) {
@@ -885,6 +897,7 @@ export function openRechenweg(o = {}) {
   /** (−20)·x → −20x */
   const normNeg = v => { if (v && v.t === '*' && !v.q && v.a[0].t === 'neg' && v.a[0].x.t === 'n') return { t: 'neg', x: K.mul([v.a[0].x, ...v.a.slice(1)]) }; if (v && v.t === '*' && !v.q && v.a[0].t === 'n' && v.a[0].r.p < 0n) return { t: 'neg', x: K.mul([K.N(Number(-v.a[0].r.p) / Number(v.a[0].r.q)), ...v.a.slice(1)]) }; if (v && v.t === 'n' && v.r.p < 0n) return { t: 'neg', x: K.N(Number(-v.r.p) / Number(v.r.q)) }; return v; };
   function foldEq(eq) { const m = [], like = !FREI; const l = foldC(eq.l, ['l'], m, like), r = foldC(eq.r, ['r'], m, like); return m.length ? { eq: K.EQ(l, r), paths: m.map(q => q.join('.')) } : null; }
+  let trace = null; // Umwandlung verfolgen: { steps, i, eq, p, n, u, to } – die Herleitung läuft in der aktiven Zeile
   let calcShow = null, calcT = 0, noFold = false; // { id, eq (vorher), paths }
   function calcEnd() { if (!calcShow) return; clearTimeout(calcT); const id = calcShow.id; calcShow = null; draw();
     body.querySelectorAll(`.rw-line[data-line="${id}"] .rw-stage .rw-eqn`).forEach(x => { x.classList.remove('calcin'); void x.offsetWidth; x.classList.add('calcin'); }); }
@@ -1120,6 +1133,7 @@ export function openRechenweg(o = {}) {
     if (a === 'mini') return setMini(true);
     if (a === 'view') { if (view !== 'voll') { view = view === 'fenster' ? 'geteilt' : 'fenster'; place(); } return; }
     if (readonly) return;
+    if (a === 'undo' && trace) { trace = null; draw(); return; }
     if (a === 'undo') { if (undo.length) { S = JSON.parse(undo.pop()); sel = []; fReset(); loadG(); calcShow = null; clearTimeout(calcT); if (kb) kbClose(); changed(); draw(); } return; }
     if (a === 'geg' && btn && !btn.dataset.kb && AFREI) return act('geg', { dataset: { kb: 1 } });
     if (a === 'geg' && btn && !btn.dataset.kb && ZUS) return pickSym(btn, 'Welche Größe ist gegeben?', '', sy => { snap(); S.gp.push({ s: sy, v: '', u: '' }); changed(); draw(); const i = S.gp.length - 1; setTimeout(() => { const pe = el.querySelector(`[data-gpend="${i}"]`); if (pe) pickVal(pe, i); }, 0); });
@@ -1135,6 +1149,8 @@ export function openRechenweg(o = {}) {
     if (!eq) return;
     if (a === 'unlink') { if (openG >= 0) { groups.splice(openG, 1); openG = -1; sel = []; saveG(); draw(); } return; }
     if (a === 'fx') { fReset(); draw(); return; }
+    if (a === 'trnext') return traceNext();
+    if (a === 'trx') { trace = null; draw(); return; }
     if (a === 'beide') { const op = fop; fReset(); draw(); return doOp(op); }
     if (a === 'fchip') return kbOpen({ mode: 'expr', q: 'Neue Zahl oder neuer Term zum Hineinziehen', units: hasUnitsCtx(), ok(x) { chip = x; draw(); } });
     if (a === 'fok') { const A2 = actLine(), e2 = usel.length ? unaryEq() : draft; if (!e2) return; const note = usel.length ? K.opNote(fop) : K.opNote(fop, chip); snap(); fReset(); addLine(e2, note, 'frei', A2 && A2.id); ev('operation'); return; }
@@ -1151,15 +1167,32 @@ export function openRechenweg(o = {}) {
     if (a === 'replace') { const p = sel[0], n = nodeAt(eq, p); const R = replacements(n.n, A).filter(r => r.note !== 'Wert eingesetzt'); if (!R.length) return; const go = r => { const q = splitP(p), side = K.setAt(eq[q.s], q.path, K.clone(r.node)); closePop(); derived(q.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side), r.note, true); ev(r.note === 'Wert eingesetzt' ? 'werte-eingesetzt' : 'formel-eingesetzt'); }; if (R.length === 1) return go(R[0]);
       popup('Ersetzen durch', R.map((r, i) => `<button class="rw-fl" data-i="${i}">${r.label}</button>`).join(''), e => { const b = e.target.closest('[data-i]'); if (b) go(R[+b.dataset.i]); }); return; }
     if (a === 'unit') { const p = qtyPath(eq, sel[0]); if (!p) return; const n = nodeAt(eq, p); let u = null; K.walk(n, x => { if (x.t === 'U') u = u || x; }); const L = K.unitsLike(u.f).filter(x => x !== K.unitText(u.f)); if (!L.length) { say('Dafür ist keine andere Einheit hinterlegt.'); return; }
-      popup('Umrechnen in', `<div class="rw-ugrid">${L.map(x => `<button class="rw-b" data-u="${esc(x)}">${esc(x)}</button>`).join('')}</div>`, e => { const b = e.target.closest('[data-u]'); if (!b) return; closePop(); convertAnim(eq, p, n, u, b.dataset.u); }); return; }
+      popup('Umrechnen in', `${readonly ? '' : `<label class="rw-trk"><input type="checkbox" data-trk${pref.trace ? ' checked' : ''}> Umwandlung verfolgen <small style="color:var(--rink2)">– Schritt für Schritt bis zur Zieleinheit</small></label>`}<div class="rw-ugrid">${L.map(x => `<button class="rw-b" data-u="${esc(x)}">${esc(x)}</button>`).join('')}</div>`, e => {
+        const tk = e.target.closest('[data-trk]'); if (tk) { pref.trace = tk.checked; savePref(); return; }
+        const b = e.target.closest('[data-u]'); if (!b) return; closePop(); if (!(pref.trace && startTrace(eq, p, n, u, b.dataset.u))) convertAnim(eq, p, n, u, b.dataset.u); }); return; }
   }
   /* Einheit umrechnen in zwei Zeilen: 1. Einheit blinkt türkis, Zwischenzeile „v = 8 · 3,6 km/h“ (Vermerk „1 m/s = 3,6 km/h“),
      2. die Rechnung blinkt gelb und wird zu „v = 28,8 km/h“. Faktor 1 (kg·m/s² → N): eine Zeile, nur die Einheit blinkt. */
-  function convertAnim(eq, p, n, u, to) {
+  const trNum = v => String(+(+v).toPrecision(10)).replace('.', ',');
+  /** ein Schritt der Herleitung als Größe: Zahl und Einheiten, mit Bruchstrich, wenn etwas im Nenner steht */
+  function traceHtml(stp) {
+    const it = x => { const c = x.neu ? ' rw-trn' : x.weg ? ' rw-trx' : ''; return x.n !== undefined ? `<span class="rw-num${c}">${esc(trNum(x.n))}</span>` : `<span class="rw-u${c}">${esc(x.u)}${x.e > 1 ? `<sup>${x.e}</sup>` : ''}</span>`; };
+    const row = L => L.map((x, i) => (i ? (L[i - 1].n !== undefined && x.u ? ' ' : '<span class="rw-o">·</span>') : '') + it(x)).join('') || '1';
+    return stp.dn.length ? `<span class="rw-f"><span class="rw-fn">${row(stp.up)}</span><span class="rw-fd">${row(stp.dn)}</span></span>` : row(stp.up);
+  }
+  function startTrace(eq, p, n, u, to) {
+    const tu = K.parseUnit(to), val = n.t === '*' && n.q ? n.a[0] : null; if (!tu || !val) return false; let v; try { v = K.evalNum(val); } catch (e) { return false; } if (!isFinite(v)) return false;
+    const steps = K.unitTrace(v, u.f, tu.f); if (!steps) return false;
+    trace = { steps, i: 1, eq, p, n, u, to }; sel = []; draw(); ev('umwandlung-verfolgt'); return true;
+  }
+  function showTrace() { if (!trace) return; const st0 = body.querySelector('.rw-line.act .rw-stage'), ne = st0 && nodeEl(st0, trace.p); if (!ne) return; st0.classList.add('rw-tracing'); ne.innerHTML = traceHtml(trace.steps[trace.i]); }
+  function traceNext() { if (!trace) return; if (trace.i < trace.steps.length - 1) { trace.i++; draw(); return; }
+    const T = trace; trace = null; convertAnim(T.eq, T.p, T.n, T.u, T.to, true); }
+  function convertAnim(eq, p, n, u, to, quick) {
     const y = K.convert(simp(n), to); if (!y) return; const q = splitP(p), put = x => { const side = K.setAt(eq[q.s], q.path, x); return q.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side); };
     const from = K.unitText(u.f), tu = K.parseUnit(to), f = K.unitBase(u.f).f / K.unitBase(tu.f).f, fmt = v => String(+v.toPrecision(10)).replace('.', ','), nice = v => Math.abs(v * 1e4 - Math.round(v * 1e4)) < 1e-6;
     const val = n.t === '*' && n.q ? n.a[0] : null; snap(); sel = [];
-    if (Math.abs(f - 1) < 1e-12 || !val) { noFold = true; try { addLine(put(y), Math.abs(f - 1) < 1e-12 ? `1 ${from} = 1 ${to}` : 'umgerechnet', 'op', null, feedback ? 'ok' : null); } finally { noFold = false; } showCalc(eq, [p]); ev('einheit-umgerechnet'); return; }
+    if (Math.abs(f - 1) < 1e-12 || !val || quick) { noFold = true; try { addLine(put(y), Math.abs(f - 1) < 1e-12 ? `1 ${from} = 1 ${to}` : 'umgerechnet', 'op', null, feedback ? 'ok' : null); } finally { noFold = false; } showCalc(eq, [p]); ev('einheit-umgerechnet'); return; }
     const mulBy = f >= 1, F = mulBy ? f : 1 / f; if (!nice(F)) { noFold = true; try { addLine(put(y), 'umgerechnet', 'op', null, feedback ? 'ok' : null); } finally { noFold = false; } showCalc(eq, [p]); ev('einheit-umgerechnet'); return; }
     const TU = K.U(tu.f), mid = mulBy ? K.mul([K.clone(val), K.N(F), TU]) : K.mul([K.frac(K.clone(val), K.N(F), true), TU]), eqZ = put(mid), note = mulBy ? `1 ${from} = ${fmt(F)} ${to}` : `1 ${to} = ${fmt(F)} ${from}`;
     const st = () => body.querySelector('.rw-line.act .rw-stage'); let stage = 0;

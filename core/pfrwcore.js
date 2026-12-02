@@ -298,6 +298,55 @@ export function resultOf(eq) {
   return { name, value: v, unit: unit ? unitText(unit.f) : '', exact: val.t === 'n' || (val.t === 'neg' && val.x.t === 'n') };
 }
 /** Größe in eine andere Einheit umrechnen: Knoten „Zahl · Einheit“ → neuer Knoten */
+/** Herleitung einer Umrechnung Schritt für Schritt (für „Umwandlung verfolgen“): Einheiten auflösen, kürzen, Zahlen ausrechnen, in die Zieleinheit.
+    → [{ up, dn, note, kind }] – up/dn: Glieder im Zähler/Nenner, { n: Zahl } oder { u: Name, e: Hochzahl }, neu: true (gerade eingesetzt), weg: true (wird gekürzt); null, wenn es nichts herzuleiten gibt */
+const DEFS = { N: [1, [['kg', 1], ['m', 1], ['s', -2]]], J: [1, [['N', 1], ['m', 1]]], W: [1, [['J', 1], ['s', -1]]], Pa: [1, [['N', 1], ['m', -2]]], Hz: [1, [['s', -1]]], C: [1, [['A', 1], ['s', 1]]],
+  V: [1, [['W', 1], ['A', -1]]], 'Ω': [1, [['V', 1], ['A', -1]]], Wh: [1, [['W', 1], ['h', 1]]], l: [1, [['dm', 3]]],
+  km: [1000, [['m', 1]]], dm: [.1, [['m', 1]]], cm: [.01, [['m', 1]]], mm: [.001, [['m', 1]]], 'µm': [1e-6, [['m', 1]]], nm: [1e-9, [['m', 1]]],
+  min: [60, [['s', 1]]], h: [3600, [['s', 1]]], d: [86400, [['s', 1]]], ms: [.001, [['s', 1]]], g: [.001, [['kg', 1]]], mg: [1e-6, [['kg', 1]]], t: [1000, [['kg', 1]]],
+  kN: [1000, [['N', 1]]], kJ: [1000, [['J', 1]]], MJ: [1e6, [['J', 1]]], kWh: [1000, [['Wh', 1]]], kW: [1000, [['W', 1]]], MW: [1e6, [['W', 1]]], hPa: [100, [['Pa', 1]]], bar: [1e5, [['Pa', 1]]],
+  mA: [.001, [['A', 1]]], mV: [.001, [['V', 1]]], kV: [1000, [['V', 1]]], 'kΩ': [1000, [['Ω', 1]]], ml: [.001, [['l', 1]]] };
+const TRACE_BASE = new Set(['m', 'kg', 's', 'A', 'K', 'mol']);
+const fz = v => String(+(+v).toPrecision(10)).replace('.', ',');
+export function unitTrace(value, fromF, toF) {
+  if ([...fromF, ...toF].some(([n]) => !UNITS[n] || n === '%' || n === '°')) return null;
+  const a = unitBase(fromF), b = unitBase(toF); if (!sameDim(a.b, b.b) || !isFinite(+value)) return null;
+  const st = [], clean = L => L.map(x => ({ ...x, neu: false, weg: false })), push = (up, dn, note, kind) => st.push({ up, dn, note, kind });
+  let up = [{ n: +value }, ...fromF.filter(x => x[1] > 0).map(([u, e]) => ({ u, e }))], dn = fromF.filter(x => x[1] < 0).map(([u, e]) => ({ u, e: -e }));
+  push(clean(up), clean(dn), '', 'start');
+  const want = new Set(toF.map(x => x[0]));
+  for (let guard = 0; guard < 20; guard++) { // eine Einheit nach der anderen auflösen (die Zieleinheiten bleiben stehen)
+    let side = up, i = up.findIndex(x => x.u && DEFS[x.u] && !want.has(x.u)); if (i < 0) { side = dn; i = dn.findIndex(x => x.u && DEFS[x.u] && !want.has(x.u)); } if (i < 0) break;
+    const t = side[i], [k, def] = DEFS[t.u], other = side === up ? dn : up, ins = [], insO = [];
+    if (k !== 1) for (let j = 0; j < t.e; j++) ins.push({ n: k, neu: true });
+    for (const [u2, e2] of def) (e2 > 0 ? ins : insO).push({ u: u2, e: Math.abs(e2) * t.e, neu: true });
+    const S2 = clean(side); S2.splice(i, 1, ...ins); const O2 = [...clean(other), ...insO];
+    const note = `1 ${t.u} = ${fz(k)} ${unitText(def)}`;
+    if (side === up) { up = S2; dn = O2; } else { dn = S2; up = O2; }
+    const nf = L => [...L.filter(x => x.n !== undefined), ...L.filter(x => x.n === undefined)]; up = nf(up); dn = nf(dn); // Zahlen vorne: 2·1000·3600 J·s/s
+    push(up, dn, note, 'auf');
+  }
+  // kürzen: gleiche Einheiten zusammenfassen bzw. gegeneinander kürzen
+  const cnt = new Map(); [...up, ...dn].forEach(x => x.u && cnt.set(x.u, (cnt.get(x.u) || 0) + 1));
+  if ([...cnt.values()].some(c => c > 1)) {
+    const mark = L => L.map(x => ({ ...x, neu: false, weg: !!x.u && cnt.get(x.u) > 1 })); push(mark(up), mark(dn), 'kürzen', 'weg');
+    const ex = new Map(); up.forEach(x => x.u && ex.set(x.u, (ex.get(x.u) || 0) + x.e)); dn.forEach(x => x.u && ex.set(x.u, (ex.get(x.u) || 0) - x.e));
+    const order = [...new Set([...up, ...dn].filter(x => x.u).map(x => x.u))];
+    up = [...up.filter(x => !x.u).map(x => ({ ...x })), ...order.filter(u => ex.get(u) > 0).map(u => ({ u, e: ex.get(u), neu: true }))];
+    dn = [...dn.filter(x => !x.u).map(x => ({ ...x })), ...order.filter(u => ex.get(u) < 0).map(u => ({ u, e: -ex.get(u), neu: true }))];
+    push(clean(up).map((x, j) => ({ ...x, neu: !!x.u && !!up[j].neu })), clean(dn).map((x, j) => ({ ...x, neu: !!x.u && !!dn[j].neu })), 'gekürzt', 'kurz');
+  }
+  // Zahlen ausrechnen
+  const nums = [...up, ...dn].filter(x => x.n !== undefined);
+  if (nums.length > 1) { const v = up.filter(x => x.n !== undefined).reduce((p, x) => p * x.n, 1) / dn.filter(x => x.n !== undefined).reduce((p, x) => p * x.n, 1);
+    up = [{ n: v, neu: true }, ...clean(up.filter(x => x.u))]; dn = clean(dn.filter(x => x.u)); push(up, dn, 'ausgerechnet', 'zahl'); }
+  // in die Zieleinheit
+  const curF = [...up.filter(x => x.u).map(x => [x.u, x.e]), ...dn.filter(x => x.u).map(x => [x.u, -x.e])], cur = unitBase(curF), same = unitText(curF) === unitText(toF);
+  if (!same) { const f = cur.f / b.f, v = (up.find(x => x.n !== undefined)?.n ?? 1) * f;
+    push([{ n: v, neu: true }, ...toF.filter(x => x[1] > 0).map(([u, e]) => ({ u, e, neu: true }))], toF.filter(x => x[1] < 0).map(([u, e]) => ({ u, e: -e, neu: true })),
+      Math.abs(f - 1) < 1e-12 ? `1 ${unitText(curF) || '1'} = 1 ${unitText(toF)}` : `1 ${unitText(curF)} = ${fz(f)} ${unitText(toF)}`, 'ziel'); }
+  return st.length > 1 ? st : null;
+}
 export function convert(x, target) {
   const u = parseUnit(target); if (!u) return null; let unit = null; walk(x, n => { if (n.t === 'U') unit = unit || n; }); if (!unit) return null;
   const a = unitBase(unit.f), b = unitBase(u.f); if (!sameDim(a.b, b.b)) return null;
