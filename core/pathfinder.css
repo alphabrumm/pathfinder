@@ -586,6 +586,7 @@ details[data-lock] > summary { cursor: not-allowed; opacity: .75; }
   body:not(.pf-player) .ed-dlg header { background: var(--dk-surf); border-bottom-color: var(--dk-line); }
   body:not(.pf-player) .ed-dlg header button { background: var(--dk-surf2); color: var(--dk-ink); }
   body:not(.pf-player) .ed-dlg header button.ok { background: #5b8def; color: #fff; }
+  body:not(.pf-player) .ed-dlg .lp-btn.alt, body:not(.pf-player) .ed-pop .lp-btn.alt, body:not(.pf-player) .ki-pop .lp-btn.alt { background: var(--dk-surf2); color: var(--dk-ink); border-color: #8a72e0; } /* z. B. „Datei der KI laden“: sonst helle Schrift auf hellem Grund */
   body:not(.pf-player) .pf-ptabs { border-bottom-color: var(--dk-line); }
   body:not(.pf-player) .pf-ptabs button, body:not(.pf-player) .ed-dseg, body:not(.pf-player) .ed-divc > button, body:not(.pf-player) .ed-color { background: var(--dk-surf2); color: var(--dk-ink); }
   body:not(.pf-player) .ed-dseg button { color: var(--dk-ink); }
