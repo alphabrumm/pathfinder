@@ -462,6 +462,7 @@ export const FORMELN = [
   ['Physik', 7, 13, 'Hookesches Gesetz', 'F = D*s', 'F Kraft, D Federhärte, s Dehnung'],
   ['Physik', 8, 13, 'Beschleunigung', 'a = Δv/Δt', 'a Beschleunigung, Δv Geschwindigkeitsänderung, Δt Zeitspanne'],
   ['Physik', 8, 13, 'Newton: Kraft', 'F = m*a', 'F Kraft, m Masse, a Beschleunigung'],
+  ['Physik', 8, 13, 'Kraftstoß', 'F*Δt = m*Δv', 'F Kraft, Δt Zeitspanne, m Masse, Δv Geschwindigkeitsänderung'],
   ['Physik', 8, 13, 'Arbeit', 'W = F*s', 'W Arbeit, F Kraft, s Weg'],
   ['Physik', 8, 13, 'Höhenenergie', 'E_pot = m*g*h', 'E_pot Höhenenergie, m Masse, g Ortsfaktor, h Höhe'],
   ['Physik', 8, 13, 'Bewegungsenergie', 'E_kin = 1/2*m*v^2', 'E_kin Bewegungsenergie, m Masse, v Geschwindigkeit'],
