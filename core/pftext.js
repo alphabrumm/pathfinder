@@ -254,7 +254,9 @@ const rwGroessen = v => { const L = String(v ?? '').split(/[,;]+/).map(x => x.tr
 const rwAngaben = v => { const w = norm(String(v ?? '')); return /^vorgeg/.test(w) ? 'vorgegeben' : /^symbol/.test(w) ? 'symbole' : /^zusammen|^selbst/.test(w) ? 'zusammenstellen' : /^frei/.test(w) ? 'frei' : ''; };
 /** „Rechenweg-Umrechnen: direkt | vorschrift“ */
 const rwUmrechnen = v => { const w = norm(String(v ?? '')); return /^direkt/.test(w) ? 'direkt' : /^vorschrift|^selbst/.test(w) ? 'vorschrift' : ''; };
-export { rwGroessen, rwAngaben, rwUmrechnen };
+/** „Rechenweg-Ziel: kürzen | erweitern (auf 24) | vereinfachen“ */
+const rwZiel = v => { const w = norm(String(v ?? '')), n = (w.match(/\d+/) || [])[0]; return /^k/.test(w) ? 'kürzen' : /^erw/.test(w) ? 'erweitern' + (n ? ' auf ' + n : '') : /^verein/.test(w) ? 'vereinfachen' : ''; };
+export { rwGroessen, rwAngaben, rwUmrechnen, rwZiel };
 /** Rechenweg-Angaben einer Aufgabe aus dem Abschnitt lesen */
 function rwOfSection(S, H) {
   const rw = {};
@@ -263,18 +265,22 @@ function rwOfSection(S, H) {
   const ge = S.all('rechenweg-gegeben').flatMap(x => x.split(/\s*;\s*/)).filter(Boolean); if (ge.length) rw.geg = ge;
   const gs = S.all('rechenweg-gesucht').flatMap(x => x.split(/\s*;\s*/)).filter(Boolean); if (gs.length) rw.ges = gs;
   if (S.one('rechenweg-start')) rw.start = S.one('rechenweg-start');
+  if (S.one('rechenweg-term')) rw.term = S.one('rechenweg-term');
+  const zi = rwZiel(S.one('rechenweg-ziel')); if (zi) rw.ziel = zi;
   const gr = rwGroessen(S.one('rechenweg-groessen') ?? S.one('rechenweg-größen')); if (gr) rw.groessen = gr;
   const an = rwAngaben(S.one('rechenweg-angaben')); if (an) rw.angaben = an;
   const ur = rwUmrechnen(S.one('rechenweg-umrechnen')); if (ur) rw.umrechnen = ur;
   if (S.one('rechenweg-sammlung') != null && /^(aus|nein|ohne|keine)$/.test(norm(S.one('rechenweg-sammlung')))) rw.nur = true;
   return Object.keys(rw).length ? rw : null;
 }
-const RW_KEYS = ['rechenweg', 'rechenweg-formel', 'rechenweg-gegeben', 'rechenweg-gesucht', 'rechenweg-start', 'rechenweg-sammlung', 'rechenweg-groessen', 'rechenweg-größen', 'rechenweg-angaben', 'rechenweg-umrechnen'];
+const RW_KEYS = ['rechenweg', 'rechenweg-formel', 'rechenweg-gegeben', 'rechenweg-gesucht', 'rechenweg-start', 'rechenweg-term', 'rechenweg-ziel', 'rechenweg-sammlung', 'rechenweg-groessen', 'rechenweg-größen', 'rechenweg-angaben', 'rechenweg-umrechnen'];
 /** Rechenweg-Angaben einer Aufgabe als Textzeilen */
 export function rwLines(rw) {
   if (!rw) return []; const L = [], t = rwText(rw);
   if (t) L.push('Rechenweg: ' + t);
   if (rw.start) L.push('Rechenweg-Start: ' + rw.start);
+  if (rw.term) L.push('Rechenweg-Term: ' + rw.term);
+  if (rw.ziel) L.push('Rechenweg-Ziel: ' + rw.ziel);
   if (rw.geg?.length) L.push('Rechenweg-Gegeben: ' + rw.geg.join('; '));
   if (rw.ges?.length) L.push('Rechenweg-Gesucht: ' + rw.ges.join('; '));
   for (const f of rw.formeln || []) L.push('Rechenweg-Formel: ' + f);
@@ -896,6 +902,8 @@ ${RWH ? `Rechenweg: geteilt, geführt          (optional, nur bei Aufgaben mit �
                                       Ansicht: geteilt | aus. Führung: frei = Schüler wählen die Rechenart und ziehen selbst (mit Vorschau) oder schreiben die Zeile, die App rechnet nichts aus und prüft nur ·
                                       halb = Schüler wählen die Umformung, die App wendet sie an, zusammenfassen müssen sie selbst · geführt = die App rechnet)
 Rechenweg-Start: 3x + 5 = 11         (optional: Gleichung, mit der der Rechenweg beginnt)
+Rechenweg-Term: 12/18                (optional: Term statt Gleichung – Schüler zerlegen Zahlen, heben gleiche Faktoren weg, kürzen oder erweitern)
+Rechenweg-Ziel: kürzen               (optional zum Term: kürzen | erweitern auf 24 | vereinfachen – die App meldet, wenn das Ziel erreicht ist)
 Rechenweg-Gegeben: s = 120 m; t = 8 s   (optional: gegebene Größen vorbelegen – sonst tragen die Schüler sie selbst ein)
 Rechenweg-Gesucht: v in km/h         (optional: gesuchte Größe, auf Wunsch mit Einheit)
 Rechenweg-Formel: v = s/t            (optional, mehrere Zeilen möglich: Formeln zur Aufgabe; mit Namen: „Geschwindigkeit :: v = s/t“.

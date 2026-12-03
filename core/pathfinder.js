@@ -2131,6 +2131,8 @@ export function startPathFinder(opts = {}) {
       { k: 'rw.view', l: 'Rechenweg-Werkzeug an dieser Aufgabe', t: 'select', o: [['', 'wie im Lernpfad eingestellt'], ['geteilt', 'geteilte Ansicht neben der Aufgabe'], ['aus', 'aus']], help: 'Schüler notieren ihren Rechenweg (Gegeben, Gesucht, Formeln, Umformungen). Die Lehrkraft sieht ihn mit dem Arbeitsstand.', show: b => !!b.answer && !EXAMF() && !NOLEARN() && !doc.skin },
       { k: 'rw.guide', l: 'Führung im Rechenweg', t: 'select', o: [['', 'wie im Lernpfad eingestellt'], ['halb', 'halb (Standard) – Rechenart wählen und Kugeln ziehen; Einfaches (Zahlen, gleichartige Terme) rechnet die App aus'], ['gefuehrt', 'geführt – wie halb, die App schlägt den nächsten Schritt vor'], ['frei', 'frei – Rechenart wählen und Kugeln ziehen; nur Zahlen rechnet die App aus, Zusammenfassen tippen sie selbst']], show: b => !!b.answer && !EXAMF() && !NOLEARN() && !doc.skin && b.rw?.view !== 'aus' },
       { k: 'rw.start', l: 'Rechenweg: Startgleichung (optional)', t: 'text', help: 'z. B. 3x + 5 = 11 – damit beginnt der Rechenweg.', show: b => !!b.answer && !EXAMF() && !NOLEARN() && !doc.skin && b.rw?.view !== 'aus' },
+      { k: 'rw.term', l: 'Rechenweg: Startterm (optional)', t: 'text', help: 'z. B. 12/18 – die Schüler formen den Term um: Zahlen zerlegen, gleiche Faktoren wegheben, kürzen, erweitern.', show: b => !!b.answer && !EXAMF() && !NOLEARN() && !doc.skin && b.rw?.view !== 'aus' },
+      { k: 'rw.ziel', l: 'Rechenweg: Ziel beim Startterm', t: 'select', o: [['', 'ohne Ziel'], ['kürzen', 'vollständig kürzen'], ['erweitern', 'erweitern'], ['vereinfachen', 'vereinfachen']], help: 'Bei „erweitern“ kannst du im Text auch einen Nenner angeben: „Rechenweg-Ziel: erweitern auf 24“.', show: b => !!b.answer && !EXAMF() && !NOLEARN() && !doc.skin && b.rw?.view !== 'aus' && !!b.rw?.term },
       { k: 'rw.geg', l: 'Rechenweg: Gegeben (optional, mit ; trennen)', t: 'rwlist', ph: 's = 120 m; t = 8 s', show: b => !!b.answer && !EXAMF() && !NOLEARN() && !doc.skin && b.rw?.view !== 'aus' },
       { k: 'rw.ges', l: 'Rechenweg: Gesucht (optional)', t: 'rwlist', ph: 'v in km/h', show: b => !!b.answer && !EXAMF() && !NOLEARN() && !doc.skin && b.rw?.view !== 'aus' },
       { k: 'rw.angaben', l: 'Rechenweg: Gegeben und Gesucht', t: 'select', o: [['', 'wie im Lernpfad eingestellt (sonst Vorschläge aus dem Text)'], ['vorgegeben', 'vorgegeben – wie oben eingetragen'], ['symbole', 'nur Symbole wählen – die Werte stehen schon da'], ['zusammenstellen', 'selbst zusammenstellen – Größe (mit Δ) wählen, Wert aus der Angabe zuordnen'], ['frei', 'frei eintippen']], show: b => !!b.answer && !EXAMF() && !NOLEARN() && !doc.skin && b.rw?.view !== 'aus' },
@@ -4147,14 +4149,14 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   function rwSetup(b) {
     if (!b || b.type !== 'task' || !b.answer || EXAMF() || NOLEARN() || doc.skin) return null;
     const own = b.rw || {}, all = doc.rw || {}, view = own.view || all.view || '';
-    const has = !!(prog.rw?.[b.id]?.lines?.length || prog.rw?.[b.id]?.geg?.length); // schon etwas notiert: bleibt erreichbar (auch für die Lehrkraft im Nur-Lesen)
+    const has = !!(prog.rw?.[b.id]?.lines?.length || prog.rw?.[b.id]?.geg?.length || prog.rw?.[b.id]?.terms?.length); // schon etwas notiert: bleibt erreichbar (auch für die Lehrkraft im Nur-Lesen)
     if (PLAYER && opts.readonly && !has) return null;
     if (view === 'aus' && !has) return null;
     const fachText = [doc.meta?.fach, opts.fach, doc.kicker].filter(Boolean).join(' '), numeric = /^\s*[-+]?\d/.test(String(b.answer).split('|')[0]);
-    if (!has && !view && !own.guide && !own.start && !own.formeln && !own.geg && !own.ges && !(fachText.trim() ? RW_MINT.test(fachText) : numeric)) return null; // ohne Angabe nur in MINT-Fächern
+    if (!has && !view && !own.guide && !own.start && !own.term && !own.formeln && !own.geg && !own.ges && !(fachText.trim() ? RW_MINT.test(fachText) : numeric)) return null; // ohne Angabe nur in MINT-Fächern
     const jg = +doc.meta?.jg || +opts.jg || +((String(doc.kicker || '').match(/\b(5|6|7|8|9|1[0-3])\b/) || [])[1] || 0);
     return { view: 'geteilt', // nur noch geteilt (auf schmalen Bildschirmen unten); „fenster“ aus älteren Lernpfaden ebenfalls
-      guide: own.guide || all.guide || 'halb', cfg: { geg: own.geg || [], ges: own.ges || [], start: own.start || '', formeln: own.formeln || [], nur: !!own.nur, fach: fachText, jg, groessen: own.groessen || all.groessen || [], angaben: own.angaben || all.angaben || '', umrechnen: own.umrechnen || all.umrechnen || '' } };
+      guide: own.guide || all.guide || 'halb', cfg: { geg: own.geg || [], ges: own.ges || [], start: own.start || '', formeln: own.formeln || [], nur: !!own.nur, fach: fachText, jg, groessen: own.groessen || all.groessen || [], angaben: own.angaben || all.angaben || '', umrechnen: own.umrechnen || all.umrechnen || '', term: own.term || '', ziel: own.ziel || '' } };
   }
   /** Aufgaben mit Rechenweg in Reihenfolge: [{ b, st }] */
   function rwTasks() { const out = []; for (const st of doc.stations) for (const b of st.blocks) if (!b.hide && b.type !== 'page' && rwSetup(b)) out.push({ b, st }); return out; }

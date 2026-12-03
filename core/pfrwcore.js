@@ -548,3 +548,69 @@ export const KONSTANTEN = [['g', '9,81', 'N/kg', 'Ortsfaktor'], ['π', '3,1416',
 export const MINT = /mathe|physik|chemie|informatik|natur|technik|nut\b|biologie/i;
 /** Formeln der Sammlung für Fach und Jahrgangsstufe (ohne Angabe: alle des Fachs bzw. alle) */
 export function formelnFuer(fach, jg) { const f = String(fach || '').toLowerCase(), j = parseInt(jg, 10) || 0; const L = FORMELN.filter(x => (!j || (j >= x.von && j <= x.bis))); const mine = L.filter(x => f.includes(x.fach.toLowerCase().slice(0, 5))); return mine.length ? [...mine, ...L.filter(x => !mine.includes(x))] : L; }
+
+/* ================= Terme: Brüche zerlegen, wegheben, kürzen, erweitern (Werkstatt „+ Term“) =================
+   Ein Bruch wird als Faktorliste für Zähler und Nenner gesehen: { sg, n: [Knoten], d: [Knoten] }; x^k (k ≤ 6) zählt als k-mal x. */
+const isIntN = x => x && x.t === 'n' && x.r.q === 1n;
+const facList = x => {
+  if (x.t === '*' && !x.q) return x.a.flatMap(facList);
+  if (x.t === '^' && x.b.t === 'v' && isIntN(x.e) && x.e.r.p > 1n && x.e.r.p <= 6n) return Array.from({ length: Number(x.e.r.p) }, () => V(x.b.n));
+  if (isIntN(x) && x.r.p === 1n) return [];
+  return [x];
+};
+/** Bruch → Faktoransicht (null, wenn der Term kein einzelner Bruch ist) */
+export function fracView(x) {
+  let sg = 1; while (x.t === 'neg') { sg = -sg; x = x.x; }
+  if (x.t !== '/') return null;
+  return { sg, n: facList(x.n), d: facList(x.d) };
+}
+/** Faktoransicht → Baum (Zahlen zuerst bleibt der Reihenfolge des Schülers überlassen) */
+export function fracBuild(v) {
+  const side = L => (L.length ? mul(L.map(clone)) : N(1));
+  const x = v.d.length ? frac(side(v.n), side(v.d)) : side(v.n);
+  return v.sg < 0 ? neg(x) : x;
+}
+export const facKey = x => toSrc(x);
+const bigOf = x => (isIntN(x) ? x.r.p : null);
+/** Primfaktoren einer natürlichen Zahl (bis 10^9) */
+export function primes(n) { n = BigInt(n); const L = []; if (n < 2n) return L; for (let p = 2n; p * p <= n; p += p === 2n ? 1n : 2n) { while (n % p === 0n) { L.push(p); n /= p; } if (L.length > 40) break; } if (n > 1n) L.push(n); return L; }
+/** Zerlegungen a · b einer Zahl (2 ≤ a ≤ b) */
+export function splits(n) { n = BigInt(n); const L = []; for (let a = 2n; a * a <= n && L.length < 8; a++) if (n % a === 0n) L.push([a, n / a]); return L; }
+export const isComposite = x => { const p = bigOf(x); return p != null && p > 3n && primes(p).length > 1; };
+const cloneV = v => ({ sg: v.sg, n: v.n.map(clone), d: v.d.map(clone) });
+/** Zahl an Stelle i (Seite 'n'/'d') durch Faktoren ersetzen: parts = Liste natürlicher Zahlen mit Produkt = Zahl */
+export function splitAt(v, side, i, parts) {
+  const p = bigOf(v[side][i]); if (p == null) throw new Error('Nur Zahlen lassen sich zerlegen.');
+  if (parts.reduce((a, b) => a * BigInt(b), 1n) !== (p < 0n ? -p : p)) throw new Error('Das ergibt nicht ' + p + '.');
+  const o = cloneV(v); o[side].splice(i, 1, ...parts.map((q, k) => N(k === 0 && p < 0n ? -BigInt(q) : BigInt(q)))); return o;
+}
+/** Faktor i im Zähler gegen Faktor j im Nenner wegheben (müssen gleich sein) */
+export const canCancel = (v, i, j) => !!v.n[i] && !!v.d[j] && facKey(v.n[i]) === facKey(v.d[j]);
+export function cancelPairs(v, xn = [], xd = []) { // noch mögliche Paare (ohne schon durchgestrichene)
+  const out = [], usedD = new Set(xd); for (let i = 0; i < v.n.length; i++) { if (xn.includes(i)) continue; const j = v.d.findIndex((f, k) => !usedD.has(k) && facKey(f) === facKey(v.n[i])); if (j >= 0) { out.push([i, j]); usedD.add(j); } } return out;
+}
+export const dropAt = (v, xn, xd) => ({ sg: v.sg, n: v.n.filter((_, i) => !xn.includes(i)).map(clone), d: v.d.filter((_, i) => !xd.includes(i)).map(clone) });
+const coefOf = L => L.reduce((a, f) => (isIntN(f) ? a * f.r.p : a), 1n);
+const restOf = L => L.filter(f => !isIntN(f));
+const withCoef = (c, L) => (c === 1n && L.length ? L : [N(c), ...L]);
+/** Zahlen je Seite zu einer Zahl zusammenfassen */
+export const tidy = v => ({ sg: v.sg, n: withCoef(coefOf(v.n), restOf(v.n).map(clone)), d: withCoef(coefOf(v.d), restOf(v.d).map(clone)) });
+/** mit k kürzen (Zahlenanteil von Zähler und Nenner muss durch k teilbar sein) */
+export function reduceBy(v, k) {
+  k = BigInt(k); if (k < 2n) throw new Error('Kürze mit einer Zahl ab 2.');
+  const cn = coefOf(v.n), cd = coefOf(v.d);
+  if (cn % k !== 0n || cd % k !== 0n) throw new Error(cn % k !== 0n ? `${cn} ist nicht durch ${k} teilbar.` : `${cd} ist nicht durch ${k} teilbar.`);
+  return { sg: v.sg, n: withCoef(cn / k, restOf(v.n).map(clone)), d: withCoef(cd / k, restOf(v.d).map(clone)) };
+}
+/** mit k erweitern */
+export function expandBy(v, k) { k = BigInt(k); if (k < 2n) throw new Error('Erweitere mit einer Zahl ab 2.'); return { sg: v.sg, n: withCoef(coefOf(v.n) * k, restOf(v.n).map(clone)), d: withCoef(coefOf(v.d) * k, restOf(v.d).map(clone)) }; }
+/** vollständig gekürzt? (Zahlen teilerfremd, kein gemeinsamer Faktor) */
+export function isReduced(v) {
+  if (!v.d.length) return true; const g = gcd(coefOf(v.n), coefOf(v.d)); if (g > 1n) return false;
+  const kn = restOf(v.n).map(facKey), kd = new Set(restOf(v.d).map(facKey)); return !kn.some(k => kd.has(k));
+}
+/** Zahlenanteil des Nenners (für „erweitern auf …“) */
+export const denomCoef = v => (v.d.length ? coefOf(v.d) : 1n);
+/** Term-Werkstatt: ein Schritt als Text (für Übersichten) */
+export const termChainText = steps => steps.map(s => { try { return toText(parseTokens(srcTokens(s.src))); } catch (e) { return '?'; } }).join(' = ');
+export const termOf = src => parseTokens(srcTokens(src));

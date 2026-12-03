@@ -140,5 +140,24 @@ eq('trace km/h', TR(18, 'km/h', 'm/s'), '4: 5·m/s');
 eq('trace m/s→km/h', TR(5, 'm/s', 'km/h'), '2: 18·km/h');
 eq('trace g', TR(500, 'g', 'kg'), '3: 0.5·kg');
 eq('trace Notiz', K.unitTrace(2, U('N*s/kg').f, U('m/s').f)[1].note, '1 N = 1 kg·m/s²');
+
+// Terme: zerlegen, wegheben, kürzen, erweitern
+{ const FV = s => K.fracView(K.parseExpr(s)), FT = v => K.toText(K.fracBuild(v));
+  let v = K.splitAt(K.splitAt(FV('12/18'), 'n', 0, K.primes(12)), 'd', 0, K.primes(18));
+  eq('term zerlegt', FT(v), '2·2·3/(2·3·3)');
+  const v2 = K.fracView(K.termOf(K.toSrc(K.fracBuild(v)))); eq('term Quelle stabil', v2.n.length + '/' + v2.d.length, '3/3');
+  const P = K.cancelPairs(v2); eq('term Paare', JSON.stringify(P), '[[0,0],[2,1]]');
+  const r = K.dropAt(v2, P.map(x => x[0]), P.map(x => x[1])); eq('term weggehoben', FT(r), '2/3'); eq('term gekürzt?', K.isReduced(r), true);
+  eq('term nicht gekürzt', K.isReduced(FV('6/4')), false);
+  eq('term kürzen mit', FT(K.reduceBy(FV('12/18'), 6)), '2/3');
+  let thr = ''; try { K.reduceBy(FV('12/18'), 4); } catch (e) { thr = e.message; } eq('term kürzen falsch', thr, '18 ist nicht durch 4 teilbar.');
+  eq('term erweitern', FT(K.expandBy(FV('2/3'), 4)), '8/12');
+  eq('term Variablen', K.isReduced(FV('6x^2/(9x*y)')), false);
+  eq('term Variablen gleich', K.canCancel(FV('6x^2/(9x*y)'), 1, 1), true);
+  eq('term zusammenfassen', FT(K.tidy(FV('2*3/(2*2)'))), '6/4');
+  eq('term Zerlegungen', K.splits(36).map(x => x.join('·')).join(' '), '2·18 3·12 4·9 6·6');
+  eq('term zusammengesetzt', K.isComposite(K.N(9)) + '/' + K.isComposite(K.N(7)), 'true/false');
+  eq('term Nenner', String(K.denomCoef(FV('8/12'))), '12');
+  eq('term Kette', K.termChainText([{ src: '12 / 18' }, { src: '2 / 3' }]), '12/18 = 2/3'); }
 console.log(fail ? `${fail} von ${n} Tests fehlgeschlagen` : `Alle ${n} Tests bestanden`);
 process.exit(fail ? 1 : 0);
