@@ -398,6 +398,8 @@ export function mountApp(el, { html, state = null, readonly = false, exam = fals
   addEventListener('message', on);
   return {
     frame: ifr,
+    /** App hat sich gemeldet („ready“) – erst dann kommen Aufgaben an (sonst merken und bei onReady schicken) */
+    get ready() { return loaded; },
     load(state, readonly = cur.readonly) { cur = { state, readonly }; if (readonly) svc.mic({ cmd: 'cancel' }); if (loaded) post({ action: 'load', state, readonly: !!readonly, caps: caps(), ...(exam ? { exam: true } : {}) }); },
     /** (v3) Prüfung am geladenen Stand auswerten → { ok, score, note } oder null (keine Antwort) */
     check(t, ms = 3000) { if (!loaded) return Promise.resolve(null); const req = 'c' + Math.random().toString(36).slice(2); return new Promise(ok => { const tm = setTimeout(() => { delete reqs[req]; ok(null); }, ms); reqs[req] = v => { clearTimeout(tm); ok(v); }; post({ action: 'check', req, task: { id: String(t.id), vorlage: String(t.vorlage || ''), pruefung: String(t.pruefung || '') } }); }); },
