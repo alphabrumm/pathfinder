@@ -1197,7 +1197,7 @@ ${formatHelp({ ...env, appRules: '', withApp: !!appR, withJpad: !!info.jpad, fac
 
 /** Schriften und Designs für den Bereich „Aussehen“ im KI-Dialog (Werte wie im Dokument) */
 export const LOOK_FONTS = [['pixel', 'Pixel'], ['schlicht', 'schlicht'], ['elegant', 'elegant'], ['hand', 'Handwriting']];
-export const LOOK_THEMES = [['grid', 'Hack – dunkel, Pixel-Totenkopf'], ['lumi', 'Lumi – hell, Eule'], ['notiz', 'Notizbuch – Punktpapier, Klebezettel, Stationen links'], ['zeitung', 'Zeitung – Serifen, Spalten, Inhaltsverzeichnis'], ['chat', 'Chat – Sprechblasen, Chat-Liste'], ['album', 'Stickeralbum – Sticker sammeln'], ['forscher', 'Forscherheft – Karopapier, Karteireiter'], ['karte', 'Schatzkarte – Pergament, Wegpunkte'], ['level', 'Level-Auswahl – Level, Sterne']];
+export const LOOK_THEMES = [['notiz', 'Notizbuch – Punktpapier, Klebezettel, Stationen links'], ['zeitung', 'Zeitung – Serifen, Spalten, Inhaltsverzeichnis'], ['chat', 'Chat – Sprechblasen, Chat-Liste'], ['album', 'Stickeralbum – Sticker sammeln'], ['forscher', 'Forscherheft – Karopapier, Karteireiter'], ['karte', 'Schatzkarte – Pergament, Wegpunkte'], ['level', 'Level-Auswahl – Level, Sterne'], ['grid', 'Hack – dunkel, Pixel-Totenkopf'], ['lumi', 'Lumi – hell, Eule']];
 /**
  * Abschnitt „AUSSEHEN“ im Prompt: Pflicht ist nur das Format (siehe REGELN); bei der Gestaltung hat die KI Freiheit.
  * look = { theme: '' | Palettenname | 'grid' | 'lumi' | 'notiz' | 'zeitung' | 'chat' | 'album' | 'forscher' | 'karte' | 'level', font: '' | 'pixel' | …, hint: freier Wunsch der Lehrkraft }
