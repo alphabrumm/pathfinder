@@ -24,6 +24,7 @@ Die App wird mit `?pfapp=1` geöffnet und spricht per `postMessage` mit der Prü
 | App → Prüfung | `{ type:'pf-app', action:'ready', app, v:1 }` | App bereit (wiederholen, bis `load` kommt) |
 | Prüfung → App | `{ action:'load', task, title, files:[{name,text}], readonly, info? }` | Aufgabe laden; Dateien ersetzen den Inhalt. `info.html` = Aufgabenstellung als HTML-Seite (`taskPage` in pfapp.js; beim gemeinsamen Projekt alle Aufgaben, die geöffnete hervorgehoben) – die App zeigt sie neben dem Code (JPad: Reiter „Aufgabe“) |
 | App → Prüfung | `{ action:'state', task, files, run? }` | nach Änderungen (gebündelt) und nach jedem Lauf: `run = { output, error }` |
+| App → Unterricht | `state` zusätzlich mit `progress?` | hat das Projekt einen Lernpfad: Fortschritt wie PathFinders `progSummary` – `{ pct, solved, total, mins, st:[{ id, t, n, of, v, tips, sols }] }`; probe zeigt ihn als Leiste (Schüler und Lehrkraft). JPad rechnet ihn aus dem gespeicherten Stand des Lernpfads aus |
 | Prüfung → App | `{ action:'flush', req }` | sofort `state` mit demselben `req` schicken (vor Abgabe/Schließen) |
 | Prüfung → App | `{ action:'stop' }` | laufendes Programm anhalten (Fenster geschlossen) |
 

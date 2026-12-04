@@ -63,6 +63,13 @@ const frames = new Map();
 let cur = null; // { task, frame, onState, readonly }
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+/** Fortschritt, den eine App aus ihrem Lernpfad meldet (wie PathFinders progSummary) – nur Zahlen und kurze Texte übernehmen */
+function progressOf(p) {
+  if (!p || typeof p !== 'object' || typeof p.pct !== 'number' || !isFinite(p.pct)) return null;
+  const n = (x, max = 1e6) => Math.max(0, Math.min(max, Math.round(+x || 0)));
+  return { pct: n(p.pct, 100), solved: n(p.solved), total: n(p.total), mins: n(p.mins),
+    st: (Array.isArray(p.st) ? p.st : []).slice(0, 80).map(s => ({ id: String(s?.id ?? '').slice(0, 40), t: String(s?.t ?? '').slice(0, 80), n: n(s?.n), of: n(s?.of), v: !!s?.v, tips: n(s?.tips), sols: n(s?.sols) })) };
+}
 function overlay() {
   if (OV) return OV;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -104,6 +111,7 @@ function onMessage(e) {
     const st = { files, sig, at: Date.now() };
     if (typeof m.lernpfadHtml === 'string' && m.lernpfadHtml.length < 2e7) { st.lernpfadHtml = m.lernpfadHtml; st.lernpfadTitle = String(m.lernpfadTitle || '').slice(0, 200); } // JPad-Lernumgebung (probe)
     if (m.run && typeof m.run === 'object') st.run = { output: String(m.run.output ?? '').slice(0, MAX_OUT), error: !!m.run.error, at: Date.now(), sig };
+    const pr = progressOf(m.progress); if (pr) st.progress = pr; // Fortschritt im Lernpfad der App (JPad) – probe zeigt ihn als Leiste
     cur.onState?.(st);
     status(st);
   }
