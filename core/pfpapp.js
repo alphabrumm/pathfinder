@@ -64,7 +64,7 @@ const FONT_LIC = /open font licen[cs]e|\bofl\b|apache|ubuntu font licen[cs]e|\bc
 export function themeDesign(th) {
   if (!th) return null; const d = {};
   if (th.colors) { d.theme = 'eigen'; d.colors = JSON.parse(JSON.stringify(th.colors)); }
-  else if (th.palette === 'grid' || th.palette === 'lumi') d.theme = th.palette;
+  else if (th.palette === 'grid' || th.palette === 'lumi' || th.palette === 'notiz') d.theme = th.palette;
   else if (th.palette && PAL_NAMES.includes(th.palette)) { d.pal = PAL_NAMES.indexOf(th.palette); d.theme = 'standard'; }
   for (const k of ['shape', 'corner', 'frame', 'fill', 'btn', 'btnStyle', 'divider', 'pattern', 'font']) if (th[k]) d[k] = th[k];
   if (th.fontFile) d.fontFile = { ...th.fontFile };
@@ -102,8 +102,8 @@ export function normTheme(t, errors = [], warnings = []) {
     if (l || d) th.colors = { ...(l ? { l } : {}), ...(d ? { d } : {}) };
   } else if (t.palette) {
     const p = nrm(t.palette);
-    if (p === 'hack') th.palette = 'grid'; else if (p === 'lumi') th.palette = 'lumi';
-    else { const n = PAL_NAMES.find(x => nrm(x) === p); if (n) th.palette = n; else E(`Farbpalette „${t.palette}“ gibt es nicht. Möglich: ${PAL_NAMES.join(', ')}, Hack, Lumi – oder eigene „farben“.`); }
+    if (p === 'hack') th.palette = 'grid'; else if (p === 'lumi') th.palette = 'lumi'; else if (p === 'notizbuch' || p === 'notiz') th.palette = 'notiz';
+    else { const n = PAL_NAMES.find(x => nrm(x) === p); if (n) th.palette = n; else E(`Farbpalette „${t.palette}“ gibt es nicht. Möglich: ${PAL_NAMES.join(', ')}, Hack, Lumi, Notizbuch – oder eigene „farben“.`); }
   }
   if (t.stationen) Object.assign(th, twords(t.stationen, ['shape'], bad));
   if (t.bausteine) Object.assign(th, twords(t.bausteine, ['corner', 'frame', 'fill'], bad));
@@ -740,7 +740,7 @@ damit Lernpfad und App wie aus einem Guss aussehen (die Lehrkraft kann es danach
      hintergrund und flaeche mindestens 4,5 : 1), „linien“ = Rahmen, „akzent1“ = Überschriften und Links, „akzent2“ = zweite Akzentfarbe,
      „knoepfe“ = Knöpfe (optional), „kopf“ = 1–3 Farben für den Verlauf im Kopf (optional), „kopfschrift“ = Schrift im Kopf (optional).
      „dunkel“ ist optional – fehlt es, erscheinen die Lernpfade immer hell (fehlt „hell“, immer dunkel).
-   - Statt eigener Farben geht auch eine Palette: "palette": "Meer" (oder Hack, Lumi, Pastell, Wald, Nacht, Terminal, Bauplan …).
+   - Statt eigener Farben geht auch eine Palette: "palette": "Meer" (oder Hack, Lumi, Notizbuch, Pastell, Wald, Nacht, Terminal, Bauplan …).
    - Alle Felder sind optional; weglassen, was nicht passt.
    - Eigene Schrift (nur wenn sie wirklich zur App gehört): "schrift": "eigene" und
      "eigeneSchrift": { "name": "…", "datei": "data:font/woff2;base64,…", "lizenz": "SIL Open Font License 1.1", "quelle": "https://…" } –
