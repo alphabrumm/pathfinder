@@ -3084,9 +3084,10 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       art: ['challenge', 'pruefung', 'befragung'].includes(info.art) ? info.art : 'lernpfad',
       // Umsetzung mit einer App (probe): JPad (Java-Regeln) bzw. probe-App (Regeln und Ereignisse aus dem Steckbrief)
       jpad: !!kiAppOf(info) && info.proj === 'jpad',
-      ...(kiSel(info).length && !opts.kiApp ? { appRules: kiSel(info).map(a => a.rules || '').join('\n') + `\n- APPS IM LERNPFAD: ${kiSel(info).map(a => `„${a.name}“ (Kennung ${a.id})`).join(', ')}. Jede App-Aufgabe bekommt die Zeile „App: <Kennung>“ der App, die sie öffnet; die App erscheint dann neben dem Lernpfad. Verteile die Apps passend auf die Stationen – nicht jede Station braucht eine App.\n` } : {}),
+      ...(kiSel(info).length && !opts.kiApp ? { appRules: kiSel(info).map(a => a.rulesBlock || a.rules || '').join('\n') + `\n- APPS IM LERNPFAD: ${kiSel(info).map(a => `„${a.name}“ (Kennung ${a.id})`).join(', ')}. Jede App-Aufgabe bekommt direkt unter dem Arbeitsauftrag die Zeile „App: <Kennung>“ der App, die sie öffnet. Verteile die Apps passend auf die Stationen – nicht jede Station braucht eine App.\n` } : {}),
       mix: [p1, p2 - p1, 100 - p2],
       thema: (info.thema || '').trim() || (lb ? lb.t : ''),
+      themaEigen: !!(info.thema || '').trim() && !!lb && (info.thema || '').trim() !== lb.t,
       fach, jg, klasse: jg ? `Gymnasium in Bayern, Jahrgangsstufe ${jg}` : '',
       kopf: [fach, jg ? jg + '. Klasse' : ''].filter(Boolean).join(' · '),
       umfang: `ca. ${min} Minuten Bearbeitungszeit für Schüler – ${ST[min] || 'passend viele Stationen'}`,

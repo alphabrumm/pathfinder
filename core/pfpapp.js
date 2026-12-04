@@ -427,9 +427,11 @@ export async function checkApp(html, { timeout = 7000 } = {}) {
   if (/\b(alert|confirm|prompt)\s*\(/.test(h)) warnings.push('Die App ruft alert(), confirm() oder prompt() auf – das ist gesperrt; Meldungen bitte in der App selbst anzeigen.');
   if (/window\.open\s*\(|top\.location|parent\.location|target=["']_blank/.test(h)) errors.push('Die App öffnet Fenster oder Seiten (window.open, target="_blank", top.location) – das ist in probe-Apps gesperrt.');
   if (!/probe-app/.test(h.replace(/<script[^>]*id=["']probe-app["'][\s\S]*?<\/script>/i, ''))) errors.push('Die App spricht das probe-Protokoll nicht (postMessage mit type „probe-app“: ready, load, state, event).');
-  if (m && !m.pruefungsmodus) warnings.push('Die App hat keinen Prüfungsmodus („pruefungsmodus“: true, Nachricht „check“) – in Prüfungen kann sie nicht eingesetzt werden.');
+  // Hinweise (kein Mangel, kein Korrektur-Prompt): z. B. kein Prüfungsmodus – für Entdecker- und Mal-Apps ganz normal
+  const infos = [];
+  if (m && !m.pruefungsmodus) infos.push('Ohne Prüfungsmodus – die App läuft in Lernpfaden und Challenges, aber nicht in Prüfungen.');
   if (m && !m.theme && !errors.some(e => /„theme“/.test(e))) warnings.push('Die App bringt kein Design für ihre Lernpfade mit („theme“ im Steckbrief: Farben, Formen, Deko-Motiv) – Lernpfade dazu sehen dann anders aus als die App.');
-  if (errors.length && errors.some(e => /HTML-Seite|zu groß/.test(e))) return { ok: false, errors, warnings, m };
+  if (errors.length && errors.some(e => /HTML-Seite|zu groß/.test(e))) return { ok: false, errors, warnings, infos, m };
   // Demo-Lernpfad: lesbar und nur mit Ereignissen der App
   if (m && (m.lernpfad || m.lernpfadText)) {
     const D = await demoDoc(m).catch(e => ({ doc: null, errors: [e.message] }));
@@ -440,9 +442,11 @@ export async function checkApp(html, { timeout = 7000 } = {}) {
       if (m.events.length && T.length && !T.some(b => b.event)) errors.push('Der Demo-Lernpfad zeigt kein Ereignis der App – mindestens eine App-Aufgabe mit „Ereignis:“ gehört hinein.');
       if (m.vorlagen && !T.some(b => b.vorlage)) errors.push('Die App kann Vorlagen, aber der Demo-Lernpfad zeigt keine – eine App-Aufgabe mit ```vorlage-Block gehört hinein.');
       if (m.pruefung && !T.some(b => b.pruefung)) errors.push('Die App kann selbst prüfen, aber der Demo-Lernpfad zeigt es nicht – eine App-Aufgabe mit „Prüfung:“ gehört hinein.');
-      const kinds = new Set(m.events.map(e => (e.name.match(/[-_]([a-zäöüß]+)$/i) || [, e.name])[1])), usedK = new Set(T.filter(b => b.event).map(b => (b.event.match(/[-_]([a-zäöüß]+)$/i) || [, b.event])[1]));
-      const missK = [...kinds].filter(k => !usedK.has(k));
-      if (missK.length) warnings.push(`Der Demo-Lernpfad stellt nicht alle Funktionen vor – keine App-Aufgabe zu: ${m.events.filter(e => missK.includes((e.name.match(/[-_]([a-zäöüß]+)$/i) || [, e.name])[1])).map(e => e.name).slice(0, 6).join(', ')}. Jede Art von Ereignis gehört (kurz) in die Demo.`);
+      // Arten von Ereignissen: gleicher letzter ODER erster Wortteil gilt als gleichartig (zellkern-richtig ~ zellwand-richtig, subtraktiv-gelb ~ subtraktiv-rot)
+      const parts = n => String(n).toLowerCase().split(/[-_]/).filter(Boolean), used = T.filter(b => b.event).map(b => parts(b.event));
+      const covered = e => { const p = parts(e.name); return used.some(u => u.join('-') === p.join('-') || (p.length > 1 && u.length > 1 && (u[0] === p[0] || u[u.length - 1] === p[p.length - 1]))); };
+      const missE = m.events.filter(e => !covered(e));
+      if (missE.length) warnings.push(`Der Demo-Lernpfad stellt nicht alle Funktionen vor – keine App-Aufgabe zu: ${missE.map(e => e.name).slice(0, 6).join(', ')}. Jede Art von Ereignis gehört (kurz) in die Demo.`);
       if (!D.doc.design?.heroImg) warnings.push('Der Demo-Lernpfad hat kein Kopfbild („Kopfbild: anhang:kopf“ mit einem SVG im „## Anhang“).');
       if (!T.length) warnings.push('Der Demo-Lernpfad hat keine „### App-Aufgabe“ – er sollte zeigen, wie die App mit dem Lernpfad zusammenarbeitet.');
       const bad = [...new Set(T.filter(b => b.event && !m.events.some(e => e.name === b.event)).map(b => b.event))];
@@ -492,7 +496,7 @@ export async function checkApp(html, { timeout = 7000 } = {}) {
   for (const e of [...new Set(errs)].slice(0, 5)) errors.push('Fehler beim Start der App: ' + e);
   const unknown = [...new Set(events)].filter(n => m && !m.events.some(e => e.name === n));
   if (unknown.length) warnings.push('Die App meldet Ereignisse, die nicht im Steckbrief stehen: ' + unknown.join(', '));
-  return { ok: !errors.length, errors, warnings, m };
+  return { ok: !errors.length, errors, warnings, infos, m };
 }
 
 /** flaches, graues Puzzle-Symbol (App ohne eigenes Symbol) – färbt sich mit der Schrift (currentColor) */
@@ -661,9 +665,11 @@ Prüfung: …                      (Bedingung im Format der App; die App meldet 
 };
 
 /** Regeln für die KI, die zu einer App den Lernpfad schreibt (kommt in den Prompt) */
-export function appPromptRules(m) {
-  const ex = m?.demoTasks ?? appDemoTasks(m);
-  return appPromptRaw(m).replace(/\n{2,}/g, '\n') + (ex ? `- BEISPIELE aus der Demo der App (so sehen gute App-Aufgaben für „${m.name}“ aus – Format und Ereignisse übernehmen, Inhalte zum Thema neu schreiben):\n${ex.split('\n').map(l => '    ' + l).join('\n')}\n` : '');
+export function appPromptRules(m, { block = false, id = '' } = {}) {
+  let ex = m?.demoTasks ?? appDemoTasks(m);
+  // App per Baustein: in jedes Beispiel die Zeile „App: <Kennung>“ direkt unter den Arbeitsauftrag setzen
+  if (ex && block && id) ex = ex.split(/\n\n(?=###)/).map(t => { const L = t.split('\n'); let k = L.findIndex((l, i) => i > 0 && /^(Ereignis|Prüfung|Tipp|Lösung|Anzahl)\s*:|^```vorlage/i.test(l)); if (k < 0) k = L.length; L.splice(k, 0, `App: ${id}`); return L.join('\n'); }).join('\n\n');
+  return appPromptRaw(m, block).replace(/\n{2,}/g, '\n') + (ex ? `- BEISPIELE aus der Demo der App (so sehen gute App-Aufgaben für „${m.name}“ aus – Format und Ereignisse übernehmen, Inhalte zum Thema neu schreiben):\n${ex.split('\n').map(l => '    ' + l).join('\n')}\n` : '');
 }
 /** Regeln für die KI, die eine PRÜFUNG mit App-Aufgaben schreibt (nur Apps mit Prüfungsmodus) */
 export function appExamRules(m) {
@@ -695,8 +701,9 @@ export function appDemoTasks(m) {
   for (const s of secs) { if (n >= 4 || out.length + s.length > 2500) break; out += (out ? '\n\n' : '') + s; n++; }
   return out;
 }
-function appPromptRaw(m) {
-  return `APP-LERNUMGEBUNG „${m.name}“: Links neben dem Lernpfad läuft die interaktive App „${m.name}“${m.beschreibung ? ` – ${m.beschreibung}` : ''}.
+function appPromptRaw(m, block = false) {
+  return `${block ? `APP „${m.name}“: Die interaktive App „${m.name}“${m.beschreibung ? ` (${String(m.beschreibung).trim().replace(/[.!]+$/, '')})` : ''} öffnet sich neben dem Lernpfad, sobald die Schüler in einer App-Aufgabe „▶ ${m.name} öffnen“ tippen, und schließt mit „Erledigt“; ihr Stand bleibt erhalten.`
+    : `APP-LERNUMGEBUNG „${m.name}“: Links neben dem Lernpfad läuft die interaktive App „${m.name}“${m.beschreibung ? ` – ${String(m.beschreibung).trim().replace(/[.!]+$/, '')}` : ''}.`}
 - Baue in die Stationen „### App-Aufgabe“-Abschnitte (Format siehe unten): Die Schüler tun etwas in der App, die App meldet ein Ereignis, und die Aufgabe ist gelöst.
 ${m.events.length ? `- Verwende NUR diese Ereignisse der App (Name genau so schreiben):
 ${m.events.map(e => `  • ${e.name} – ${e.text || ''}`).join('\n')}` : '- Die App meldet keine festen Ereignisse – App-Aufgaben arbeiten hier mit Vorlage und Prüfung.'}
@@ -707,7 +714,8 @@ ${m.vorlageBeispiel.split('\n').map(l => '    ' + l).join('\n')}` : ''}
 ${m.pruefung ? `- PRÜFUNG: Die App prüft selbst, ob eine App-Aufgabe gelöst ist („Prüfung:“-Zeile). Format: ${m.pruefung}${m.pruefungBeispiel ? ` – Beispiel: Prüfung: ${m.pruefungBeispiel}` : ''}
 - App-Aufgaben mit „Prüfung:“ brauchen kein „Ereignis:“. Die Prüfung muss zur Vorlage und zum Arbeitsauftrag passen und eindeutig erfüllbar sein.` : ''}
 - Erkläre im Lernpfad, was die Schüler in der App tun sollen (die App selbst erklärt wenig); ergänze Quiz, Lückentexte und Zuordnungen zum Verständnis.
-- Stationen ohne App-Aufgabe, in denen konzentriert etwas anderes bearbeitet wird (Zuordnen, Sortieren, Lückentext …), bekommen direkt unter der Stationszeile „App: ausblenden“ – der Lernpfad nutzt dann die volle Breite. Sobald eine Station mit App-Aufgabe beginnt, erscheint die App von selbst; „App: einblenden“ zeigt sie auch ohne App-Aufgabe (z. B. wenn die App erklärt wird).
+${block ? '' : `- Stationen ohne App-Aufgabe, in denen konzentriert etwas anderes bearbeitet wird (Zuordnen, Sortieren, Lückentext …), bekommen direkt unter der Stationszeile „App: ausblenden“ – der Lernpfad nutzt dann die volle Breite. Sobald eine Station mit App-Aufgabe beginnt, erscheint die App von selbst; „App: einblenden“ zeigt sie auch ohne App-Aufgabe (z. B. wenn die App erklärt wird).
+`}- Je App-Aufgabe genau eine Zeile „Ereignis:“ (oder Vorlage und „Prüfung:“); eine App-Aufgabe prüft genau eine Sache.
 ${m.regeln ? m.regeln.split('\n').map(l => l.trim() ? `- ${l.replace(/^[-•]\s*/, '')}` : '').filter(Boolean).join('\n') + '\n' : ''}`;
 }
 
@@ -757,7 +765,10 @@ damit Lernpfad und App wie aus einem Guss aussehen (die Lehrkraft kann es danach
 
 /** Das vollständige Regelwerk einer probe-App (was sie darf, was sie muss, Steckbrief, Demo, Design, Selbstprüfung) – eine Quelle
  *  für den Bau-, den Prüf- und den Korrektur-Prompt, damit keiner veraltet */
+/** Fächer mit Formelzeichen und Rechnungen – nur dort braucht die App die Regeln zu sub/sup/MathML (ohne Fach: alle Regeln) */
+const mintFach = f => !String(f || '').trim() || /mathe|physik|chemie|biolog|informatik|natur|\bnut\b|technik|astronom|mint/i.test(f);
 export function appRules({ fach = '', jg = '' } = {}) {
+  const mint = mintFach(fach);
   return `DIE APP DARF NICHT (sie läuft in einem abgeschotteten Rahmen ohne Internet – alles davon ist dort gesperrt und lässt die App scheitern)
 - etwas aus dem Internet laden: keine Bibliotheken, Skripte, CDNs, Webfonts, Bilder, Videos, iframes oder Karten von außen,
   kein fetch, XMLHttpRequest, WebSocket, import() von URLs, keine Web Worker aus Dateien. Alles steckt in dieser EINEN Datei.
@@ -805,20 +816,26 @@ DIE APP MUSS
    function speichern() { if (!readonly) send({ action: 'state', state, summary: zusammenfassung() }); }   // nach JEDER Änderung aufrufen
    function ereignis(name) { if (!readonly) send({ action: 'event', name }); }       // Namen genau wie im Steckbrief
    function geloest() { if (!readonly && !exam && task) send({ action: 'solved', task: task.id }); } // die Prüfung der geöffneten Aufgabe ist erfüllt
-   function bewerte(t) { /* ★ Prüfung t.pruefung am Stand zur Vorlage t.vorlage auswerten – NICHTS ändern */ return { ok: false, score: 0, note: '' }; }
+   function bewerte(t) { /* ★ Prüfung t.pruefung am Stand zur Vorlage t.vorlage auswerten – NICHTS ändern */ return { ok: false, score: 0, note: '' }; }   // nur mit Prüfungsmodus (12.)
    function neuerStand() { return { /* ★ Anfangszustand */ }; }
    function zeigeStand() { /* ★ die GANZE Ansicht aus state aufbauen – auch Auswahl, Modus, offene Ansicht */ }
    function zusammenfassung() { return { pct: /* ★ 0–100 */ 0, text: /* ★ z. B. '5 von 8 richtig' */ '' }; }
    </script>
+   Kann die App keine Vorlagen (4b) und keinen Prüfungsmodus (12.), lässt du die Zeilen zu „task“ und „check“ sowie ladeVorlage/bewerte
+   ersatzlos weg; geloest() bleibt nur, wenn die App selbst Aufgaben prüft. Die Variablen in der ersten Zeile und alle übrigen Zeilen bleiben
+   stehen; ergänzen darfst du (z. B. in zeigeStand() einen geladenen Stand prüfen und reparieren).
 
-2. Den Stand vollständig in „state“ halten (kleines JSON, deutlich unter 200 kB, keine Bilder darin): Wird ein gespeicherter Stand geladen,
+2. Den Stand vollständig in „state“ halten (kleines JSON, deutlich unter 200 kB, keine Bilder darin – Zeichnungen, Malspuren oder Kleckse als
+   Liste kleiner Objekte mit gerundeten Koordinaten und einer Obergrenze, z. B. die letzten 300 Striche, nie als Canvas-Bild oder data:-URL): Wird ein gespeicherter Stand geladen,
    sieht alles genau so aus wie vorher – das gilt auch für die Lehrkraft, die so live zuschaut. Gibt man der App einen geladenen Stand
    wieder ab („flush“), muss er unverändert zurückkommen.
 3. Bei readonly (Nur ansehen: Lehrkraft, beendete Einheit) nichts verändern lassen: Eingaben, Ziehen und Knöpfe sperren (sichtbar, z. B.
    abgeblendet), keine „state“-, „event“- oder „solved“-Nachrichten schicken.
 4. Prüfbares melden – mindestens eines davon:
    a) Ereignisse: 3–10 sinnvolle Ereignisse („event“) für Momente, die eine App-Aufgabe prüfen kann (z. B. „zellkern-richtig“, „alle-richtig“).
-      Namen klein, ohne Leerzeichen und Umlaute. Ein Ereignis darf mehrfach kommen.
+      Namen klein, ohne Leerzeichen und Umlaute, Aufbau „was-art“: gleichartige Ereignisse teilen den LETZTEN Wortteil (zellkern-richtig,
+      zellwand-richtig; gelb-gemischt, gruen-gemischt) – daran erkennt der probe-Check die Arten. Das Ereignis kommt in dem Moment,
+      in dem es eintritt (z. B. beim Loslassen), und darf bei jeder Wiederholung erneut kommen.
    b) Vorlagen und Prüfungen (wenn Aufgaben unterschiedliche Ausgangslagen brauchen, z. B. Konstruktionen, Datensätze, Startwerte):
       Bei „task“ lädt die App task.vorlage (Text in einem Format, das DU festlegst und im Steckbrief beschreibst – oder eine data:-URL
       einer Datei) und merkt sich task.pruefung (eine Bedingung in einem Format, das DU festlegst). Ist die Bedingung erfüllt: geloest().
@@ -830,15 +847,18 @@ DIE APP MUSS
    320 px und voller Bildschirmbreite (bis 1400 px), Höhe 500–1000 px. Alles muss dann sichtbar und bedienbar bleiben: Grafiken als SVG mit
    viewBox (skalieren mit), Layout mit Flexbox/Grid und Umbruch (schmal: untereinander, breit: nebeneinander), keine festen Pixelbreiten
    über 320 px, auf „resize“ reagieren statt Größen nur beim Start zu berechnen (Canvas neu zeichnen). Der Stand bleibt dabei erhalten.
+   PLATZ NUTZEN: Die Hauptfläche (Zeichen- oder Malfläche, Grafik, Spielfeld) füllt den freien Platz (flex: 1) – kein festes Seitenverhältnis
+   mit leeren Rändern oben und unten. Den App-Namen nicht noch einmal als große Überschrift zeigen: Der Player zeigt ihn schon im Kopf.
 7. Deutsch, Schüler werden mit „du“ angesprochen, kurze Texte; die App erklärt nur das Nötigste (Erklärungen stehen im Lernpfad).
-   Klare, freundliche Gestaltung, gut lesbar, auch für Farbenblinde unterscheidbar (nicht nur Rot/Grün).
+   Klare, freundliche Gestaltung, gut lesbar, auch für Farbenblinde unterscheidbar (nicht nur Rot/Grün). Wo Farbe selbst das Thema ist
+   (Farben mischen, Malen, Licht), bekommt jede Farbe zusätzlich ihren Namen oder ein Kürzel (am Knopf, am Klecks, an der Lampe).
    HELL UND DUNKEL: Viele iPads stehen auf dunklem Modus. Entweder die App gestaltet sich mit @media (prefers-color-scheme: dark) um, oder sie
    setzt bewusst überall eigene Hintergründe (dann bleibt sie hell). Nie dunkle Schrift auf geerbtem dunklem Hintergrund oder umgekehrt;
    jede Schrift hat mindestens 4,5 : 1 Kontrast zu ihrem Hintergrund – in BEIDEN Modi; Grafiken (SVG) mit eigener Fläche oder in Farben, die auf
    beiden Hintergründen lesbar sind.
-   Formelzeichen und Einheiten ECHT setzen: in der App mit HTML <sub>/<sup> (v<sub>Anfang</sub>, m/s<sup>2</sup>, E<sub>kin</sub>), Brüche und
+${mint ? `   Formelzeichen und Einheiten ECHT setzen: in der App mit HTML <sub>/<sup> (v<sub>Anfang</sub>, m/s<sup>2</sup>, E<sub>kin</sub>), Brüche und
    Formeln als MathML (<math><mi>v</mi><mo>=</mo><mfrac><mrow><mi mathvariant="normal">Δ</mi><mi>s</mi></mrow><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow></mfrac></math>) –
-   nie „v_Anfang“, „m/s2“ oder „Δs/Δt“ als bloßen Text. Auch in Beschriftungen von SVG-Grafiken: <tspan baseline-shift="sub" font-size="70%">.
+   nie „v_Anfang“, „m/s2“ oder „Δs/Δt“ als bloßen Text. Auch in Beschriftungen von SVG-Grafiken: <tspan baseline-shift="sub" font-size="70%">.` : ''}
 8. Robust: keine Fehler in der Konsole; unbekannte oder leere Stände führen zu einem sauberen Neustart statt zu einem Absturz.
    GRÖSSE: die ganze Datei höchstens 12 MB, so klein wie möglich (jedes Schüler-iPad lädt sie). Daten, die die App braucht (Töne, Musik,
    Bilder, Tabellen), stehen IN der Datei: Grafiken möglichst als SVG, Fotos als WebP/JPEG, Töne als kurze, komprimierte MP3/OGG als
@@ -866,13 +886,13 @@ DIE APP MUSS
    Art: Lernpfad
    Kopfbild: anhang:kopf
    Kopfbild-Art: klein          (oder: Hintergrund)
-   (Formelzeichen im Demo-Text: v_{Anfang}, E_{kin}, m/s^2 – mehrere Zeichen IMMER in { }; Formeln als LaTeX in $…$, z. B. $v = \\frac{\\Delta s}{\\Delta t}$;
+${mint ? `   (Formelzeichen im Demo-Text: v_{Anfang}, E_{kin}, m/s^2 – mehrere Zeichen IMMER in { }; Formeln als LaTeX in $…$, z. B. $v = \\frac{\\Delta s}{\\Delta t}$;
     im JSON-Text des Steckbriefs wird jeder Backslash verdoppelt: "$v = \\\\frac{s}{t}$")
-   ## Station: Titel der Station
+` : ''}   ## Station: Titel der Station
    Kurzer Erklärtext (Markdown, **fett** erlaubt).
    ### App-Aufgabe: Titel
    Arbeitsauftrag in einem Satz.
-   Ereignis: name-aus-events
+   Ereignis: name-aus-events     (genau EIN Ereignis je App-Aufgabe)
    Tipp: kleiner Hinweis
    XP: 10
    (bei Vorlagen statt oder neben „Ereignis:“ einen Block \`\`\`vorlage … \`\`\` und eine Zeile „Prüfung: …“)
@@ -886,9 +906,13 @@ DIE APP MUSS
    bei „Hintergrund“ eine breite, ruhige Szene (viewBox 0 0 1200 400, gedeckte Farben); kein Logo, keine Schrift, keine externen Quellen.
    Gern 1–2 Dekorationen im Motiv der App: „Stations-Deko: anhang:name | rechts“ unter der Stationszeile oder „Deko: anhang:name | rechts“ vor
    einem Baustein, als schmales, hochkantes SVG im Anhang (viewBox="0 0 80 300", oben bündig, ohne Text).
+   SVG IM DEMO-TEXT: Attribute in EINFACHEN Anführungszeichen (<svg viewBox='0 0 200 200'><circle cx='100' cy='100' r='60' fill='#e33'/></svg>),
+   dann muss im JSON nichts maskiert werden; xmlns kann wegbleiben. Am sichersten: den Demo-Lernpfad erst als normalen Text schreiben und ihn
+   dann mit JSON.stringify-Regeln (\\n für Zeilenumbrüche, \\" für doppelte Anführungszeichen) in das Feld „demo“ setzen.
 11. ${THEME_SPEC}
-12. PRÜFUNGSMODUS (empfohlen, Steckbrief „pruefungsmodus“: true – nur dann kann die App in Prüfungen eingesetzt werden; braucht Vorlagen und
-   „pruefung“ aus 4b): In einer Prüfung kommt „load“ mit exam: true. Dann zeigt die App KEINE Rückmeldung, ob etwas richtig ist (kein ✓/✗,
+12. PRÜFUNGSMODUS (optional, Steckbrief „pruefungsmodus“: true – nur dann kann die App in Prüfungen eingesetzt werden; braucht Vorlagen und
+   „pruefung“ aus 4b). Nur einbauen, wenn die App prüfbare Ergebnisse hat (Konstruktion, Rechnung, Zuordnung); eine Entdecker-, Mal- oder
+   Experimentier-App lässt ihn weg – das ist kein Mangel: In einer Prüfung kommt „load“ mit exam: true. Dann zeigt die App KEINE Rückmeldung, ob etwas richtig ist (kein ✓/✗,
    keine Farben für richtig/falsch, keine Lösungen, keine Punkte), schickt kein „solved“ – die Schüler arbeiten, die App speichert nur den Stand.
    Die Aufgabe kommt per „task“ mit Vorlage, aber OHNE Prüfung (Lösungen gelangen nie auf Schüler-Geräte). Bewertet wird nach der Abgabe bei der
    Lehrkraft: Der Player lädt den Stand (readonly) und schickt { action: 'check', req, task: { id, vorlage, pruefung } }. Die App wertet die
@@ -903,10 +927,11 @@ BEVOR DU ANTWORTEST – prüfe selbst:
 - Jede Änderung ruft speichern() auf; zeigeStand() baut aus einem geladenen Stand die komplette Ansicht.
 - readonly sperrt alles; alle Ereignisnamen stehen genau so im Steckbrief.
 - Der Demo-Lernpfad steht im Steckbrief („demo“), ist gültiges JSON (Zeilenumbrüche als \\n, Anführungszeichen maskiert) und benutzt nur Ereignisse aus „events“.
-- Kein Formelzeichen steht als „v_Anfang“, „m/s2“ oder „a/b“ da – in der App <sub>/<sup>/MathML, im Demo-Text v_{Anfang} und $…$.
+${mint ? `- Kein Formelzeichen steht als „v_Anfang“, „m/s2“ oder „a/b“ da – in der App <sub>/<sup>/MathML, im Demo-Text v_{Anfang} und $…$.
+` : ''}- Alles, was die Lehrkraft beschrieben hat (Funktionen, Gestaltung, Animationen), ist sichtbar umgesetzt.
 - „theme“ passt zu den Farben der App, Schrift hat genug Kontrast – im hellen UND im dunklen Modus –, kein freies CSS darin.
 - Die App selbst ist im hellen und im dunklen Modus des iPads lesbar (prefers-color-scheme), keine Schrift auf zu ähnlichem Hintergrund.
-- Prüfungsmodus: bei exam: true keine Rückmeldung richtig/falsch; „check“ wird sofort mit „checked“ beantwortet und ändert den Stand nicht.
+- Falls Prüfungsmodus: bei exam: true keine Rückmeldung richtig/falsch; „check“ wird sofort mit „checked“ beantwortet und ändert den Stand nicht.
 `;
 }
 
@@ -923,7 +948,10 @@ DIE APP
 - Name: ${name || '[Name der App]'}
 - Fach: ${fach || 'alle Fächer'}${jg ? `, Jahrgangsstufe ${jg}` : ''}
 - Was sie können soll: ${beschreibung || '[Beschreibung]'}
-${ideen ? `- Hinweise der Lehrkraft: ${ideen}\n` : ''}
+${ideen ? `- Hinweise der Lehrkraft: ${ideen}\n` : ''}- WICHTIG: Was die Lehrkraft hier beschreibt, ist das Herzstück – auch Wünsche zu Gestaltung, Animation und Stimmung (z. B. „schöne
+  Animation“, „wie ein Malkasten“) sind Pflicht, keine Deko. Setze sie sichtbar und liebevoll um; die Regeln unten sagen nur, WIE die App
+  technisch gebaut sein muss. Kann etwas davon technisch nicht gehen, schreib es ehrlich in „regeln“.
+
 ${appRules({ fach, jg })}
 AUSGABE
 - Die komplette HTML-Datei in EINEM Codeblock (oder als Datei „app.html“), ohne Text davor oder danach.`;

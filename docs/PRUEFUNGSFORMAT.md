@@ -106,6 +106,7 @@ AUSSEHEN – den Lehrkräften und Schülern ist ein ansprechendes Aussehen wicht
 FORMAT (PathFinder-Text):
 # Titel des Lernpfads
 Untertitel: kurze Unterzeile
+Kopfzeile: Fach · 7. Klasse    (optional: kleine Zeile über dem Titel)
 Art: Lernpfad            (oder: Challenge, Prüfung)
 Farbe: Pastell | Meer | Wald | Sonnenuntergang | Lavendel | Bonbon | Papier | Schiefer | Retro-Arcade | Nacht | Tafel | Terminal
 Schrift: Pixel | schlicht | elegant | Handwriting
@@ -135,7 +136,8 @@ Formeln (LaTeX): $v = \frac{\Delta s}{\Delta t}$ im Text, $$F = m \cdot a$$ als 
 [Überschrift 1] Zwischenüberschrift   (auch [Überschrift 2] und [Überschrift 3]: kleinere Überschriften innerhalb einer Station)
 
 [Merke] Wichtiger Merksatz.          (auch: [Tipp], [Achtung], [Begriff: Wort], [Regel], [Abschluss])
-[Figur: Aha] Eine Figur sagt etwas.  (Figuren: Nachdenken, Aha, Achtung – davor optional „Smiley“ oder „Pixel“ für einen anderen Stil – und Ente)
+[Figur: Aha] Eine Figur sagt etwas.  (Figuren: Nachdenken, Aha, Achtung – davor optional „Smiley“ oder „Pixel“ für einen anderen Stil – und Ente, eine Pixel-Ente namens „Debbie Debug“)
+[Figur: Ente | Quak] Eine eingebaute Figur mit eigenem Namen (nach „|“) – nutze den Namen dann auch im Text.
 [Figur: anhang:roboter | Robo] Eigene Figur mit Bild aus dem Anhang und Namen.
 {ausgeblendet}           (eigene Zeile vor einem Baustein: Schüler sehen ihn nicht, er zählt nicht)
 Deko: anhang:kabel | rechts   (eigene Zeile vor einem Baustein, nicht in Prüfungen und Befragungen: Schmuck im schmalen Streifen neben diesem Baustein)

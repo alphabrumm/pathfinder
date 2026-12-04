@@ -633,8 +633,9 @@ export function parseText(src, env) {
         const [ref, nm] = m[2].split(/\s*\|\s*/); const src = H.img(ref, n);
         push({ type: 'info', kind: 'figur', title: '', html: mdToHtml(body), img: src, name: (nm || '').trim() }, n);
       } else if (norm(m[1]) === 'figur') {
+        const [fig0, fnm0] = (m[2] || 'aha').split(/\s*\|\s*/), fnm = (fnm0 || '').trim(); m[2] = fig0;
         const fk = FIG[norm(m[2] || 'aha')]; if (!fk) H.warn(n, `Figur „${m[2]}“ gibt es nicht – Pfadi genommen. Möglich: Nachdenken, Aha, Achtung (davor optional „Smiley“ oder „Pixel“), Ente.`);
-        const F = env.figures[fk || 'pfadiAha']; push({ type: 'info', kind: 'figur', title: '', html: mdToHtml(body), img: F.src, name: F.name }, n);
+        const F = env.figures[fk || 'pfadiAha']; push({ type: 'info', kind: 'figur', title: '', html: mdToHtml(body), img: F.src, name: fnm || F.name }, n);
       } else push({ type: 'info', kind: INFO[norm(m[1])], title: m[2] ? m[2].trim() : '', html: mdToHtml(body), img: '', name: '' }, n);
       continue;
     }
@@ -716,7 +717,7 @@ export function docToText(doc, env, out = {}) {
       if (b.deko?.src) L.push(`Deko: ${ref(b.deko.src, 'deko')} | ${b.deko.side || 'rechts'}`);
       if (b.anim && (b.type === 'text' || b.type === 'info')) L.push(`{${b.anim}}`);
       const key = Object.entries(env.figures).find(([k, F]) => F.src === b.img)?.[0];
-      const figName = FIG_NAME[key] || 'Aha';
+      const figName = (FIG_NAME[key] || 'Aha') + (key && b.name && b.name !== env.figures[key].name ? ' | ' + b.name : ''); // eigener Name einer eingebauten Figur
       switch (b.type) {
         case 'text': L.push(/^h[123]$/.test(b.ps || '') ? `[Überschrift ${b.ps[1]}] ${md(b.html).replace(/\s*\n+\s*/g, ' ')}` : md(b.html)); break;
         case 'info': L.push(b.kind === 'figur' ? (key || !b.img ? `[Figur: ${figName}] ${md(b.html)}` : `[Figur: ${ref(b.img, 'figur')} | ${b.name || ''}] ${md(b.html)}`) : (K => `[${K}${b.title && md(b.title).toLowerCase() !== K.toLowerCase() ? ': ' + md(b.title) : ''}] ${md(b.html)}`)(b.kind[0].toUpperCase() + b.kind.slice(1))); break;
@@ -844,21 +845,28 @@ export const EXAM_STYLES_DEFAULT = ['quiz', 'gapbank', 'gap', 'match', 'short', 
 
 /* ---------- Anleitung für die KI ---------- */
 /** Formatbeschreibung; art = 'pruefung' / 'lernpfad' / 'challenge' lässt die Befragungs-Bausteine weg, 'befragung' oder leer nimmt sie auf */
+/** Fächer mit Formeln und Rechnungen (Formelzeichen, LaTeX, Rechenweg, Experiment); ohne Fach gilt alles */
+export const isMintFach = f => !String(f || '').trim() || /mathe|physik|chemie|biolog|informatik|natur|\bnut\b|technik|astronom|mint/i.test(f);
 export function formatHelp(env, art) {
-  const RWH = art !== 'pruefung' && art !== 'befragung'; // Rechenweg-Werkzeug: nur in Lernpfaden und Challenges
+  // env.fach (optional): Hilfe aufs Fach zuschneiden – ohne Fach (Doku, Editor) steht alles drin; env.appLook: Design kommt aus der App
+  const mint = isMintFach(env.fach), inf = !String(env.fach || '').trim() || /informatik/i.test(env.fach) || env.withJpad;
+  const pfOnly = art === 'lernpfad' || art === 'challenge'; // Lernpfad/Challenge: Prüfungs-Bausteine weglassen
+  const RWH = art !== 'pruefung' && art !== 'befragung' && mint; // Rechenweg-Werkzeug: nur in Lernpfaden und Challenges (MINT)
   const svHelp = !art || art === 'befragung';
   // Formate der Erweiterungen nur, wenn sie hier gebraucht werden (z. B. Programmier-Aufgaben nur für JPad, App-Aufgaben nur mit einer App)
   const extra = (env.plugins || []).flatMap(p => Object.values(p.text || {}).filter(t => !t.helpIf || t.helpIf(env)).map(t => t.help).filter(Boolean));
   return `FORMAT (PathFinder-Text):
 # Titel des Lernpfads
 Untertitel: kurze Unterzeile
+Kopfzeile: Fach · 7. Klasse    (optional: kleine Zeile über dem Titel)
 Art: Lernpfad            (oder: Challenge, Prüfung)
-Farbe: ${env.palettes.map(p => p.n).join(' | ')}
+${env.appLook ? `(Farbe, Schrift, Stationen-, Bausteine- und Knöpfe-Form kommen aus dem Design der App – keine Zeilen dafür)
+` : `Farbe: ${env.palettes.map(p => p.n).join(' | ')}
 Schrift: Pixel | schlicht | elegant | Handwriting
 Stationen: eckig | rund | skizziert   (optional: Form der Stationsnummern)
 Bausteine: leicht rund, Schatten     (optional, kombinierbar: Ecken eckig | leicht rund | rund · Rahmen ohne Rahmen | dünn | kräftig | Schatten | Pixel · Fläche Fläche | durchsichtig | getönt)
 Knöpfe: Pille, gefüllt               (optional: Form eckig | rund | Pille · Stil gefüllt | umrandet | Pixel)
-Ziele:
+`}Ziele:
 - Lernziel 1
 - Lernziel 2
 Kopfbild: anhang:logo          (optional, Bild aus dem Anhang)
@@ -875,14 +883,15 @@ Aufdecken: schrittweise        (optional, direkt nach der Stationszeile: nur in 
 Stations-Deko: anhang:ranke | rechts   (optional, nicht in Prüfungen und Befragungen: Schmuck im schmalen Streifen neben der Station – rechts oder links)
 Normaler Text. Leerzeile = neuer Absatz. **fett**, *kursiv*, \`Code\`, Listen mit „- “.
 Sparsam hervorheben: [Text]{rot} (auch orange, grün, blau, lila, grau), [Text]{markiert} (auch markiert-grün, -blau, -rosa), [Text]{groß} (auch klein, sehr-groß), [Text]{unterstrichen} – kombinierbar: [Text]{rot groß}.
-Indizes und Hochzahlen: v_A, v_{Anfang}, m/s^2, 10^{-3}   (ein Zeichen ohne Klammern, mehrere IMMER in { }: v_{Anfang}, E_{kin}, nicht v_Anfang)
+${mint ? `Indizes und Hochzahlen: v_A, v_{Anfang}, m/s^2, 10^{-3}   (ein Zeichen ohne Klammern, mehrere IMMER in { }: v_{Anfang}, E_{kin}, nicht v_Anfang)
 Formeln (LaTeX): $v = \\frac{\\Delta s}{\\Delta t}$ im Text, $$F = m \\cdot a$$ als eigene, zentrierte Zeile.
   Befehle: \\frac{Zähler}{Nenner}, \\sqrt{x}, \\sqrt[3]{x}, x^{2}, x_{1}, \\cdot, \\times, \\pm, \\approx, \\neq, \\le, \\ge, \\Rightarrow, \\to,
   griechische Buchstaben (\\alpha, \\Delta, \\varphi, \\Omega …), \\vec{v}, \\overline{AB}, \\text{m/s}, 30^\\circ, \\infty, \\sum_{i=1}^{n}, \\int_a^b, \\lim_{x \\to 0}, \\left( … \\right), \\mathbb{R}, \\sin.
-[Überschrift 1] Zwischenüberschrift   (auch [Überschrift 2] und [Überschrift 3]: kleinere Überschriften innerhalb einer Station)
+` : ''}[Überschrift 1] Zwischenüberschrift   (auch [Überschrift 2] und [Überschrift 3]: kleinere Überschriften innerhalb einer Station)
 
 [Merke] Wichtiger Merksatz.          (auch: [Tipp], [Achtung], [Begriff: Wort], [Regel], [Abschluss])
-[Figur: Aha] Eine Figur sagt etwas.  (Figuren: Nachdenken, Aha, Achtung – davor optional „Smiley“ oder „Pixel“ für einen anderen Stil – und Ente)
+[Figur: Aha] Eine Figur sagt etwas.  (Figuren: Nachdenken, Aha, Achtung – davor optional „Smiley“ oder „Pixel“ für einen anderen Stil – und Ente, eine Pixel-Ente namens „Debbie Debug“)
+[Figur: Ente | Quak] Eine eingebaute Figur mit eigenem Namen (nach „|“) – nutze den Namen dann auch im Text.
 [Figur: anhang:roboter | Robo] Eigene Figur mit Bild aus dem Anhang und Namen.
 {ausgeblendet}           (eigene Zeile vor einem Baustein: Schüler sehen ihn nicht, er zählt nicht)
 Deko: anhang:kabel | rechts   (eigene Zeile vor einem Baustein, nicht in Prüfungen und Befragungen: Schmuck im schmalen Streifen neben diesem Baustein)
@@ -951,7 +960,7 @@ Auch richtig: never / have / I / been / to London   (optional: weitere korrekte 
 - Then he went to school.
                         (je Zeile ein Abschnitt oder eine Dialogzeile, in der richtigen Reihenfolge – Schüler sehen sie gemischt)
 
-### Freitext: Titel       (nur in Prüfungen: offene Antwort, die die Lehrkraft bewertet)
+${pfOnly ? '' : `### Freitext: Titel       (nur in Prüfungen: offene Antwort, die die Lehrkraft bewertet)
 Aufgabenstellung.
 Erwartung: erster Teilaspekt der erwarteten Antwort (2)   (Erwartungshorizont, Zahl in Klammern = Punkte)
 Erwartung: zweiter Teilaspekt (1)
@@ -962,7 +971,7 @@ Aufgabenstellung (eine kleine Aufgabe: Rechnung, Skizze, Diagramm).
 Erwartung: Teilaspekt (2)   (Erwartungshorizont wie beim Freitext, die Lehrkraft bewertet)
 Lösung: $F = m \\cdot a = 2\\,\\text{kg} \\cdot 3\\,\\text{m/s}^2 = 6\\,\\text{N}$   (Musterlösung, auch mehrere Zeilen; Formeln in LaTeX zwischen $…$ – nie in der Prüfung, nur Lehrkraft, Respizienz und Ergebnisseite)
 
-${svHelp ? `BEFRAGUNG (nur mit „Art: Befragung“: Umfrage, Fragebogen, Selbstreflexion, Gesprächsbogen – Fragen ohne richtig oder falsch, ohne Punkte;
+`}${svHelp ? `BEFRAGUNG (nur mit „Art: Befragung“: Umfrage, Fragebogen, Selbstreflexion, Gesprächsbogen – Fragen ohne richtig oder falsch, ohne Punkte;
 jede Station ist ein Abschnitt; Text, Infokästen, Bilder und Tabellen sind erlaubt):
 ### Skala: Wie wohl fühlst du dich gerade in der Schule?
 Von: 1 = gar nicht wohl
@@ -996,7 +1005,7 @@ Darf deine Klassenleitung deine Ziele, Hilfen und Ergebnisse an die nächste Kla
 - Nein, das möchte ich nicht.
 Weitergabe: ja          (bei jeder Frage im Gesprächsbogen: diese Antwort darf mit Einwilligung weitergegeben werden)
 
-` : ''}### JPad: Titel         (nur in Prüfungen: Programmieraufgabe, die Schüler in JPad bearbeiten)
+` : ''}${pfOnly ? '' : `### JPad: Titel         (nur in Prüfungen: Programmieraufgabe, die Schüler in JPad bearbeiten)
 Arbeitsauftrag.
 Ausgabe: Start in 3 2 1  (optional: was das Programm ausgeben soll; mehrzeilig als \`\`\`text ausgabe … \`\`\`)
 Vergleich: enthält | gleich   (Standard: enthält – Leerzeichen und Zeilenumbrüche zählen nicht)
@@ -1013,10 +1022,10 @@ Punkte: 6               (ohne Erwartungshorizont: Punkte × Anteil erfüllter Pr
 
 Punkte: 2               (in jeder Aufgabe, jedem Quiz, Lückentext, Zuordnen, Markieren, Sortieren, Satzpuzzle, jeder Reihenfolge oder JPad-Aufgabe: Punkte für diese Aufgabe)
 
-### Aufdecken: Mehr erfahren
+`}### Aufdecken: Mehr erfahren
 Text, der erst nach Antippen erscheint.
 
-### Widget: Experiment     (Lernpfad: Schritt für Schritt Hypothese → Experiment → Auswertung → Schlussfolgerung mit Rückmeldung;
+${mint ? `### Widget: Experiment     (Lernpfad: Schritt für Schritt Hypothese → Experiment → Auswertung → Schlussfolgerung mit Rückmeldung;
                           Prüfung: alles auf einmal ohne Rückmeldung – bewertet werden die Messreihe und die Auswertung, keine Schlussfolgerung)
 Frage: Wie hängt Δv von der Kraft ab?
 Hypothese: Wenn stärker geschoben wird, dann [[wird Δv größer|wird Δv kleiner|bleibt Δv gleich]].
@@ -1032,7 +1041,7 @@ Extra: kleiner, halb    (Ablenker für die Auswertung)
 Schlussfolgerung: Δv ist proportional zur Kraft.   (erscheint am Ende als Merksatz)
 XP: 30
 
-### Widget: HTML | Titel    (nicht in Prüfungen; eigene kleine Web-App, läuft geschützt in einem Rahmen und passt ihre Höhe selbst an)
+` : ''}### Widget: HTML | Titel    (nicht in Prüfungen; eigene kleine Web-App, läuft geschützt in einem Rahmen und passt ihre Höhe selbst an)
 Erledigt: ja            (optional: zählt als Aufgabe – das HTML ruft pfDone() auf, wenn die Schüler fertig sind)
                         (Eingaben in Feldern – input, textarea, select – merkt PathFinder selbst und trägt sie beim Neuladen wieder ein,
                          danach kommen „input“/„change“; eigenen Zustand speichert pfSave(objekt), zurück kommt er mit dem Ereignis „pfstate“ als event.detail)
@@ -1040,7 +1049,7 @@ Erledigt: ja            (optional: zählt als Aufgabe – das HTML ruft pfDone()
 <button onclick="pfDone()">Fertig</button>
 \`\`\`
 
-### UML: Klassenname
+${inf ? `### UML: Klassenname
 - attribut: Typ
 + methode()
 
@@ -1049,7 +1058,7 @@ Programmcode (Sprache nach den drei Backticks)
 \`\`\`
 (\`\`\`java ohne-knopf: Code nur zum Anschauen, ohne Knopf zum Übernehmen – z. B. wenn er schon im Projekt steht oder eine Aufgabe verraten würde)
 
-| Kopf | Kopf |
+` : ''}| Kopf | Kopf |
 | --- | --- |
 | Zelle | Zelle |
 
@@ -1069,6 +1078,14 @@ export function promptFor(info, env) {
   const sv = info.art === 'befragung';
   const appR = !sv ? (info.appRules || (!ex ? env.appRules : '') || '') : ''; // Prüfung: nur die gewählte App (Regeln für Prüfungen, siehe appExamRules) // Lernpfad/Challenge zu einer App (probe): Regeln und Ereignisse der App
   const app = env.appName && env.appName !== 'PathFinder' ? ` (App: ${env.appName})` : '';
+  // App per Baustein (im KI-Dialog gewählte Apps, Zeile „App: <Kennung>“) oder App-Lernpfad (App dauerhaft links, env.appRules)
+  const appBlock = !!info.appRules && !ex;
+  const mintF = isMintFach(info.fach);
+  const appPflicht = (wo) => appBlock
+    ? `- APP-AUFGABEN: Baue mindestens zwei „### App-Aufgabe“-Abschnitte dort ein, wo die App beim Verstehen oder Üben wirklich hilft${wo === 'Stufe' ? ' (am besten in jeder Stufe eine)' : ''}. Jede bekommt direkt unter dem Arbeitsauftrag die Zeile „App: <Kennung>“. Die App öffnet sich erst, wenn die Schüler in der Aufgabe auf „▶ <App> öffnen“ tippen, und schließt mit „Erledigt“ – Zeilen „App: ausblenden“ oder „App: einblenden“ gibt es hier NICHT.
+`
+    : `- APP-AUFGABEN SIND PFLICHT: Fast jede ${wo} enthält mindestens eine „### App-Aufgabe“, in der die Schüler in der App links etwas tun${wo === 'Stufe' ? '; die Challenge lebt von der App. Fragen ohne App nur ergänzend' : ''}. Eine ${wo} ganz ohne App-Aufgabe ist die Ausnahme und bekommt „App: ausblenden“ (siehe unten).
+`;
   const intro = sv
     ? `Du erstellst eine BEFRAGUNG (Umfrage, Fragebogen oder Selbstreflexion) für die Plattform PathFinder${app}. Die Teilnehmenden füllen sie am iPad aus; es gibt kein richtig oder falsch und keine Punkte. Ausgewertet wird nach Abschluss als Statistik je Frage.`
     : ex
@@ -1112,8 +1129,7 @@ ${info.types?.length ? `- AUFGABENSTILE – verwende ${appR ? 'neben den App-Auf
 ${EXAM_STYLES.filter(s => s[0] !== 'essay' && s[0] !== 'jpad' && info.types.includes(s[0])).map(s => `  • ${s[1]}: ${s[4] || s[3]}`).join('\n')}
 ` : ''}${info.jpad ? `- JPAD-CHALLENGE: Die Challenge steht in JPad direkt neben dem Code-Editor; die Schüler programmieren dort in Java (Dialekt der Online-IDE). Jede Stufe enthält mindestens eine „### Programmier-Aufgabe“ (Format siehe unten) mit „Ausgabe:“ und/oder „Muss:“, damit JPad die Lösung selbst prüft; Startcode als \`\`\`java start-Block, wo sinnvoll. Ergänzend Quiz und Lückentexte (z. B. Was gibt dieses Programm aus?).
 ${javaRules(info.jg)}
-` : ''}${appR ? `- APP-AUFGABEN SIND PFLICHT: Jede Stufe enthält mindestens eine „### App-Aufgabe“, in der die Schüler in der App links etwas tun; die Challenge lebt von der App. Fragen ohne App nur ergänzend.
-${appR.replace(/\s*$/, '\n')}` : ''}`
+` : ''}${appR ? appPflicht('Stufe') + appR.replace(/\s*$/, '\n') : ''}`
     : `- Schreibe im Kopf die Zeile „Art: Lernpfad“.
 - Jede Station: kurzer Einstieg, dann Erklärung des Neuen (mit Beispiel, gern einem Schaubild), dann mindestens eine Übung (Aufgabe, Quiz, Lückentext oder Zuordnen), die das Neue sofort festigt.
 - Von einfach zu schwer; jede Station baut auf der vorigen auf. Eine abschließende Station wiederholt das Wichtigste.
@@ -1122,8 +1138,7 @@ ${info.jpad ? `- JPAD-LERNUMGEBUNG: Der Lernpfad steht in JPad direkt neben dem 
 - Code, den die Schüler übernehmen sollen (z. B. eine fertige Klasse), als \`\`\`java-Codeblock – er bekommt in JPad den Knopf „In JPad übernehmen“. Reine Anschauungsbeispiele als \`\`\`java ohne-knopf.
 - Ergänze die Programmier-Aufgaben durch Quiz und Lückentexte zum Verständnis (z. B. Was gibt dieses Programm aus?).
 ${javaRules(info.jg)}
-` : ''}${appR ? `- APP-AUFGABEN SIND PFLICHT: Jede Station enthält mindestens eine „### App-Aufgabe“, in der die Schüler in der App links etwas tun.
-${appR.replace(/\s*$/, '\n')}` : ''}`;
+` : ''}${appR ? appPflicht('Station') + appR.replace(/\s*$/, '\n') : ''}`;
   // Arbeitsmaterial der Lehrkraft (Arbeitsblätter, Hefteinträge …): direkt angehängt (API) oder für eine externe KI angekündigt
   const mat = info.material || {}, was = sv ? 'die Befragung' : ex ? 'die Prüfung' : ch ? 'die Challenge' : 'der Lernpfad';
   const matTop = mat.extern ? `ZUERST – ARBEITSMATERIAL DER LEHRKRAFT
@@ -1157,14 +1172,14 @@ ${info.ask ? `THEMA, FACH, ZIELGRUPPE, UMFANG: laut Antwort der Lehrkraft auf de
 ` : `THEMA: ${f('thema', info.basisTitle ? `Inhalte des Lernpfads „${info.basisTitle}“` : '[bitte Thema eintragen]')}
 ${info.fach?.trim() ? 'FACH: ' + info.fach.trim() + '\n' : ''}ZIELGRUPPE: ${f('klasse', '[Jahrgangsstufe / Schulart]')}
 UMFANG: ${f('umfang', 'etwa 4 Stationen, ca. 45 Minuten')}
-`}${sv && info.titel?.trim() ? 'TITEL DER BEFRAGUNG (genau so als „# Titel“ verwenden): ' + info.titel.trim() + '\n' : ''}${info.lehrplan ? 'LEHRPLANBEZUG: ' + info.lehrplan + '\n' : ''}${info.inhalte?.length ? 'ZU BEHANDELNDE LEHRPLANINHALTE: ' + info.inhalte.join('; ') + '\n' : info.lehrplan && info.alleInhalte?.length ? 'INHALTE DES LERNBEREICHS (sinnvoll auswählen, passend zum Umfang): ' + info.alleInhalte.join('; ') + '\n' : ''}${info.basis ? 'GRUNDLAGE – der Lernpfad, mit dem die Schüler gelernt haben. Prüfe genau diese Inhalte und Fachbegriffe, aber formuliere neue Aufgaben, statt die Übungen des Lernpfads zu kopieren:\n<<<\n' + info.basis.trim() + '\n>>>\n' : ''}${matBody}${info.extra?.trim() ? 'WEITERE WÜNSCHE DER LEHRKRAFT (bitte genau umsetzen): ' + info.extra.trim() + '\n' : ''}
+`}${sv && info.titel?.trim() ? 'TITEL DER BEFRAGUNG (genau so als „# Titel“ verwenden): ' + info.titel.trim() + '\n' : ''}${info.lehrplan ? 'LEHRPLANBEZUG: ' + info.lehrplan + '\n' : ''}${info.inhalte?.length ? 'ZU BEHANDELNDE LEHRPLANINHALTE: ' + info.inhalte.join('; ') + '\n' : info.lehrplan && info.alleInhalte?.length ? (info.themaEigen ? 'INHALTE DES LERNBEREICHS (nur zur Einordnung – das THEMA hat Vorrang: nimm nur, was direkt zum Thema passt, alles andere lass weg): ' : 'INHALTE DES LERNBEREICHS (sinnvoll auswählen, passend zum Umfang): ') + info.alleInhalte.join('; ') + '\n' : ''}${info.basis ? 'GRUNDLAGE – der Lernpfad, mit dem die Schüler gelernt haben. Prüfe genau diese Inhalte und Fachbegriffe, aber formuliere neue Aufgaben, statt die Übungen des Lernpfads zu kopieren:\n<<<\n' + info.basis.trim() + '\n>>>\n' : ''}${matBody}${info.extra?.trim() ? 'WEITERE WÜNSCHE DER LEHRKRAFT (bitte genau umsetzen): ' + info.extra.trim() + '\n' : ''}
 REGELN
 - WICHTIG – alles in EINEN kopierbaren Textblock: Der komplette Lernpfad samt Anhang mit allen Grafiken steht in einem einzigen Codeblock, damit die Lehrkraft nur einmal kopieren und einfügen muss. Beginne den Block mit vier Backticks und „text“ (\`\`\`\`text) und beende ihn mit vier Backticks (\`\`\`\`), damit Code-Beispiele darin den Block nicht vorzeitig schließen. Kein Text davor oder danach, nichts auf mehrere Blöcke oder Nachrichten verteilen.
 - Halte dich exakt an das unten beschriebene PathFinder-Textformat, damit der Lernpfad ohne Nacharbeit eingelesen werden kann.
-- Formelzeichen und Rechnungen immer echt setzen: Indizes und Hochzahlen mit _ und ^ (mehrere Zeichen IMMER in { }: v_{Anfang}, E_{kin}, m/s^2, 10^{-3}); Brüche, Wurzeln und Rechenterme als LaTeX in $…$ (z. B. $v = \\frac{\\Delta s}{\\Delta t}$, $F = m \\cdot a$). Nie „v_Anfang“ ohne Klammern, nie „m/s2“ oder „x2“ statt einer Hochzahl, nie „a/b“ für einen Bruch in einer Formel. Prüfe vor der Ausgabe jede Formel und jedes Formelzeichen daraufhin – auch in Quiz-Antworten, Tipps und Lösungen.
-- Wenn du Dateien zum Herunterladen erzeugen kannst, liefere denselben Inhalt zusätzlich als eine Textdatei „${sv ? 'befragung' : ex ? 'pruefung' : ch ? 'challenge' : 'lernpfad'}.txt“.
+${mintF ? `- Formelzeichen und Rechnungen immer echt setzen: Indizes und Hochzahlen mit _ und ^ (mehrere Zeichen IMMER in { }: v_{Anfang}, E_{kin}, m/s^2, 10^{-3}); Brüche, Wurzeln und Rechenterme als LaTeX in $…$ (z. B. $v = \\frac{\\Delta s}{\\Delta t}$, $F = m \\cdot a$). Nie „v_Anfang“ ohne Klammern, nie „m/s2“ oder „x2“ statt einer Hochzahl, nie „a/b“ für einen Bruch in einer Formel. Prüfe vor der Ausgabe jede Formel und jedes Formelzeichen daraufhin – auch in Quiz-Antworten, Tipps und Lösungen.
+` : ''}- Wenn du Dateien zum Herunterladen erzeugen kannst, liefere denselben Inhalt zusätzlich als eine Textdatei „${sv ? 'befragung' : ex ? 'pruefung' : ch ? 'challenge' : 'lernpfad'}.txt“.
 - Sprache: Deutsch, Schüler werden mit „du“ angesprochen, kurze Sätze.${/englisch|französisch|franzoesisch|spanisch|italienisch|russisch|latein|griechisch/i.test(info.fach || '') ? ` Ausnahme Fremdsprache (${info.fach.trim()}): Texte, Beispiele, Sätze und Wörter der Aufgaben stehen in der Zielsprache (Latein/Griechisch: Originalsprache mit deutscher Übersetzung, wo nötig); Arbeitsanweisungen auf Deutsch, ab der Mittelstufe gern in der Zielsprache.` : ''}
-${info.ask ? '- Schreibe im Kopf die Zeile „Kopfzeile: <Fach> · <Jahrgangsstufe>“ (mit den Angaben der Lehrkraft).\n' : ''}${(info.kopf || [info.fach, info.klasse].map(x => (x || '').trim()).filter(Boolean).join(' · ')) ? `- Schreibe im Kopf die Zeile „Kopfzeile: ${info.kopf || [info.fach, info.klasse].map(x => (x || '').trim()).filter(Boolean).join(' · ')}“.` : ''}${info.lehrplan ? '- Bleib beim Lehrplanbezug: Inhalte, Fachbegriffe und Schwierigkeit passend zu dieser Jahrgangsstufe, nichts vorwegnehmen, was erst später im Lehrplan kommt.\n' : ''}${artRules}${sv ? '' : `- Aufgaben mit eindeutiger Lösung bekommen eine „Antwort:“-Zeile, damit sie automatisch geprüft werden.
+${info.ask ? '- Schreibe im Kopf die Zeile „Kopfzeile: <Fach> · <Jahrgangsstufe>“ (mit den Angaben der Lehrkraft).\n' : ''}${(info.kopf || [info.fach, info.klasse].map(x => (x || '').trim()).filter(Boolean).join(' · ')) ? `- Schreibe im Kopf die Zeile „Kopfzeile: ${info.kopf || [info.fach, info.klasse].map(x => (x || '').trim()).filter(Boolean).join(' · ')}“.\n` : ''}${info.lehrplan ? '- Bleib beim Lehrplanbezug: Inhalte, Fachbegriffe und Schwierigkeit passend zu dieser Jahrgangsstufe, nichts vorwegnehmen, was erst später im Lehrplan kommt.\n' : ''}${artRules}${sv ? '' : `- Aufgaben mit eindeutiger Lösung bekommen eine „Antwort:“-Zeile, damit sie automatisch geprüft werden.
 `}${ex || sv ? '' : `- Tipps bauen aufeinander auf: zuerst ein kleiner Denkanstoß, zuletzt fast die Lösung.
 - Beim Quiz: 3–4 Antworten, genau eine oder mehrere mit [x], zu falschen Antworten eine kurze Rückmeldung.
 `}- Bilder und Animationen: Zeichne passende Abbildungen selbst als SVG – im Abschnitt ## Anhang am Ende als „name: <svg …> … </svg>“, oben mit anhang:name einbinden. SVG darf animiert sein (<animate>, <animateTransform>, <animateMotion> oder CSS-@keyframes in <style> innerhalb des SVG). Immer viewBox angeben, gut lesbare Schrift (font-family="sans-serif"), keine Skripte, keine externen Links, Schriften oder Bilder. Lieber wenige, aussagekräftige Grafiken (z. B. Schaubild, Ablauf, Beispiel-Tabelle) als Deko.
@@ -1174,7 +1189,7 @@ ${ex || sv ? '' : `- KOPFBILD (Pflicht): Zeichne ein zum Thema passendes Titelbi
 `}- Innerhalb eines ###-Abschnitts (Aufgabe, Quiz, Lückentext, Zuordnen …) keine Bild-Zeilen und keine Infokästen: Sie beenden den Abschnitt. Bilder und Kästen gehören davor oder dahinter (bei Aufgaben stattdessen „Bild: anhang:name“). Normaler Text nach einem Abschnitt steht nach einer Leerzeile.
 - Im Lückentext ist JEDE [[Lücke]] eine Antwort, die Schüler einsetzen müssen – Arbeitsanweisungen ohne Lücken als normalen Text vor den Abschnitt schreiben.
 ${sv ? '' : '\n' + lookRules(info.look, env, info.art)}
-${formatHelp({ ...env, appRules: '', withApp: !!appR, withJpad: !!info.jpad }, info.art || 'lernpfad')}`;
+${formatHelp({ ...env, appRules: '', withApp: !!appR, withJpad: !!info.jpad, fach: info.fach || '', appLook: info.look?.theme === 'app' && !!info.look?.app }, info.art || 'lernpfad')}`;
 }
 
 /** Schriften und Designs für den Bereich „Aussehen“ im KI-Dialog (Werte wie im Dokument) */
