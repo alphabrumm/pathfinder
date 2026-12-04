@@ -266,6 +266,7 @@ function rwOfSection(S, H) {
   const gs = S.all('rechenweg-gesucht').flatMap(x => x.split(/\s*;\s*/)).filter(Boolean); if (gs.length) rw.ges = gs;
   if (S.one('rechenweg-start')) rw.start = S.one('rechenweg-start');
   if (S.one('rechenweg-term')) rw.term = S.one('rechenweg-term');
+  { const rh = norm(String(S.one('rechenweg-reihenfolge') || '')); if (/^form/.test(rh)) rw.reihe = 'formeln-zuerst'; else if (/^ges/.test(rh)) rw.reihe = 'gesucht-zuerst'; }
   const zi = rwZiel(S.one('rechenweg-ziel')); if (zi) rw.ziel = zi;
   const gr = rwGroessen(S.one('rechenweg-groessen') ?? S.one('rechenweg-größen')); if (gr) rw.groessen = gr;
   const an = rwAngaben(S.one('rechenweg-angaben')); if (an) rw.angaben = an;
@@ -273,7 +274,7 @@ function rwOfSection(S, H) {
   if (S.one('rechenweg-sammlung') != null && /^(aus|nein|ohne|keine)$/.test(norm(S.one('rechenweg-sammlung')))) rw.nur = true;
   return Object.keys(rw).length ? rw : null;
 }
-const RW_KEYS = ['rechenweg', 'rechenweg-formel', 'rechenweg-gegeben', 'rechenweg-gesucht', 'rechenweg-start', 'rechenweg-term', 'rechenweg-ziel', 'rechenweg-sammlung', 'rechenweg-groessen', 'rechenweg-größen', 'rechenweg-angaben', 'rechenweg-umrechnen'];
+const RW_KEYS = ['rechenweg', 'rechenweg-formel', 'rechenweg-gegeben', 'rechenweg-gesucht', 'rechenweg-start', 'rechenweg-term', 'rechenweg-ziel', 'rechenweg-reihenfolge', 'rechenweg-sammlung', 'rechenweg-groessen', 'rechenweg-größen', 'rechenweg-angaben', 'rechenweg-umrechnen'];
 /** Rechenweg-Angaben einer Aufgabe als Textzeilen */
 export function rwLines(rw) {
   if (!rw) return []; const L = [], t = rwText(rw);
@@ -281,6 +282,7 @@ export function rwLines(rw) {
   if (rw.start) L.push('Rechenweg-Start: ' + rw.start);
   if (rw.term) L.push('Rechenweg-Term: ' + rw.term);
   if (rw.ziel) L.push('Rechenweg-Ziel: ' + rw.ziel);
+  if (rw.reihe) L.push('Rechenweg-Reihenfolge: ' + rw.reihe);
   if (rw.geg?.length) L.push('Rechenweg-Gegeben: ' + rw.geg.join('; '));
   if (rw.ges?.length) L.push('Rechenweg-Gesucht: ' + rw.ges.join('; '));
   for (const f of rw.formeln || []) L.push('Rechenweg-Formel: ' + f);
@@ -912,6 +914,7 @@ ${RWH ? `Rechenweg: geteilt, geführt          (optional, nur bei Aufgaben mit �
                                       halb = Schüler wählen die Umformung, die App wendet sie an, zusammenfassen müssen sie selbst · geführt = die App rechnet)
 Rechenweg-Start: 3x + 5 = 11         (optional: Gleichung, mit der der Rechenweg beginnt)
 Rechenweg-Term: 12/18                (optional: Term statt Gleichung – Schüler zerlegen Zahlen, heben gleiche Faktoren weg, kürzen oder erweitern)
+Rechenweg-Reihenfolge: formeln-zuerst (optional: formeln-zuerst = erst Formeln sammeln, dann Gegeben/Gesucht; gesucht-zuerst = Gesucht → Formeln → Gegeben; sonst Gegeben/Gesucht oben)
 Rechenweg-Ziel: kürzen               (optional zum Term: kürzen | erweitern auf 24 | vereinfachen – die App meldet, wenn das Ziel erreicht ist)
 Rechenweg-Gegeben: s = 120 m; t = 8 s   (optional: gegebene Größen vorbelegen – sonst tragen die Schüler sie selbst ein)
 Rechenweg-Gesucht: v in km/h         (optional: gesuchte Größe, auf Wunsch mit Einheit)

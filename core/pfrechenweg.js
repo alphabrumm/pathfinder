@@ -15,6 +15,8 @@ const P = {
   x: '<path d="M6 6l12 12M18 6 6 18"/>', min: '<path d="M5 18h14"/>', undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   pen: '<path d="m15 4 5 5-11 11H4v-5z"/>', pin: '<path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v6"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><rect x="11" y="10" width="8" height="7" rx="1" fill="currentColor" fill-opacity=".3"/>',
   split: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/>', book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+  bookatom: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><circle cx="12.3" cy="8.6" r="1" fill="currentColor" stroke="none"/><ellipse cx="12.3" cy="8.6" rx="4.3" ry="1.7" stroke-width="1.3"/><ellipse cx="12.3" cy="8.6" rx="4.3" ry="1.7" stroke-width="1.3" transform="rotate(60 12.3 8.6)"/><ellipse cx="12.3" cy="8.6" rx="4.3" ry="1.7" stroke-width="1.3" transform="rotate(-60 12.3 8.6)"/>',
+  stil: '<path d="M12 3l2.2 5.3L20 9l-4.3 3.8L17 19l-5-3-5 3 1.3-6.2L4 9l5.8-.7z"/>',
   check: '<path d="m5 12 5 5 9-10"/>',
   turtle: '<path d="M3.5 15.5c0-4.4 3.8-8 8.5-8s8.5 3.6 8.5 8z"/><path d="M20.5 13.5h1a1.7 1.7 0 0 0 0-3.4h-.6"/><path d="M6.5 15.5v2.5M17.5 15.5v2.5"/><path d="M8.5 9.2l2 6.3M15.5 9.2l-2 6.3"/><path d="M3.5 15.5l-1.5 1.5"/>',
   runner: '<circle cx="15" cy="4.5" r="1.9"/><path d="M14 8.5l-3.2 4.3 3 2.4-1.3 5.8"/><path d="M14 8.5l2.8 3.2 3.2-.9"/><path d="M14 8.5L9.6 9.6 7.4 12.6"/><path d="M10.8 12.8L7.6 16.4 4 16.4"/>',
@@ -50,6 +52,10 @@ export const RW_CSS = `
 .rw-lab { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--rink2); margin: 0 0 3px; }
 .rw-chips { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding: 8px 8px 0 0; }
 .rw-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 38px; padding: 2px 10px; border-radius: 999px; border: 1.5px solid var(--rline); background: var(--rcard); cursor: pointer; font-size: 15.5px; white-space: nowrap; }
+.rw-gg.one { grid-template-columns: 1fr; }
+.rw-fv { display: inline-flex; gap: 3px; margin-left: 4px; } .rw-fv span { font: italic 600 12.5px "Times New Roman", Times, serif; min-width: 17px; height: 17px; padding: 0 3px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; border: 1.2px dashed var(--rink2); color: var(--rink2); }
+.rw-fv span.g { border: 1.2px solid #0e7490; color: #0e7490; background: color-mix(in srgb, #0e7490 12%, transparent); } .rw-fv span.s { border: 1.2px dashed #b45309; color: #b45309; background: color-mix(in srgb, #b45309 12%, transparent); }
+.rw-chip.fo.fit { border-color: var(--rgood); box-shadow: 0 0 0 2px color-mix(in srgb, var(--rgood) 35%, transparent); }
 .rw-chip.geg { border-color: #0e7490; } .rw-chip.ges { border-color: #b45309; border-style: dashed; } .rw-chip.fo { border-radius: 10px; }
 .rw-chip.add { border-style: dashed; color: var(--rink2); padding: 2px 9px; } .rw-chip.sug { border-style: dotted; color: var(--rink2); font-size: 14px; min-height: 32px; }
 .rw-chip { position: relative; } /* Entfernen: weißes Minus im zart grauen Kreis rechts oben (kein „x“, das wie eine Variable aussieht) */
@@ -58,7 +64,7 @@ export const RW_CSS = `
 .rw .rw-chip .del::after { content: ''; position: absolute; inset: -11px; } /* größere Trefferfläche */
 
 .rw-gg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } @container (max-width: 380px) { .rw-gg { grid-template-columns: 1fr; } }
-.rw-typing .rw-fo, .rw-typing .rw-gg > div:nth-child(2), .rw-typing .rw-chip.add, .rw-typing .rw-chip.sug, .rw-typing .rw-chip .del { display: none; } .rw-typing .rw-gg { grid-template-columns: 1fr; }
+.rw-typing .rw-fo, .rw-typing .rw-gesbox, .rw-typing .rw-chip.add, .rw-typing .rw-chip.sug, .rw-typing .rw-chip .del { display: none; } .rw-typing .rw-gg { grid-template-columns: 1fr; }
 .rw-lines { display: flex; flex-direction: column; gap: 4px; }
 .rw-line { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 12px; border: 2px solid transparent; background: var(--rcard); cursor: pointer; min-height: 46px; }
 .rw-line.act { border-color: var(--racc); cursor: default; display: block; position: relative; padding: 4px 8px 6px; }
@@ -260,6 +266,39 @@ export const RW_CSS = `
 .tp-row { display: inline-flex; align-items: center; justify-content: center; min-height: 1.1em; }
 .tp-slot { display: inline-block; min-width: 16px; height: .95em; border: 1.5px dashed var(--rink2); border-radius: 4px; opacity: .65; } .tp-slot.on { border-color: var(--racc); opacity: 1; }
 .tp-t { padding: 0 1px; } .rw-tpad .rw-pv { min-height: 22px; margin: 4px 2px 0; font-size: 13.5px; } .rw-tpad .rw-pv .err { color: var(--rbad); }
+/* Stil „Heft“: Punktpapier mit bunten Sticker-Punkten, weiße Kärtchen mit dicken Rändern und harten Schatten, leicht gekippt,
+   Überschriften als Klebeband. Die aktive Zeile und die aktive Term-Karte bleiben gerade (Ziehen der Kugeln braucht genaue Lage). */
+.rw.rw-heft { --hb: #1a1a2e; --hsh: #1a1a2e; --hdot1: color-mix(in srgb, #f15bb5 22%, transparent); --hdot2: color-mix(in srgb, #4cc9f0 24%, transparent); --hcard: #fff; --hgeg: #e3f6fb; --hges: #fff4c2; --hfo: #e9fbf2; --htape1: #ffd6e5; --htape2: #c9f2ff; --htape3: #d9f7c9; --htape4: #ffe9a8; --hhand: "Chalkboard SE", "Marker Felt", "Comic Sans MS", "Segoe Print", cursive; }
+@media (prefers-color-scheme: dark) { .rw.rw-heft.rw-auto { --hb: #0b0b16; --hsh: #05050c; --hcard: #22253a; --hgeg: #173643; --hges: #3d3518; --hfo: #183a2c; --htape1: #6b3550; --htape2: #255466; --htape3: #345a2a; --htape4: #6a5622; --hdot1: color-mix(in srgb, #f15bb5 16%, transparent); --hdot2: color-mix(in srgb, #4cc9f0 16%, transparent); } }
+.rw.rw-heft { border-color: var(--hb); }
+.rw-heft .rw-body { background-color: var(--rbg); background-image: radial-gradient(var(--hdot1) 2px, transparent 2.6px), radial-gradient(var(--hdot2) 2px, transparent 2.6px); background-size: 40px 40px; background-position: 0 0, 20px 20px; padding: 12px 12px 18px; }
+.rw-heft .rw-lab { display: inline-block; font: 700 13.5px/1.25 var(--hhand); letter-spacing: 0; text-transform: none; color: var(--rink); background: var(--htape1); padding: 2px 10px 3px; margin: 0 0 6px -4px; transform: rotate(-2.5deg); box-shadow: 1px 1px 0 rgba(0,0,0,.12); clip-path: polygon(3% 0, 97% 4%, 100% 50%, 98% 100%, 2% 96%, 0 50%); }
+.rw-heft .rw-gg > div:nth-child(2) .rw-lab, .rw-heft .rw-gesbox .rw-lab { background: var(--htape4); transform: rotate(2deg); }
+.rw-heft .rw-fo .rw-lab { background: var(--htape3); transform: rotate(-1.5deg); }
+.rw-heft .rw-sec:not(.rw-gg):not(.rw-fo) > .rw-lab { background: var(--htape2); }
+.rw-heft .rw-gg { gap: 12px; margin-bottom: 14px; }
+.rw-heft .rw-gg > div { background: var(--hcard); border: 2.5px solid var(--hb); border-radius: 14px; padding: 6px 9px 9px; box-shadow: 4px 4px 0 var(--hsh); transform: rotate(-1.2deg); }
+.rw-heft .rw-gg > div:nth-child(2), .rw-heft .rw-gg > .rw-gesbox { transform: rotate(1.3deg); background: var(--hges); }
+.rw-heft .rw-gg.one > div:not(.rw-gesbox) { background: var(--hgeg); }
+.rw-heft .rw-fo { background: var(--hfo); border: 2.5px solid var(--hb); border-radius: 14px; padding: 6px 9px 9px; box-shadow: 4px 4px 0 var(--hsh); transform: rotate(.6deg); margin-bottom: 14px; }
+.rw-heft .rw-chip { border: 2px solid var(--hb); box-shadow: 2px 2px 0 var(--hsh); background: var(--hcard); }
+.rw-heft .rw-chip.geg { border-color: #0e7490; } .rw-heft .rw-chip.ges { border-color: #b45309; } .rw-heft .rw-chip.add { box-shadow: none; border-style: dashed; }
+.rw-heft .rw-chip.fo.fit { border-color: var(--rgood); box-shadow: 2px 2px 0 var(--rgood); }
+.rw-heft .rw-lines { gap: 9px; }
+.rw-heft .rw-line { background: var(--hcard); border: 2.5px solid var(--hb); box-shadow: 3px 3px 0 var(--hsh); transform: rotate(-.7deg); transition: transform calc(.2s * var(--rwsp, 1)); }
+.rw-heft .rw-line:nth-child(even) { transform: rotate(.6deg); } .rw-heft .rw-line:nth-child(3n) { transform: rotate(-.3deg); }
+.rw-heft .rw-line.act { transform: none; border-color: var(--racc); box-shadow: 5px 5px 0 var(--racc); }
+.rw-heft .rw-empty { font-family: var(--hhand); }
+.rw-heft .rw-tcard { border: 2.5px solid var(--hb); box-shadow: 3px 3px 0 var(--hsh); background: var(--hcard); transform: rotate(-.8deg); }
+.rw-heft .rw-tcard.act { transform: none; border-color: var(--racc); box-shadow: 5px 5px 0 var(--racc); }
+.rw-heft .rw-tools { border-top: 2.5px solid var(--hb); }
+.rw-heft .rw-b { border: 2px solid var(--hb); box-shadow: 2px 2px 0 var(--hsh); }
+.rw-heft .rw-b:active { transform: translate(2px, 2px); box-shadow: none; }
+.rw-heft .rw-b.pri, .rw-heft .rw-b.good { box-shadow: 2px 2px 0 var(--hsh); }
+.rw-heft .rw-hd { border-bottom: 2.5px solid var(--hb); }
+.rw-heft .rw-hd b { font-family: var(--hhand); font-size: 16.5px; }
+.rw-heft .rw-k { border: 2px solid var(--hb); box-shadow: 2px 2px 0 var(--hsh); }
+.rw-heft .rw-msg { border: 2px solid var(--hb); box-shadow: 3px 3px 0 var(--hsh); transform: rotate(-.8deg); }
 @media (prefers-color-scheme: dark) { .rw.rw-auto { --rbg: #14161f; --rcard: #1d2030; --rink: #e8eaf4; --rink2: #a3a9c2; --rline: #343a55; --racc: #6366f1; --rgood: #22a559; --rbad: #ef6b6b; --rwarn: #e0a94a; } }
 `;
 
@@ -294,7 +333,8 @@ export function openRechenweg(o = {}) {
   };
   const okState = s => s && s.v === 1 && Array.isArray(s.lines) && Array.isArray(s.geg) && Array.isArray(s.ges);
   let S = okState(o.state) ? JSON.parse(JSON.stringify(o.state)) : fresh(); if (!Array.isArray(S.gp)) S.gp = []; if (!Array.isArray(S.terms)) S.terms = [];
-  const TM = !!cfg.term; // Term-Aufgabe (Rechenweg-Term): oben nichts zu Gegeben/Gesucht/Formeln
+  const TM = !!cfg.term;
+  const REIHE = /^f/i.test(cfg.reihe || '') ? 'formeln' : /^g/i.test(cfg.reihe || '') ? 'gesucht' : ''; // Rechenweg-Reihenfolge: Formeln zuerst | Gesucht → Formeln → Gegeben // Term-Aufgabe (Rechenweg-Term): oben nichts zu Gegeben/Gesucht/Formeln
   const undo = []; let sel = [], msgT = 0, kb = null, popEl = null;
   /* Ansicht der aktuellen Zeile: Vergrößerung (1,5 bis 3) und Stäbe mit Griffen – je Gerät gemerkt */
   const ZOOMS = [1.5, 1.75, 2, 2.5, 3], BASE = 21;
@@ -318,7 +358,7 @@ export function openRechenweg(o = {}) {
   /* ----- Aufbau ----- */
   const el = document.createElement('div'); el.className = 'rw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Rechenweg');
   el.innerHTML = `<div class="rw-hd"><span style="display:inline-flex;opacity:.8">${ic('calc')}</span><b>Rechenweg${o.title ? ' · ' + esc(o.title) : ''}</b>
-      ${o.readonly ? '' : spdHtml('rw-spds')}<button class="rw-hb" data-a="view" hidden></button><button class="rw-hb" data-a="mini" title="Einklappen">${ic('min')}</button><button class="rw-hb" data-a="close" title="Schließen">${ic('x')}</button></div>
+      ${o.readonly ? '' : spdHtml('rw-spds')}<button class="rw-hb" data-a="stil" title="Stil: schlicht oder Heft">${ic('stil')}</button><button class="rw-hb" data-a="view" hidden></button><button class="rw-hb" data-a="mini" title="Einklappen">${ic('min')}</button><button class="rw-hb" data-a="close" title="Schließen">${ic('x')}</button></div>
     <div class="rw-body"></div><div class="rw-msgw"><div class="rw-msg" hidden></div></div><div class="rw-tools"></div><div class="rw-kb" hidden></div>
     <span class="rw-rs" data-rs>${ic('size')}</span><span class="rw-div" data-div></span>`;
   (o.mount || document.body).appendChild(el);
@@ -326,6 +366,9 @@ export function openRechenweg(o = {}) {
   const body = $('.rw-body'), tools = $('.rw-tools'), kbEl = $('.rw-kb'), msgEl = $('.rw-msg');
   // Farben des Lernpfads übernehmen
   try { const cs = getComputedStyle(o.theme || document.documentElement), g = n => cs.getPropertyValue(n).trim(); const m = { '--rbg': '--bg', '--rcard': '--surface', '--rink': '--ink', '--rink2': '--ink-2', '--rline': '--line', '--racc': '--a1' }; el.classList.add('rw-auto'); for (const k in m) { const v = g(m[k]); if (v) el.style.setProperty(k, v); } } catch (e) { el.classList.add('rw-auto'); } // fehlt eine Farbe, gilt die eigene (passend zu hell/dunkel)
+  // Stil „Heft“: Wahl des Kindes (pref.stil) – sonst automatisch bei verspielten Lernpfad-Designs (Notizbuch, Stickeralbum, Forscherheft …)
+  const autoHeft = () => { try { const th = (o.theme || document.documentElement).closest?.('[data-theme]')?.dataset.theme || document.querySelector('.lp[data-theme]')?.dataset.theme || ''; return ['notiz', 'album', 'forscher', 'karte', 'level'].includes(th); } catch (e) { return false; } };
+  const applyStil = () => { const st = o.stil || pref.stil || (autoHeft() ? 'heft' : ''); el.classList.toggle('rw-heft', st === 'heft'); };
   const say = (t, k) => { clearTimeout(msgT); msgEl.textContent = t || ''; msgEl.className = 'rw-msg' + (k ? ' ' + k : ''); msgEl.hidden = !t; if (t) msgT = setTimeout(() => { msgEl.hidden = true; }, k === 'bad' ? 6000 : 4200); };
 
   /* ----- Lage: Fenster und geteilte Ansicht ----- */
@@ -350,7 +393,7 @@ export function openRechenweg(o = {}) {
   }
   const saveGeo = () => UI.set('geo', geo);
   UI.get('geo').then(g => { if (g && typeof g === 'object') { geo = { ...geo, ...g }; if (el.isConnected && !pill) place(); } });
-  if (!o.prefs) UI.get('prefs').then(p => { if (p && typeof p === 'object') { pref = { ...pref, ...p }; if (!ZOOMS.includes(+pref.zoom)) pref.zoom = 1.5; applySpeed(); if (el.isConnected) draw(); } });
+  if (!o.prefs) UI.get('prefs').then(p => { if (p && typeof p === 'object') { pref = { ...pref, ...p }; if (!ZOOMS.includes(+pref.zoom)) pref.zoom = 1.5; applySpeed(); applyStil(); if (el.isConnected) draw(); } });
   const onResize = () => { if (el.isConnected && !pill) { place(); layoutAct(); placeKb(); } }; addEventListener('resize', onResize);
   body.addEventListener('scroll', () => { if (kb) placeKb(); }, { passive: true });
   // schwebendes Pad am Griff (Kopfzeile) verschieben
@@ -461,9 +504,16 @@ export function openRechenweg(o = {}) {
     const A = actLine(), TF = taskFormeln(), dec = hasUnitsCtx();
     let h = '';
     const showGG = S.geg.length || S.ges.length || (!readonly && !TM);
-    if (showGG) h += `<div class="rw-sec rw-gg"><div><div class="rw-lab">Gegeben</div><div class="rw-chips">${S.geg.map((g, i) => `<span class="rw-chip geg" data-geg="${i}" role="button">${gegHtml(g)}${readonly ? '' : `<button class="del" data-gdel="${i}" aria-label="Entfernen" title="Entfernen"></button>`}</span>`).join('')}${(S.gp || []).map((g, i) => `<span class="rw-chip geg open" data-gpend="${i}" role="button" title="${g.s ? 'Wert aus der Angabe wählen' : 'Größe wählen'}"><span class="rw-eqn" style="font-size:17px;padding:0">${g.s ? symHtml(g.s) : '<span class="q">?</span>'} = ${g.v !== '' ? K.toHtml(qNode(g), '', { dec: true }) : '<span class="q">?</span>'}</span>${readonly ? '' : `<button class="del" data-gpenddel="${i}" aria-label="Entfernen" title="Entfernen"></button>`}</span>`).join('')}${readonly ? '' : `<button class="rw-chip add" data-a="geg" aria-label="Gegebene Größe hinzufügen">${ic('plus')}</button>`}</div></div>
-      <div><div class="rw-lab">Gesucht</div><div class="rw-chips">${S.ges.map((g, i) => `<span class="rw-chip ges"><span class="rw-eqn" style="font-size:17px;padding:0">${symHtml(g.s)}${g.u ? ` <span class="rw-u">in ${esc(g.u)}</span>` : ''}</span>${readonly ? '' : `<button class="del" data-sdel="${i}" aria-label="Entfernen" title="Entfernen"></button>`}</span>`).join('')}${readonly ? '' : `<button class="rw-chip add" data-a="ges" aria-label="Gesuchte Größe hinzufügen">${ic('plus')}</button>`}</div></div></div>`;
-    if (!readonly && !TM) h += `<div class="rw-sec rw-fo"><div class="rw-lab">Formeln</div><div class="rw-chips">${TF.map((f, i) => `<button class="rw-chip fo" data-tf="${i}" title="${esc(f.name)}"><span class="rw-eqn" style="font-size:17px;padding:0">${K.eqHtml(f.eq)}</span></button>`).join('')}${cfg.nur && TF.length ? '' : `<button class="rw-chip add" data-a="sammlung">${ic('book')} Sammlung</button>`}</div></div>`;
+    const gegH = `<div><div class="rw-lab">Gegeben</div><div class="rw-chips">${S.geg.map((g, i) => `<span class="rw-chip geg" data-geg="${i}" role="button">${gegHtml(g)}${readonly ? '' : `<button class="del" data-gdel="${i}" aria-label="Entfernen" title="Entfernen"></button>`}</span>`).join('')}${(S.gp || []).map((g, i) => `<span class="rw-chip geg open" data-gpend="${i}" role="button" title="${g.s ? 'Wert aus der Angabe wählen' : 'Größe wählen'}"><span class="rw-eqn" style="font-size:17px;padding:0">${g.s ? symHtml(g.s) : '<span class="q">?</span>'} = ${g.v !== '' ? K.toHtml(qNode(g), '', { dec: true }) : '<span class="q">?</span>'}</span>${readonly ? '' : `<button class="del" data-gpenddel="${i}" aria-label="Entfernen" title="Entfernen"></button>`}</span>`).join('')}${readonly ? '' : `<button class="rw-chip add" data-a="geg" aria-label="Gegebene Größe hinzufügen">${ic('plus')}</button>`}</div></div>`;
+    const gesH = `<div class="rw-gesbox"><div class="rw-lab">Gesucht</div><div class="rw-chips">${S.ges.map((g, i) => `<span class="rw-chip ges"><span class="rw-eqn" style="font-size:17px;padding:0">${symHtml(g.s)}${g.u ? ` <span class="rw-u">in ${esc(g.u)}</span>` : ''}</span>${readonly ? '' : `<button class="del" data-sdel="${i}" aria-label="Entfernen" title="Entfernen"></button>`}</span>`).join('')}${readonly ? '' : `<button class="rw-chip add" data-a="ges" aria-label="Gesuchte Größe hinzufügen">${ic('plus')}</button>`}</div></div>`;
+    // Formeln: zu jeder Formel ihre Größen – gegeben (blau), gesucht (orange), fehlt noch (gestrichelt); „passt“, wenn sie das Gesuchte nur aus Gegebenem liefert
+    const gS = new Set(S.geg.map(g => g.s)), sS = new Set(S.ges.map(g => g.s));
+    const fvH = f => { if (!S.geg.length && !S.ges.length) return { h: '', fit: false }; const V = [...new Set([...K.varsOf(f.eq.l), ...K.varsOf(f.eq.r)])], miss = V.filter(v => !gS.has(v) && !sS.has(v)), want = V.filter(v => sS.has(v));
+      return { fit: !FREI && want.length === 1 && !miss.length, h: `<span class="rw-fv">${V.map(v => `<span class="${gS.has(v) ? 'g' : sS.has(v) ? 's' : ''}" title="${esc(v)}: ${gS.has(v) ? 'gegeben' : sS.has(v) ? 'gesucht' : 'noch unbekannt'}">${symHtml(v)}</span>`).join('')}</span>` }; };
+    const foH = !readonly && !TM ? `<div class="rw-sec rw-fo"><div class="rw-lab">${REIHE === 'formeln' ? 'Welche Formeln passen zur Aufgabe?' : 'Formeln'}</div><div class="rw-chips">${TF.map((f, i) => { const fv = fvH(f); return `<button class="rw-chip fo${fv.fit ? ' fit' : ''}" data-tf="${i}" title="${esc(f.name)}${fv.fit ? ' – passt: liefert das Gesuchte aus Gegebenem' : ''}"><span class="rw-eqn" style="font-size:17px;padding:0">${K.eqHtml(f.eq)}</span>${fv.h}</button>`; }).join('')}${cfg.nur && TF.length ? '' : `<button class="rw-chip add" data-a="sammlung">${ic(el.classList.contains('rw-heft') ? 'bookatom' : 'book')} Sammlung</button>`}</div></div>` : '';
+    if (REIHE === 'gesucht') h += (showGG ? `<div class="rw-sec rw-gg one">${gesH}</div>` : '') + foH + (showGG ? `<div class="rw-sec rw-gg one">${gegH}</div>` : '');
+    else if (REIHE === 'formeln') h += foH + (showGG ? `<div class="rw-sec rw-gg">${gegH}${gesH}</div>` : '');
+    else h += (showGG ? `<div class="rw-sec rw-gg">${gegH}${gesH}</div>` : '') + foH;
     const noLines = !S.lines.length && S.terms.length; // nur Terme: kein leerer Rechenweg darüber
     h += `<div class="rw-sec"${noLines ? ' hidden' : ''}><div class="rw-lab">Rechenweg</div><div class="rw-lines">`;
     if (!S.lines.length) h += `<div class="rw-empty">${readonly ? 'Kein Rechenweg notiert.' : 'Noch leer. Wähle eine Formel oder schreibe unten deine erste Gleichung.'}</div>`;
@@ -1526,6 +1576,7 @@ export function openRechenweg(o = {}) {
     if (a === 'view') return; // nur noch geteilte Ansicht (das schwebende Fenster gibt es nicht mehr)
     if (readonly) return;
     if (a === 'undo' && trace) { trace = null; draw(); return; }
+    if (a === 'stil') { const on = el.classList.contains('rw-heft'); pref.stil = on ? 'schlicht' : 'heft'; savePref(); applyStil(); draw(); say(on ? 'Stil: schlicht' : 'Stil: Heft', ''); return; }
     if (a === 'term') { tpOpen({ q: 'Neuer Term – Bruchtaste a/b wie am Taschenrechner, ▲▼ wechselt zwischen Zähler und Nenner', ok(x) { snap(); const T = { id: uid(), steps: [{ src: K.toSrc(x), note: 'Term' }] }; S.terms.push(T); tAct = T.id; tSel = null; changed(); draw(); ev('term-neu'); } }); return; }
     if (a === 'undo') { if (undo.length) { S = JSON.parse(undo.pop()); sel = []; fReset(); loadG(); calcShow = null; clearTimeout(calcT); if (kb) kbClose(); changed(); draw(); } return; }
     if (a === 'geg' && btn && !btn.dataset.kb && AFREI) return act('geg', { dataset: { kb: 1 } });
@@ -1891,7 +1942,7 @@ export function openRechenweg(o = {}) {
     if (!t.closest('.rw-line.act') && !t.closest('.rw-tools') && sel.length && !kb) { sel = []; draw(); }
   });
 
-  loadG(); applySpeed(); place(); draw(); toEnd();
+  loadG(); applySpeed(); applyStil(); place(); draw(); toEnd();
   return { el, close, prefs: () => ({ ...pref }), setPrefs(p) { pref = { ...pref, ...(p || {}) }; savePref(); applySpeed(); draw(); }, state: () => JSON.parse(JSON.stringify(S)), setView(v) { if (view === 'voll') return; view = 'geteilt'; if (pill) setMini(false); else place(); }, show() { setMini(false); }, summary: () => summaryOf(S) };
 }
 
