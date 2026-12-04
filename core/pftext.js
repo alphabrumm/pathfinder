@@ -1240,7 +1240,8 @@ ${info.fach || info.jg ? `- Einordnung: ${[info.fach, info.jg ? info.jg + '. Jah
 ` : ''}${(info.extra || '').trim() ? `- Hinweise der Lehrkraft: ${info.extra.trim()}
 ` : ''}
 REGELN
-- WICHTIG – alles in EINEN kopierbaren Textblock: der komplette ${art === 'pruefung' ? 'Prüfung' : 'Lernpfad'} samt Anhang mit allen Grafiken in einem einzigen Codeblock (beginne mit vier Backticks und „text“, ende mit vier Backticks), davor und danach höchstens ein Satz.
+- WICHTIG – alles in EINEN kopierbaren Textblock: der komplette ${art === 'pruefung' ? 'Prüfung' : 'Lernpfad'} samt Anhang mit allen Grafiken in einem einzigen Codeblock (beginne mit vier Backticks und „text“, ende mit vier Backticks), davor höchstens ein Satz.
+- NACH dem Codeblock (außerhalb!) eine kurze Liste, die mit „Nicht übernommen:“ beginnt: alles aus dem Original, das sich nicht als PathFinder-Baustein umsetzen ließ (z. B. Simulationen, Spiele, Animationen, Videos, Rechner) – je Punkt eine Zeile mit „- “ und kurzer Begründung. Gibt es nichts, schreib „Nicht übernommen: nichts“.
 - Halte dich exakt an das unten beschriebene PathFinder-Textformat, damit es ohne Nacharbeit eingelesen werden kann. Beginne mit „# Titel“ und „Art: ${art === 'challenge' ? 'Challenge' : art === 'pruefung' ? 'Prüfung' : 'Lernpfad'}“.
 - Formelzeichen und Rechnungen echt setzen: Indizes und Hochzahlen mit _ und ^ (mehrere Zeichen in { }: v_{Anfang}, m/s^2), Brüche und Rechenterme als LaTeX in $…$.
 - Bilder als SVG im Abschnitt ## Anhang („name: <svg …>“), oben mit anhang:name einbinden; keine Bilder aus dem Internet, kein ausgedachtes Base64.

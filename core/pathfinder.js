@@ -3269,44 +3269,61 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   /**
    * „Fremden Lernpfad für probe importieren“: Datei (HTML, Text, Markdown, PDF …) wählen, Hinweise und Aussehen, Prompt für eine Fremd-KI,
    * Antwort im PathFinder-Textformat einfügen → als neuer Lernpfad öffnen.
+   * pre (eingebettet, z. B. probe „Konvertieren“ einer HTML-Einheit): file oder src { name, text, extern }, art, fach, jg, extra,
+   *   step (3 = gleich bei „Antwort einfügen“ fortsetzen), fixed (Datei steht fest: kein „Datei wählen“).
+   * host.importStarted({ art, fach, jg, extra, name, prompt }) nach dem Erstellen des Prompts (probe merkt sich die offene Umwandlung an der Kachel),
+   * host.importDone({ art, title }) beim Übernehmen der Antwort.
    */
   async function openKIImport(pre = {}) {
     const T = await loadText(), env = textEnv(), { el, bd } = dialog('ki-dlg'); bd.onclick = () => closeDlg(false); dlg = { el, bd, apply: () => { } };
     const S = kiStore(), info = S.info; let src = null, parsed = null, fileAtt = {};
-    const look = lookPre(info.look), imp = { art: pre.art || (formOk('lernpfad') ? 'lernpfad' : 'challenge'), extra: '' };
+    const look = lookPre(info.look), imp = { art: pre.art && formOk(pre.art) ? pre.art : (formOk('lernpfad') ? 'lernpfad' : 'challenge'), extra: '' };
+    let lastPrompt = '', notTaken = '';
     const { bar, go, nav } = wizNav(el, ['Datei hochladen', 'Hinweise & Prompt', 'Antwort einfügen']);
     const o = (v, t, cur) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(t)}</option>`;
     el.innerHTML = `<header><b>⤒ Fremden Lernpfad für ${esc(appName)} importieren</b><button class="ok" data-x="1">Schließen</button></header><div class="ed-form">${bar}
       <div class="ki-wpage" data-wpage="1"><p class="help ki-wintro">Wähle den Lernpfad oder das Material, das umgebaut werden soll – z. B. eine HTML-Seite einer anderen Plattform, einen von einer anderen KI erstellten Lernpfad (Text, Markdown) oder ein PDF. Eine KI baut daraus einen Lernpfad im Format von ${esc(appName)}.</p>
-        <div class="ki-btns"><label class="lp-btn" style="cursor:pointer">📎 Datei wählen<input type="file" id="kiSrc" accept=".html,.htm,.txt,.md,.markdown,.pdf,.docx,.pptx,.odt,.json,.xml" hidden></label></div>
+        ${pre.fixed ? '' : '<div class="ki-btns"><label class="lp-btn" style="cursor:pointer">📎 Datei wählen<input type="file" id="kiSrc" accept=".html,.htm,.txt,.md,.markdown,.pdf,.docx,.pptx,.odt,.json,.xml" hidden></label></div>'}
         <div id="kiSrcInfo" class="ki-res"></div>
         <div class="row"><label>Daraus wird<select id="kiArt">${formOk('lernpfad') ? o('lernpfad', 'ein Lernpfad', imp.art) : ''}${formOk('challenge') ? o('challenge', 'eine Challenge', imp.art) : ''}</select></label>
-          <label>Jahrgangsstufe <span class="help">(optional)</span><select id="kiJg">${o('', '–', '')}${[5, 6, 7, 8, 9, 10, 11, 12, 13].map(j => o(j, j + '. Jahrgangsstufe', info.jg || '')).join('')}</select></label></div>
-        <label>Fach <span class="help">(optional)</span><input type="text" id="kiFach" value="${esc(info.fach || '')}" placeholder="z. B. Physik"></label>
+          <label>Jahrgangsstufe <span class="help">(optional)</span><select id="kiJg">${o('', '–', '')}${[5, 6, 7, 8, 9, 10, 11, 12, 13].map(j => o(j, j + '. Jahrgangsstufe', pre.jg != null ? pre.jg || '' : info.jg || '')).join('')}</select></label></div>
+        <label>Fach <span class="help">(optional)</span><input type="text" id="kiFach" value="${esc(pre.fach != null ? pre.fach : info.fach || '')}" placeholder="z. B. Physik"></label>
         ${nav(1, 3)}</div>
       <div class="ki-wpage" data-wpage="2" hidden><p class="help ki-wintro">Was soll die KI noch wissen? Dann den Prompt erstellen – er wird kopiert – und in deiner KI einfügen und abschicken (bei großen Dateien und PDFs die Datei dort mit hochladen).</p>
-        <label>Weitere Bemerkungen für die KI<textarea id="kiExtra" rows="3" placeholder="z. B. Station 3 weglassen, am Ende ein Quiz zur Wiederholung ergänzen"></textarea></label>
+        <label>Weitere Bemerkungen für die KI<textarea id="kiExtra" rows="3" placeholder="z. B. Station 3 weglassen, am Ende ein Quiz zur Wiederholung ergänzen">${esc(pre.extra || '')}</textarea></label>
         ${lookHtml(look, T)}
-        <div class="ki-btns"><button class="lp-btn" data-icopy="1">${KI_ICON} KI-Prompt generieren</button></div>
+        <div class="ki-btns"><button class="lp-btn" data-icopy="1">${KI_ICON} KI-Prompt generieren</button><button type="button" class="lp-btn alt" data-ifile="1" title="Den Prompt als Textdatei speichern – manche KIs nehmen so viel Text nur als Datei an">Prompt als Datei</button><span id="kiOrig"></span></div>
         ${nav(2, 3)}</div>
       <div class="ki-wpage" data-wpage="3" hidden><p class="help ki-wintro">Füge hier die komplette Antwort der KI ein – oder lade ihre Datei. Fehler im Format zeigt ${esc(appName)} sofort an.</p>
         <textarea id="kiIn" rows="10" spellcheck="false" placeholder="# Titel des Lernpfads&#10;&#10;## Station: …"></textarea>
         <div class="ki-btns"><label class="lp-btn alt" style="cursor:pointer">📎 Datei der KI laden<input type="file" id="kiFiles" multiple accept=".txt,.md,.svg,.png,.jpg,.jpeg,.webp,.zip" hidden></label></div>
         <div id="kiRes" class="ki-res"></div>
-        <div class="ki-btns ki-wnav"><button type="button" class="lp-btn alt" data-wgo="2">‹ Zurück</button><span class="sp"></span><button class="lp-btn" id="kiOpen" disabled>＋ Als neuen Lernpfad öffnen</button></div></div>
+        <div class="ki-btns ki-wnav"><button type="button" class="lp-btn alt" data-wgo="2">‹ Zurück</button><span class="sp"></span>${pre.fixed ? '<button type="button" class="lp-btn alt" data-ifix="1" title="Die Fehler als Prompt kopieren und der KI zurückgeben" hidden>Korrektur-Prompt kopieren</button>' : ''}<button class="lp-btn" id="kiOpen" disabled>＋ Als neuen Lernpfad öffnen</button></div></div>
     </div>`;
     go(1);
-    const showSrc = () => { $('#kiSrcInfo', el).innerHTML = src ? `<div class="good">✓ ${esc(src.name)}</div><div class="help">${esc(src.note)}</div>` : ''; };
-    if (pre.file) { src = await importSource(pre.file); showSrc(); }
+    const showSrc = () => { $('#kiSrcInfo', el).innerHTML = src ? `<div class="good">✓ ${esc(src.name)}</div><div class="help">${esc(src.note)}</div>` : '';
+      const og = $('#kiOrig', el); if (og) og.innerHTML = src?.extern && pre.file ? '<button type="button" class="lp-btn alt" data-iorig="1" title="Die Datei speichern, um sie in der KI mit hochzuladen">Datei herunterladen</button>' : ''; };
+    if (pre.src) { src = { name: pre.src.name || 'Datei', text: pre.src.text || '', extern: !!pre.src.extern, note: pre.src.note || '' }; showSrc(); }
+    else if (pre.file) { src = await importSource(pre.file); showSrc(); }
+    if (pre.step && src) go(pre.step);
+    const promptNow = () => { const fach = $('#kiFach', el).value.trim(), jg = $('#kiJg', el).value;
+      return T.promptConvert({ name: src.name, text: src.text, extern: src.extern, art: imp.art, extra: $('#kiExtra', el).value, look: lookFor(look), fach, jg }, env); };
+    const started = p => { lastPrompt = p; try { host.importStarted?.({ art: imp.art, fach: $('#kiFach', el).value.trim(), jg: +$('#kiJg', el).value || 0, extra: $('#kiExtra', el).value, name: src.name, prompt: p }); } catch (e) { } };
+    /** Liste „Nicht übernommen:“ hinter dem Codeblock: abtrennen und anzeigen (sie gehört nicht in den Lernpfad) */
+    const splitNot = t => { const L = t.replace(/\r\n?/g, '\n').split('\n'), lastF = L.map((l, i) => /^\s*(`{3,}|~{3,})/.test(l) ? i : -1).filter(i => i >= 0).pop() ?? -1;
+      const k = L.findIndex((l, i) => i > lastF && /^\s*[*_]*\s*nicht übernommen\s*[*_]*\s*:/i.test(l)); if (k < 0) return { text: t, not: '' };
+      return { text: L.slice(0, k).join('\n'), not: L.slice(k).join('\n').replace(/^\s*[*_]*\s*nicht übernommen\s*[*_]*\s*:\s*/i, '').trim() }; };
     const check = () => {
       const t = $('#kiIn', el).value, res = $('#kiRes', el), ob = $('#kiOpen', el);
       if (!t.trim()) { res.innerHTML = ''; ob.disabled = true; parsed = null; return; }
-      parsed = T.parseText(t, { ...env, attachments: {}, files: fileAtt });
+      const sn = splitNot(t); notTaken = sn.not;
+      parsed = T.parseText(sn.text, { ...env, attachments: {}, files: fileAtt });
       const { errors, warnings, stats } = parsed;
       res.innerHTML = (errors.length ? `<div class="bad">✗ ${errors.length} Fehler – bitte korrigieren (oder die KI bitten, es zu korrigieren):</div><ul>${errors.map(x => `<li>Zeile ${x.n}: ${esc(x.m)}</li>`).join('')}</ul>`
         : `<div class="good">✓ Erkannt: „${esc(plain(parsed.doc.title))}“ · ${stats.stations} Station${stats.stations === 1 ? '' : 'en'} · ${stats.tasks} Aufgabe${stats.tasks === 1 ? '' : 'n'}</div>`)
-        + (warnings.length ? `<div class="warn">Hinweise:</div><ul>${warnings.map(x => `<li>Zeile ${x.n}: ${esc(x.m)}</li>`).join('')}</ul>` : '');
-      ob.disabled = !!errors.length;
+        + (warnings.length ? `<div class="warn">Hinweise:</div><ul>${warnings.map(x => `<li>Zeile ${x.n}: ${esc(x.m)}</li>`).join('')}</ul>` : '')
+        + (notTaken && !/^nichts\.?$/i.test(notTaken) ? `<div class="warn">Nicht übernommen (laut KI) – entscheide, ob du es ergänzt oder z. B. als App-Baustein nachbaust:</div><ul>${notTaken.split('\n').map(l => l.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean).map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : '');
+      ob.disabled = !!errors.length; const fx = $('[data-ifix]', el); if (fx) fx.hidden = !errors.length;
     };
     el.addEventListener('input', e => { if (e.target.dataset.look) { look[e.target.dataset.look] = e.target.value; info.look = { ...look }; S.save(); } if (e.target.id === 'kiIn') check(); });
     el.addEventListener('change', async e => {
@@ -3322,17 +3339,24 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (t.dataset.x) { closeDlg(false); return; }
       if (t.dataset.icopy) {
         if (!src) { go(1); toast('Bitte zuerst die Datei wählen'); return; }
-        const fach = $('#kiFach', el).value.trim(), jg = $('#kiJg', el).value;
-        const p = T.promptConvert({ name: src.name, text: src.text, extern: src.extern, art: imp.art, extra: $('#kiExtra', el).value, look: lookFor(look), fach, jg }, env);
+        const p = promptNow(); started(p);
         if (await copyText(p)) kiCopiedPopup('mit dem Umbau fertig ist', src.extern ? `<p><b>Lade dort auch die Datei „${esc(src.name)}“ hoch.</b></p>` : '', () => go(3)); else toast('Kopieren ging nicht');
         return;
       }
+      if (t.dataset.ifile) { if (!src) { go(1); toast('Bitte zuerst die Datei wählen'); return; } const p = promptNow(); started(p);
+        download(new Blob([p], { type: 'text/plain;charset=utf-8' }), 'Prompt-Umwandlung-' + (src.name || 'Datei').replace(/\.\w+$/, '').replace(/[^\wäöüÄÖÜß-]+/g, '-').slice(0, 40) + '.txt');
+        toast('Prompt gespeichert – lade die Datei in deiner KI hoch und schick sie ab. Danach weiter mit „Antwort einfügen“.', 6000); return; }
+      if (t.dataset.iorig && pre.file) { download(pre.file, pre.file.name || 'original.html'); return; }
+      if (t.dataset.ifix && parsed?.errors?.length) { const p = `Dein Lernpfad lässt sich noch nicht einlesen. Korrigiere GENAU diese Stellen im PathFinder-Textformat und gib den kompletten Lernpfad noch einmal in EINEM Codeblock aus (danach wieder „Nicht übernommen:“):\n${parsed.errors.map(x => `- Zeile ${x.n}: ${x.m}`).join('\n')}`;
+        if (await copyText(p)) toast('Korrektur-Prompt kopiert – in derselben KI-Unterhaltung einfügen.', 5000); else toast('Kopieren ging nicht'); return; }
       if (t.id === 'kiOpen' && parsed && !parsed.errors.length) {
         const d = parsed.doc; if (imp.art === 'challenge' && d.form === 'lernpfad') d.form = 'challenge';
         const fach = $('#kiFach', el).value.trim(), jg = $('#kiJg', el).value;
         if (!plain(d.kicker || '').trim()) d.kicker = esc([fach, jg ? jg + '. Klasse' : ''].filter(Boolean).join(' · ') || opts.ki?.kopf || '');
         if (fach || jg) d.meta = { ...(d.meta || {}), ...(fach ? { fach } : {}), ...(jg ? { jg: +jg } : {}) };
-        if (!formOk(d.form)) { d.form = formOk('lernpfad') ? 'lernpfad' : 'challenge'; delete d.exam; } applyLook(d, look); closeDlg(false); openDoc(d); toast(`„${esc(plain(d.title))}“ übernommen – jetzt kannst du alles im Editor anpassen.`, 5000);
+        if (!formOk(d.form)) { d.form = formOk('lernpfad') ? 'lernpfad' : 'challenge'; delete d.exam; } applyLook(d, look); closeDlg(false);
+        try { host.importDone?.({ art: d.form, title: plain(d.title) }); } catch (e) { }
+        openDoc(d); toast(`„${esc(plain(d.title))}“ übernommen – jetzt kannst du alles im Editor anpassen.`, 5000);
       }
     });
   }
@@ -4738,7 +4762,8 @@ ${SC}
   save(); render(); updUndo();
   aiFloat();
   host.attach?.(ctx);
-  if (!PLAYER && opts.startDialog === 'ki') setTimeout(() => openKI({ art: 'lernpfad', ...(opts.kiPreset || {}) }), 250); // eingebettet (probe, App-Lernpfad „Mit KI erstellen“): gleich der KI-Dialog, Art und Fach vorgewählt
+  if (!PLAYER && opts.startDialog === 'import') setTimeout(() => openKIImport(opts.importPreset || {}), 250); // eingebettet (probe „Konvertieren“): gleich der Import-Dialog mit der Datei
+  else if (!PLAYER && opts.startDialog === 'ki') setTimeout(() => openKI({ art: 'lernpfad', ...(opts.kiPreset || {}) }), 250); // eingebettet (probe, App-Lernpfad „Mit KI erstellen“): gleich der KI-Dialog, Art und Fach vorgewählt
   else if (!PLAYER && ((startHere && (formOk('pruefung') || FORMS_OK[0] === 'befragung')) || opts.startDialog)) setTimeout(() => examStart(), 250);
   return ctx;
 }
