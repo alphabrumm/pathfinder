@@ -1194,10 +1194,10 @@ ${formatHelp({ ...env, appRules: '', withApp: !!appR, withJpad: !!info.jpad, fac
 
 /** Schriften und Designs für den Bereich „Aussehen“ im KI-Dialog (Werte wie im Dokument) */
 export const LOOK_FONTS = [['pixel', 'Pixel'], ['schlicht', 'schlicht'], ['elegant', 'elegant'], ['hand', 'Handwriting']];
-export const LOOK_THEMES = [['grid', 'Hack – dunkel, Pixel-Totenkopf'], ['lumi', 'Lumi – hell, Eule'], ['notiz', 'Notizbuch – Punktpapier, Klebezettel, Stationen links']];
+export const LOOK_THEMES = [['grid', 'Hack – dunkel, Pixel-Totenkopf'], ['lumi', 'Lumi – hell, Eule'], ['notiz', 'Notizbuch – Punktpapier, Klebezettel, Stationen links'], ['zeitung', 'Zeitung – Serifen, Spalten, Inhaltsverzeichnis'], ['chat', 'Chat – Sprechblasen, Chat-Liste'], ['album', 'Stickeralbum – Sticker sammeln']];
 /**
  * Abschnitt „AUSSEHEN“ im Prompt: Pflicht ist nur das Format (siehe REGELN); bei der Gestaltung hat die KI Freiheit.
- * look = { theme: '' | Palettenname | 'grid' | 'lumi' | 'notiz', font: '' | 'pixel' | …, hint: freier Wunsch der Lehrkraft }
+ * look = { theme: '' | Palettenname | 'grid' | 'lumi' | 'notiz' | 'zeitung' | 'chat' | 'album', font: '' | 'pixel' | …, hint: freier Wunsch der Lehrkraft }
  */
 export function lookRules(look = {}, env = {}, art = 'lernpfad') {
   const pal = (env.palettes || []).map(p => p.n), app = look.theme === 'app' && look.app ? look.app : null, th = look.theme === 'app' && !app ? '' : look.theme || '', fo = look.font || '';
@@ -1206,6 +1206,9 @@ export function lookRules(look = {}, env = {}, art = 'lernpfad') {
     : th === 'grid' ? 'Design „Hack“ (dunkel, Pixel-Stil) – stellt PathFinder selbst ein; schreibe keine Zeile „Farbe:“. Passe Bilder an: dunkler Hintergrund, Neon- und Pixel-Optik.'
     : th === 'lumi' ? 'Design „Lumi“ (hell, freundlich, Eule) – stellt PathFinder selbst ein; schreibe keine Zeile „Farbe:“. Bilder hell und freundlich.'
     : th === 'notiz' ? 'Design „Notizbuch“ (Punktpapier, dicke dunkle Ränder mit harten Schatten, bunte Klebezettel, leicht gekippt; hell und dunkel) – stellt PathFinder selbst ein; schreibe keine Zeile „Farbe:“. Bilder (SVG) im Comic-Stil: kräftige dunkle Konturen (3 px), flächige bunte Farben (Gelb #ffd43b, Pink #ff8fab, Cyan #4cc9f0, Mint #06d6a0, Rot #ff6b6b, Lila #9b5de5), gern mit kleinen Animationen; auf eigener weißer Fläche, damit sie auch im dunklen Modus gut aussehen. Keine Emojis als Symbole in Überschriften.'
+    : th === 'zeitung' ? 'Design „Zeitung“ (Zeitungspapier, Serifenschrift, Spalten; hell und dunkel) – stellt PathFinder selbst ein; schreibe keine Zeile „Farbe:“. Schreibe Stationstitel wie Schlagzeilen und Untertitel wie Ressorts (z. B. „Politik“, „Hintergrund“). Bilder (SVG) wie Zeitungsgrafiken: ruhig, wenige Farben (Schwarz, Grautöne, ein dunkles Rot #9b1c1c), auf eigener heller Fläche.'
+    : th === 'chat' ? 'Design „Chat“ (Messenger-Optik mit Sprechblasen; hell und dunkel) – stellt PathFinder selbst ein; schreibe keine Zeile „Farbe:“. Schreibe Texte kurz und in mehreren kleinen Absätzen (je Absatz eine Sprechblase), gern im Ton einer Nachricht; Untertitel der Stationen wie eine Statuszeile. Keine echten Marken oder App-Namen. Bilder (SVG) flach und freundlich, auf eigener heller Fläche.'
+    : th === 'album' ? 'Design „Stickeralbum“ (Sticker sammeln; hell und dunkel) – stellt PathFinder selbst ein; schreibe keine Zeile „Farbe:“. Bilder (SVG) wie Sticker: kräftige Farben, weißer Rand, runde Formen, auf eigener heller Fläche.'
     : th ? `Farbe genau „${th}“: Schreibe im Kopf die Zeile „Farbe: ${th}“ und halte deine Bilder in dazu passenden Farben.`
     : `Farbe: Wähle die Farbpalette, die am besten zum Thema passt, und schreibe sie im Kopf als „Farbe: …“${pal.length ? ` (möglich: ${pal.join(', ')})` : ''}.`;
   const foLine = app?.font && !fo ? 'Schrift: kommt aus dem Design der App.' : fo ? `Schrift genau „${(LOOK_FONTS.find(x => x[0] === fo) || [fo, fo])[1]}“: Schreibe im Kopf „Schrift: ${(LOOK_FONTS.find(x => x[0] === fo) || [fo, fo])[1]}“.`
