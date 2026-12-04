@@ -46,7 +46,7 @@ Lernpfade und Challenges zu einer App übernehmen ihr Design, damit Lernpfad und
 }
 ```
 
-- Statt `farben` geht `"palette": "Meer"` (oder Hack, Lumi, Notizbuch, Zeitung, Chat, Stickeralbum …). Fehlt `dunkel`, erscheinen die Lernpfade immer hell (und umgekehrt).
+- Statt `farben` geht `"palette": "Meer"` (oder Hack, Lumi, Notizbuch, Zeitung, Chat, Stickeralbum, Forscherheft, Schatzkarte, Level-Auswahl …). Fehlt `dunkel`, erscheinen die Lernpfade immer hell (und umgekehrt).
   Aus den sechs Grundfarben errechnet PathFinder alle Töne (`themeCols`).
 - Werte wie im Textformat: `bausteine` = Ecken (eckig | leicht rund | rund), Rahmen (ohne Rahmen | dünn | kräftig | Schatten | Pixel),
   Fläche (Fläche | durchsichtig | getönt); `knoepfe` = Form (eckig | rund | Pille), Stil (gefüllt | umrandet | Pixel).
