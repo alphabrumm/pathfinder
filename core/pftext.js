@@ -1079,7 +1079,7 @@ export function promptFor(info, env) {
   const appR = !sv ? (info.appRules || (!ex ? env.appRules : '') || '') : ''; // Prüfung: nur die gewählte App (Regeln für Prüfungen, siehe appExamRules) // Lernpfad/Challenge zu einer App (probe): Regeln und Ereignisse der App
   const app = env.appName && env.appName !== 'PathFinder' ? ` (App: ${env.appName})` : '';
   // App per Baustein (im KI-Dialog gewählte Apps, Zeile „App: <Kennung>“) oder App-Lernpfad (App dauerhaft links, env.appRules)
-  const appBlock = !!info.appRules && !ex;
+  const appBlock = !!info.appRules && !ex && !info.appFix; // info.appFix: im KI-Dialog „App dauerhaft einblenden“ → Regeln wie beim App-Lernpfad
   const mintF = isMintFach(info.fach);
   const appPflicht = (wo) => appBlock
     ? `- APP-AUFGABEN: Baue mindestens zwei „### App-Aufgabe“-Abschnitte dort ein, wo die App beim Verstehen oder Üben wirklich hilft${wo === 'Stufe' ? ' (am besten in jeder Stufe eine)' : ''}. Jede bekommt direkt unter dem Arbeitsauftrag die Zeile „App: <Kennung>“. Die App öffnet sich erst, wenn die Schüler in der Aufgabe auf „▶ <App> öffnen“ tippen, und schließt mit „Erledigt“ – Zeilen „App: ausblenden“ oder „App: einblenden“ gibt es hier NICHT.

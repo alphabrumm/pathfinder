@@ -2414,7 +2414,9 @@ export function startPathFinder(opts = {}) {
         <span class="help">${doc.form === 'challenge' ? 'Challenge: mit XP-Leiste und Rang – spielerisch.' : SURVEYF() ? 'Befragung: Umfrage, Fragebogen oder Gesprächsbogen – Fragen ohne richtig oder falsch (Skala, Auswahl, Raster, offene Frage, Datum). Ausgefüllt wird in probe; jede Station ist ein Abschnitt.' : EXAMF() ? 'Digitale Prüfung: Punkte für jede Aufgabe, keine Tipps, Lösungen oder Sperren. Schüler sehen keine Rückmeldung; bewertet wird nach der Abgabe. Aufgaben ohne Ergebnis und Freitexte bewertest du selbst.' : 'Lernpfad: Stationen der Reihe nach, ruhig und übersichtlich.'}</span>
         ${NOLEARN() ? '' : `<label class="chk"><input type="checkbox" id="ptsIn"${doc.pointsOn ? ' checked' : ''}>Punkte für Aufgaben vergeben</label><span class="help">Die Punkte stehen links neben jeder Aufgabe, lassen sich dort anpassen und zählen im SCORM-Lernpaket.</span>`}
         <label class="chk"><input type="checkbox" id="pagesIn"${doc.pages === 'stationen' ? ' checked' : ''}>Stationen auf eigene Seiten</label><span class="help">Schüler sehen jede Station auf einer eigenen Seite und blättern mit „Weiter“ und „Zurück“. Weitere Seitenumbrüche: Baustein „Nächste Seite“ (＋ unter einem Baustein).</span>
-        ${NOLEARN() || doc.skin ? '' : `<label>Rechenweg an Rechenaufgaben<select id="rwViewIn">${[['', 'automatisch – in MINT-Fächern'], ['geteilt', 'geteilte Ansicht neben der Aufgabe'], ['aus', 'aus']].map(([k, n]) => `<option value="${k}"${(doc.rw?.view || '') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+        ${NOLEARN() || !opts.appFix ? '' : (() => { const ids = [...new Set(doc.stations.flatMap(s => s.blocks).filter(b => b.type === 'apptask' && b.app).map(b => b.app))], on = !!opts.papp;
+          return on || ids.length === 1 ? `<label class="chk"><input type="checkbox" id="appFixIn"${on ? ' checked' : ''}> App dauerhaft einblenden</label><span class="help">${on ? 'Die App steht während der ganzen Bearbeitung neben dem Lernpfad. Ohne Haken öffnen die App-Aufgaben die App nur, bis „Erledigt“ getippt wird.' : 'Alle App-Aufgaben nutzen dieselbe App – mit Haken steht sie während der ganzen Bearbeitung neben dem Lernpfad.'}</span>` : ''; })()}
+        ${NOLEARN() || doc.skin || (() => { const fT = [doc.meta?.fach, opts.fach, doc.kicker].filter(Boolean).join(' '); return fT.trim() && !RW_MINT.test(fT) && !doc.rw && !doc.stations.some(st => st.blocks.some(b => b.rw)); })() ? '' : `<label>Rechenweg an Rechenaufgaben<select id="rwViewIn">${[['', 'automatisch – in MINT-Fächern'], ['geteilt', 'geteilte Ansicht neben der Aufgabe'], ['aus', 'aus']].map(([k, n]) => `<option value="${k}"${(doc.rw?.view || '') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
         <label>Führung im Rechenweg<select id="rwGuideIn">${[['', 'halb (Standard) – Rechenart wählen und Kugeln ziehen; Einfaches (Zahlen, gleichartige Terme) rechnet die App aus'], ['gefuehrt', 'geführt – wie halb, die App schlägt den nächsten Schritt vor'], ['frei', 'frei – Rechenart wählen und Kugeln ziehen; nur Zahlen rechnet die App aus, Zusammenfassen tippen sie selbst']].map(([k, n]) => `<option value="${k}"${(doc.rw?.guide || '') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
         <label>Gegeben und Gesucht im Rechenweg<select id="rwAngIn">${[['', 'Vorschläge aus dem Text (Standard)'], ['vorgegeben', 'vorgegeben – wie an der Aufgabe eingetragen'], ['symbole', 'nur Symbole wählen – die Werte stehen schon da'], ['zusammenstellen', 'selbst zusammenstellen – Größe (mit Δ) wählen, Wert aus der Angabe zuordnen'], ['frei', 'frei eintippen']].map(([k, n]) => `<option value="${k}"${(doc.rw?.angaben || '') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
         <label>Einheiten der Angaben umrechnen<select id="rwUmIn">${[['', 'automatisch – direkt, bei Führung frei mit Vorschrift'], ['direkt', 'direkt – Einheit antippen, die App rechnet um'], ['vorschrift', 'mit Vorschrift – Schüler wählen z. B. „· 3,6“']].map(([k, n]) => `<option value="${k}"${(doc.rw?.umrechnen || '') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -2479,6 +2481,8 @@ ${d.theme === 'lumi' ? `<span class="help">„Lumi“: Nachthimmel mit Pixel-Ste
       if (t.id === 'patIn') { if (t.value.trim()) { doc.design.pattern = t.value.trim(); render(); $$('[data-pat]', el).forEach(x => x.setAttribute('aria-pressed', 'false')); } }
       if (t.id === 'ptsIn') { doc.pointsOn = t.checked; render(); }
       if (t.id === 'pagesIn') { if (t.checked) doc.pages = 'stationen'; else delete doc.pages; render(); }
+      if (t.id === 'appFixIn' && opts.appFix) { const ids = [...new Set(doc.stations.flatMap(s => s.blocks).filter(b => b.type === 'apptask' && b.app).map(b => b.app))];
+        if (t.checked && !opts.papp && ids.length === 1) opts.appFix.on(ids[0], JSON.parse(JSON.stringify(doc))); else if (!t.checked && opts.papp) opts.appFix.off(JSON.parse(JSON.stringify(doc))); return; }
       if (t.id === 'appSideIn') { if (t.value) doc.appSide = t.value; else delete doc.appSide; render(); }
       if (t.id === 'rwViewIn' || t.id === 'rwGuideIn' || t.id === 'rwAngIn' || t.id === 'rwUmIn') { doc.rw = doc.rw || {}; const k = { rwViewIn: 'view', rwGuideIn: 'guide', rwAngIn: 'angaben', rwUmIn: 'umrechnen' }[t.id]; if (t.value) doc.rw[k] = t.value; else delete doc.rw[k]; if (!Object.keys(doc.rw).length) delete doc.rw; render(); }
       if (t.id === 'patK') { doc.design.patDensity = +t.value; applyDesign(); }
@@ -3084,7 +3088,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       art: ['challenge', 'pruefung', 'befragung'].includes(info.art) ? info.art : 'lernpfad',
       // Umsetzung mit einer App (probe): JPad (Java-Regeln) bzw. probe-App (Regeln und Ereignisse aus dem Steckbrief)
       jpad: !!kiAppOf(info) && info.proj === 'jpad',
-      ...(kiSel(info).length && !opts.kiApp ? { appRules: kiSel(info).map(a => a.rulesBlock || a.rules || '').join('\n') + `\n- APPS IM LERNPFAD: ${kiSel(info).map(a => `„${a.name}“ (Kennung ${a.id})`).join(', ')}. Jede App-Aufgabe bekommt direkt unter dem Arbeitsauftrag die Zeile „App: <Kennung>“ der App, die sie öffnet. Verteile die Apps passend auf die Stationen – nicht jede Station braucht eine App.\n` } : {}),
+      ...(info.appFix && kiSel(info).length === 1 && !opts.kiApp ? { appRules: kiSel(info)[0].rules || '', appFix: true } : kiSel(info).length && !opts.kiApp ? { appRules: kiSel(info).map(a => a.rulesBlock || a.rules || '').join('\n') + `\n- APPS IM LERNPFAD: ${kiSel(info).map(a => `„${a.name}“ (Kennung ${a.id})`).join(', ')}. Jede App-Aufgabe bekommt direkt unter dem Arbeitsauftrag die Zeile „App: <Kennung>“ der App, die sie öffnet. Verteile die Apps passend auf die Stationen – nicht jede Station braucht eine App.\n` } : {}),
       mix: [p1, p2 - p1, 100 - p2],
       thema: (info.thema || '').trim() || (lb ? lb.t : ''),
       themaEigen: !!(info.thema || '').trim() && !!lb && (info.thema || '').trim() !== lb.t,
@@ -3445,6 +3449,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (hit !== info.fsel || (hit === '*' && info.ffrei !== f)) { info.lb = ''; info.inh = []; }
       info.fsel = hit; if (hit === '*') info.ffrei = f;
     }
+    if (Array.isArray(pre.projs)) { info.projs = pre.projs.slice(); info.proj = ''; } // probe: aus der Demo einer App – App schon gewählt
     if (pre.proj !== undefined) info.proj = pre.proj; // probe: „＋ Neuer Unterricht → JPad-Challenge“ usw.: App schon gewählt
     info.look = lookPre(info.look, info); if (pre.proj && appLook(info) && !info.look.theme) info.look = { ...info.look, theme: 'app' }; // Lernpfad zu einer App: Design der App vorgewählt
     if (+pre.jg >= 5 && +pre.jg <= 13) { if (String(info.jg) !== String(+pre.jg)) { info.lb = ''; info.inh = []; } info.jg = String(+pre.jg); }
@@ -3562,7 +3567,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (pj) { // Umsetzung: Apps, die zu Fach (und Jahrgangsstufe) passen – höchstens eine
         const EX = info.art === 'pruefung', A = EX ? (opts.examApps || []).filter(a => kiAppFits(a, info)) : ['lernpfad', 'challenge'].includes(info.art || 'lernpfad') ? (opts.kiApps || []).filter(a => kiAppFits(a, info)) : [];
         pj.hidden = !A.length;
-        pj.innerHTML = A.length ? `<label>${EX ? 'App-Aufgaben in der Prüfung <span class="help">(die Schüler arbeiten in der App, bewertet wird nach der Abgabe)</span>' : 'Mit Apps <span class="help">(eine oder mehrere – jede App-Aufgabe öffnet ihre App neben dem Lernpfad, bis „Erledigt“ getippt wird)</span>'}</label><div class="ex-tys">${A.map(a => `<label class="ex-ty"><input type="checkbox" data-kproj="${esc(a.id)}"${info.proj === a.id || (!EX && (info.projs || []).includes(a.id)) ? ' checked' : ''}${a.ready === false ? ' disabled' : ''}><span><b>${a.icon ? esc(a.icon) + ' ' : ''}${esc(EX ? a.name : a.label || `Als ${a.name}-Projekt realisieren`)}</b><small>${esc(a.ready === false ? 'in Vorbereitung' : a.hint || a.beschreibung || '')}</small></span></label>`).join('')}</div>` : '';
+        pj.innerHTML = A.length ? `<label>${EX ? 'App-Aufgaben in der Prüfung <span class="help">(die Schüler arbeiten in der App, bewertet wird nach der Abgabe)</span>' : 'Mit Apps <span class="help">(eine oder mehrere – jede App-Aufgabe öffnet ihre App neben dem Lernpfad, bis „Erledigt“ getippt wird)</span>'}</label><div class="ex-tys">${A.map(a => `<label class="ex-ty"><input type="checkbox" data-kproj="${esc(a.id)}"${info.proj === a.id || (!EX && (info.projs || []).includes(a.id)) ? ' checked' : ''}${a.ready === false ? ' disabled' : ''}><span><b>${a.icon ? esc(a.icon) + ' ' : ''}${esc(EX ? a.name : a.label || `Als ${a.name}-Projekt realisieren`)}</b><small>${esc(a.ready === false ? 'in Vorbereitung' : a.hint || a.beschreibung || '')}</small></span></label>`).join('')}</div>`  + (!EX && opts.appCreate && !opts.kiApp ? `<label class="ex-ty ki-fix"><input type="checkbox" data-kfix="1"${kiSel(info).length === 1 && info.appFix ? ' checked' : ''}${kiSel(info).length === 1 ? '' : ' disabled'}><span><b>App dauerhaft einblenden</b><small>Die App ist das zentrale Werkzeug und steht während der ganzen Bearbeitung neben ${info.art === 'challenge' ? 'der Challenge' : 'dem Lernpfad'} – nur möglich, wenn genau eine App gewählt ist. Ohne Haken öffnen einzelne Aufgaben ihre App, bis „Erledigt“ getippt wird.</small></span></label>` : '') : '';
       }
       $('#kiTypes', el).hidden = info.art !== 'pruefung' && info.art !== 'challenge';
       $$('[data-exonly]', el).forEach(x => { x.hidden = info.art !== 'pruefung'; }); // Freitext gibt es nur in Prüfungen
@@ -3641,7 +3646,9 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         if (multi) { const P = new Set((info.projs || []).concat(info.proj && info.proj !== 'jpad' ? [info.proj] : [])); if (t.checked) P.add(id); else P.delete(id); info.projs = [...P]; info.proj = ''; $$('[data-kproj="jpad"]', el).forEach(x => { x.checked = false; }); }
         else { info.proj = t.checked ? id : ''; info.projs = []; $$('[data-kproj]', el).forEach(x => { if (x !== t) x.checked = false; }); }
         const ls = $('#kiLook [data-look="theme"]', el), A = appLook(info); if (ls) { if (A && !info.look?.theme) { info.look = { ...(info.look || {}), theme: 'app' }; ls.value = 'app'; } else if (!A && info.look?.theme === 'app') { info.look = { ...info.look, theme: '' }; ls.value = ''; } } // App mit eigenem Design gewählt: vorwählen
+        const fx = $('[data-kfix]', el); if (fx) { const one = kiSel(info).length === 1; fx.disabled = !one; if (!one) { fx.checked = false; info.appFix = false; } }
         save(); } // höchstens eine Umsetzung
+      if (t.dataset.kfix) { info.appFix = t.checked && kiSel(info).length === 1; save(); }
       if (t.dataset.kty != null) { info.types = $$('[data-kty]', el).filter(x => x.checked).map(x => x.dataset.kty); kiMoreN(); save(); }
       if (t.id === 'kiP1' || t.id === 'kiP2') {
         let p1 = +$('#kiP1', el).value, p2 = +$('#kiP2', el).value;
@@ -3695,6 +3702,8 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
           const lb = L.lernbereiche(info.fsel, +info.jg || 0).find(x => x.id === info.lb);
           d.meta = { ...(pi.fach ? { fach: pi.fach } : {}), ...(info.jg ? { jg: +info.jg } : {}), ...(lb ? { lb: lb.id, lbt: (lb.nr !== '–' ? lb.nr + ' ' : '') + lb.t } : {}) };
         }
+        if (info.appFix && info.art !== 'pruefung' && kiSel(info).length === 1 && opts.appCreate) { // App dauerhaft einblenden: der Host baut daraus einen Lernpfad mit fester App
+          d.stations.forEach(s => s.blocks.forEach(b => { if (b.type === 'apptask') delete b.app; })); delete d.apps; closeDlg(false); opts.appCreate(kiSel(info)[0].id, d); return; }
         if (app && app.id === 'jpad' && opts.jpad?.create) { closeDlg(false); opts.jpad.create(d); return; } // JPad: weiter in JPad (Startcode und Lernpfad nebeneinander); probe-Apps: normaler Lernpfad, die App öffnet sich an ihren Aufgaben
         closeDlg(false); openDoc(d); toast(`„${esc(d.title)}“ angelegt – jetzt kannst du alles im Editor anpassen.`);
       }
@@ -4162,7 +4171,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   /** Aufgaben mit Rechenweg in Reihenfolge: [{ b, st }] */
   function rwTasks() { const out = []; for (const st of doc.stations) for (const b of st.blocks) if (!b.hide && b.type !== 'page' && rwSetup(b)) out.push({ b, st }); return out; }
   function rwHeftHtml() {
-    if (NOLEARN()) return ''; const T = rwTasks(); if (!T.length && !E()) return '';
+    if (NOLEARN()) return ''; const T = rwTasks(), fT = [doc.meta?.fach, opts.fach, doc.kicker].filter(Boolean).join(' '); if (!T.length && !(E() && (!fT.trim() || RW_MINT.test(fT)))) return ''; // im Editor als Hinweis nur in MINT-Fächern (oder ohne Fach)
     const ico = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>';
     return `<div class="lp-cert lp-heft"><div class="seal">${ico}</div><div><b>Rechenwege fürs Heft</b><br>${E() ? 'Erscheint am Ende automatisch, sobald es Rechenweg-Aufgaben gibt: alle Aufgaben mit Aufgabenstellung und sauber gesetztem Rechenweg als A4-PDF.' : `Alle Aufgaben mit Aufgabenstellung und deinem Rechenweg als A4-PDF – füge es in dein digitales Heft ein.`}<br><button class="lp-btn" data-act="rwheft">PDF herunterladen</button></div></div>`;
   }
