@@ -1112,7 +1112,7 @@ html.pf-fenster .pf-pappx-bar { padding-left: 64px; }
 .lp[data-theme="notiz"][data-form="pruefung"], .lp[data-theme="notiz"].editing { --nb-tilt-s: 0deg; }
 .lp[data-theme="notiz"][data-form="pruefung"] { --nb-tilt: 0deg; }
 /* Kopf: gelb mit dicker Unterkante, Titel leicht gekippt */
-.lp[data-theme="notiz"] .lp-hero { background: var(--g1); color: var(--heroink); border-bottom: 3px solid var(--nb-sh); }
+.lp[data-theme="notiz"] .lp-hero { background-color: var(--g1); color: var(--heroink); border-bottom: 3px solid var(--nb-sh); }
 .lp[data-theme="notiz"] .lp-hero::before { display: none; }
 .lp[data-theme="notiz"] .lp-hero small { opacity: 1; }
 .lp[data-theme="notiz"][data-scheme="dunkel"] .lp-hero h1 { text-shadow: 3px 3px 0 rgba(255,255,255,.35); }
