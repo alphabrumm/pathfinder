@@ -582,6 +582,7 @@ export function parseText(src, env) {
       if (k === 'rechenweg') { const r = rwWords(v); if (Object.keys(r.out).length) doc.rw = { ...(doc.rw || {}), ...r.out }; if (r.bad.length) H.warn(n, `Rechenweg: „${r.bad.join(', ')}“ nicht erkannt – möglich sind geteilt oder aus und frei, halb oder geführt.`); continue; }
       if (k === 'rechenweg-groessen' || k === 'rechenweg-angaben' || k === 'rechenweg-umrechnen') { doc.rw = doc.rw || {}; if (k === 'rechenweg-groessen') { const g = rwGroessen(v); if (g) doc.rw.groessen = g; } else if (k === 'rechenweg-angaben') { const a = rwAngaben(v); if (a) doc.rw.angaben = a; } else { const u = rwUmrechnen(v); if (u) doc.rw.umrechnen = u; } }
       if (k === 'aufdecken') { if (/schritt/i.test(v)) stepAll = true; continue; }
+      if (k === 'app-seite') { if (/rechts/i.test(v)) doc.appSide = 'rechts'; else if (/links/i.test(v)) delete doc.appSide; else H.warn(n, 'App-Seite: links (Standard) oder rechts.'); continue; }
       if (k === 'seiten') { if (/station/i.test(v)) doc.pages = 'stationen'; else if (!/^(nein|aus|keine|eine)$/i.test(v.trim())) H.warn(n, 'Seiten: „Stationen“ (jede Station auf einer eigenen Seite) oder weglassen.'); continue; }
       if ((k === 'farbe' || k === 'farben') && /^eigene?$/.test(norm(v))) { if (doc.design.theme !== 'eigen') H.warn(n, 'Farbe: eigene – dieser Lernpfad hat keine eigenen Farben (z. B. aus einer App); Farbpalette bleibt.'); continue; }
       if (k === 'farbe' || k === 'farben') { const p = env.palettes.findIndex(x => norm(x.n) === norm(v)); if (p >= 0) { doc.design.pal = p; if (doc.design.theme === 'eigen') delete doc.design.theme; } else H.warn(n, `Farbe „${v}“ gibt es nicht. Möglich: ${env.palettes.map(x => x.n).join(', ')}.`); continue; }
@@ -692,6 +693,7 @@ export function docToText(doc, env, out = {}) {
   L.push(`Art: ${doc.form === 'challenge' ? 'Challenge' : doc.form === 'pruefung' ? 'Prüfung' : doc.form === 'befragung' ? 'Befragung' : 'Lernpfad'}`);
   if (doc.kicker) L.push(`Kopfzeile: ${md(doc.kicker)}`);
   if (doc.pages === 'stationen') L.push('Seiten: Stationen');
+  if (doc.appSide === 'rechts' && doc.form !== 'pruefung' && doc.form !== 'befragung') L.push('App-Seite: rechts');
   if (rwText(doc.rw)) L.push('Rechenweg: ' + rwText(doc.rw));
   if (doc.rw?.angaben) L.push('Rechenweg-Angaben: ' + doc.rw.angaben); if (doc.rw?.groessen?.length) L.push('Rechenweg-Größen: ' + doc.rw.groessen.join(', ')); if (doc.rw?.umrechnen) L.push('Rechenweg-Umrechnen: ' + doc.rw.umrechnen);
   const DS = doc.design;
@@ -875,7 +877,8 @@ Kopfbild: anhang:logo          (optional, Bild aus dem Anhang)
 Kopfbild-Art: klein | groß | Hintergrund | kein
 Titel-Animation: tippen | einblenden | glitch | leuchten   (optional, ebenso Untertitel-Animation)
 Seiten: Stationen              (optional: jede Station auf einer eigenen Seite mit „Weiter“ und „Zurück“)
-${RWH ? `Rechenweg: geteilt, halb       (optional: Werkzeug „Rechenweg“ an Rechenaufgaben – Ansicht geteilt | aus und Führung halb | geführt | frei; ohne Angabe erscheint es in MINT-Fächern – auf breiten Bildschirmen geteilt, sonst als Fenster – mit Führung „halb“)
+${art !== 'pruefung' && art !== 'befragung' ? `App-Seite: rechts              (optional, nur mit Apps: die App steht rechts neben dem Lernpfad statt links; Schüler können selbst tauschen)
+` : ''}${RWH ? `Rechenweg: geteilt, halb       (optional: Werkzeug „Rechenweg“ an Rechenaufgaben – Ansicht geteilt | aus und Führung halb | geführt | frei; ohne Angabe erscheint es in MINT-Fächern – auf breiten Bildschirmen geteilt, sonst als Fenster – mit Führung „halb“)
 ` : ''}
 Aufdecken: schrittweise        (optional, nicht in Prüfungen: in allen Stationen erscheint der nächste Baustein erst, wenn die Aufgabe davor gelöst ist)
 
@@ -1081,13 +1084,13 @@ export function promptFor(info, env) {
   const sv = info.art === 'befragung';
   const appR = !sv ? (info.appRules || (!ex ? env.appRules : '') || '') : ''; // Prüfung: nur die gewählte App (Regeln für Prüfungen, siehe appExamRules) // Lernpfad/Challenge zu einer App (probe): Regeln und Ereignisse der App
   const app = env.appName && env.appName !== 'PathFinder' ? ` (App: ${env.appName})` : '';
-  // App per Baustein (im KI-Dialog gewählte Apps, Zeile „App: <Kennung>“) oder App-Lernpfad (App dauerhaft links, env.appRules)
+  // App per Baustein (im KI-Dialog gewählte Apps, Zeile „App: <Kennung>“) oder App-Lernpfad (App dauerhaft neben dem Lernpfad, env.appRules)
   const appBlock = !!info.appRules && !ex && !info.appFix; // info.appFix: im KI-Dialog „App dauerhaft einblenden“ → Regeln wie beim App-Lernpfad
   const mintF = isMintFach(info.fach);
   const appPflicht = (wo) => appBlock
     ? `- APP-AUFGABEN: Baue mindestens zwei „### App-Aufgabe“-Abschnitte dort ein, wo die App beim Verstehen oder Üben wirklich hilft${wo === 'Stufe' ? ' (am besten in jeder Stufe eine)' : ''}. Jede bekommt direkt unter dem Arbeitsauftrag die Zeile „App: <Kennung>“. Die App öffnet sich erst, wenn die Schüler in der Aufgabe auf „▶ <App> öffnen“ tippen, und schließt mit „Erledigt“ – Zeilen „App: ausblenden“ oder „App: einblenden“ gibt es hier NICHT.
 `
-    : `- APP-AUFGABEN SIND PFLICHT: Fast jede ${wo} enthält mindestens eine „### App-Aufgabe“, in der die Schüler in der App links etwas tun${wo === 'Stufe' ? '; die Challenge lebt von der App. Fragen ohne App nur ergänzend' : ''}. Eine ${wo} ganz ohne App-Aufgabe ist die Ausnahme und bekommt „App: ausblenden“ (siehe unten).
+    : `- APP-AUFGABEN SIND PFLICHT: Fast jede ${wo} enthält mindestens eine „### App-Aufgabe“, in der die Schüler in der App neben dem Lernpfad etwas tun${wo === 'Stufe' ? '; die Challenge lebt von der App. Fragen ohne App nur ergänzend' : ''}. Eine ${wo} ganz ohne App-Aufgabe ist die Ausnahme und bekommt „App: ausblenden“ (siehe unten).
 `;
   const intro = sv
     ? `Du erstellst eine BEFRAGUNG (Umfrage, Fragebogen oder Selbstreflexion) für die Plattform PathFinder${app}. Die Teilnehmenden füllen sie am iPad aus; es gibt kein richtig oder falsch und keine Punkte. Ausgewertet wird nach Abschluss als Statistik je Frage.`

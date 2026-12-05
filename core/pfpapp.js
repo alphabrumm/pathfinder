@@ -543,7 +543,7 @@ export const pappPlugin = {
   css: '.pa-vorlage{font:12.5px/1.4 ui-monospace,Menlo,monospace;background:var(--surface-2,#f3f3f3);padding:8px;border-radius:8px;white-space:pre-wrap;overflow-x:auto;margin-top:8px}',
   blocks: {
     apptask: {
-      n: 'App-Aufgabe', ic: '🧩', g: 'App', h: 'Gelöst, wenn die App links ein bestimmtes Ereignis meldet oder die Prüfung zur Vorlage erfüllt ist', openForm: true,
+      n: 'App-Aufgabe', ic: '🧩', g: 'App', h: 'Gelöst, wenn die App ein bestimmtes Ereignis meldet oder die Prüfung zur Vorlage erfüllt ist', openForm: true,
       make: () => ({ title: '', html: '', event: '', count: 1, vorlage: '', pruefung: '', xp: 20, tips: [], solution: '', solHide: true, img: '' }),
       check: () => true,
       label: b => b.title || 'die App-Aufgabe',
