@@ -20,7 +20,6 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const plain = h => { const d = document.createElement('div'); d.innerHTML = h || ''; return d.textContent; };
-const QUIZ_SALT = String(Math.random()).slice(2, 8); // Quiz-Antworten je Seitenaufruf anders gemischt
 const uid = () => Math.random().toString(36).slice(2, 9);
 const clone = o => JSON.parse(JSON.stringify(o));
 const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }, del(k) { try { localStorage.removeItem(k); } catch (e) { } } };
@@ -1145,10 +1144,10 @@ export function startPathFinder(opts = {}) {
         const st = prog.quiz[b.id] || {};
         let h = `<div class="lp-card lp-quiz"><div class="hd"><b class="lp-ctitle">${b.qs.length > 1 ? `Quiz · ${b.qs.length} Fragen` : 'Quiz'}</b>${xpTag(b)}<span class="lp-state">${ok ? '✓ alles richtig' : ''}</span></div>`;
         h += E() ? ce('html', b.html, 'Einführungstext (optional) – z. B. Material, Situation oder Arbeitsauftrag; mit Formatierung, Farben, Listen und Formeln', { rich: true, cls: 'lp-mtext' }) : b.html ? `<div class="lp-mtext">${b.html}</div>` : ''; // Einführungstext vor den Fragen
-        b.qs.forEach((q, qi) => {
-          h += `<div class="qq">${b.qs.length > 1 ? `<span class="qn">${qi + 1}</span>` : ''}${ce(`qs.${qi}.q`, q.q, 'Frage …', { rich: true, cls: 'qt' })}`;
-          // Schüleransicht: Antworten bei jedem Laden neu gemischt (sonst steht die richtige oft vorn); beim Neuzeichnen bleibt die Reihenfolge
-          (E() ? q.opts.map((_, i) => i) : shuffled(q.opts.map((_, i) => i), b.id + '.' + qi + QUIZ_SALT)).forEach(i => { const o = q.opts[i];
+        qOrder(b).forEach((qi, pos) => { const q = b.qs[qi];
+          h += `<div class="qq">${b.qs.length > 1 ? `<span class="qn">${pos + 1}</span>` : ''}${ce(`qs.${qi}.q`, q.q, 'Frage …', { rich: true, cls: 'qt' })}`;
+          // Schüleransicht: Antworten gemischt (sonst steht die richtige oft vorn) – je Kind eigene, feste Reihenfolge
+          (E() ? q.opts.map((_, i) => i) : shuffled(q.opts.map((_, i) => i), b.id + '.' + qi + MX(b))).forEach(i => { const o = q.opts[i];
             if (E()) h += `<div class="opt" style="display:flex;gap:8px;align-items:center"><button data-qok="${qi}.${i}" title="richtig/falsch" style="border:0;background:none;font-size:18px;cursor:pointer">${o.ok ? '✅' : '⬜'}</button>${ce(`qs.${qi}.opts.${i}.t`, o.t, 'Antwort ' + (i + 1), { tag: 'span', rich: true })}</div>`;
             else h += `<button class="opt${st[qi] === i ? (o.ok ? ' ok' : ' no') : ''}" data-opt="${qi}.${i}">${o.t}</button>`;
           });
@@ -1164,7 +1163,7 @@ export function startPathFinder(opts = {}) {
         const head = head0 + (b.intro ? `<div class="lp-mtext">${b.intro}</div>` : ''); // Einführungstext über dem Lückentext
         const got = prog.quiz[b.id] || {}; let n = 0;
         if (b.bank) {
-          const words = shuffled(gapWords(b), b.id), used = Object.values(got), seen = {};
+          const words = bankWords(b), used = Object.values(got), seen = {};
           const html = (b.html || '').replace(/\[\[(.+?)\]\]/g, () => { const i = n++; const v = got[i]; const st = prog.quiz[b.id + ':chk'] ? (v != null && isGapOk(b, i, v, got) ? ' ok' : ' no') : ''; return `<span class="gapslot${v != null ? ' filled' : ''}${st}" data-gslot="${i}" role="button" tabindex="0">${v != null ? esc(v) : ''}</span>`; });
           return wrap(b, `<div class="lp-card lp-gap${heftCls(b)}">${head}${xpTag(b)}<div>${html}</div><div class="bank"><span class="bl">Begriffe · ziehen oder erst Begriff, dann Lücke antippen</span>${words.map(w => { const k = seen[w] = (seen[w] || 0) + 1; return `<span class="gchip${used.filter(x => x === w).length >= k ? ' used' : ''}" data-gchip="${esc(w)}">${esc(w)}</span>`; }).join('')}</div><div><button class="lp-btn" data-run="gapcheck">${b.free ? 'Festhalten' : 'Prüfen'}</button><span class="lp-state" style="margin-left:8px">${ok ? (b.free ? '✓ notiert' : '✓ alles richtig') : ''}</span></div></div>`);
         }
@@ -1173,9 +1172,9 @@ export function startPathFinder(opts = {}) {
       }
       case 'match': {
         if (E()) return wrap(b, `<div class="lp-card lp-match">${ce('title', b.title, 'Ordne zu', { tag: 'b', cls: 'lp-ctitle', tex: true })}${xpTag(b)}${ce('html', b.html, 'Arbeitsauftrag (optional) – mit Formatierung, Farben, Listen und Formeln', { rich: true, cls: 'lp-mtext' })}<div class="grid">${b.pairs.map((p, i) => `<div class="chip" style="cursor:text">${ce(`pairs.${i}.a`, p.a, 'Karte', { tag: 'span', tex: true })}</div><div class="slot">${ce(`pairs.${i}.b`, p.b, 'passt zu …', { tag: 'span', tex: true })}</div>`).join('')}</div><div class="ed-hint">Links die Karten, rechts das Passende – in der Vorschau werden die Karten gemischt. Paare über ⚙.</div></div>`);
-        const got = prog.quiz[b.id] || {}, order = shuffled(b.pairs.map((_, i) => i), b.id), used = new Set(Object.values(got));
+        const got = prog.quiz[b.id] || {}, order = shuffled(b.pairs.map((_, i) => i), b.id + MX(b)), slots = mixA(b.pairs.map((_, i) => i), b, 'r'), used = new Set(Object.values(got));
         return wrap(b, `<div class="lp-card lp-match"><b class="lp-ctitle">${txS(b.title)}</b>${xpTag(b)}${b.html ? `<div class="lp-mtext">${b.html}</div>` : ''}<div class="grid">`
-          + b.pairs.map((p, i) => { const ci = order[i], g = got[i]; return `<div class="chip${used.has(ci) ? ' used' : ''}" data-chip="${ci}">${txS(b.pairs[ci].a)}</div><div class="slot${g != null ? (g === i ? ' ok' : ' no') : ''}" data-slot="${i}"><span>${txS(p.b)}</span>${g != null ? `<span class="got">${txS(b.pairs[g].a)}</span>` : ''}</div>`; }).join('')
+          + slots.map((i, row) => { const p = b.pairs[i], ci = order[row], g = got[i]; return `<div class="chip${used.has(ci) ? ' used' : ''}" data-chip="${ci}">${txS(b.pairs[ci].a)}</div><div class="slot${g != null ? (g === i ? ' ok' : ' no') : ''}" data-slot="${i}"><span>${txS(p.b)}</span>${g != null ? `<span class="got">${txS(b.pairs[g].a)}</span>` : ''}</div>`; }).join('')
           + `</div><div class="lp-state" style="margin-top:6px">${ok ? '✓ alles richtig zugeordnet' : Object.keys(got).some(k => got[k] !== +k) ? 'Rotes Feld antippen – die Karte kommt zurück.' : 'Karte antippen, dann das Passende – oder ziehen.'}</div></div>`);
       }
       case 'mark': if (E()) return wrap(b, `<div class="lp-card lp-mark">${ce('title', b.title, 'Arbeitsauftrag, z. B. Markiere alle Verben', { tag: 'b', cls: 'lp-ctitle' })}${xpTag(b)}${ce('html', b.html, 'Text mit {{Zielwort}} …', { rich: true })}<div class="ed-hint">Richtige Wörter in <b>{{…}}</b> setzen, z. B. Yesterday I {{went}} home. Mehrere Wörter: {{has been}}. Schüler sehen die Klammern nicht.</div></div>`);
@@ -1489,25 +1488,33 @@ export function startPathFinder(opts = {}) {
       + (E() ? `<div class="ed-hint">${R.length ? `Erwartungshorizont (nur für dich): ${R.map(r => `${esc(r.t || '…')} (${+r.p || 0} P.)`).join(' · ')}` : 'Erwartungshorizont mit Teilpunkten über ⚙'}</div>` : '') + '</div>';
   }
   const ansOf = id => { const a = prog.ans || (prog.ans = {}); return a[id] && typeof a[id] === 'object' ? a[id] : (a[id] = {}); };
+  /* Teilaufgaben mischen: jedes Kind sieht Fragen, Antworten, Karten, Begriffe und Teile in eigener, fester Reihenfolge
+     (Prüfung: aus dem Prüfungs-Token, sonst ein Zufallswert im Fortschritt). Aus mit „Mischen: nein“ am Baustein (b.nomix)
+     oder für den ganzen Pfad (doc.nomix) – dann für alle gleich gemischt. Bewertet wird über Schlüssel, nicht über Positionen. */
+  const kidSeed = () => { const t = host.examToken?.(); if (t) return String(t); if (!prog.mix) prog.mix = Math.random().toString(36).slice(2, 10); return prog.mix; };
+  const MX = b => !E() && !doc?.nomix && !b?.nomix ? '#' + kidSeed() : '';
+  const mixA = (arr, b, tag) => { const m = MX(b); return m ? shuffled(arr, b.id + tag + m) : arr; };
+  /** Reihenfolge der Fragen eines Quiz (Index-Liste) */
+  const qOrder = b => mixA((b.qs || []).map((_, i) => i), b, '.q');
   const gapCount = b => (String(b.html || '').match(/\[\[(.+?)\]\]/g) || []).length;
   /** Begriffe der Wortbank: in der Schülerfassung vorgegeben, sonst aus den Lücken und Ablenkern */
-  const bankWords = b => b.words || shuffled(gapWords(b), b.id);
+  const bankWords = b => b.words ? mixA(b.words, b, 'w') : shuffled(gapWords(b), b.id + MX(b));
   /** Begriffe der Wortbank: die erste Antwort jeder Lücke und die Ablenker – bei „Frei: ja“ alle Möglichkeiten */
   const gapWords = b => (b.free ? [...new Set([...String(b.html || '').matchAll(/\[\[(.+?)\]\]/g)].flatMap(m => m[1].split('|')))] : [...String(b.html || '').matchAll(/\[\[(.+?)\]\]/g)].map(m => m[1].split('|')[0])).concat(b.extra || []);
   /** Zuordnen: linke Karten (gemischt) und rechte Felder; in der Schülerfassung schon vorgegeben */
   function matchSides(b) {
-    if (b.left && b.right) return { L: b.left, R: b.right };
+    if (b.left && b.right) return { L: mixA(b.left, b, 'l'), R: mixA(b.right, b, 'r') };
     for (const p of b.pairs || []) { p.ka = p.ka || keyOf(); p.kb = p.kb || keyOf(); }
-    return { L: shuffled((b.pairs || []).map(p => ({ k: p.ka, t: p.a })), b.id), R: (b.pairs || []).map(p => ({ k: p.kb, t: p.b })) };
+    return { L: shuffled((b.pairs || []).map(p => ({ k: p.ka, t: p.a })), b.id + MX(b)), R: mixA((b.pairs || []).map(p => ({ k: p.kb, t: p.b })), b, 'r') };
   }
   /** Sortieren: Begriffe (gemischt, mit Schlüssel) und Gruppennamen; in der Schülerfassung schon vorgegeben */
   function sortSides(b) {
-    if (b.sitems) return { I: b.sitems, G: b.gnames || [] };
+    if (b.sitems) return { I: mixA(b.sitems, b, 's'), G: b.gnames || [] };
     const I = []; (b.groups || []).forEach((g, gi) => (g.items || []).forEach(t => { if (String(t).trim()) I.push({ k: 'i' + I.length, t, g: gi }); }));
-    return { I: shuffled(I, b.id), G: (b.groups || []).map(g => g.name) };
+    return { I: shuffled(I, b.id + MX(b)), G: (b.groups || []).map(g => g.name) };
   }
   /** Reihenfolge: Teile (gemischt, mit Schlüssel); in der Schülerfassung schon vorgegeben */
-  const orderPool = b => b.opool || shuffled((b.items || []).map((t, i) => ({ k: 'o' + i, t })), b.id);
+  const orderPool = b => b.opool ? mixA(b.opool, b, 'o') : shuffled((b.items || []).map((t, i) => ({ k: 'o' + i, t })), b.id + MX(b));
   const ordText = t => plain(t).replace(/\s+/g, ' ').trim().toLowerCase();
   /** Lösung, die zur Eingabe am besten passt (meiste Teile am richtigen Platz) – als Liste der Texte */
   function orderBest(b, seqT) {
@@ -1593,11 +1600,11 @@ export function startPathFinder(opts = {}) {
     const A = prog.ans || (prog.ans = {}), a = A[b.id];
     if (b.type === 'quiz') {
       let h = `<div class="lp-card lp-quiz lp-exam"><div class="hd"><b class="lp-ctitle">${b.qs.length > 1 ? `Quiz · ${b.qs.length} Fragen` : 'Quiz'}</b>${examState(b)}</div>${b.html ? `<div class="lp-mtext">${b.html}</div>` : ''}`;
-      b.qs.forEach((q, qi) => {
+      qOrder(b).forEach((qi, pos) => { const q = b.qs[qi];
         for (const o of q.opts) o.k = o.k || keyOf();
-        h += `<div class="qq">${b.qs.length > 1 ? `<span class="qn">${qi + 1}</span>` : ''}<div class="qt">${q.q}</div>`;
-        // Schülerfassung ist schon gemischt; im Editor (Vorschau) wie im Lernpfad mischen
-        const order = doc.exam?.student ? q.opts.map((_, i) => i) : shuffled(q.opts.map((_, i) => i), b.id + '.' + qi + QUIZ_SALT);
+        h += `<div class="qq">${b.qs.length > 1 ? `<span class="qn">${pos + 1}</span>` : ''}<div class="qt">${q.q}</div>`;
+        // Schülerfassung ist schon gemischt (für alle gleich) – je Kind noch einmal; im Editor (Vorschau) wie im Lernpfad
+        const order = doc.exam?.student ? mixA(q.opts.map((_, i) => i), b, '.' + qi) : shuffled(q.opts.map((_, i) => i), b.id + '.' + qi + MX(b));
         order.forEach(i => { const o = q.opts[i], on = a?.[qi] === o.k; h += `<button class="opt${on ? ' sel' : ''}" data-opt="${qi}.${i}" aria-pressed="${on}">${o.t}</button>`; });
         h += '</div>';
       });
@@ -1733,7 +1740,12 @@ export function startPathFinder(opts = {}) {
     return `<div class="lp-cert" id="st-cert"><div class="seal">★</div><div><b>${c.need === 'immer' ? 'Nachweis' : doc.form === 'challenge' ? 'Challenge geschafft?' : 'Zertifikat'}</b><br>${E() ? `Am Ende: Name eingeben, PDF mit Bearbeitungszeit und Erfolgsübersicht.<br><button class="lp-btn alt" data-act="certcfg">⚙ Zertifikat einstellen</button><button class="lp-btn alt" data-act="certprev">Muster ansehen</button>`
       : (c.need === 'immer' ? `Erstelle deinen Nachweis mit dem aktuellen Stand – jederzeit, auch wenn noch nicht alles gelöst ist.<br><button class="lp-btn" data-act="certprev">★ Nachweis (PDF) erstellen</button>` : can ? `Alles geschafft – erstelle dein Zertifikat.<br><button class="lp-btn" data-act="certprev">★ Zertifikat (PDF) erstellen</button>` : `Wird frei, wenn ${c.need === 'alle' ? 'alle Aufgaben gelöst sind' : c.need === 'pct' ? `mindestens ${c.pct} % gelöst sind` : '…'}.<br><button class="lp-btn" disabled>★ Zertifikat (PDF) erstellen</button>`)}</div></div>`;
   }
-  function shuffled(arr, seed) { let h = 0; for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  /** feste Zufallsreihenfolge zum Schlüssel (FNV-1a + mulberry32: ähnliche Schlüssel wie „#kind1“/„#kind2“ ergeben ganz verschiedene Reihenfolgen) */
+  function shuffled(arr, seed) {
+    let h = 2166136261; for (const ch of String(seed)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+    const rnd = () => { h = (h + 0x6D2B79F5) >>> 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a;
+  }
   const checksOf = s => { const c = s.blocks.filter(isCheck).map(b => b.id); if (s.check) c.push('st:' + s.id); return c; };
   const LPSUB = () => PLAYER && !E() && !EXAMF() && !SURVEYF() && typeof host.lpSubmit === 'function' && !opts.readonly;
   const stationDone = s => { if (EXAM()) { const c = s.blocks.filter(isCheck); return c.length ? c.every(answered) : !!prog.visited[s.id]; } const c = checksOf(s); return c.length ? c.every(id => prog.solved[id]) : !!prog.visited[s.id] && mode === 'preview'; };
@@ -2264,6 +2276,7 @@ export function startPathFinder(opts = {}) {
 
   /* ---------- Einstellungen (⚙) ---------- */
   const XP = { k: 'xp', l: 'XP (Challenge)', t: 'number', show: () => doc.form === 'challenge' };
+  const MIXF = (q = false) => ({ k: 'nomix', l: 'Teilaufgaben je Kind mischen', t: 'shown', show: () => doc?.form !== 'befragung', help: (q ? 'An: Jedes Kind bekommt Fragen und Antworten in eigener Reihenfolge. Aus: Fragen in deiner Reihenfolge (z. B. wenn sie aufeinander aufbauen), Antworten für alle gleich gemischt.' : 'An: Jedes Kind bekommt eine eigene Reihenfolge. Aus: für alle gleich gemischt.') + ' Gilt nur, wenn das Mischen in den allgemeinen Einstellungen an ist.' });
   const FORMS = {
     text: [{ k: 'ps', l: 'Absatzstil', t: 'select', o: [['', 'Text'], ...Object.entries(PS)], show: () => !doc.skin }, { k: 'tag', l: 'Art', t: 'select', o: [['p', 'Absatz'], ['h3', 'Zwischenüberschrift'], ['ul', 'Liste'], ['ol', 'nummerierte Liste']], show: () => !!doc.skin }, { k: 'anim', l: 'Textanimation', t: 'select', o: ANIM_OPTS, help: 'Läuft einmal, sobald der Text ins Bild scrollt (nur in Vorschau und für Schüler).', show: () => !doc.skin }],
     info: [{ k: 'kind', l: 'Art', t: 'select', o: Object.entries(INFO_KINDS).map(([k, v]) => [k, v[0] + ' ' + v[1]]) }, { k: 'title', l: 'Überschrift', t: 'text', help: 'leer = Name der Art', show: b => b.kind !== 'figur' }, { k: 'img', l: 'Figur', t: 'figure', show: b => b.kind === 'figur' }, { k: 'name', l: 'Name der Figur', t: 'text', show: b => b.kind === 'figur' }, { k: 'img', l: 'Eigenes Bild', t: 'image', show: b => b.kind === 'figur' || b.kind === 'abschluss' }, { k: 'anim', l: 'Textanimation', t: 'select', o: ANIM_OPTS }],
@@ -2287,10 +2300,10 @@ export function startPathFinder(opts = {}) {
       { k: 'rw.formeln', l: 'Rechenweg: Formeln zur Aufgabe (optional, mit ; trennen)', t: 'rwlist', ph: 'v = s/t; F = m*a', help: 'Schreibweise: * für mal, / für Bruch, ^ für hoch, sqrt(…) für Wurzel, E_kin für Indizes. Mit Namen: Geschwindigkeit :: v = s/t', show: b => !!b.answer && !EXAMF() && !NOLEARN() && !doc.skin && b.rw?.view !== 'aus' },
       { k: 'rw.nur', l: 'Nur diese Formeln anbieten (ohne Formelsammlung)', t: 'check', show: b => !!b.answer && !EXAMF() && !NOLEARN() && !doc.skin && b.rw?.view !== 'aus' && !!b.rw?.formeln?.length },
       { k: 'tips', l: 'Tipps (werden nacheinander aufgedeckt)', t: 'list', ph: 'Tipp', vis: 'tipsHide', show: () => !EXAMF() }, { k: 'solution', l: 'Lösung zum Aufdecken (leer = keine)', t: 'text', show: () => !EXAMF() }, { k: 'solution', l: 'Musterlösung (nur für dich bei der Korrektur)', t: 'text', show: () => EXAMF() }, { k: 'solHide', l: 'Lösung für Schüler sichtbar', t: 'shown', show: b => !!b.solution && !EXAMF() }, { k: 'img', l: 'Bild oder GIF zur Aufgabe', t: 'image' }, { k: 'imgSize', l: 'Größe des Bildes', t: 'select', o: [['', 'klein'], ['gross', 'groß – ganze Breite des Bausteins']], show: b => !!b.img }, XP],
-    quiz: [{ k: 'qs', l: 'Fragen', t: 'qs' }, XP],
+    quiz: [{ k: 'qs', l: 'Fragen', t: 'qs' }, MIXF(true), XP],
     gap: [{ k: 'title', l: 'Überschrift / Arbeitsauftrag (optional)', t: 'text' }, { k: 'bank', l: 'Begriffe zum Ziehen anbieten (statt Tippen)', t: 'check' }, { k: 'free', l: 'Frei (z. B. Hypothese): jede Wahl zählt, die Wortbank zeigt alle Möglichkeiten aus [[a|b|c]]', t: 'check' }, { k: 'extra', l: 'Zusätzliche falsche Begriffe (Ablenker)', t: 'list', ph: 'Begriff', show: b => b.bank }, { k: 'heft', l: 'Als Hefteintrag gestalten (mit Titel)', t: 'check' },
-      { k: 'heftBg', l: 'Hintergrund des Hefteintrags', t: 'select', o: HEFT_BG, show: b => b.heft }, { k: 'heftFont', l: 'Schrift des Hefteintrags', t: 'select', o: HEFT_FONT, show: b => b.heft }, XP],
-    match: [{ k: 'title', l: 'Überschrift', t: 'text' }, { k: 'pairs', l: 'Paare', t: 'pairs' }, XP],
+      { k: 'heftBg', l: 'Hintergrund des Hefteintrags', t: 'select', o: HEFT_BG, show: b => b.heft }, { k: 'heftFont', l: 'Schrift des Hefteintrags', t: 'select', o: HEFT_FONT, show: b => b.heft }, { ...MIXF(), show: b => !!b.bank && doc?.form !== 'befragung' }, XP],
+    match: [{ k: 'title', l: 'Überschrift', t: 'text' }, { k: 'pairs', l: 'Paare', t: 'pairs' }, MIXF(), XP],
     mark: [{ k: 'title', l: 'Arbeitsauftrag', t: 'text' }, XP],
     scale: [{ k: 'q', l: 'Frage', t: 'text' }, { k: 'min', l: 'Von', t: 'number' }, { k: 'max', l: 'Bis', t: 'number' }, { k: 'lo', l: 'Beschriftung „Von“ (z. B. gar nicht wohl)', t: 'text' }, { k: 'hi', l: 'Beschriftung „Bis“ (z. B. sehr wohl)', t: 'text' }, { k: 'hint', l: 'Hinweis unter der Frage (optional)', t: 'text' }, { k: 'share', l: '↪ Darf mit Einwilligung an die nächste Klassleitung weitergegeben werden (nur in Gesprächsbögen)', t: 'check' }],
     choice: [{ k: 'q', l: 'Frage', t: 'text' }, { k: 'multi', l: 'Mehrere Antworten erlaubt', t: 'check', show: b => !b.consent },
@@ -2303,13 +2316,13 @@ export function startPathFinder(opts = {}) {
     datefield: [{ k: 'q', l: 'Frage', t: 'text' }, { k: 'hint', l: 'Hinweis unter der Frage (optional)', t: 'text' }, { k: 'share', l: '↪ Darf mit Einwilligung an die nächste Klassleitung weitergegeben werden (nur in Gesprächsbögen)', t: 'check' }],
     sort: [{ k: 'title', l: 'Überschrift', t: 'text' }, { k: 'groups', l: 'Gruppen und Begriffe', t: 'lines', rows: 6, help: 'Je Zeile eine Gruppe: „Gruppe: Begriff, Begriff, Begriff“',
       get: b => (b.groups || []).map(g => `${g.name}: ${(g.items || []).join(', ')}`).join('\n'),
-      set: (b, v) => { b.groups = v.split('\n').map(l => l.match(/^([^:]{1,60}):\s*(.*)$/)).filter(Boolean).map(m => ({ name: m[1].trim(), items: m[2].split(/\s*[,;]\s*/).map(x => x.trim()).filter(Boolean) })); } }, XP],
+      set: (b, v) => { b.groups = v.split('\n').map(l => l.match(/^([^:]{1,60}):\s*(.*)$/)).filter(Boolean).map(m => ({ name: m[1].trim(), items: m[2].split(/\s*[,;]\s*/).map(x => x.trim()).filter(Boolean) })); } }, MIXF(), XP],
     order: [{ k: 'title', l: 'Überschrift', t: 'text' }, { k: 'words', l: 'Satzpuzzle: Wörter nebeneinander (sonst Abschnitte untereinander)', t: 'check' },
       { k: 'items', l: 'Richtige Reihenfolge', t: 'lines', rows: 6, help: 'Satzpuzzle: Teile mit „ / “ trennen, z. B. I / have / never / been / to London. Abschnitte: je Zeile einer.',
         get: b => b.words ? (b.items || []).join(' / ') : (b.items || []).map(x => plain(x)).join('\n'),
         set: (b, v) => { b.items = b.words ? v.split(/\s*\/\s*|\n/).map(x => x.trim()).filter(Boolean) : v.split('\n').map(x => esc(x.trim())).filter(Boolean); } },
       { k: 'alts', l: 'Weitere richtige Reihenfolgen (optional)', t: 'lines', rows: 3, show: b => b.words, help: 'Je Zeile eine, mit denselben Teilen, z. B. Never / have / I / been / to London',
-        get: b => (b.alts || []).map(a => a.join(' / ')).join('\n'), set: (b, v) => { b.alts = v.split('\n').map(l => l.split(/\s*\/\s*/).map(x => x.trim()).filter(Boolean)).filter(a => a.length > 1); } }, XP],
+        get: b => (b.alts || []).map(a => a.join(' / ')).join('\n'), set: (b, v) => { b.alts = v.split('\n').map(l => l.split(/\s*\/\s*/).map(x => x.trim()).filter(Boolean)).filter(a => a.length > 1); } }, MIXF(), XP],
     essay: [{ k: 'title', l: 'Titel', t: 'text' }, { k: 'hand', l: '📷 Handschriftlich: die Schüler fotografieren ihre Lösung auf Papier (statt zu tippen)', t: 'check' }, { k: 'lines', l: 'Höhe des Antwortfelds in Zeilen', t: 'number', show: b => !b.hand }, { k: 'rubric', l: 'Erwartungshorizont', t: 'rubric' },
       { k: 'solution', l: 'Musterlösung', t: 'lines', rows: 7, show: b => b.hand, get: b => b.solution || '', set: (b, v) => { b.solution = v.replace(/\s+$/, ''); },
         help: 'Text, Formeln in LaTeX zwischen $…$ (z. B. $F = m \\cdot a$) oder $$…$$. Nie Teil der Prüfung auf den Schüler-Geräten – sehen nur du, die Respizienz und nach dem Veröffentlichen die Schüler auf ihrer Ergebnisseite.' }, { k: 'img', l: 'Bild oder GIF zur Aufgabe', t: 'image' }, { k: 'imgSize', l: 'Größe des Bildes', t: 'select', o: [['', 'klein'], ['gross', 'groß – ganze Breite des Bausteins']], show: b => !!b.img }],
@@ -2398,7 +2411,7 @@ export function startPathFinder(opts = {}) {
         else if (f.t === 'number') h += `<label>${esc(f.l)}<input type="number" min="0" data-k="${f.k}" value="${esc(v ?? 0)}">${help}</label>`;
         else if (f.t === 'check') h += `<label class="chk"><input type="checkbox" data-k="${f.k}"${v ? ' checked' : ''}>${esc(f.l)}</label>`;
         else if (f.t === 'switch') h += `<label class="pf-sw"><input type="checkbox" role="switch" data-k="${f.k}"${v ? ' checked' : ''}><i aria-hidden="true"></i><span><b>${esc(f.l)}</b>${f.help ? `<small>${esc(f.help)}</small>` : ''}</span></label>`;
-        else if (f.t === 'shown') h += `<label class="chk"><input type="checkbox" data-k="${f.k}"${v ? '' : ' checked'}>${esc(f.l)}</label>`;
+        else if (f.t === 'shown') h += `<label class="chk"><input type="checkbox" data-k="${f.k}"${v ? '' : ' checked'}>${esc(f.l)}</label>${help}`;
         else if (f.t === 'select') h += `<label>${esc(f.l)}<select data-k="${f.k}">${f.o.map(([k, n]) => `<option value="${k}"${k === (v ?? '') ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>${help}</label>`;
         else if (f.t === 'code') h += `<label>${esc(f.l)}<textarea class="mono" data-k="${f.k}" style="min-height:220px" spellcheck="false">${esc(v)}</textarea>${help}</label>`;
         else if (f.t === 'lines') h += `<label>${esc(f.l)}<textarea data-lines="${f.k}" rows="${f.rows || 5}" spellcheck="false" autocapitalize="off">${esc(f.get(b))}</textarea>${help}</label>`;
@@ -2559,6 +2572,7 @@ export function startPathFinder(opts = {}) {
         ${seg('form', [['lernpfad', 'Lernpfad'], ['challenge', 'Challenge'], ['pruefung', 'Digitale Prüfung'], ['befragung', 'Befragung']].filter(([v]) => formOk(v)), doc.form)}
         <span class="help">${doc.form === 'challenge' ? 'Challenge: mit XP-Leiste und Rang – spielerisch.' : SURVEYF() ? 'Befragung: Umfrage, Fragebogen oder Gesprächsbogen – Fragen ohne richtig oder falsch (Skala, Auswahl, Raster, offene Frage, Datum). Ausgefüllt wird in probe; jede Station ist ein Abschnitt.' : EXAMF() ? 'Digitale Prüfung: Punkte für jede Aufgabe, keine Tipps, Lösungen oder Sperren. Schüler sehen keine Rückmeldung; bewertet wird nach der Abgabe. Aufgaben ohne Ergebnis und Freitexte bewertest du selbst.' : 'Lernpfad: Stationen der Reihe nach, ruhig und übersichtlich.'}</span>
         ${NOLEARN() ? '' : `<label class="chk"><input type="checkbox" id="ptsIn"${doc.pointsOn ? ' checked' : ''}>Punkte für Aufgaben vergeben</label><span class="help">Die Punkte stehen links neben jeder Aufgabe, lassen sich dort anpassen und zählen im SCORM-Lernpaket.</span>`}
+        ${doc.form === 'befragung' ? '' : `<label class="chk"><input type="checkbox" id="mixIn"${doc.nomix ? '' : ' checked'}>Teilaufgaben je Kind mischen</label><span class="help">Jedes Kind sieht Quizfragen und Antworten, Zuordnen-Karten, Sortier-Begriffe, Teile von Reihenfolge und Satzpuzzle sowie die Kärtchen im Lückentext in eigener, fester Reihenfolge. Die Reihenfolge der Aufgaben bleibt bei allen gleich. Einzelne Bausteine lassen sich unter ⚙ ausnehmen. Aus: für alle gleich – Karten, Teile und Kärtchen bleiben trotzdem gemischt, sonst wäre die Aufgabe schon gelöst.</span>`}
         <label class="chk"><input type="checkbox" id="pagesIn"${doc.pages === 'stationen' ? ' checked' : ''}>Stationen auf eigene Seiten</label><span class="help">Schüler sehen jede Station auf einer eigenen Seite und blättern mit „Weiter“ und „Zurück“. Weitere Seitenumbrüche: Baustein „Nächste Seite“ (＋ unter einem Baustein).</span>
         ${NOLEARN() || !opts.appFix ? '' : (() => { const ids = [...new Set(doc.stations.flatMap(s => s.blocks).filter(b => b.type === 'apptask' && b.app).map(b => b.app))], on = !!opts.papp;
           return on || ids.length === 1 ? `<label class="chk"><input type="checkbox" id="appFixIn"${on ? ' checked' : ''}> App dauerhaft einblenden</label><span class="help">${on ? 'Die App steht während der ganzen Bearbeitung neben dem Lernpfad. Ohne Haken öffnen die App-Aufgaben die App nur, bis „Erledigt“ getippt wird.' : 'Alle App-Aufgaben nutzen dieselbe App – mit Haken steht sie während der ganzen Bearbeitung neben dem Lernpfad.'}</span>` : ''; })()}
@@ -2630,6 +2644,7 @@ ${SIDE_HELP[d.theme] ? `<span class="help">${SIDE_HELP[d.theme]} Ist der Lernpfa
       if (t.id === 'linesIn') { doc.typeLines = t.value.split('\n').filter(x => x.trim()); animDone.delete('$lines'); render(); }
       if (t.id === 'patIn') { if (t.value.trim()) { doc.design.pattern = t.value.trim(); render(); $$('[data-pat]', el).forEach(x => x.setAttribute('aria-pressed', 'false')); } }
       if (t.id === 'ptsIn') { doc.pointsOn = t.checked; render(); }
+      if (t.id === 'mixIn') { if (t.checked) delete doc.nomix; else doc.nomix = true; render(); }
       if (t.id === 'pagesIn') { if (t.checked) doc.pages = 'stationen'; else delete doc.pages; render(); }
       if (t.id === 'appFixIn' && opts.appFix) { const ids = [...new Set(doc.stations.flatMap(s => s.blocks).filter(b => b.type === 'apptask' && b.app).map(b => b.app))];
         if (t.checked && !opts.papp && ids.length === 1) opts.appFix.on(ids[0], JSON.parse(JSON.stringify(doc))); else if (!t.checked && opts.papp) opts.appFix.off(JSON.parse(JSON.stringify(doc))); return; }

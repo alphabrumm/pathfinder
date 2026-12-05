@@ -268,6 +268,10 @@ export function splitExam(doc) {
     student.stations.push(out);
   }
   if (!tasks.length) warnings.push('Die Prüfung enthält keine Aufgabe.');
+  // Teilaufgaben mischen (je Kind auf dem Gerät): „Mischen: nein“ für den ganzen Pfad bzw. je Baustein mitgeben
+  if (d.nomix) student.nomix = true;
+  const nm = new Set((d.stations || []).flatMap(s => (s.blocks || []).filter(b => b.nomix).map(b => b.id)));
+  if (nm.size) for (const s of student.stations) for (const b of s.blocks) if (nm.has(b.id)) b.nomix = true;
   return { student, key: { v: 1, docId: d.id, title: strip(d.title), tasks }, warnings };
 }
 

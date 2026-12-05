@@ -323,7 +323,7 @@ const CORE_SECTIONS = {
     hideDefaults(b, S);
     return b;
   } },
-  quiz: { n: 'Quiz', keys: ['xp', 'punkte'], make(S, H) {
+  quiz: { n: 'Quiz', keys: ['xp', 'punkte', 'mischen'], make(S, H) {
     const qs = [], intro = []; let q = null; // Zeilen vor der ersten Frage: Einführungstext (mit Formatierung)
     for (const [l, n] of S.bodyN) {
       const m = l.match(/^\s*\?\s*(.+)$/), o = l.match(/^\s*\[( |x|X|✓)?\]\s*(.+)$/);
@@ -339,7 +339,7 @@ const CORE_SECTIONS = {
     tpSet(b, qs.map(x => x.p ?? null), S, H, 'Quiz'); qs.forEach(x => delete x.p);
     return b;
   } },
-  lueckentext: { n: 'Lückentext', keys: ['einfuehrung', 'wortbank', 'extra', 'frei', 'hefteintrag', 'xp', 'punkte'], make(S, H) {
+  lueckentext: { n: 'Lückentext', keys: ['einfuehrung', 'wortbank', 'extra', 'frei', 'hefteintrag', 'xp', 'punkte', 'mischen'], make(S, H) {
     const T = tpInline(S.body, /\[\[[^\]]+\]\]/), html = H.md(T.lines); if (!/\[\[[^\]]+\]\]/.test(html)) H.err(S.line, 'Lückentext ohne Lücke – schreibe Lücken als [[Antwort]].');
     // Frei: ja → jede Wahl zählt (z. B. Hypothese); die Wortbank zeigt alle Möglichkeiten aus [[a|b|c]]
     const free = /^(ja|yes|true|an)$/i.test(S.one('frei') || '');
@@ -357,7 +357,7 @@ const CORE_SECTIONS = {
     }
     return b;
   } },
-  zuordnen: { n: 'Zuordnen', keys: ['xp', 'punkte'], make(S, H) {
+  zuordnen: { n: 'Zuordnen', keys: ['xp', 'punkte', 'mischen'], make(S, H) {
     const pairs = [], intro = []; // Zeilen ohne Pfeil vor dem ersten Paar: Arbeitsauftrag (mit Formatierung)
     for (const [l, n] of S.bodyN) { const m = l.replace(/^\s*[-•]\s*/, '').split(/\s*(?:->|→|=>)\s*/); if (m.length === 2) { const [r, w] = tpCut(m[1].trim()); pairs.push({ a: m[0].trim(), b: r, ...(w != null ? { p: w } : {}) }); continue; } if (!pairs.length) { intro.push(l); continue; } if (!l.trim()) continue; H.warn(n, `Zuordnen: „${l.trim().slice(0, 40)}“ – schreibe Paare als „links -> rechts“.`); }
     if (pairs.length < 2) H.err(S.line, 'Zuordnen braucht mindestens zwei Paare „links -> rechts“.');
@@ -407,14 +407,14 @@ const CORE_SECTIONS = {
     return b;
   } },
   // In Gruppen sortieren: je Zeile „Gruppe: Begriff, Begriff“
-  sortieren: { n: 'Sortieren', keys: ['xp', 'punkte'], make(S, H) {
+  sortieren: { n: 'Sortieren', keys: ['xp', 'punkte', 'mischen'], make(S, H) {
     const groups = [], tps = [];
     for (const [l, n] of S.bodyN) { if (!l.trim()) continue; const m = l.replace(/^\s*[-•]\s*/, '').match(/^([^:]{1,60}):\s*(.+)$/); if (m) groups.push({ name: m[1].trim(), items: m[2].split(/\s*[,;]\s*/).map(x => x.trim()).filter(Boolean).map(x => { const [t, w] = tpCut(x); tps.push(w); return t; }) }); else H.warn(n, `Sortieren: „${l.trim().slice(0, 40)}“ – jede Zeile „Gruppe: Begriff, Begriff“.`); }
     if (groups.length < 2) H.err(S.line, 'Sortieren braucht mindestens zwei Gruppen „Gruppe: Begriff, Begriff“.');
     const b = { type: 'sort', title: S.title || 'Sortiere in die Gruppen', groups, xp: S.num('xp', 10) }; tpSet(b, tps, S, H, 'Sortieren'); return b;
   } },
   // Satzpuzzle: Wörter in richtiger Reihenfolge, getrennt mit „ / “; weitere richtige Reihenfolgen mit „Auch richtig:“
-  satzpuzzle: { n: 'Satzpuzzle', keys: ['auch richtig', 'xp', 'punkte'], make(S, H) {
+  satzpuzzle: { n: 'Satzpuzzle', keys: ['auch richtig', 'xp', 'punkte', 'mischen'], make(S, H) {
     const cut = l => { l = l.trim(); return (l.includes('/') ? l.split(/\s*\/\s*/) : l.split(/\s+/)).map(x => x.trim()).filter(Boolean); };
     const first = S.body.find(l => l.trim()) || '', tps = [], items = cut(first).map(x => { const [t, w] = tpCut(x); tps.push(w); return t; }), alts = S.all('auch richtig').map(cut).filter(a => a.length);
     if (!first.includes('/') && /\(\d/.test(first)) H.warn(S.line, 'Satzpuzzle: Teilpunkte nur, wenn die Teile mit „ / “ getrennt sind.');
@@ -425,7 +425,7 @@ const CORE_SECTIONS = {
     tpSet(b, tps, S, H, 'Satzpuzzle'); return b;
   } },
   // Reihenfolge (Textpuzzle): je Zeile ein Abschnitt, in der richtigen Reihenfolge
-  reihenfolge: { n: 'Reihenfolge', keys: ['xp', 'punkte'], make(S, H) {
+  reihenfolge: { n: 'Reihenfolge', keys: ['xp', 'punkte', 'mischen'], make(S, H) {
     const tps = [], items = S.body.map(l => l.replace(/^\s*([-•]|\d+[.)])\s*/, '').trim()).filter(Boolean).map(l => { const [t, w] = tpCut(l); tps.push(w); return inline(t); });
     if (items.length < 2) H.err(S.line, 'Reihenfolge braucht mindestens zwei Zeilen.');
     const b = { type: 'order', words: false, title: S.title || 'Bring die Abschnitte in die richtige Reihenfolge', items, alts: [], xp: S.num('xp', 10) };
@@ -513,6 +513,8 @@ const SEC_ALIAS = { aufgabe: 'aufgabe', auftrag: 'aufgabe', quiz: 'quiz', test: 
   'offene frage': 'offenefrage', offen: 'offenefrage', textfeld: 'offenefrage', datum: 'datum' };
 /** Bausteine, die als Aufgabe zählen (Punkte, Fortschritt) */
 export const CHECK_TYPES = ['task', 'quiz', 'gap', 'match', 'essay', 'mark', 'sort', 'order', 'app', 'apptask'];
+/** Bausteine, deren Teilaufgaben je Kind gemischt werden (Fragen, Antworten, Karten, Begriffe, Teile) – „Mischen: nein“ am Baustein oder im Kopf */
+export const MIX_TYPES = ['quiz', 'gap', 'match', 'sort', 'order'];
 
 export function parseText(src, env) {
   const errors = [], warnings = [];
@@ -567,7 +569,7 @@ export function parseText(src, env) {
     for (const [l, n] of S.lines) { const m = l.match(/^\s*([A-Za-zÄÖÜäöüß -]{2,24}?)\s*(\((?:verborgen|versteckt)\))?:\s*(.*)$/i); const k = m && norm(m[1]); if (m && keys.has(k)) { (kv[k] = kv[k] || []).push(m[3].trim()); (kh[k] = kh[k] || []).push(!!m[2]); } else { body.push(l); bodyN.push([l, n]); } }
     while (body.length && !body[body.length - 1].trim()) { body.pop(); bodyN.pop(); }
     const Sx = { title: S.title, line: S.line, body, bodyN, raw: S.lines.map(x => x[0]), table: S.table, code: S.code || [], kv, one: k => (kv[k] || [])[0], all: k => kv[k] || [], hid: k => kh[k] || [], num: (k, d) => { const v = (kv[k] || kv.punkte || [])[0]; return v != null && !isNaN(parseInt(v)) ? parseInt(v) : d; } };
-    try { const b = def.make(Sx, H, env); if (b && b.type === 'widget' && doc.form === 'pruefung') { if (b.kind !== 'experiment') { H.warn(S.line, 'Eigene Widgets (HTML) gibt es nur in Lernpfaden und Challenges – in der Prüfung weggelassen.'); return; } if (!kv.punkte) b.pts = 2 + (String(b.evalHtml || '').match(/\[\[(.+?)\]\]/g) || []).length; } if (b) { if (kv.punkte) b.pts = parseFloat(String(kv.punkte[0]).replace(',', '.')) || undefined; push(b, S.line); } } catch (e) { H.err(S.line, `Abschnitt „${S.head}“: ${e.message}`); }
+    try { const b = def.make(Sx, H, env); if (b && b.type === 'widget' && doc.form === 'pruefung') { if (b.kind !== 'experiment') { H.warn(S.line, 'Eigene Widgets (HTML) gibt es nur in Lernpfaden und Challenges – in der Prüfung weggelassen.'); return; } if (!kv.punkte) b.pts = 2 + (String(b.evalHtml || '').match(/\[\[(.+?)\]\]/g) || []).length; } if (b) { if (kv.punkte) b.pts = parseFloat(String(kv.punkte[0]).replace(',', '.')) || undefined; if (kv.mischen && /^(nein|aus|no|false|gleich)/i.test(kv.mischen[0])) b.nomix = true; push(b, S.line); } } catch (e) { H.err(S.line, `Abschnitt „${S.head}“: ${e.message}`); }
   };
   const KEYRE = /^\s*([A-Za-zÄÖÜäöüß -]{2,24}?)\s*(\((?:verborgen|versteckt)\))?:\s*(.*)$/i;
   const isKeyLine = (S, l) => { const m = l.match(KEYRE); return !!m && (SECS[S.kind].keys || []).includes(norm(m[1])); };
@@ -616,6 +618,7 @@ export function parseText(src, env) {
       if (k === 'rechenweg') { const r = rwWords(v); if (Object.keys(r.out).length) doc.rw = { ...(doc.rw || {}), ...r.out }; if (r.bad.length) H.warn(n, `Rechenweg: „${r.bad.join(', ')}“ nicht erkannt – möglich sind geteilt oder aus und frei, halb oder geführt.`); continue; }
       if (k === 'rechenweg-groessen' || k === 'rechenweg-angaben' || k === 'rechenweg-umrechnen') { doc.rw = doc.rw || {}; if (k === 'rechenweg-groessen') { const g = rwGroessen(v); if (g) doc.rw.groessen = g; } else if (k === 'rechenweg-angaben') { const a = rwAngaben(v); if (a) doc.rw.angaben = a; } else { const u = rwUmrechnen(v); if (u) doc.rw.umrechnen = u; } }
       if (k === 'aufdecken') { if (/schritt/i.test(v)) stepAll = true; continue; }
+      if (k === 'mischen') { if (/^(nein|aus|no|false|gleich)/i.test(v)) doc.nomix = true; else delete doc.nomix; continue; }
       if (k === 'app-seite') { if (/rechts/i.test(v)) doc.appSide = 'rechts'; else if (/links/i.test(v)) delete doc.appSide; else H.warn(n, 'App-Seite: links (Standard) oder rechts.'); continue; }
       if (k === 'seiten') { if (/station/i.test(v)) doc.pages = 'stationen'; else if (!/^(nein|aus|keine|eine)$/i.test(v.trim())) H.warn(n, 'Seiten: „Stationen“ (jede Station auf einer eigenen Seite) oder weglassen.'); continue; }
       if ((k === 'farbe' || k === 'farben') && /^eigene?$/.test(norm(v))) { if (doc.design.theme !== 'eigen') H.warn(n, 'Farbe: eigene – dieser Lernpfad hat keine eigenen Farben (z. B. aus einer App); Farbpalette bleibt.'); continue; }
@@ -728,6 +731,7 @@ export function docToText(doc, env, out = {}) {
   if (doc.kicker) L.push(`Kopfzeile: ${md(doc.kicker)}`);
   if (doc.pages === 'stationen') L.push('Seiten: Stationen');
   if (doc.appSide === 'rechts' && doc.form !== 'pruefung' && doc.form !== 'befragung') L.push('App-Seite: rechts');
+  if (doc.nomix) L.push('Mischen: nein');
   if (rwText(doc.rw)) L.push('Rechenweg: ' + rwText(doc.rw));
   if (doc.rw?.angaben) L.push('Rechenweg-Angaben: ' + doc.rw.angaben); if (doc.rw?.groessen?.length) L.push('Rechenweg-Größen: ' + doc.rw.groessen.join(', ')); if (doc.rw?.umrechnen) L.push('Rechenweg-Umrechnen: ' + doc.rw.umrechnen);
   const DS = doc.design;
@@ -800,6 +804,7 @@ export function docToText(doc, env, out = {}) {
         case 'file': L.push(`%% Datei „${b.name}“ (nur im Editor)`); break;
         default: { const t = plug[b.type]; L.push(t?.toText ? t.toText(b, { md }) : `%% Baustein „${b.type}“ – im Textformat nicht darstellbar`); }
       }
+      if (b.nomix && MIX_TYPES.includes(b.type)) L.push('Mischen: nein');
       // Punkte je Aufgabe (bei Freitext mit Erwartungshorizont ergeben sie sich aus den Teilpunkten)
       if (doc.pointsOn && b.pts != null && (CHECK_TYPES.includes(b.type) || (b.type === 'widget' && b.kind === 'experiment')) && !((b.type === 'essay' || b.type === 'app' || b.type === 'apptask') && (b.rubric || []).length)) L.push(`Punkte: ${b.pts}`);
     }
@@ -970,6 +975,9 @@ Lies den **Text** und kreuze an.   (optional: Text vor der ersten Frage = Einfü
 [x] richtige Antwort // Rückmeldung (optional)
 [ ] falsche Antwort // warum falsch
 ? zweite Frage …
+Mischen: nein           (optional, bei Quiz, Lückentext mit Wortbank, Zuordnen, Sortieren, Reihenfolge, Satzpuzzle: Standard ist,
+                         dass jedes Kind Fragen, Antworten, Karten und Teile in eigener Reihenfolge sieht – „nein“ = für alle gleich,
+                         z. B. wenn Fragen aufeinander aufbauen; im Kopf „Mischen: nein“ gilt für den ganzen Pfad)
 
 ### Lückentext: Titel
 Einführung: **Ergänze** die Lücken.   (optional: Einführungstext über dem Lückentext, z. B. der Arbeitsauftrag)

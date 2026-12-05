@@ -162,6 +162,9 @@ Lies den **Text** und kreuze an.   (optional: Text vor der ersten Frage = Einfü
 [x] richtige Antwort // Rückmeldung (optional)
 [ ] falsche Antwort // warum falsch
 ? zweite Frage …
+Mischen: nein           (optional, bei Quiz, Lückentext mit Wortbank, Zuordnen, Sortieren, Reihenfolge, Satzpuzzle: Standard ist,
+                         dass jedes Kind Fragen, Antworten, Karten und Teile in eigener Reihenfolge sieht – „nein“ = für alle gleich,
+                         z. B. wenn Fragen aufeinander aufbauen; im Kopf „Mischen: nein“ gilt für den ganzen Pfad)
 
 ### Lückentext: Titel
 Einführung: **Ergänze** die Lücken.   (optional: Einführungstext über dem Lückentext, z. B. der Arbeitsauftrag)

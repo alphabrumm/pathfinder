@@ -245,4 +245,13 @@ test('Teilpunkte: Angaben, Rest gleichmäßig, Markieren mit Abzug, Schlüssel o
   assert.equal(R.items[2].pts, 1); assert.equal(R.items[2].parts[0].w, undefined);
 });
 
+test('Mischen: „nein“ für den Pfad und je Baustein geht in die Schülerfassung', () => {
+  const d = { v: 2, id: 'mix', form: 'pruefung', pointsOn: true, nomix: true, stations: [{ id: 's', blocks: [
+    { id: 'a', type: 'quiz', pts: 1, nomix: true, qs: [{ q: 'F', opts: [{ t: 'x', ok: true }, { t: 'y' }] }] },
+    { id: 'b', type: 'match', pts: 1, pairs: [{ a: 'A', b: '1' }, { a: 'B', b: '2' }] }] }] };
+  const { student } = splitExam(d); assert.equal(student.nomix, true);
+  assert.equal(student.stations[0].blocks[0].nomix, true); assert.equal(student.stations[0].blocks[1].nomix, undefined);
+  delete d.nomix; assert.equal(splitExam(d).student.nomix, undefined);
+});
+
 console.log(`\n${n} Tests bestanden.`);
