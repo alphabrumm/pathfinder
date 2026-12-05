@@ -953,7 +953,7 @@ export function startPathFinder(opts = {}) {
         return wrap(b, `<div class="task">${ce('title', b.title, 'Aufgabe', { rich: true, cls: 'task-head' })}<div class="task-body">${ce('html', b.html, 'Arbeitsauftrag …', { rich: true })}${t}</div></div>`);
       }
       case 'code': return wrap(b, `<div class="code"><div class="code-head">${ce('file', b.file, 'Datei.java', { tag: 'span', cls: 'fname' })}</div><pre contenteditable="true" data-f="code" data-ph="Code …" spellcheck="false">${esc(b.code)}</pre></div>`);
-      case 'quiz': return wrap(b, `<div class="quiz">${(b.qs || []).map((q, qi) => `<div class="q">${ce(`qs.${qi}.q`, q.q, 'Frage …', { rich: true, cls: 'q-text' })}<div class="q-opts">${q.opts.map((o, i) => `<div class="q-opt${o.ok ? ' is-right' : ''}" style="display:flex;gap:8px;align-items:center;cursor:auto"><button data-qok="${qi}.${i}" title="richtig/falsch" style="border:0;background:none;font-size:18px;cursor:pointer;padding:0">${o.ok ? '✅' : '⬜'}</button>${ce(`qs.${qi}.opts.${i}.t`, o.t, 'Antwort ' + (i + 1), { tag: 'span', rich: true })}</div>`).join('')}</div></div>`).join('')}<div class="ed-hint">✅ markiert die richtige Antwort · Fragen und Rückmeldungen über ⚙ · die Antworten werden für Schüler gemischt</div></div>`);
+      case 'quiz': return wrap(b, `<div class="quiz">${ce('html', b.html, 'Einführungstext (optional) – z. B. Material, Situation oder Arbeitsauftrag; mit Formatierung, Farben, Listen und Formeln', { rich: true, cls: 'lp-mtext' })}${(b.qs || []).map((q, qi) => `<div class="q">${ce(`qs.${qi}.q`, q.q, 'Frage …', { rich: true, cls: 'q-text' })}<div class="q-opts">${q.opts.map((o, i) => `<div class="q-opt${o.ok ? ' is-right' : ''}" style="display:flex;gap:8px;align-items:center;cursor:auto"><button data-qok="${qi}.${i}" title="richtig/falsch" style="border:0;background:none;font-size:18px;cursor:pointer;padding:0">${o.ok ? '✅' : '⬜'}</button>${ce(`qs.${qi}.opts.${i}.t`, o.t, 'Antwort ' + (i + 1), { tag: 'span', rich: true })}</div>`).join('')}</div></div>`).join('')}<div class="ed-hint">✅ markiert die richtige Antwort · Fragen und Rückmeldungen über ⚙ · die Antworten werden für Schüler gemischt</div></div>`);
       case 'image': return wrap(b, b.src ? `<figure${b.cls ? ` class="${esc(b.cls)}"` : ''}><img${b.imgAttrs || ' class="shot"'} src="${esc(b.src)}" alt="${esc(b.alt)}">${ce('caption', b.caption, 'Bildunterschrift (optional)', { tag: 'figcaption', rich: true })}</figure>` : `<div class="lp-card" style="text-align:center"><button class="lp-btn alt" data-bact="cfg">🖼 Bild oder GIF wählen</button></div>`);
       case 'html': return wrap(b, b.html ? `<div class="pf-skin-html">${b.html.replace(/<script\b[\s\S]*?<\/script>/gi, '')}</div>` : `<div class="lp-card" style="text-align:center"><button class="lp-btn alt" data-bact="cfg">&lt;/&gt; HTML eingeben</button></div>`);
     }
@@ -1076,6 +1076,7 @@ export function startPathFinder(opts = {}) {
       case 'quiz': {
         const st = prog.quiz[b.id] || {};
         let h = `<div class="lp-card lp-quiz"><div class="hd"><b class="lp-ctitle">${b.qs.length > 1 ? `Quiz · ${b.qs.length} Fragen` : 'Quiz'}</b>${xpTag(b)}<span class="lp-state">${ok ? '✓ alles richtig' : ''}</span></div>`;
+        h += E() ? ce('html', b.html, 'Einführungstext (optional) – z. B. Material, Situation oder Arbeitsauftrag; mit Formatierung, Farben, Listen und Formeln', { rich: true, cls: 'lp-mtext' }) : b.html ? `<div class="lp-mtext">${b.html}</div>` : ''; // Einführungstext vor den Fragen
         b.qs.forEach((q, qi) => {
           h += `<div class="qq">${b.qs.length > 1 ? `<span class="qn">${qi + 1}</span>` : ''}${ce(`qs.${qi}.q`, q.q, 'Frage …', { rich: true, cls: 'qt' })}`;
           // Schüleransicht: Antworten bei jedem Laden neu gemischt (sonst steht die richtige oft vorn); beim Neuzeichnen bleibt die Reihenfolge
@@ -1522,7 +1523,7 @@ export function startPathFinder(opts = {}) {
     const NOCORR = 'autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"' + (EXAM_DONE() ? ' disabled' : '');
     const A = prog.ans || (prog.ans = {}), a = A[b.id];
     if (b.type === 'quiz') {
-      let h = `<div class="lp-card lp-quiz lp-exam"><div class="hd"><b class="lp-ctitle">${b.qs.length > 1 ? `Quiz · ${b.qs.length} Fragen` : 'Quiz'}</b>${examState(b)}</div>`;
+      let h = `<div class="lp-card lp-quiz lp-exam"><div class="hd"><b class="lp-ctitle">${b.qs.length > 1 ? `Quiz · ${b.qs.length} Fragen` : 'Quiz'}</b>${examState(b)}</div>${b.html ? `<div class="lp-mtext">${b.html}</div>` : ''}`;
       b.qs.forEach((q, qi) => {
         for (const o of q.opts) o.k = o.k || keyOf();
         h += `<div class="qq">${b.qs.length > 1 ? `<span class="qn">${qi + 1}</span>` : ''}<div class="qt">${q.q}</div>`;

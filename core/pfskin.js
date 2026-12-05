@@ -209,7 +209,7 @@ export function blockHtml(b, data) {
     case 'info': return `<div class="${esc(noteCls(b))}">${b.title ? `<span class="note-title">${b.title}</span>` : ''}${b.html || ''}</div>`;
     case 'task': return `<div class="task">\n<div class="task-head">${b.title || 'Aufgabe'}</div>\n<div class="task-body">${b.img ? `<img class="shot" src="${esc(b.img)}" alt="">` : ''}${b.html || ''}${tipsHtml(b)}</div>\n</div>`;
     case 'code': { const k = keyOf(b); data.src[k] = b.code || ''; return `<div class="code" data-src="${esc(k)}" data-file="${esc(b.file || '')}"${b.mark ? ` data-mark="${esc(b.mark)}"` : ''}${b.nocopy ? ' data-nocopy=""' : ''}></div>`; }
-    case 'quiz': { const k = keyOf(b); data.quiz[k] = (b.qs || []).map(q => ({ q: q.q, o: q.opts.map(o => [o.t, !!o.ok, o.fb || (o.ok ? 'Richtig!' : 'Leider nicht – versuch es nochmal.')]) })); return `<div class="quiz" data-quiz="${esc(k)}"></div>`; }
+    case 'quiz': { const k = keyOf(b); data.quiz[k] = (b.qs || []).map(q => ({ q: q.q, o: q.opts.map(o => [o.t, !!o.ok, o.fb || (o.ok ? 'Richtig!' : 'Leider nicht – versuch es nochmal.')]) })); return `${b.html ? `<div class="quiz-intro">${b.html}</div>` : ''}<div class="quiz" data-quiz="${esc(k)}"></div>`; }
     case 'image': return b.src ? `<figure${b.cls ? ` class="${esc(b.cls)}"` : ''}><img${b.imgAttrs || ' class="shot"'} src="${esc(b.src)}" alt="${esc(b.alt)}">${b.caption ? `\n<figcaption>${b.caption}</figcaption>` : ''}</figure>` : '';
     case 'html': return b.html || '';
     case 'reveal': return `<details class="reveal"><summary>${esc(b.summary)}</summary><div class="answer">${b.html || ''}</div></details>`;

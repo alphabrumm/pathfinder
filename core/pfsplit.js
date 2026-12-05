@@ -172,7 +172,7 @@ export function splitExam(doc) {
       if (b.hide) continue; // ausgeblendet: weder für Schüler noch in der Bewertung
       const pts = ptsOf(b), title = taskTitle(b);
       if (b.type === 'quiz') {
-        out.blocks.push({ id: b.id, type: 'quiz', pts, qs: (b.qs || []).map(q => ({ q: q.q || '', opts: shuffle((q.opts || []).map(o => ({ k: o.k, t: o.t || '' }))) })) });
+        out.blocks.push({ id: b.id, type: 'quiz', pts, ...(b.html ? { html: b.html } : {}), qs: (b.qs || []).map(q => ({ q: q.q || '', opts: shuffle((q.opts || []).map(o => ({ k: o.k, t: o.t || '' }))) })) });
         tasks.push({ id: b.id, type: 'quiz', pts, title, qs: (b.qs || []).map(q => ({ q: q.q || '', ok: (q.opts || []).filter(o => o.ok).map(o => o.k), opts: (q.opts || []).map(o => ({ k: o.k, t: o.t || '', ok: !!o.ok, fb: o.fb || '' })) })) });
         if ((b.qs || []).some(q => !(q.opts || []).some(o => o.ok))) warnings.push(`Quiz „${title}“: eine Frage hat keine richtige Antwort.`);
       } else if (b.type === 'gap') {

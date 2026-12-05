@@ -304,9 +304,10 @@ const CORE_SECTIONS = {
     return b;
   } },
   quiz: { n: 'Quiz', keys: ['xp', 'punkte'], make(S, H) {
-    const qs = []; let q = null;
+    const qs = [], intro = []; let q = null; // Zeilen vor der ersten Frage: Einführungstext (mit Formatierung)
     for (const [l, n] of S.bodyN) {
       const m = l.match(/^\s*\?\s*(.+)$/), o = l.match(/^\s*\[( |x|X|✓)?\]\s*(.+)$/);
+      if (!m && !o && !qs.length) { intro.push(l); continue; }
       if (m) { q = { q: inline(m[1]), opts: [] }; qs.push(q); }
       else if (o) { if (!q) { q = { q: '', opts: [] }; qs.push(q); H.err(n, 'Antwort ohne Frage – schreibe vorher eine Zeile mit „? Frage“.'); }
         const [t, fb] = o[2].split(/\s+\/\/\s+/); q.opts.push({ t: inline(t.trim()), ok: !!(o[1] && o[1].trim()), fb: fb ? inline(fb.trim()) : '' }); }
@@ -314,7 +315,8 @@ const CORE_SECTIONS = {
     }
     if (!qs.length) H.err(S.line, 'Quiz ohne Fragen.');
     qs.forEach(x => { if (x.opts.length < 2) H.err(S.line, `Frage „${x.q.slice(0, 30)}“ braucht mindestens zwei Antworten.`); else if (!x.opts.some(o => o.ok)) H.err(S.line, `Frage „${x.q.slice(0, 30)}“: keine Antwort mit [x] als richtig markiert.`); });
-    return { type: 'quiz', qs, xp: S.num('xp', 10) };
+    const b = { type: 'quiz', qs, xp: S.num('xp', 10) }; if (intro.join('').trim()) b.html = H.md(intro);
+    return b;
   } },
   lueckentext: { n: 'Lückentext', keys: ['wortbank', 'extra', 'frei', 'hefteintrag', 'xp', 'punkte'], make(S, H) {
     const html = H.md(S.body); if (!/\[\[[^\]]+\]\]/.test(html)) H.err(S.line, 'Lückentext ohne Lücke – schreibe Lücken als [[Antwort]].');
@@ -735,7 +737,7 @@ export function docToText(doc, env, out = {}) {
         case 'html': L.push('### HTML', '```html', b.html, '```'); break;
         case 'task': L.push(`### Aufgabe: ${md(b.title)}`, md(b.html)); if (b.answer) L.push(`Antwort: ${b.answer}`); if (b.answer && b.ansForm === 'bruch') L.push('Eingabe: Bruch'); L.push(...rwLines(b.rw)); if (b.img) L.push(`Bild: ${ref(b.img, 'bild')}`); (b.tips || []).forEach((t, i) => L.push(`Tipp${b.tipsHide?.[i] ? ' (verborgen)' : ''}: ${md(t)}`)); if (b.solution) L.push(`Lösung${b.solHide ? ' (verborgen)' : ''}: ${md(b.solution).replace(/\n+/g, ' ')}`); if (doc.form !== 'pruefung') L.push(`XP: ${b.xp}`); break;
         case 'essay': L.push(`### ${b.hand ? 'Handschrift' : 'Freitext'}: ${md(b.title)}`, md(b.html)); if (b.img) L.push(`Bild: ${ref(b.img, 'bild')}`); (b.rubric || []).forEach(r => L.push(`Erwartung: ${r.t} (${String(r.p).replace('.', ',')})`)); if (!b.hand && (b.lines || 6) !== 6) L.push(`Zeilen: ${b.lines}`); if (b.hand && b.solution) String(b.solution).split('\n').forEach(z => L.push(`Lösung: ${z}`)); break;
-        case 'quiz': L.push('### Quiz'); b.qs.forEach(q => { L.push(`? ${md(q.q)}`); q.opts.forEach(o => L.push(`[${o.ok ? 'x' : ' '}] ${md(o.t)}${o.fb ? ' // ' + md(o.fb) : ''}`)); }); break;
+        case 'quiz': L.push('### Quiz'); if (String(b.html || '').replace(/<[^>]+>/g, '').trim()) L.push(md(b.html)); b.qs.forEach(q => { L.push(`? ${md(q.q)}`); q.opts.forEach(o => L.push(`[${o.ok ? 'x' : ' '}] ${md(o.t)}${o.fb ? ' // ' + md(o.fb) : ''}`)); }); break;
         case 'gap': L.push(`### Lückentext${b.title ? ': ' + md(b.title) : ''}`, md(b.html)); if (b.free) L.push('Frei: ja'); else if (b.bank) L.push('Wortbank: ja'); if (b.heft) L.push('Hefteintrag: ' + ([{ kariert: 'kariert', blanko: 'ohne Linien' }[b.heftBg], { pixel: 'Pixel', schlicht: 'Standard', elegant: 'Elegant', hand: 'Handschrift' }[b.heftFont]].filter(Boolean).join(', ') || 'ja')); if (b.extra?.length) L.push(`Extra: ${b.extra.join(', ')}`); break;
         case 'match': L.push(`### Zuordnen: ${md(b.title)}`); if (String(b.html || '').replace(/<[^>]+>/g, '').trim()) L.push(md(b.html)); L.push(...b.pairs.map(p => `${p.a} -> ${p.b}`)); break;
         case 'mark': L.push(`### Markieren: ${md(b.title)}`, md(b.html)); break;
@@ -933,6 +935,7 @@ Rechenweg-Größen: m, t, s, x, v      (optional: Größen zur Auswahl bei symbo
 Rechenweg-Umrechnen: vorschrift      (optional: Angaben in andere Einheiten umrechnen – direkt = die App rechnet | vorschrift = Schüler wählen z. B. „· 3,6“)
 ` : ''}
 ### Quiz
+Lies den **Text** und kreuze an.   (optional: Text vor der ersten Frage = Einführungstext, mit Formatierung und $Formeln$)
 ? Frage
 [x] richtige Antwort // Rückmeldung (optional)
 [ ] falsche Antwort // warum falsch

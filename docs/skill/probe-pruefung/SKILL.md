@@ -153,6 +153,7 @@ Bild: anhang:skizze     (optional: Bild zur Aufgabe)
 XP: 20
 
 ### Quiz
+Lies den **Text** und kreuze an.   (optional: Text vor der ersten Frage = Einführungstext, mit Formatierung und $Formeln$)
 ? Frage
 [x] richtige Antwort // Rückmeldung (optional)
 [ ] falsche Antwort // warum falsch
