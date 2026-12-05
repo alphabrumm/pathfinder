@@ -1102,9 +1102,9 @@ export function startPathFinder(opts = {}) {
         return wrap(b, `<div class="lp-card lp-gap${heftCls(b)}">${head}${xpTag(b)}<div>${html}</div><div class="lp-state" style="margin-top:6px">${ok ? '✓ alles richtig' : ''}</div></div>`);
       }
       case 'match': {
-        if (E()) return wrap(b, `<div class="lp-card lp-match">${ce('title', b.title, 'Ordne zu', { tag: 'b', cls: 'lp-ctitle', tex: true })}${xpTag(b)}<div class="grid">${b.pairs.map((p, i) => `<div class="chip" style="cursor:text">${ce(`pairs.${i}.a`, p.a, 'Karte', { tag: 'span', tex: true })}</div><div class="slot">${ce(`pairs.${i}.b`, p.b, 'passt zu …', { tag: 'span', tex: true })}</div>`).join('')}</div><div class="ed-hint">Links die Karten, rechts das Passende – in der Vorschau werden die Karten gemischt. Paare über ⚙.</div></div>`);
+        if (E()) return wrap(b, `<div class="lp-card lp-match">${ce('title', b.title, 'Ordne zu', { tag: 'b', cls: 'lp-ctitle', tex: true })}${xpTag(b)}${ce('html', b.html, 'Arbeitsauftrag (optional) – mit Formatierung, Farben, Listen und Formeln', { rich: true, cls: 'lp-mtext' })}<div class="grid">${b.pairs.map((p, i) => `<div class="chip" style="cursor:text">${ce(`pairs.${i}.a`, p.a, 'Karte', { tag: 'span', tex: true })}</div><div class="slot">${ce(`pairs.${i}.b`, p.b, 'passt zu …', { tag: 'span', tex: true })}</div>`).join('')}</div><div class="ed-hint">Links die Karten, rechts das Passende – in der Vorschau werden die Karten gemischt. Paare über ⚙.</div></div>`);
         const got = prog.quiz[b.id] || {}, order = shuffled(b.pairs.map((_, i) => i), b.id), used = new Set(Object.values(got));
-        return wrap(b, `<div class="lp-card lp-match"><b class="lp-ctitle">${txS(b.title)}</b>${xpTag(b)}<div class="grid">`
+        return wrap(b, `<div class="lp-card lp-match"><b class="lp-ctitle">${txS(b.title)}</b>${xpTag(b)}${b.html ? `<div class="lp-mtext">${b.html}</div>` : ''}<div class="grid">`
           + b.pairs.map((p, i) => { const ci = order[i], g = got[i]; return `<div class="chip${used.has(ci) ? ' used' : ''}" data-chip="${ci}">${txS(b.pairs[ci].a)}</div><div class="slot${g != null ? (g === i ? ' ok' : ' no') : ''}" data-slot="${i}"><span>${txS(p.b)}</span>${g != null ? `<span class="got">${txS(b.pairs[g].a)}</span>` : ''}</div>`; }).join('')
           + `</div><div class="lp-state" style="margin-top:6px">${ok ? '✓ alles richtig zugeordnet' : Object.keys(got).some(k => got[k] !== +k) ? 'Rotes Feld antippen – die Karte kommt zurück.' : 'Karte antippen, dann das Passende – oder ziehen.'}</div></div>`);
       }
@@ -1563,7 +1563,7 @@ export function startPathFinder(opts = {}) {
     if (b.type === 'order') return wrap(b, orderCard(b, true));
     if (b.type === 'match') {
       const { L, R } = matchSides(b), placed = new Set(Object.values(a || {}));
-      return wrap(b, `<div class="lp-card lp-match lp-exam"><b class="lp-ctitle">${txS(b.title)}</b><div class="grid">`
+      return wrap(b, `<div class="lp-card lp-match lp-exam"><b class="lp-ctitle">${txS(b.title)}</b>${b.html ? `<div class="lp-mtext">${b.html}</div>` : ''}<div class="grid">`
         + R.map((r, i) => { const l = L[i], got = L.find(x => x.k === a?.[r.k]); return `<div class="chip${l && placed.has(l.k) ? ' used' : ''}" data-chip="${i}">${txS(l?.t ?? '')}</div><div class="slot${got ? ' filled' : ''}" data-slot="${i}"><span>${txS(r.t)}</span>${got ? `<span class="got">${txS(got.t)}</span>` : ''}</div>`; }).join('')
         + `</div><div class="lp-state" style="margin-top:6px" data-xstate>${answered(b) ? '✓ beantwortet' : 'Karte antippen, dann das Passende – oder ziehen. Feld antippen zum Leeren.'}</div></div>`);
     }

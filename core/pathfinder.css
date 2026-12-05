@@ -141,6 +141,7 @@ button { font: inherit; color: inherit; }
 .lp-gap input { font: inherit; width: 7em; padding: 2px 6px; border: 2px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
 .lp-gap input.ok { border-color: var(--good); } .lp-gap input.no { border-color: var(--bad); }
 .lp-gap .gapmark { background: var(--a3s); border-bottom: 2px solid var(--a3d); padding: 0 4px; border-radius: 3px; }
+.lp-mtext { margin: 4px 0 2px; }
 .lp-match .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-top: 8px; }
 .lp-match .chip { padding: 8px 12px; border-radius: 9px; background: var(--a1s); color: var(--ink); font-weight: 700; text-align: center; border: 2px solid var(--a1); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .lp-match .chip.picked { outline: 3px solid var(--a3); }

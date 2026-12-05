@@ -333,10 +333,11 @@ const CORE_SECTIONS = {
     return b;
   } },
   zuordnen: { n: 'Zuordnen', keys: ['xp', 'punkte'], make(S, H) {
-    const pairs = [];
-    for (const [l, n] of S.bodyN) { if (!l.trim()) continue; const m = l.replace(/^\s*[-•]\s*/, '').split(/\s*(?:->|→|=>)\s*/); if (m.length === 2) pairs.push({ a: m[0].trim(), b: m[1].trim() }); else H.warn(n, `Zuordnen: „${l.trim().slice(0, 40)}“ – schreibe Paare als „links -> rechts“.`); }
+    const pairs = [], intro = []; // Zeilen ohne Pfeil vor dem ersten Paar: Arbeitsauftrag (mit Formatierung)
+    for (const [l, n] of S.bodyN) { const m = l.replace(/^\s*[-•]\s*/, '').split(/\s*(?:->|→|=>)\s*/); if (m.length === 2) { pairs.push({ a: m[0].trim(), b: m[1].trim() }); continue; } if (!pairs.length) { intro.push(l); continue; } if (!l.trim()) continue; H.warn(n, `Zuordnen: „${l.trim().slice(0, 40)}“ – schreibe Paare als „links -> rechts“.`); }
     if (pairs.length < 2) H.err(S.line, 'Zuordnen braucht mindestens zwei Paare „links -> rechts“.');
-    return { type: 'match', title: S.title || 'Ordne zu', pairs, xp: S.num('xp', 10) };
+    const b = { type: 'match', title: S.title || 'Ordne zu', pairs, xp: S.num('xp', 10) }; if (intro.join('').trim()) b.html = H.md(intro);
+    return b;
   } },
   freitext: { n: 'Freitext', keys: ['erwartung', 'zeilen', 'punkte', 'bild'], make(S, H) {
     // Erwartung: Teilaspekt (2)  → Teilaspekt mit 2 Punkten; ohne Zahl 1 Punkt
@@ -736,7 +737,7 @@ export function docToText(doc, env, out = {}) {
         case 'essay': L.push(`### ${b.hand ? 'Handschrift' : 'Freitext'}: ${md(b.title)}`, md(b.html)); if (b.img) L.push(`Bild: ${ref(b.img, 'bild')}`); (b.rubric || []).forEach(r => L.push(`Erwartung: ${r.t} (${String(r.p).replace('.', ',')})`)); if (!b.hand && (b.lines || 6) !== 6) L.push(`Zeilen: ${b.lines}`); if (b.hand && b.solution) String(b.solution).split('\n').forEach(z => L.push(`Lösung: ${z}`)); break;
         case 'quiz': L.push('### Quiz'); b.qs.forEach(q => { L.push(`? ${md(q.q)}`); q.opts.forEach(o => L.push(`[${o.ok ? 'x' : ' '}] ${md(o.t)}${o.fb ? ' // ' + md(o.fb) : ''}`)); }); break;
         case 'gap': L.push(`### Lückentext${b.title ? ': ' + md(b.title) : ''}`, md(b.html)); if (b.free) L.push('Frei: ja'); else if (b.bank) L.push('Wortbank: ja'); if (b.heft) L.push('Hefteintrag: ' + ([{ kariert: 'kariert', blanko: 'ohne Linien' }[b.heftBg], { pixel: 'Pixel', schlicht: 'Standard', elegant: 'Elegant', hand: 'Handschrift' }[b.heftFont]].filter(Boolean).join(', ') || 'ja')); if (b.extra?.length) L.push(`Extra: ${b.extra.join(', ')}`); break;
-        case 'match': L.push(`### Zuordnen: ${md(b.title)}`, ...b.pairs.map(p => `${p.a} -> ${p.b}`)); break;
+        case 'match': L.push(`### Zuordnen: ${md(b.title)}`); if (String(b.html || '').replace(/<[^>]+>/g, '').trim()) L.push(md(b.html)); L.push(...b.pairs.map(p => `${p.a} -> ${p.b}`)); break;
         case 'mark': L.push(`### Markieren: ${md(b.title)}`, md(b.html)); break;
         case 'scale': L.push(`### Skala: ${b.q || ''}`, `Von: ${b.min ?? 1}${b.lo ? ' = ' + b.lo : ''}`, `Bis: ${b.max ?? 10}${b.hi ? ' = ' + b.hi : ''}`, ...svOut(b)); break;
         case 'choice': { const yn = !b.consent && !b.multi && (b.opts || []).join('|') === 'Ja|Nein';
@@ -946,6 +947,7 @@ Hefteintrag: ja         (optional: gestaltet wie eine Heftseite mit dem Titel al
 Frei: ja                (optional, z. B. für eine Hypothese: jede Wahl zählt; die Wortbank zeigt alle Möglichkeiten aus [[a|b|c]])
 
 ### Zuordnen: Ordne zu
+Ordne jeder **Größe** ihre Einheit zu.   (optional: Text vor den Paaren = Arbeitsauftrag, mit Formatierung und $Formeln$)
 Begriff -> Erklärung
 Begriff -> Erklärung
 

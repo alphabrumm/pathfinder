@@ -183,7 +183,7 @@ export function splitExam(doc) {
         if (!gaps.length) warnings.push(`Lückentext „${title}“ hat keine Lücke.`);
       } else if (b.type === 'match') {
         const P = b.pairs || [];
-        out.blocks.push({ id: b.id, type: 'match', pts, title: b.title || '', left: shuffle(P.map(p => ({ k: p.ka, t: p.a || '' }))), right: shuffle(P.map(p => ({ k: p.kb, t: p.b || '' }))) });
+        out.blocks.push({ id: b.id, type: 'match', pts, title: b.title || '', ...(b.html ? { html: b.html } : {}), left: shuffle(P.map(p => ({ k: p.ka, t: p.a || '' }))), right: shuffle(P.map(p => ({ k: p.kb, t: p.b || '' }))) });
         tasks.push({ id: b.id, type: 'match', pts, title, pairs: P.map(p => ({ a: p.a || '', b: p.b || '', ka: p.ka, kb: p.kb })) });
       } else if (b.type === 'mark') {
         const { words, targets } = markWords(b.html);

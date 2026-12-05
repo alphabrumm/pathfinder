@@ -167,6 +167,7 @@ Hefteintrag: ja         (optional: gestaltet wie eine Heftseite mit dem Titel al
 Frei: ja                (optional, z. B. für eine Hypothese: jede Wahl zählt; die Wortbank zeigt alle Möglichkeiten aus [[a|b|c]])
 
 ### Zuordnen: Ordne zu
+Ordne jeder **Größe** ihre Einheit zu.   (optional: Text vor den Paaren = Arbeitsauftrag, mit Formatierung und $Formeln$)
 Begriff -> Erklärung
 Begriff -> Erklärung
 
