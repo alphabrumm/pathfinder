@@ -159,5 +159,8 @@ eq('trace Notiz', K.unitTrace(2, U('N*s/kg').f, U('m/s').f)[1].note, '1 N = 1 kg
   eq('term zusammengesetzt', K.isComposite(K.N(9)) + '/' + K.isComposite(K.N(7)), 'true/false');
   eq('term Nenner', String(K.denomCoef(FV('8/12'))), '12');
   eq('term Kette', K.termChainText([{ src: '12 / 18' }, { src: '2 / 3' }]), '12/18 = 2/3'); }
+{ const F = s => K.toText(K.flatFrac(K.parseExpr(s)));
+  eq('Doppelbruch 1', F('((F*Δt)/5)/Δt/Δt'), 'F·Δt/(5Δt·Δt)'); eq('Doppelbruch 2', F('a/(b/c)'), 'a·c/b');
+  eq('Doppelbruch erkannt', K.hasNestedFrac(K.parseExpr('(a/b)/c')) + '/' + K.hasNestedFrac(K.parseExpr('a/b')), 'true/false'); }
 console.log(fail ? `${fail} von ${n} Tests fehlgeschlagen` : `Alle ${n} Tests bestanden`);
 process.exit(fail ? 1 : 0);

@@ -892,6 +892,7 @@ export function openRechenweg(o = {}) {
       } else if (sel.length) {
         const T = selTarget(eq), x = T && T.target, many = sel.length > 1 || openG >= 0;
         if (x && !FREI && canExpand(x)) h += `<button class="rw-b pri" data-a="expand">${ic('sum')} Vereinfachen</button>`;
+        else if (x && !FREI && K.hasNestedFrac(x)) h += `<button class="rw-b pri" data-a="flat" title="Bruch im Bruch zu einem einzigen Bruch machen">${ic('sum')} Zu einem Bruch zusammenfassen</button>`;
         else if (x && !FREI && foldsTo(x)) h += `<button class="rw-b pri" data-a="fold">${ic('sum')} Zusammenfassen</button>`;
         else if (x && !FREI && factorOf(x)) h += `<button class="rw-b pri" data-a="factor">${ic('sum')} Ausklammern</button>`;
         else if (x && selPairs(eq).length) h += `<button class="rw-b pri" data-a="weg">${ic('sum')} Wegheben</button>`;
@@ -1350,6 +1351,9 @@ export function openRechenweg(o = {}) {
   function foldsTo(x) { const m = []; let y; try { y = foldC(x, [], m, true); } catch (e) { return null; } if (!m.length || K.toSrc(y) === K.toSrc(x)) return null; try { if (K.toSrc(normNeg(simp(y))) !== K.toSrc(y)) return null; } catch (e) { return null; } return y; } // nur, wenn danach nichts mehr zu tun bleibt (sonst Eingabefeld)
   /** eine Zeile mit „vorher“-Ansicht zeigen: die Stellen blinken gelb und lösen sich dann zum neuen Stand auf */
   function showCalc(eqBefore, paths) { const L1 = actLine(); if (!L1 || !paths.length) return; calcShow = { id: L1.id, eq: eqBefore, paths }; draw(); const st0 = body.querySelector('.rw-line.act .rw-stage'); paths.forEach(k2 => st0 && nodeEl(st0, k2)?.classList.add('calc')); clearTimeout(calcT); calcT = setTimeout(calcEnd, dur(1300)); }
+  /** Doppelbruch → ein Bruch (nichts gekürzt: danach sieht man, was sich weghebt) */
+  function flatSel() { const A = actLine(), eq = eqOf(A), T = eq && selTarget(eq); if (!T) return; const y = K.flatFrac(T.target), side = T.apply(y), n = T.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side), keys = sel.slice();
+    snap(); sel = []; openG = -1; noFold = true; try { addLine(n, 'zu einem Bruch', 'op', null, feedback ? 'ok' : null); } finally { noFold = false; } showCalc(eq, keys); ev('zusammengefasst'); }
   function foldSel() { const A = actLine(), eq = eqOf(A), T = eq && selTarget(eq); if (!T) return; const y = foldsTo(T.target); if (!y) return; const side = T.apply(y), n = T.s === 'l' ? K.EQ(side, eq.r) : K.EQ(eq.l, side), keys = sel.slice();
     snap(); sel = []; openG = -1; noFold = true; try { addLine(n, 'zusammengefasst', 'op', null, feedback ? 'ok' : null); } finally { noFold = false; } showCalc(eq, keys); ev('zusammengefasst'); }
   /* Ausmultiplizieren: 1. Faktor vor der Klammer blinkt türkis, 2. er wandert zu jedem Summanden (Zwischenzeile „2·x + 2·3“),
@@ -1614,6 +1618,7 @@ export function openRechenweg(o = {}) {
     if (a === 'combine') return combine();
     if (a === 'expand') return expandSel();
     if (a === 'fold') return foldSel();
+    if (a === 'flat') return flatSel();
     if (a === 'factor') return factorSel();
     if (a === 'factok') return factorOk();
     if (a === 'factx') { factorM = null; say(''); draw(); return; }

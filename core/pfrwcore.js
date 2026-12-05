@@ -614,3 +614,27 @@ export const denomCoef = v => (v.d.length ? coefOf(v.d) : 1n);
 /** Term-Werkstatt: ein Schritt als Text (für Übersichten) */
 export const termChainText = steps => steps.map(s => { try { return toText(parseTokens(srcTokens(s.src))); } catch (e) { return '?'; } }).join(' = ');
 export const termOf = src => parseTokens(srcTokens(src));
+
+/* ================= Doppelbrüche: (a/b)/c → a/(b·c), a/(b/c) → (a·c)/b – nichts gekürzt, damit danach gleiche Faktoren sichtbar wegheben ================= */
+const isFr = n => n && n.t === '/';
+/** steckt ein Bruch im Zähler oder Nenner eines Bruchs (auch als Faktor eines Produkts)? */
+export function hasNestedFrac(x) {
+  let f = false; const inner = y => isFr(y) || (y.t === '*' && !y.q && y.a.some(isFr)) || (y.t === 'neg' && inner(y.x));
+  walk(x, n => { if (isFr(n) && (inner(n.n) || inner(n.d))) f = true; }); return f;
+}
+/** Doppelbrüche zu einem Bruch zusammenfassen (Summen: je Summand; Minuszeichen bleiben vorne) */
+export function flatFrac(x) {
+  if (x.t === '+') return add(x.a.map(flatFrac));
+  if (x.t === 'neg') return neg(flatFrac(x.x));
+  if (!isFr(x) && !(x.t === '*' && !x.q && x.a.some(isFr))) return clone(x);
+  let sg = 1;
+  const fac = y => {
+    if (y.t === 'neg') { sg = -sg; return fac(y.x); }
+    if (isFr(y)) { const a = fac(y.n), b = fac(y.d); return { n: [...a.n, ...b.d], d: [...a.d, ...b.n] }; }
+    if (y.t === '*' && !y.q) { const r = { n: [], d: [] }; for (const k of y.a) { const q = fac(k); r.n.push(...q.n); r.d.push(...q.d); } return r; }
+    if (y.t === 'n' && y.r.q === 1n && y.r.p === 1n) return { n: [], d: [] };
+    return { n: [clone(y)], d: [] };
+  };
+  const r = fac(x), side = L => (L.length ? mul(L) : N(1)), out = r.d.length ? frac(side(r.n), side(r.d)) : side(r.n);
+  return sg < 0 ? neg(out) : out;
+}
