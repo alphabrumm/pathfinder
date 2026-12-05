@@ -1042,7 +1042,7 @@ export function startPathFinder(opts = {}) {
     if (b.type === 'essay') return wrap(b, essayEdit(b));
     if (b.type === 'app') return wrap(b, appEdit(b));
     if (b.type === 'task' && EXAMF() && E() && !b.answer) return wrap(b, taskCard(b, { hint: 'In der Prüfung: <b>freie Antwort</b>, die du bewertest. Für automatische Bewertung ⚙ → Ergebnis eintragen.' }));
-    if (b.type === 'task' && EXAMF() && E()) return wrap(b, taskCard(b, { buttons: `<span class="lp-answer"><input disabled placeholder="${esc(b.answerPh || 'Ergebnis')}"></span>`, hint: `Wird automatisch bewertet. Richtig ist: <b>${esc(b.answer.split('|').join(' oder '))}</b>` }));
+    if (b.type === 'task' && EXAMF() && E()) return wrap(b, taskCard(b, { buttons: `<span class="lp-answer">${b.ansForm === 'bruch' ? fracAns('', '', true) : `<input disabled placeholder="${esc(b.answerPh || 'Ergebnis')}">`}</span>`, hint: `Wird automatisch bewertet. Richtig ist: <b>${esc(b.answer.split('|').join(' oder '))}</b>` }));
     const ok = !!prog.solved[b.id], t = def(b);
     switch (b.type) {
       case 'text': return wrap(b, ce('html', b.html, PS[b.ps] ? PS[b.ps] + ' schreiben …' : 'Text schreiben … ( / für Bausteine)', { rich: true, cls: 'lp-text' + (PS[b.ps] ? ' lp-ps lp-ps-' + b.ps : '') + (doc.design.theme === 'zeitung' && !E() && !PS[b.ps] && plain(b.html).length > 420 ? ' lp-long' : ''), anim: b.anim, key: b.id })); // Zeitung: lange Texte in Spalten
@@ -1067,7 +1067,7 @@ export function startPathFinder(opts = {}) {
       case 'task': {
         if (b.answer) { // Ergebnis eintippen und prüfen lassen
           const st = prog.quiz[b.id];
-          const btn = `<span class="lp-answer"><input data-ans value="${esc(st?.v || '')}" placeholder="${esc(b.answerPh || 'Ergebnis')}" autocomplete="off" autocapitalize="off" spellcheck="false"${ok ? ' disabled' : ''}><button class="lp-btn" data-run="answer"${ok ? ' disabled' : ''}>Prüfen</button>${rwSetup(b) ? `<button class="lp-btn alt" data-run="rw" data-rwbtn title="Rechenweg notieren">${RW_ICON}Rechenweg${rwCount(b.id)}</button>` : ''}</span>`
+          const btn = `<span class="lp-answer">${b.ansForm === 'bruch' ? fracAns('data-ans', st?.v, ok) : `<input data-ans value="${esc(st?.v || '')}" placeholder="${esc(b.answerPh || 'Ergebnis')}" autocomplete="off" autocapitalize="off" spellcheck="false"${ok ? ' disabled' : ''}>`}<button class="lp-btn" data-run="answer"${ok ? ' disabled' : ''}>Prüfen</button>${rwSetup(b) ? `<button class="lp-btn alt" data-run="rw" data-rwbtn title="Rechenweg notieren">${RW_ICON}Rechenweg${rwCount(b.id)}</button>` : ''}</span>`
             + (st && !E() ? `<div class="fb" style="color:var(${st.ok ? '--good' : '--bad'})">${st.ok ? '✓ Richtig!' : '✗ Das stimmt noch nicht. Rechne nochmal nach.'}</div>` : '');
           return wrap(b, taskCard(b, { buttons: btn, hint: `Richtig ist: <b>${esc(b.answer.split('|').join(' oder '))}</b>` }));
         }
@@ -1569,7 +1569,7 @@ export function startPathFinder(opts = {}) {
     }
     // Aufgabe mit Ergebnis: kurze Antwort; ohne Ergebnis und Freitext: freie Antwort
     const short = b.type === 'task' && (b.answer || b.short), v = typeof a === 'string' ? a : '';
-    const field = short ? `<span class="lp-answer"><input data-xans value="${esc(v)}" placeholder="${esc(b.answerPh || 'Ergebnis')}" ${NOCORR}></span>`
+    const field = short ? `<span class="lp-answer">${b.ansForm === 'bruch' ? fracAns('data-xans', v, false, NOCORR) : `<input data-xans value="${esc(v)}" placeholder="${esc(b.answerPh || 'Ergebnis')}" ${NOCORR}>`}</span>`
       : b.type === 'essay' && b.hand ? handField(b, a)
       : `<textarea class="lp-essay-in" data-xans rows="${Math.max(2, +b.lines || 6)}" placeholder="Deine Antwort …" ${NOCORR}>${esc(v)}</textarea>`;
     return wrap(b, `<div class="lp-card lp-task lp-exam"><div class="hd"><b class="lp-ctitle">${esc(plain(b.title)) || (b.type === 'essay' ? (b.hand ? 'Handschriftliche Aufgabe' : 'Freitext') : 'Aufgabe')}</b>${examState(b)}</div>${imgHtml(b.img, '', 'klein')}<div>${b.html || ''}</div>${field}</div>`);
@@ -1675,6 +1675,9 @@ export function startPathFinder(opts = {}) {
   const markSel = () => { $$('.blk', lp).forEach(e => e.classList.toggle('sel', e.dataset.id === selId)); aiPick(); };
   const normAns = s => String(s).trim().toLowerCase().replace(/\s+/g, '').replace(',', '.');
   /** Antwort prüfen: Text ohne Groß/Klein und Leerzeichen, Zahlen auch mit Komma und kleinen Rundungsunterschieden */
+  /** Antwortfeld als Bruch (Aufgabe mit „Eingabe: Bruch“): Zähler, Bruchstrich, Nenner; der Wert steht wie gewohnt als „z/n“ im versteckten Feld */
+  function fracAns(attr, v, dis, extra = '') { const s = String(v || ''), i = s.indexOf('/'), z = i < 0 ? s : s.slice(0, i), n = i < 0 ? '' : s.slice(i + 1);
+    return `<span class="lp-frac" data-fracans><input data-fz value="${esc(z)}" aria-label="Zähler" autocomplete="off" autocapitalize="off" spellcheck="false" ${extra}${dis ? ' disabled' : ''}><i aria-hidden="true"></i><input data-fd value="${esc(n)}" aria-label="Nenner" autocomplete="off" autocapitalize="off" spellcheck="false" ${extra}${dis ? ' disabled' : ''}><input type="hidden" ${attr} value="${esc(s)}"></span>`; }
   function isAnswer(expected, v) {
     const num = x => { const t = String(x).trim().replace(/\s|€|%/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'); return /^[-+]?\d*\.?\d+$/.test(t) ? parseFloat(t) : NaN; };
     return String(expected || '').split('|').some(e => { const a = num(e), b = num(v); if (!isNaN(a) && !isNaN(b)) return Math.abs(a - b) <= Math.max(1e-9, Math.abs(a) * 1e-9, 0.005); return normAns(e) === normAns(v); });
@@ -1828,7 +1831,12 @@ export function startPathFinder(opts = {}) {
     ev.preventDefault(); const w = $('.pf-tipwait', d); if (w) { w.classList.remove('nudge'); void w.offsetWidth; w.classList.add('nudge'); }
   }, true);
   lp.addEventListener('click', ev => { if (ev.target.closest?.('.lp-hand-btn')) document.documentElement.setAttribute('data-pf-camera', String(Date.now())); }, true); // Kamera öffnet sich: kein Fokuswechsel
-  lp.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches?.('[data-ans]')) { ev.preventDefault(); runAction(ev.target.closest('.blk').dataset.id, 'answer'); } });
+  lp.addEventListener('keydown', ev => { if (ev.key !== 'Enter') return;
+    if (ev.target.matches?.('[data-fz]')) { ev.preventDefault(); ev.target.parentElement.querySelector('[data-fd]')?.focus(); return; } // Bruch: vom Zähler in den Nenner
+    if (ev.target.matches?.('[data-ans]') || (ev.target.matches?.('[data-fd]') && ev.target.parentElement.querySelector('[data-ans]'))) { ev.preventDefault(); runAction(ev.target.closest('.blk').dataset.id, 'answer'); } });
+  // Bruch-Antwort: Zähler und Nenner landen als „z/n“ im versteckten Feld – alles Weitere (Prüfen, Prüfung speichern) liest wie gewohnt dieses Feld
+  lp.addEventListener('input', ev => { const fr = ev.target.closest?.('[data-fracans]'); if (!fr || ev.target.type === 'hidden') return; const h = fr.querySelector('input[type=hidden]'), z = fr.querySelector('[data-fz]').value.trim(), n = fr.querySelector('[data-fd]').value.trim();
+    h.value = z || n ? z + '/' + n : ''; h.dispatchEvent(new Event('input', { bubbles: true })); }, true);
   lp.addEventListener('input', ev => {
     if (EXAM()) { const x = ev.target.closest('[data-xgap], [data-xans]'); if (!x || EXAM_DONE()) return; const id = x.closest('.blk').dataset.id; if (x.dataset.xgap != null) ansOf(id)[x.dataset.xgap] = x.value; else prog.ans[id] = x.value; examChanged(id); return; }
     if (E()) return; const inp = ev.target.closest('[data-gap]'); if (!inp) return;
@@ -2193,7 +2201,7 @@ export function startPathFinder(opts = {}) {
     reveal: [{ k: 'summary', l: 'Überschrift der Klappbox', t: 'text' }],
     file: [{ k: 'data', l: 'Datei', t: 'file' }, { k: 'name', l: 'Dateiname', t: 'text' }],
     html: [{ k: 'html', l: 'HTML', t: 'code', help: 'Wird für Schüler so angezeigt. Skripte laufen erst im exportierten Lernpfad.' }],
-    task: [{ k: 'title', l: 'Titel', t: 'text' }, { k: 'answer', l: 'Ergebnis zur Selbstkontrolle (optional)', t: 'text', help: 'Leer = Schüler hakt „Erledigt“ ab. Sonst tippen sie das Ergebnis ein; mehrere richtige mit | trennen. Zahlen werden mit Komma oder Punkt erkannt.', show: () => !doc.skin && !EXAMF() }, { k: 'answer', l: 'Ergebnis (wird automatisch bewertet)', t: 'text', help: 'Leer = Schüler schreiben eine freie Antwort, die du bewertest. Mehrere richtige mit | trennen; Zahlen werden mit Komma oder Punkt erkannt.', show: () => EXAMF() },
+    task: [{ k: 'title', l: 'Titel', t: 'text' }, { k: 'ansForm', l: 'Antwortfeld', t: 'select', o: [['', 'eine Zeile'], ['bruch', 'Bruch: Zähler über Nenner']], help: 'Beim Bruch tippen die Schüler Zähler und Nenner in zwei Felder übereinander. Geprüft wird genau die Form im Ergebnis – „2/3“ nimmt 4/6 nicht an (mehrere richtige mit | trennen).', show: b => !!b.answer }, { k: 'answer', l: 'Ergebnis zur Selbstkontrolle (optional)', t: 'text', help: 'Leer = Schüler hakt „Erledigt“ ab. Sonst tippen sie das Ergebnis ein; mehrere richtige mit | trennen. Zahlen werden mit Komma oder Punkt erkannt.', show: () => !doc.skin && !EXAMF() }, { k: 'answer', l: 'Ergebnis (wird automatisch bewertet)', t: 'text', help: 'Leer = Schüler schreiben eine freie Antwort, die du bewertest. Mehrere richtige mit | trennen; Zahlen werden mit Komma oder Punkt erkannt.', show: () => EXAMF() },
       { k: 'rw.view', l: 'Rechenweg-Werkzeug an dieser Aufgabe', t: 'select', o: [['', 'wie im Lernpfad eingestellt'], ['geteilt', 'geteilte Ansicht neben der Aufgabe'], ['aus', 'aus']], help: 'Schüler notieren ihren Rechenweg (Gegeben, Gesucht, Formeln, Umformungen). Die Lehrkraft sieht ihn mit dem Arbeitsstand.', show: b => !!b.answer && !EXAMF() && !NOLEARN() && !doc.skin },
       { k: 'rw.guide', l: 'Führung im Rechenweg', t: 'select', o: [['', 'wie im Lernpfad eingestellt'], ['halb', 'halb (Standard) – Rechenart wählen und Kugeln ziehen; Einfaches (Zahlen, gleichartige Terme) rechnet die App aus'], ['gefuehrt', 'geführt – wie halb, die App schlägt den nächsten Schritt vor'], ['frei', 'frei – Rechenart wählen und Kugeln ziehen; nur Zahlen rechnet die App aus, Zusammenfassen tippen sie selbst']], show: b => !!b.answer && !EXAMF() && !NOLEARN() && !doc.skin && b.rw?.view !== 'aus' },
       { k: 'rw.start', l: 'Rechenweg: Startgleichung (optional)', t: 'text', help: 'z. B. 3x + 5 = 11 – damit beginnt der Rechenweg.', show: b => !!b.answer && !EXAMF() && !NOLEARN() && !doc.skin && b.rw?.view !== 'aus' },
@@ -4289,7 +4297,9 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const mark = () => { const n = $(`.blk[data-id="${id}"] [data-rwn]`, lp), k = prog.rw[id]?.lines?.length || 0; if (n) n.textContent = k ? `(${k})` : ''; };
     const api = M.openRechenweg({ dock: scroller, theme: lp, view: cf.view, guide: cf.guide, title: plain(b.title), text: plain(b.html), cfg: cf.cfg, state: prog.rw[id] || null, readonly: !!(PLAYER && opts.readonly),
       onChange: s => { prog.rw[id] = s; if (solvedView && progReal) progReal.rw[id] = s; mark(); clearTimeout(rwT); rwT = setTimeout(() => { if (PLAYER) progSave(); else prevSave(); }, 400); },
-      onResult: v => { const inp = $(`.blk[data-id="${id}"] [data-ans]`, lp); if (inp && !inp.disabled) { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); } },
+      onResult: v => { const inp = $(`.blk[data-id="${id}"] [data-ans]`, lp); if (!inp) return; const fr = inp.closest('[data-fracans]');
+        if (fr) { const z = fr.querySelector('[data-fz]'), n = fr.querySelector('[data-fd]'); if (z.disabled) return; const s = String(v), i = s.indexOf('/'); z.value = i < 0 ? s : s.slice(0, i); n.value = i < 0 ? '' : s.slice(i + 1); inp.value = s; return; }
+        if (!inp.disabled) { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); } },
       onClose: () => { if (rwOpen && rwOpen.api === api) rwOpen = null; } });
     rwOpen = { id, api };
   }
