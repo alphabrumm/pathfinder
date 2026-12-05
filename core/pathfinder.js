@@ -1013,7 +1013,8 @@ export function startPathFinder(opts = {}) {
     inner = inner.replace(/<div class="lp-card[^"]*"[^>]*>/, m => m + row);
     return `<div class="blk ${cls}" data-id="${b.id}" data-kc="${esc(t.k)}">${E() ? tools(b) : ''}${ptsTag(b)}${inner}</div>`;
   };
-  const imgHtml = (src, cap, size) => src ? `<figure class="lp-img"${size === 'klein' ? ' style="max-width:45%"' : ''}><img src="${src}" alt="">${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>` : '';
+  // size: 'klein' (45 % breit, Standard bei Aufgaben), 'gross' (ganze Breite des Bausteins), sonst wie das Bild ist (Bild-Baustein „volle Breite“)
+  const imgHtml = (src, cap, size) => src ? `<figure class="lp-img${size === 'gross' ? ' lp-img-gross' : ''}"${size === 'klein' ? ' style="max-width:45%"' : ''}><img src="${src}" alt="">${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>` : '';
   const xpTag = b => doc.form === 'challenge' && b.xp ? `<span class="xp">+${b.xp} XP</span>` : '';
   /** Kennzeichen einer probe-App: ihr Symbol und Name, sonst flaches graues Puzzle und „App“ (wie appTag in pfpapp.js) */
   const appTag = (icon, name) => { const n = String(name || '').trim() || 'App', ic = String(icon || '').trim();
@@ -1023,7 +1024,7 @@ export function startPathFinder(opts = {}) {
   function taskCard(b, { buttons = '', hint = '', where = '', whereHtml = '' } = {}) {
     const ok = !!prog.solved[b.id], wh = whereHtml || (where ? esc(where) : '');
     let h = `<div class="lp-card lp-task${ok ? ' ok' : ''}"><div class="hd">${ce('title', b.title, 'Aufgabe 1', { tag: 'b', cls: 'lp-ctitle' })}<span class="hd-tags">${xpTag(b)}${wh ? `<span class="where">${wh}</span>` : ''}<span class="lp-state">${ok ? '✓ geschafft' : ''}</span></span></div>`;
-    h += imgHtml(b.img, '', 'klein') + ce('html', b.html, 'Arbeitsauftrag …', { rich: true });
+    h += imgHtml(b.img, '', b.imgSize === 'gross' ? 'gross' : 'klein') + ce('html', b.html, 'Arbeitsauftrag …', { rich: true });
     h += `<div>${buttons}</div>` + (E() && hint ? `<div class="ed-hint">${hint}</div>` : '');
     let k = 0;
     (b.tips || []).forEach((t, i) => {
@@ -1428,14 +1429,14 @@ export function startPathFinder(opts = {}) {
     const hint = mode === 'auto' ? `Wird automatisch bewertet: ${checks.join(' · ')} (Punkte × Anteil erfüllter Prüfungen).`
       : mode === 'rubric' ? `Du bewertest mit dem Erwartungshorizont${checks.length ? '; als Hilfe prüft probe: ' + checks.join(' · ') : ''}.` : '⚙ → erwartete Ausgabe, Pflicht-Code oder Erwartungshorizont eintragen – sonst bewertest du ganz von Hand.';
     const files = (b.files || []).filter(f => (f.text || '').trim());
-    return `<div class="lp-card lp-task lp-app"><div class="hd">${ce('title', b.title, `${N}-Aufgabe`, { tag: 'b', cls: 'lp-ctitle' })}<span class="where">${appIc(b.app)} ${esc(N)}</span></div>${imgHtml(b.img, '', 'klein')}${ce('html', b.html, 'Arbeitsauftrag …', { rich: true })}`
+    return `<div class="lp-card lp-task lp-app"><div class="hd">${ce('title', b.title, `${N}-Aufgabe`, { tag: 'b', cls: 'lp-ctitle' })}<span class="where">${appIc(b.app)} ${esc(N)}</span></div>${imgHtml(b.img, '', b.imgSize === 'gross' ? 'gross' : 'klein')}${ce('html', b.html, 'Arbeitsauftrag …', { rich: true })}`
       + files.map(f => `<div class="lp-app-file"><b>${esc(f.name)}</b> <span class="help">Startcode</span><pre class="hl">${highlightCode(f.text, appLang(b.app))}</pre></div>`).join('')
       + `<div><button class="lp-btn alt" data-appopen="1">${appIc(b.app)} ${E() ? `In ${esc(N)} ausprobieren` : `In ${esc(N)} öffnen`}</button></div>`
       + (E() ? `<div class="ed-hint">${hint}${b.project ? `<br>🔗 Projekt „${esc(b.project)}“: Diese Aufgabe startet mit einer Kopie des Codes der Aufgabe davor (ohne eigenen Startcode) und wird mit ihrem eigenen Stand bewertet.` : ''}${EXAMF() ? '' : '<br><b>Nur in Prüfungen:</b> Im Lernpfad nimm die Programmier-Aufgabe der App.'}</div>` : '') + '</div>';
   }
   function essayEdit(b) {
     const R = b.rubric || [];
-    return `<div class="lp-card lp-task lp-essay"><div class="hd">${ce('title', b.title, b.hand ? 'Handschriftliche Aufgabe' : 'Freitext', { tag: 'b', cls: 'lp-ctitle' })}</div>${imgHtml(b.img, '', 'klein')}${ce('html', b.html, 'Aufgabenstellung …', { rich: true })}`
+    return `<div class="lp-card lp-task lp-essay"><div class="hd">${ce('title', b.title, b.hand ? 'Handschriftliche Aufgabe' : 'Freitext', { tag: 'b', cls: 'lp-ctitle' })}</div>${imgHtml(b.img, '', b.imgSize === 'gross' ? 'gross' : 'klein')}${ce('html', b.html, 'Aufgabenstellung …', { rich: true })}`
       + (b.hand ? `<div class="lp-hand"><div class="lp-hand-empty">📷 Hier fotografieren die Schüler ihre Lösung auf Papier – als Schwarz-Weiß-Bild.</div>${b.solution ? `<div class="lp-hand-sol"><b>Musterlösung</b> <span>(nicht in der Prüfung – rechts im Seitenfeld bearbeiten)</span><pre>${esc(b.solution)}</pre></div>` : ''}</div>`
         : `<textarea class="lp-essay-in" rows="${Math.max(2, +b.lines || 6)}" disabled placeholder="Hier schreiben die Schüler ihre Antwort."></textarea>`)
       + (E() ? `<div class="ed-hint">${R.length ? `Erwartungshorizont (nur für dich): ${R.map(r => `${esc(r.t || '…')} (${+r.p || 0} P.)`).join(' · ')}` : 'Erwartungshorizont mit Teilpunkten über ⚙'}</div>` : '') + '</div>';
@@ -1570,13 +1571,13 @@ export function startPathFinder(opts = {}) {
       const N = appN(b.app), run = a?.run, done = EXAM_DONE();
       const st = !a ? `Noch nicht begonnen.` : run ? `${run.error ? '⚠ Letzter Programmlauf mit Fehler abgebrochen' : '▶ Zuletzt ausgeführt'} um ${new Date(run.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr${run.sig && a.sig && run.sig !== a.sig ? ' · danach noch geändert' : ''}.` : `In Arbeit – noch nicht ausgeführt.`;
       const out = run && !run.error && String(run.output || '').trim() ? `<pre class="lp-app-out">${esc(String(run.output).trim().split('\n').slice(-6).join('\n'))}</pre>` : '';
-      return wrap(b, `<div class="lp-card lp-task lp-exam lp-app"><div class="hd"><b class="lp-ctitle">${esc(plain(b.title)) || N + '-Aufgabe'}</b><span class="where">${appIc(b.app)} ${esc(N)}</span>${examState(b)}</div>${imgHtml(b.img, '', 'klein')}<div>${b.html || ''}</div>`
+      return wrap(b, `<div class="lp-card lp-task lp-exam lp-app"><div class="hd"><b class="lp-ctitle">${esc(plain(b.title)) || N + '-Aufgabe'}</b><span class="where">${appIc(b.app)} ${esc(N)}</span>${examState(b)}</div>${imgHtml(b.img, '', b.imgSize === 'gross' ? 'gross' : 'klein')}<div>${b.html || ''}</div>`
         + `<div><button class="lp-btn${a ? ' alt' : ''}" data-appopen="1">${appIc(b.app)} ${done ? `In ${esc(N)} ansehen` : a ? `In ${esc(N)} weiterarbeiten` : `In ${esc(N)} bearbeiten`}</button></div>`
         + appChainHint(b, a, done) + `<div class="help lp-app-st">${st}</div>${out}</div>`);
     }
     if (b.type === 'apptask') { // probe-App in der Prüfung: bildschirmfüllend öffnen, „Zurück zur Prüfung“
       const P = pappOf(b), done = EXAM_DONE();
-      return wrap(b, `<div class="lp-card lp-task lp-exam lp-app"><div class="hd"><b class="lp-ctitle">${esc(plain(b.title)) || 'App-Aufgabe'}</b><span class="hd-tags"><span class="where">${appTag(P?.icon, P?.name)}</span>${examState(b)}</span></div>${imgHtml(b.img, '', 'klein')}<div>${b.html || ''}</div>`
+      return wrap(b, `<div class="lp-card lp-task lp-exam lp-app"><div class="hd"><b class="lp-ctitle">${esc(plain(b.title)) || 'App-Aufgabe'}</b><span class="hd-tags"><span class="where">${appTag(P?.icon, P?.name)}</span>${examState(b)}</span></div>${imgHtml(b.img, '', b.imgSize === 'gross' ? 'gross' : 'klein')}<div>${b.html || ''}</div>`
         + (P ? `<div><button class="lp-btn${a ? ' alt' : ''}" data-pappopen="1">${esc(P.icon || '🧩')} ${done ? 'In der App ansehen' : a ? 'In der App weiterarbeiten' : 'In der App bearbeiten'}</button></div>` : '<div class="help">⚠ Die App zu dieser Aufgabe fehlt.</div>')
         + `<div class="help lp-app-st">${a ? '✎ ' + esc(a.summary?.text || 'in der App bearbeitet') + (a.at ? ` · ${new Date(a.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr` : '') : 'Noch nicht begonnen.'}</div></div>`);
     }
@@ -1594,7 +1595,7 @@ export function startPathFinder(opts = {}) {
     const field = short ? `<span class="lp-answer">${b.ansForm === 'bruch' ? fracAns('data-xans', v, false, NOCORR) : `<input data-xans value="${esc(v)}" placeholder="${esc(b.answerPh || 'Ergebnis')}" ${NOCORR}>`}</span>`
       : b.type === 'essay' && b.hand ? handField(b, a)
       : `<textarea class="lp-essay-in" data-xans rows="${Math.max(2, +b.lines || 6)}" placeholder="Deine Antwort …" ${NOCORR}>${esc(v)}</textarea>`;
-    return wrap(b, `<div class="lp-card lp-task lp-exam"><div class="hd"><b class="lp-ctitle">${esc(plain(b.title)) || (b.type === 'essay' ? (b.hand ? 'Handschriftliche Aufgabe' : 'Freitext') : 'Aufgabe')}</b>${examState(b)}</div>${imgHtml(b.img, '', 'klein')}<div>${b.html || ''}</div>${field}</div>`);
+    return wrap(b, `<div class="lp-card lp-task lp-exam"><div class="hd"><b class="lp-ctitle">${esc(plain(b.title)) || (b.type === 'essay' ? (b.hand ? 'Handschriftliche Aufgabe' : 'Freitext') : 'Aufgabe')}</b>${examState(b)}</div>${imgHtml(b.img, '', b.imgSize === 'gross' ? 'gross' : 'klein')}<div>${b.html || ''}</div>${field}</div>`);
   }
   /** Handschrift: Foto der Lösung auf Papier (Kamera), daraus ein kleines Schwarz-Weiß-Bild; nach dem Abgeben nur ansehen */
   function handField(b, a) {
@@ -2237,7 +2238,7 @@ export function startPathFinder(opts = {}) {
       { k: 'rw.umrechnen', l: 'Rechenweg: Einheiten der Angaben umrechnen', t: 'select', o: [['', 'wie im Lernpfad (sonst: direkt, in „frei“ mit Vorschrift)'], ['direkt', 'direkt – Einheit antippen, die App rechnet um'], ['vorschrift', 'mit Vorschrift – die Schüler wählen z. B. „· 3,6“']], show: b => !!b.answer && !EXAMF() && !NOLEARN() && !doc.skin && b.rw?.view !== 'aus' },
       { k: 'rw.formeln', l: 'Rechenweg: Formeln zur Aufgabe (optional, mit ; trennen)', t: 'rwlist', ph: 'v = s/t; F = m*a', help: 'Schreibweise: * für mal, / für Bruch, ^ für hoch, sqrt(…) für Wurzel, E_kin für Indizes. Mit Namen: Geschwindigkeit :: v = s/t', show: b => !!b.answer && !EXAMF() && !NOLEARN() && !doc.skin && b.rw?.view !== 'aus' },
       { k: 'rw.nur', l: 'Nur diese Formeln anbieten (ohne Formelsammlung)', t: 'check', show: b => !!b.answer && !EXAMF() && !NOLEARN() && !doc.skin && b.rw?.view !== 'aus' && !!b.rw?.formeln?.length },
-      { k: 'tips', l: 'Tipps (werden nacheinander aufgedeckt)', t: 'list', ph: 'Tipp', vis: 'tipsHide', show: () => !EXAMF() }, { k: 'solution', l: 'Lösung zum Aufdecken (leer = keine)', t: 'text', show: () => !EXAMF() }, { k: 'solution', l: 'Musterlösung (nur für dich bei der Korrektur)', t: 'text', show: () => EXAMF() }, { k: 'solHide', l: 'Lösung für Schüler sichtbar', t: 'shown', show: b => !!b.solution && !EXAMF() }, { k: 'img', l: 'Bild oder GIF zur Aufgabe', t: 'image' }, XP],
+      { k: 'tips', l: 'Tipps (werden nacheinander aufgedeckt)', t: 'list', ph: 'Tipp', vis: 'tipsHide', show: () => !EXAMF() }, { k: 'solution', l: 'Lösung zum Aufdecken (leer = keine)', t: 'text', show: () => !EXAMF() }, { k: 'solution', l: 'Musterlösung (nur für dich bei der Korrektur)', t: 'text', show: () => EXAMF() }, { k: 'solHide', l: 'Lösung für Schüler sichtbar', t: 'shown', show: b => !!b.solution && !EXAMF() }, { k: 'img', l: 'Bild oder GIF zur Aufgabe', t: 'image' }, { k: 'imgSize', l: 'Größe des Bildes', t: 'select', o: [['', 'klein'], ['gross', 'groß – ganze Breite des Bausteins']], show: b => !!b.img }, XP],
     quiz: [{ k: 'qs', l: 'Fragen', t: 'qs' }, XP],
     gap: [{ k: 'title', l: 'Überschrift / Arbeitsauftrag (optional)', t: 'text' }, { k: 'bank', l: 'Begriffe zum Ziehen anbieten (statt Tippen)', t: 'check' }, { k: 'free', l: 'Frei (z. B. Hypothese): jede Wahl zählt, die Wortbank zeigt alle Möglichkeiten aus [[a|b|c]]', t: 'check' }, { k: 'extra', l: 'Zusätzliche falsche Begriffe (Ablenker)', t: 'list', ph: 'Begriff', show: b => b.bank }, { k: 'heft', l: 'Als Hefteintrag gestalten (mit Titel)', t: 'check' },
       { k: 'heftBg', l: 'Hintergrund des Hefteintrags', t: 'select', o: HEFT_BG, show: b => b.heft }, { k: 'heftFont', l: 'Schrift des Hefteintrags', t: 'select', o: HEFT_FONT, show: b => b.heft }, XP],
@@ -2263,7 +2264,7 @@ export function startPathFinder(opts = {}) {
         get: b => (b.alts || []).map(a => a.join(' / ')).join('\n'), set: (b, v) => { b.alts = v.split('\n').map(l => l.split(/\s*\/\s*/).map(x => x.trim()).filter(Boolean)).filter(a => a.length > 1); } }, XP],
     essay: [{ k: 'title', l: 'Titel', t: 'text' }, { k: 'hand', l: '📷 Handschriftlich: die Schüler fotografieren ihre Lösung auf Papier (statt zu tippen)', t: 'check' }, { k: 'lines', l: 'Höhe des Antwortfelds in Zeilen', t: 'number', show: b => !b.hand }, { k: 'rubric', l: 'Erwartungshorizont', t: 'rubric' },
       { k: 'solution', l: 'Musterlösung', t: 'lines', rows: 7, show: b => b.hand, get: b => b.solution || '', set: (b, v) => { b.solution = v.replace(/\s+$/, ''); },
-        help: 'Text, Formeln in LaTeX zwischen $…$ (z. B. $F = m \\cdot a$) oder $$…$$. Nie Teil der Prüfung auf den Schüler-Geräten – sehen nur du, die Respizienz und nach dem Veröffentlichen die Schüler auf ihrer Ergebnisseite.' }, { k: 'img', l: 'Bild oder GIF zur Aufgabe', t: 'image' }],
+        help: 'Text, Formeln in LaTeX zwischen $…$ (z. B. $F = m \\cdot a$) oder $$…$$. Nie Teil der Prüfung auf den Schüler-Geräten – sehen nur du, die Respizienz und nach dem Veröffentlichen die Schüler auf ihrer Ergebnisseite.' }, { k: 'img', l: 'Bild oder GIF zur Aufgabe', t: 'image' }, { k: 'imgSize', l: 'Größe des Bildes', t: 'select', o: [['', 'klein'], ['gross', 'groß – ganze Breite des Bausteins']], show: b => !!b.img }],
     app: [{ k: 'title', l: 'Titel', t: 'text' }, { k: 'app', l: 'App', t: 'select', o: [['jpad', '☕ JPad (Java)'], ['qpad', '🗄 QPad (SQL) – noch nicht verfügbar'], ['flowpad', '🔀 FlowPad – noch nicht verfügbar']] },
       { k: 'project', l: 'Projekt (optional)', t: 'text', help: 'Aufgaben mit demselben Projektnamen (z. B. Rakete) bauen aufeinander auf: Beim ersten Öffnen bekommt eine Aufgabe eine Kopie des Codes der Aufgabe davor; danach hat sie ihren eigenen Stand und wird damit bewertet. Startcode meist nur bei der ersten Aufgabe – eigener Startcode beginnt neu.' },
       { k: 'files', l: 'Startcode (je Datei; leer = Schüler beginnen mit einem leeren Hauptprogramm)', t: 'appfiles' },
@@ -2271,7 +2272,7 @@ export function startPathFinder(opts = {}) {
       { k: 'compare', l: 'Vergleich der Ausgabe', t: 'select', o: [['enthaelt', 'Ausgabe enthält diesen Text (Leerzeichen und Zeilenumbrüche egal)'], ['gleich', 'Ausgabe genau gleich (bis auf Leerzeichen am Zeilenende)']], show: b => !!b.expect },
       { k: 'needs', l: 'Muss im Code vorkommen (je Zeile eins, z. B. while)', t: 'lines', rows: 3, get: b => (b.needs || []).join('\n'), set: (b, v) => { b.needs = v.split('\n').map(x => x.trim()).filter(Boolean); } },
       { k: 'rubric', l: 'Erwartungshorizont (optional – dann bewertest du, die Prüfungen oben sind nur Hinweise)', t: 'rubric' },
-      { k: 'solution', l: 'Musterlösung (nur für dich bei der Korrektur)', t: 'code' }, { k: 'img', l: 'Bild oder GIF zur Aufgabe', t: 'image' }],
+      { k: 'solution', l: 'Musterlösung (nur für dich bei der Korrektur)', t: 'code' }, { k: 'img', l: 'Bild oder GIF zur Aufgabe', t: 'image' }, { k: 'imgSize', l: 'Größe des Bildes', t: 'select', o: [['', 'klein'], ['gross', 'groß – ganze Breite des Bausteins']], show: b => !!b.img }],
     widget: [
       { k: 'title', l: 'Forschungsfrage', t: 'text', show: b => b.kind === 'experiment' }, { k: 'title', l: 'Überschrift (optional)', t: 'text', show: b => b.kind !== 'experiment' },
       { k: 'html', l: 'Einleitungstext (optional) – auch direkt im Baustein änderbar', t: 'lines', rows: 3, show: b => b.kind !== 'experiment', get: b => unLite(b.html), set: (b, v) => { b.html = mdLite(v); } },

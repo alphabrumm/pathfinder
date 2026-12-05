@@ -203,22 +203,22 @@ export function splitExam(doc) {
         if (pool.length < 2) warnings.push(`${b.words ? 'Satzpuzzle' : 'Reihenfolge'} „${title}“ braucht mindestens zwei Teile.`);
       } else if (b.type === 'task') {
         const short = !!b.answer;
-        out.blocks.push({ id: b.id, type: 'task', pts, title: b.title || '', html: b.html || '', img: b.img || '', ...(short ? { short: true, answerPh: b.answerPh || '' } : {}) });
+        out.blocks.push({ id: b.id, type: 'task', pts, title: b.title || '', html: b.html || '', img: b.img || '', ...(b.imgSize === 'gross' ? { imgSize: 'gross' } : {}), ...(short ? { short: true, answerPh: b.answerPh || '' } : {}) });
         tasks.push({ id: b.id, type: 'task', pts, title, short, answer: b.answer || '', solution: b.solution || '' });
       } else if (b.type === 'essay') {
-        out.blocks.push({ id: b.id, type: 'essay', pts, title: b.title || '', html: b.html || '', img: b.img || '', lines: b.lines || 6, ...(b.hand ? { hand: true } : {}) });
+        out.blocks.push({ id: b.id, type: 'essay', pts, title: b.title || '', html: b.html || '', img: b.img || '', ...(b.imgSize === 'gross' ? { imgSize: 'gross' } : {}), lines: b.lines || 6, ...(b.hand ? { hand: true } : {}) });
         tasks.push({ id: b.id, type: 'essay', pts, title, rubric: (b.rubric || []).map(r => ({ t: r.t || '', p: +r.p || 0 })), solution: b.solution || '', ...(b.hand ? { hand: true } : {}) });
       } else if (b.type === 'app') {
         // Startcode gehört zur Aufgabe; erwartete Ausgabe, Pflicht-Code, Erwartungshorizont und Musterlösung nicht
         const files = (b.files || []).filter(f => f && (f.text || '').trim()).map(f => ({ name: String(f.name || ''), text: String(f.text) }));
-        out.blocks.push({ id: b.id, type: 'app', pts, app: b.app || 'jpad', title: b.title || '', html: b.html || '', img: b.img || '', files, ...(b.project ? { project: String(b.project) } : {}) });
+        out.blocks.push({ id: b.id, type: 'app', pts, app: b.app || 'jpad', title: b.title || '', html: b.html || '', img: b.img || '', ...(b.imgSize === 'gross' ? { imgSize: 'gross' } : {}), files, ...(b.project ? { project: String(b.project) } : {}) });
         const t = { id: b.id, type: 'app', pts, title, app: b.app || 'jpad', expect: b.expect || '', compare: b.compare === 'gleich' ? 'gleich' : 'enthaelt', needs: (b.needs || []).filter(Boolean), rubric: (b.rubric || []).map(r => ({ t: r.t || '', p: +r.p || 0 })), solution: b.solution || '', files };
         tasks.push(t);
         if (appMode(t) === 'free') warnings.push(`${title}: ohne erwartete Ausgabe, Pflicht-Code oder Erwartungshorizont – du bewertest sie nach der Abgabe von Hand.`);
       } else if (b.type === 'apptask') {
         // probe-App: Vorlage gehört zur Aufgabe; Prüfung (Lösung) und Erwartungshorizont nur im Schlüssel. Die App selbst legt probe
         // in student.papps ab (sie steckt nicht im Dokument).
-        out.blocks.push({ id: b.id, type: 'apptask', pts, title: b.title || '', html: b.html || '', img: b.img || '', app: String(b.app || ''), vorlage: String(b.vorlage || '') });
+        out.blocks.push({ id: b.id, type: 'apptask', pts, title: b.title || '', html: b.html || '', img: b.img || '', ...(b.imgSize === 'gross' ? { imgSize: 'gross' } : {}), app: String(b.app || ''), vorlage: String(b.vorlage || '') });
         const rubric = (b.rubric || []).map(r => ({ t: r.t || '', p: +r.p || 0 }));
         tasks.push({ id: b.id, type: 'papp', pts, title, app: String(b.app || ''), vorlage: String(b.vorlage || ''), pruefung: String(b.pruefung || ''), rubric });
         if (!b.app) warnings.push(`${title}: keine App gewählt.`);

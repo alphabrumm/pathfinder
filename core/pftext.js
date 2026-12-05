@@ -225,7 +225,7 @@ function appSection(app, name) {
     const outFence = S.code.find(isOut), sols = S.code.filter(isSol);
     const expect = outFence ? outFence.code : (S.one('ausgabe') || '').replace(/\\n/g, '\n');
     const rubric = S.all('erwartung').map(x => { const m = x.match(/^(.*?)\s*\((\d+(?:[.,]\d+)?)\s*(?:P\.?|Punkte?)?\)\s*$/i); return m ? { t: m[1].trim(), p: parseFloat(m[2].replace(',', '.')) } : { t: x.trim(), p: 1 }; }).filter(r => r.t);
-    const b = { type: 'app', app, title: S.title, html: H.md(S.body), img: S.one('bild') ? H.img(S.one('bild'), S.line) : '', files, expect,
+    const b = { type: 'app', app, title: S.title, html: H.md(S.body), ...bildOf(S, H), files, expect,
       compare: /gleich|genau/i.test(S.one('vergleich') || '') ? 'gleich' : 'enthaelt', needs: S.all('muss').map(x => x.trim()).filter(Boolean), rubric,
       solution: sols.map(c => c.code).join('\n\n') || S.one('loesung') || '' };
     if (S.one('projekt')) b.project = S.one('projekt').trim().slice(0, 40);
@@ -294,9 +294,12 @@ export function rwLines(rw) {
 }
 
 /* ---------- Aufbau der Bausteine aus Abschnitten ---------- */
+/** „Bild: datei.png“ oder „Bild: datei.png | groß“ (ganze Breite des Bausteins; Standard klein) → { img, imgSize } */
+const bildOf = (S, H) => { const v = S.one('bild'); if (!v) return { img: '' }; const m = String(v).match(/^(.*?)\s*\|\s*(gro(?:ß|ss)|klein)\s*$/i);
+  const img = H.img(m ? m[1] : v, S.line); return m && /^gro/i.test(m[2]) ? { img, imgSize: 'gross' } : { img }; };
 const CORE_SECTIONS = {
   aufgabe: { n: 'Aufgabe', keys: ['antwort', 'eingabe', 'tipp', 'loesung', 'xp', 'punkte', 'bild', ...RW_KEYS], make(S, H) {
-    const b = { type: 'task', title: S.title, html: H.md(S.body), xp: S.num('xp', 20), tips: S.all('tipp').map(inline), solution: S.one('loesung') ? inline(S.one('loesung')) : '', img: S.one('bild') ? H.img(S.one('bild'), S.line) : '' };
+    const b = { type: 'task', title: S.title, html: H.md(S.body), xp: S.num('xp', 20), tips: S.all('tipp').map(inline), solution: S.one('loesung') ? inline(S.one('loesung')) : '', ...bildOf(S, H) };
     if (S.one('antwort')) b.answer = S.one('antwort');
     if (/^bruch/i.test(String(S.one('eingabe') || '').trim())) b.ansForm = 'bruch'; // zwei Felder: Zähler über Bruchstrich über Nenner
     const rw = rwOfSection(S, H); if (rw) b.rw = rw;
@@ -345,7 +348,7 @@ const CORE_SECTIONS = {
   freitext: { n: 'Freitext', keys: ['erwartung', 'zeilen', 'punkte', 'bild'], make(S, H) {
     // Erwartung: Teilaspekt (2)  → Teilaspekt mit 2 Punkten; ohne Zahl 1 Punkt
     const rubric = S.all('erwartung').map(x => { const m = x.match(/^(.*?)\s*\((\d+(?:[.,]\d+)?)\s*(?:P\.?|Punkte?)?\)\s*$/i); return m ? { t: m[1].trim(), p: parseFloat(m[2].replace(',', '.')) } : { t: x.trim(), p: 1 }; }).filter(r => r.t);
-    const b = { type: 'essay', title: S.title, html: H.md(S.body), img: S.one('bild') ? H.img(S.one('bild'), S.line) : '', lines: Math.max(2, Math.min(30, parseInt(S.one('zeilen')) || 6)), rubric };
+    const b = { type: 'essay', title: S.title, html: H.md(S.body), ...bildOf(S, H), lines: Math.max(2, Math.min(30, parseInt(S.one('zeilen')) || 6)), rubric };
     if (rubric.length) b.pts = rubric.reduce((a, r) => a + r.p, 0); else H.warn(S.line, `Freitext „${S.title || ''}“ ohne Erwartungshorizont – schreibe Zeilen „Erwartung: Teilaspekt (Punkte)“.`);
     return b;
   } },
@@ -736,8 +739,8 @@ export function docToText(doc, env, out = {}) {
         case 'code': L.push('```' + (b.lang || '') + (b.nocopy ? ' ohne-knopf' : ''), b.code, '```'); break;
         case 'uml': L.push(`### UML: ${b.name}`, ...b.attrs.map(a => '- ' + a), ...b.methods.map(a => '+ ' + a)); break;
         case 'html': L.push('### HTML', '```html', b.html, '```'); break;
-        case 'task': L.push(`### Aufgabe: ${md(b.title)}`, md(b.html)); if (b.answer) L.push(`Antwort: ${b.answer}`); if (b.answer && b.ansForm === 'bruch') L.push('Eingabe: Bruch'); L.push(...rwLines(b.rw)); if (b.img) L.push(`Bild: ${ref(b.img, 'bild')}`); (b.tips || []).forEach((t, i) => L.push(`Tipp${b.tipsHide?.[i] ? ' (verborgen)' : ''}: ${md(t)}`)); if (b.solution) L.push(`Lösung${b.solHide ? ' (verborgen)' : ''}: ${md(b.solution).replace(/\n+/g, ' ')}`); if (doc.form !== 'pruefung') L.push(`XP: ${b.xp}`); break;
-        case 'essay': L.push(`### ${b.hand ? 'Handschrift' : 'Freitext'}: ${md(b.title)}`, md(b.html)); if (b.img) L.push(`Bild: ${ref(b.img, 'bild')}`); (b.rubric || []).forEach(r => L.push(`Erwartung: ${r.t} (${String(r.p).replace('.', ',')})`)); if (!b.hand && (b.lines || 6) !== 6) L.push(`Zeilen: ${b.lines}`); if (b.hand && b.solution) String(b.solution).split('\n').forEach(z => L.push(`Lösung: ${z}`)); break;
+        case 'task': L.push(`### Aufgabe: ${md(b.title)}`, md(b.html)); if (b.answer) L.push(`Antwort: ${b.answer}`); if (b.answer && b.ansForm === 'bruch') L.push('Eingabe: Bruch'); L.push(...rwLines(b.rw)); if (b.img) L.push(`Bild: ${ref(b.img, 'bild')}${b.imgSize === 'gross' ? ' | groß' : ''}`); (b.tips || []).forEach((t, i) => L.push(`Tipp${b.tipsHide?.[i] ? ' (verborgen)' : ''}: ${md(t)}`)); if (b.solution) L.push(`Lösung${b.solHide ? ' (verborgen)' : ''}: ${md(b.solution).replace(/\n+/g, ' ')}`); if (doc.form !== 'pruefung') L.push(`XP: ${b.xp}`); break;
+        case 'essay': L.push(`### ${b.hand ? 'Handschrift' : 'Freitext'}: ${md(b.title)}`, md(b.html)); if (b.img) L.push(`Bild: ${ref(b.img, 'bild')}${b.imgSize === 'gross' ? ' | groß' : ''}`); (b.rubric || []).forEach(r => L.push(`Erwartung: ${r.t} (${String(r.p).replace('.', ',')})`)); if (!b.hand && (b.lines || 6) !== 6) L.push(`Zeilen: ${b.lines}`); if (b.hand && b.solution) String(b.solution).split('\n').forEach(z => L.push(`Lösung: ${z}`)); break;
         case 'quiz': L.push('### Quiz'); if (String(b.html || '').replace(/<[^>]+>/g, '').trim()) L.push(md(b.html)); b.qs.forEach(q => { L.push(`? ${md(q.q)}`); q.opts.forEach(o => L.push(`[${o.ok ? 'x' : ' '}] ${md(o.t)}${o.fb ? ' // ' + md(o.fb) : ''}`)); }); break;
         case 'gap': L.push(`### Lückentext${b.title ? ': ' + md(b.title) : ''}`); if (String(b.intro || '').replace(/<[^>]+>/g, '').trim()) L.push(`Einführung: ${md(b.intro).replace(/\n+/g, ' ')}`); L.push(md(b.html)); if (b.free) L.push('Frei: ja'); else if (b.bank) L.push('Wortbank: ja'); if (b.heft) L.push('Hefteintrag: ' + ([{ kariert: 'kariert', blanko: 'ohne Linien' }[b.heftBg], { pixel: 'Pixel', schlicht: 'Standard', elegant: 'Elegant', hand: 'Handschrift' }[b.heftFont]].filter(Boolean).join(', ') || 'ja')); if (b.extra?.length) L.push(`Extra: ${b.extra.join(', ')}`); break;
         case 'match': L.push(`### Zuordnen: ${md(b.title)}`); if (String(b.html || '').replace(/<[^>]+>/g, '').trim()) L.push(md(b.html)); L.push(...b.pairs.map(p => `${p.a} -> ${p.b}`)); break;
@@ -754,7 +757,7 @@ export function docToText(doc, env, out = {}) {
         case 'app': {
           const N = { jpad: 'JPad', qpad: 'QPad', flowpad: 'FlowPad' }[b.app] || 'JPad', lang = { jpad: 'java', qpad: 'sql' }[b.app] || 'text';
           L.push(`### ${N}: ${md(b.title || '')}`, md(b.html || ''));
-          if (b.img) L.push(`Bild: ${ref(b.img, 'bild')}`);
+          if (b.img) L.push(`Bild: ${ref(b.img, 'bild')}${b.imgSize === 'gross' ? ' | groß' : ''}`);
           if (b.project) L.push(`Projekt: ${b.project}`);
           if (b.expect && !b.expect.includes('\n')) L.push(`Ausgabe: ${b.expect}`);
           if (b.compare === 'gleich') L.push('Vergleich: gleich');
@@ -915,7 +918,7 @@ Antwort: 12,60          (optional: genaue Antwort → wird automatisch geprüft;
 Eingabe: Bruch          (optional zu „Antwort: 2/3“: zwei Felder – Zähler, Bruchstrich, Nenner; geprüft wird genau diese Form, 4/6 ist also nicht 2/3)
 Tipp: erster Tipp       (beliebig viele Tipp-Zeilen, vom kleinen zum großen Tipp)
 Lösung: Musterlösung
-Bild: anhang:skizze     (optional: Bild zur Aufgabe)
+Bild: anhang:skizze     (optional: Bild zur Aufgabe, klein; „Bild: anhang:skizze | groß“ = ganze Breite)
                         („Tipp (verborgen):“ bzw. „Lösung (verborgen):“ = nur für die Lehrkraft, Schüler sehen sie nicht)
 XP: 20
 ${RWH ? `Rechenweg: geteilt, geführt          (optional, nur bei Aufgaben mit „Antwort:“: Werkzeug zum Notieren des Rechenwegs.

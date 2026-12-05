@@ -151,7 +151,7 @@ Antwort: 12,60          (optional: genaue Antwort → wird automatisch geprüft;
 Eingabe: Bruch          (optional zu „Antwort: 2/3“: zwei Felder – Zähler, Bruchstrich, Nenner; geprüft wird genau diese Form, 4/6 ist also nicht 2/3)
 Tipp: erster Tipp       (beliebig viele Tipp-Zeilen, vom kleinen zum großen Tipp)
 Lösung: Musterlösung
-Bild: anhang:skizze     (optional: Bild zur Aufgabe)
+Bild: anhang:skizze     (optional: Bild zur Aufgabe, klein; „Bild: anhang:skizze | groß“ = ganze Breite)
                         („Tipp (verborgen):“ bzw. „Lösung (verborgen):“ = nur für die Lehrkraft, Schüler sehen sie nicht)
 XP: 20
 

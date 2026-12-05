@@ -110,6 +110,7 @@ export const jpadPlugin = {
         { k: 'solution', l: 'Lösung zum Aufdecken (leer = keine)', t: 'text' },
         { k: 'solHide', l: 'Lösung für Schüler sichtbar', t: 'shown', show: b => !!b.solution },
         { k: 'img', l: 'Bild oder GIF zur Aufgabe', t: 'image' },
+        { k: 'imgSize', l: 'Größe des Bildes', t: 'select', o: [['', 'klein'], ['gross', 'groß – ganze Breite des Bausteins']], show: b => !!b.img },
         { k: 'xp', l: 'XP', t: 'number' },
       ],
       async run(a, b, x) {
