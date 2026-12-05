@@ -413,10 +413,17 @@ body.pf-player { background: var(--bg, #fdf8f3); }
 /* Punkte links neben Aufgaben */
 .lp.with-pts .lp-main { padding-left: 70px; }
 .pf-pts { position: absolute; left: -62px; top: 14px; width: 54px; display: flex; align-items: center; justify-content: center; gap: 2px; font: 700 13px var(--font-body); color: var(--a2); background: var(--surface); border: 2px solid var(--a2s); border-radius: 10px; padding: 4px 2px; }
+.pf-tpb { position: absolute; left: -62px; top: 46px; width: 54px; font: 600 11px var(--font-body); color: var(--a2); background: var(--surface); border: 1px dashed var(--a2s); border-radius: 8px; padding: 3px 0; cursor: pointer; z-index: 2; }
+.pf-tpb.on { border-style: solid; background: var(--a2s); color: var(--ink); }
+.pf-tplist { display: grid; gap: 6px; }
+.ed-form .pf-tprow { display: grid; grid-template-columns: 1fr 76px auto; align-items: center; gap: 8px; font-weight: 500; font-size: 14px; color: inherit; }
+.ed-form .pf-tprow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-form .pf-tprow input { width: 76px; text-align: right; }
+.pf-tpsum { font-size: 14px; }
 .pf-pts input { width: 30px; border: 0; background: transparent; font: inherit; color: inherit; text-align: right; padding: 0; -moz-appearance: textfield; }
 .pf-pts input::-webkit-outer-spin-button, .pf-pts input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .lp:not(.editing) .blk { position: relative; }
-@media (max-width: 560px) { .lp.with-pts .lp-main { padding-left: 18px; } .pf-pts { position: static; display: inline-flex; width: auto; margin: 8px 0 -4px; padding: 2px 8px; } }
+@media (max-width: 560px) { .pf-tpb { position: static; width: auto; margin: 8px 0 -4px 6px; padding: 3px 8px; } .lp.with-pts .lp-main { padding-left: 18px; } .pf-pts { position: static; display: inline-flex; width: auto; margin: 8px 0 -4px; padding: 2px 8px; } }
 
 /* Figuren-Auswahl */
 .ed-figs { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }

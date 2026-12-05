@@ -297,6 +297,23 @@ export function rwLines(rw) {
 /** „Bild: datei.png“ oder „Bild: datei.png | groß“ (ganze Breite des Bausteins; Standard klein) → { img, imgSize } */
 const bildOf = (S, H) => { const v = S.one('bild'); if (!v) return { img: '' }; const m = String(v).match(/^(.*?)\s*\|\s*(gro(?:ß|ss)|klein)\s*$/i);
   const img = H.img(m ? m[1] : v, S.line); return m && /^gro/i.test(m[2]) ? { img, imgSize: 'gross' } : { img }; };
+/* Teilpunkte (nur Prüfungen; gleiche Regeln wie tpCut in pfsplit.js): „Teil (1,5 P)“ – das „P“ ist Pflicht */
+const TP_RE = /\s*\((\d+(?:[.,]\d+)?)\s*(?:P|Pkt|Punkte?)\.?\)\s*$/i;
+const tpCut = t => { const m = String(t ?? '').match(TP_RE); return m ? [String(t).slice(0, m.index).trimEnd(), parseFloat(m[1].replace(',', '.'))] : [String(t ?? ''), null]; };
+const tpFmt = w => w == null ? '' : ` (${String(+(+w).toFixed(2)).replace('.', ',')} P)`;
+/** Teilpunkte hinter [[Lücke]] bzw. {{Markierung}} aus den Zeilen holen: „[[Antwort]] (1 P)“ → Liste in der Reihenfolge der Lücken */
+function tpInline(lines, re) {
+  const tp = []; const out = lines.map(l => String(l).replace(new RegExp(re.source + '(\\s*\\((\\d+(?:[.,]\\d+)?)\\s*(?:P|Pkt|Punkte?)\\.?\\))?', 'gi'), (m, ...g) => { const w = g[g.length - 3]; tp.push(w != null ? parseFloat(w.replace(',', '.')) : null); return m.replace(/\s*\([^)]*\)$/, w != null ? '' : '$&'); }));
+  return { lines: out, tp };
+}
+/** Teilpunkte am Baustein speichern und prüfen (Summe passt zu „Punkte:“) */
+function tpSet(b, tp, S, H, what) {
+  if (!tp.some(v => v != null)) return;
+  b.tp = tp; const pv = S.one('punkte'), pts = pv != null && !isNaN(parseFloat(String(pv).replace(',', '.'))) ? parseFloat(String(pv).replace(',', '.')) : null;
+  const sum = tp.reduce((a, v) => a + (v ?? 0), 0), all = tp.every(v => v != null);
+  if (pts == null && all) b.pts = sum; // ohne „Punkte:“ ergibt die Summe die Punkte
+  else if (pts != null && (all ? Math.abs(sum - pts) > 1e-9 : sum > pts + 1e-9)) H.warn(S.line, `${what}: Die Teilpunkte ergeben ${String(sum).replace('.', ',')} P, „Punkte:“ sagt ${String(pts).replace('.', ',')} P.`);
+}
 const CORE_SECTIONS = {
   aufgabe: { n: 'Aufgabe', keys: ['antwort', 'eingabe', 'tipp', 'loesung', 'xp', 'punkte', 'bild', ...RW_KEYS], make(S, H) {
     const b = { type: 'task', title: S.title, html: H.md(S.body), xp: S.num('xp', 20), tips: S.all('tipp').map(inline), solution: S.one('loesung') ? inline(S.one('loesung')) : '', ...bildOf(S, H) };
@@ -311,7 +328,7 @@ const CORE_SECTIONS = {
     for (const [l, n] of S.bodyN) {
       const m = l.match(/^\s*\?\s*(.+)$/), o = l.match(/^\s*\[( |x|X|✓)?\]\s*(.+)$/);
       if (!m && !o && !qs.length) { intro.push(l); continue; }
-      if (m) { q = { q: inline(m[1]), opts: [] }; qs.push(q); }
+      if (m) { const [qt, w] = tpCut(m[1]); q = { q: inline(qt), opts: [] }; if (w != null) q.p = w; qs.push(q); }
       else if (o) { if (!q) { q = { q: '', opts: [] }; qs.push(q); H.err(n, 'Antwort ohne Frage – schreibe vorher eine Zeile mit „? Frage“.'); }
         const [t, fb] = o[2].split(/\s+\/\/\s+/); q.opts.push({ t: inline(t.trim()), ok: !!(o[1] && o[1].trim()), fb: fb ? inline(fb.trim()) : '' }); }
       else if (l.trim()) H.warn(n, `Im Quiz unklar: „${l.trim().slice(0, 40)}“ – Fragen beginnen mit „?“, Antworten mit „[ ]“ oder „[x]“.`);
@@ -319,15 +336,17 @@ const CORE_SECTIONS = {
     if (!qs.length) H.err(S.line, 'Quiz ohne Fragen.');
     qs.forEach(x => { if (x.opts.length < 2) H.err(S.line, `Frage „${x.q.slice(0, 30)}“ braucht mindestens zwei Antworten.`); else if (!x.opts.some(o => o.ok)) H.err(S.line, `Frage „${x.q.slice(0, 30)}“: keine Antwort mit [x] als richtig markiert.`); });
     const b = { type: 'quiz', qs, xp: S.num('xp', 10) }; if (intro.join('').trim()) b.html = H.md(intro);
+    tpSet(b, qs.map(x => x.p ?? null), S, H, 'Quiz'); qs.forEach(x => delete x.p);
     return b;
   } },
   lueckentext: { n: 'Lückentext', keys: ['einfuehrung', 'wortbank', 'extra', 'frei', 'hefteintrag', 'xp', 'punkte'], make(S, H) {
-    const html = H.md(S.body); if (!/\[\[[^\]]+\]\]/.test(html)) H.err(S.line, 'Lückentext ohne Lücke – schreibe Lücken als [[Antwort]].');
+    const T = tpInline(S.body, /\[\[[^\]]+\]\]/), html = H.md(T.lines); if (!/\[\[[^\]]+\]\]/.test(html)) H.err(S.line, 'Lückentext ohne Lücke – schreibe Lücken als [[Antwort]].');
     // Frei: ja → jede Wahl zählt (z. B. Hypothese); die Wortbank zeigt alle Möglichkeiten aus [[a|b|c]]
     const free = /^(ja|yes|true|an)$/i.test(S.one('frei') || '');
     const bank = free || /^(ja|yes|true|an)$/i.test(S.one('wortbank') || '') || !!S.one('extra');
     const b = { type: 'gap', title: S.title, sub: '', html, bank, extra: (S.one('extra') || '').split(/\s*[,;]\s*/).filter(Boolean), heft: false, xp: S.num('xp', 10) };
     if (free) b.free = true;
+    tpSet(b, T.tp, S, H, 'Lückentext');
     if (S.all('einfuehrung').join('').trim()) b.intro = H.md(S.all('einfuehrung')); // Einführungstext über dem Lückentext (z. B. Arbeitsauftrag)
     // Hefteintrag: ja | kariert | ohne Linien | Handschrift … – gestaltet wie eine Heftseite, Titel als Überschrift
     const hv = norm(S.one('hefteintrag') || '');
@@ -340,9 +359,10 @@ const CORE_SECTIONS = {
   } },
   zuordnen: { n: 'Zuordnen', keys: ['xp', 'punkte'], make(S, H) {
     const pairs = [], intro = []; // Zeilen ohne Pfeil vor dem ersten Paar: Arbeitsauftrag (mit Formatierung)
-    for (const [l, n] of S.bodyN) { const m = l.replace(/^\s*[-•]\s*/, '').split(/\s*(?:->|→|=>)\s*/); if (m.length === 2) { pairs.push({ a: m[0].trim(), b: m[1].trim() }); continue; } if (!pairs.length) { intro.push(l); continue; } if (!l.trim()) continue; H.warn(n, `Zuordnen: „${l.trim().slice(0, 40)}“ – schreibe Paare als „links -> rechts“.`); }
+    for (const [l, n] of S.bodyN) { const m = l.replace(/^\s*[-•]\s*/, '').split(/\s*(?:->|→|=>)\s*/); if (m.length === 2) { const [r, w] = tpCut(m[1].trim()); pairs.push({ a: m[0].trim(), b: r, ...(w != null ? { p: w } : {}) }); continue; } if (!pairs.length) { intro.push(l); continue; } if (!l.trim()) continue; H.warn(n, `Zuordnen: „${l.trim().slice(0, 40)}“ – schreibe Paare als „links -> rechts“.`); }
     if (pairs.length < 2) H.err(S.line, 'Zuordnen braucht mindestens zwei Paare „links -> rechts“.');
     const b = { type: 'match', title: S.title || 'Ordne zu', pairs, xp: S.num('xp', 10) }; if (intro.join('').trim()) b.html = H.md(intro);
+    tpSet(b, pairs.map(x => x.p ?? null), S, H, 'Zuordnen'); pairs.forEach(x => delete x.p);
     return b;
   } },
   freitext: { n: 'Freitext', keys: ['erwartung', 'zeilen', 'punkte', 'bild'], make(S, H) {
@@ -379,31 +399,37 @@ const CORE_SECTIONS = {
   offenefrage: { n: 'Offene Frage', keys: ['zeilen', 'hinweis', 'weitergabe'], make: S => ({ type: 'open', q: svQ(S), rows: Math.max(1, Math.min(20, parseInt(S.one('zeilen')) || 3)), ...svFlags(S) }) },
   datum: { n: 'Datum', keys: ['hinweis', 'weitergabe'], make: S => ({ type: 'datefield', q: svQ(S), ...svFlags(S) }) },
   // Im Text markieren: Zielwörter in {{…}} – Schüler tippen alle passenden Wörter an
-  markieren: { n: 'Markieren', keys: ['xp', 'punkte'], make(S, H) {
-    const html = H.md(S.body); if (!/\{\{[^}]+\}\}/.test(html)) H.err(S.line, 'Markieren ohne Zielwort – schreibe die richtigen Wörter als {{Wort}}.');
-    return { type: 'mark', title: S.title || 'Markiere die passenden Wörter', html, xp: S.num('xp', 10) };
+  markieren: { n: 'Markieren', keys: ['abzug', 'xp', 'punkte'], make(S, H) {
+    const T = tpInline(S.body, /\{\{[^}]+\}\}/), html = H.md(T.lines); if (!/\{\{[^}]+\}\}/.test(html)) H.err(S.line, 'Markieren ohne Zielwort – schreibe die richtigen Wörter als {{Wort}}.');
+    const b = { type: 'mark', title: S.title || 'Markiere die passenden Wörter', html, xp: S.num('xp', 10) };
+    tpSet(b, T.tp, S, H, 'Markieren');
+    const az = S.one('abzug'); if (az != null && !isNaN(parseFloat(String(az).replace(',', '.')))) b.abzug = Math.max(0, parseFloat(String(az).replace(',', '.'))); // Punkte je falscher Markierung
+    return b;
   } },
   // In Gruppen sortieren: je Zeile „Gruppe: Begriff, Begriff“
   sortieren: { n: 'Sortieren', keys: ['xp', 'punkte'], make(S, H) {
-    const groups = [];
-    for (const [l, n] of S.bodyN) { if (!l.trim()) continue; const m = l.replace(/^\s*[-•]\s*/, '').match(/^([^:]{1,60}):\s*(.+)$/); if (m) groups.push({ name: m[1].trim(), items: m[2].split(/\s*[,;]\s*/).map(x => x.trim()).filter(Boolean) }); else H.warn(n, `Sortieren: „${l.trim().slice(0, 40)}“ – jede Zeile „Gruppe: Begriff, Begriff“.`); }
+    const groups = [], tps = [];
+    for (const [l, n] of S.bodyN) { if (!l.trim()) continue; const m = l.replace(/^\s*[-•]\s*/, '').match(/^([^:]{1,60}):\s*(.+)$/); if (m) groups.push({ name: m[1].trim(), items: m[2].split(/\s*[,;]\s*/).map(x => x.trim()).filter(Boolean).map(x => { const [t, w] = tpCut(x); tps.push(w); return t; }) }); else H.warn(n, `Sortieren: „${l.trim().slice(0, 40)}“ – jede Zeile „Gruppe: Begriff, Begriff“.`); }
     if (groups.length < 2) H.err(S.line, 'Sortieren braucht mindestens zwei Gruppen „Gruppe: Begriff, Begriff“.');
-    return { type: 'sort', title: S.title || 'Sortiere in die Gruppen', groups, xp: S.num('xp', 10) };
+    const b = { type: 'sort', title: S.title || 'Sortiere in die Gruppen', groups, xp: S.num('xp', 10) }; tpSet(b, tps, S, H, 'Sortieren'); return b;
   } },
   // Satzpuzzle: Wörter in richtiger Reihenfolge, getrennt mit „ / “; weitere richtige Reihenfolgen mit „Auch richtig:“
   satzpuzzle: { n: 'Satzpuzzle', keys: ['auch richtig', 'xp', 'punkte'], make(S, H) {
     const cut = l => { l = l.trim(); return (l.includes('/') ? l.split(/\s*\/\s*/) : l.split(/\s+/)).map(x => x.trim()).filter(Boolean); };
-    const first = S.body.find(l => l.trim()) || '', items = cut(first), alts = S.all('auch richtig').map(cut).filter(a => a.length);
+    const first = S.body.find(l => l.trim()) || '', tps = [], items = cut(first).map(x => { const [t, w] = tpCut(x); tps.push(w); return t; }), alts = S.all('auch richtig').map(cut).filter(a => a.length);
+    if (!first.includes('/') && /\(\d/.test(first)) H.warn(S.line, 'Satzpuzzle: Teilpunkte nur, wenn die Teile mit „ / “ getrennt sind.');
     if (items.length < 2) H.err(S.line, 'Satzpuzzle braucht mindestens zwei Teile, getrennt mit „ / “.');
     const key = a => a.map(x => x.toLowerCase()).sort().join('\u0001');
     alts.forEach(a => { if (key(a) !== key(items)) H.warn(S.line, `Satzpuzzle: „Auch richtig: ${a.join(' / ')}“ benutzt andere Teile als die Lösung – weggelassen.`); });
-    return { type: 'order', words: true, title: S.title || 'Bring die Wörter in die richtige Reihenfolge', items, alts: alts.filter(a => key(a) === key(items)), xp: S.num('xp', 10) };
+    const b = { type: 'order', words: true, title: S.title || 'Bring die Wörter in die richtige Reihenfolge', items, alts: alts.filter(a => key(a) === key(items)), xp: S.num('xp', 10) };
+    tpSet(b, tps, S, H, 'Satzpuzzle'); return b;
   } },
   // Reihenfolge (Textpuzzle): je Zeile ein Abschnitt, in der richtigen Reihenfolge
   reihenfolge: { n: 'Reihenfolge', keys: ['xp', 'punkte'], make(S, H) {
-    const items = S.body.map(l => l.replace(/^\s*([-•]|\d+[.)])\s*/, '').trim()).filter(Boolean).map(inline);
+    const tps = [], items = S.body.map(l => l.replace(/^\s*([-•]|\d+[.)])\s*/, '').trim()).filter(Boolean).map(l => { const [t, w] = tpCut(l); tps.push(w); return inline(t); });
     if (items.length < 2) H.err(S.line, 'Reihenfolge braucht mindestens zwei Zeilen.');
-    return { type: 'order', words: false, title: S.title || 'Bring die Abschnitte in die richtige Reihenfolge', items, alts: [], xp: S.num('xp', 10) };
+    const b = { type: 'order', words: false, title: S.title || 'Bring die Abschnitte in die richtige Reihenfolge', items, alts: [], xp: S.num('xp', 10) };
+    tpSet(b, tps, S, H, 'Reihenfolge'); return b;
   } },
   // Programmieren in einer App (nur Prüfungen): ### JPad: Titel – Startcode ```java start Name```, Musterlösung ```java lösung```
   jpad: appSection('jpad', 'JPad'), qpad: appSection('qpad', 'QPad'), flowpad: appSection('flowpad', 'FlowPad'),
@@ -741,19 +767,19 @@ export function docToText(doc, env, out = {}) {
         case 'html': L.push('### HTML', '```html', b.html, '```'); break;
         case 'task': L.push(`### Aufgabe: ${md(b.title)}`, md(b.html)); if (b.answer) L.push(`Antwort: ${b.answer}`); if (b.answer && b.ansForm === 'bruch') L.push('Eingabe: Bruch'); L.push(...rwLines(b.rw)); if (b.img) L.push(`Bild: ${ref(b.img, 'bild')}${b.imgSize === 'gross' ? ' | groß' : ''}`); (b.tips || []).forEach((t, i) => L.push(`Tipp${b.tipsHide?.[i] ? ' (verborgen)' : ''}: ${md(t)}`)); if (b.solution) L.push(`Lösung${b.solHide ? ' (verborgen)' : ''}: ${md(b.solution).replace(/\n+/g, ' ')}`); if (doc.form !== 'pruefung') L.push(`XP: ${b.xp}`); break;
         case 'essay': L.push(`### ${b.hand ? 'Handschrift' : 'Freitext'}: ${md(b.title)}`, md(b.html)); if (b.img) L.push(`Bild: ${ref(b.img, 'bild')}${b.imgSize === 'gross' ? ' | groß' : ''}`); (b.rubric || []).forEach(r => L.push(`Erwartung: ${r.t} (${String(r.p).replace('.', ',')})`)); if (!b.hand && (b.lines || 6) !== 6) L.push(`Zeilen: ${b.lines}`); if (b.hand && b.solution) String(b.solution).split('\n').forEach(z => L.push(`Lösung: ${z}`)); break;
-        case 'quiz': L.push('### Quiz'); if (String(b.html || '').replace(/<[^>]+>/g, '').trim()) L.push(md(b.html)); b.qs.forEach(q => { L.push(`? ${md(q.q)}`); q.opts.forEach(o => L.push(`[${o.ok ? 'x' : ' '}] ${md(o.t)}${o.fb ? ' // ' + md(o.fb) : ''}`)); }); break;
-        case 'gap': L.push(`### Lückentext${b.title ? ': ' + md(b.title) : ''}`); if (String(b.intro || '').replace(/<[^>]+>/g, '').trim()) L.push(`Einführung: ${md(b.intro).replace(/\n+/g, ' ')}`); L.push(md(b.html)); if (b.free) L.push('Frei: ja'); else if (b.bank) L.push('Wortbank: ja'); if (b.heft) L.push('Hefteintrag: ' + ([{ kariert: 'kariert', blanko: 'ohne Linien' }[b.heftBg], { pixel: 'Pixel', schlicht: 'Standard', elegant: 'Elegant', hand: 'Handschrift' }[b.heftFont]].filter(Boolean).join(', ') || 'ja')); if (b.extra?.length) L.push(`Extra: ${b.extra.join(', ')}`); break;
-        case 'match': L.push(`### Zuordnen: ${md(b.title)}`); if (String(b.html || '').replace(/<[^>]+>/g, '').trim()) L.push(md(b.html)); L.push(...b.pairs.map(p => `${p.a} -> ${p.b}`)); break;
-        case 'mark': L.push(`### Markieren: ${md(b.title)}`, md(b.html)); break;
+        case 'quiz': L.push('### Quiz'); if (String(b.html || '').replace(/<[^>]+>/g, '').trim()) L.push(md(b.html)); b.qs.forEach((q, qi) => { L.push(`? ${md(q.q)}${tpFmt(b.tp?.[qi])}`); q.opts.forEach(o => L.push(`[${o.ok ? 'x' : ' '}] ${md(o.t)}${o.fb ? ' // ' + md(o.fb) : ''}`)); }); break;
+        case 'gap': L.push(`### Lückentext${b.title ? ': ' + md(b.title) : ''}`); if (String(b.intro || '').replace(/<[^>]+>/g, '').trim()) L.push(`Einführung: ${md(b.intro).replace(/\n+/g, ' ')}`); { let i = 0; L.push(md(b.html).replace(/\[\[[^\]]+\]\]/g, m => m + tpFmt(b.tp?.[i++]))); } if (b.free) L.push('Frei: ja'); else if (b.bank) L.push('Wortbank: ja'); if (b.heft) L.push('Hefteintrag: ' + ([{ kariert: 'kariert', blanko: 'ohne Linien' }[b.heftBg], { pixel: 'Pixel', schlicht: 'Standard', elegant: 'Elegant', hand: 'Handschrift' }[b.heftFont]].filter(Boolean).join(', ') || 'ja')); if (b.extra?.length) L.push(`Extra: ${b.extra.join(', ')}`); break;
+        case 'match': L.push(`### Zuordnen: ${md(b.title)}`); if (String(b.html || '').replace(/<[^>]+>/g, '').trim()) L.push(md(b.html)); L.push(...b.pairs.map((p, i) => `${p.a} -> ${p.b}${tpFmt(b.tp?.[i])}`)); break;
+        case 'mark': { let i = 0; L.push(`### Markieren: ${md(b.title)}`, md(b.html).replace(/\{\{[^}]+\}\}/g, m => m + tpFmt(b.tp?.[i++]))); if (b.abzug != null) L.push(`Abzug: ${String(b.abzug).replace('.', ',')}`); break; }
         case 'scale': L.push(`### Skala: ${b.q || ''}`, `Von: ${b.min ?? 1}${b.lo ? ' = ' + b.lo : ''}`, `Bis: ${b.max ?? 10}${b.hi ? ' = ' + b.hi : ''}`, ...svOut(b)); break;
         case 'choice': { const yn = !b.consent && !b.multi && (b.opts || []).join('|') === 'Ja|Nein';
           L.push(`### ${b.consent ? 'Einwilligung' : yn ? 'Ja/Nein' : b.multi ? 'Mehrfachauswahl' : 'Auswahl'}: ${b.q || ''}`, ...(b.text ? [b.text] : []), ...(yn ? [] : (b.opts || []).map(o => '- ' + o)), ...svOut(b)); break; }
         case 'matrix': L.push(`### Raster: ${b.q || ''}`, `Spalten: ${(b.cols || []).join(', ')}`, ...(b.items || []).map(x => '- ' + x), ...svOut(b)); break;
         case 'open': L.push(`### Offene Frage: ${b.q || ''}`, ...(+b.rows !== 3 ? [`Zeilen: ${+b.rows || 1}`] : []), ...svOut(b)); break;
         case 'datefield': L.push(`### Datum: ${b.q || ''}`, ...svOut(b)); break;
-        case 'sort': L.push(`### Sortieren: ${md(b.title)}`, ...(b.groups || []).map(g => `${g.name}: ${(g.items || []).join(', ')}`)); break;
-        case 'order': if (b.words) L.push(`### Satzpuzzle: ${md(b.title)}`, (b.items || []).join(' / '), ...(b.alts || []).map(a => `Auch richtig: ${a.join(' / ')}`));
-          else L.push(`### Reihenfolge: ${md(b.title)}`, ...(b.items || []).map(x => '- ' + md(x))); break;
+        case 'sort': L.push(`### Sortieren: ${md(b.title)}`, ...(() => { let i = 0; return (b.groups || []).map(g => `${g.name}: ${(g.items || []).map(x => x + tpFmt(b.tp?.[i++])).join(', ')}`); })()); break;
+        case 'order': if (b.words) L.push(`### Satzpuzzle: ${md(b.title)}`, (b.items || []).map((x, i) => x + tpFmt(b.tp?.[i])).join(' / '), ...(b.alts || []).map(a => `Auch richtig: ${a.join(' / ')}`));
+          else L.push(`### Reihenfolge: ${md(b.title)}`, ...(b.items || []).map((x, i) => '- ' + md(x) + tpFmt(b.tp?.[i]))); break;
         case 'app': {
           const N = { jpad: 'JPad', qpad: 'QPad', flowpad: 'FlowPad' }[b.app] || 'JPad', lang = { jpad: 'java', qpad: 'sql' }[b.app] || 'text';
           L.push(`### ${N}: ${md(b.title || '')}`, md(b.html || ''));
@@ -1039,6 +1065,9 @@ Musterlösung (nur für die Lehrkraft)
 Punkte: 6               (ohne Erwartungshorizont: Punkte × Anteil erfüllter Prüfungen)
 
 Punkte: 2               (in jeder Aufgabe, jedem Quiz, Lückentext, Zuordnen, Markieren, Sortieren, Satzpuzzle, jeder Reihenfolge oder JPad-Aufgabe: Punkte für diese Aufgabe)
+Teilpunkte (optional): „(1 P)“ hinter einem Teil – „? Frage (1 P)“, „links -> rechts (0,5 P)“, „[[Antwort]] (1 P)“, „{{Wort}} (1 P)“,
+                        „Gruppe: Begriff (1 P), Begriff“, „- Abschnitt (1 P)“, „Teil (0,5 P) / Teil / Teil“; Teile ohne Angabe teilen sich den Rest
+Abzug: 0,5              (Markieren mit Teilpunkten: Punkte je falscher Markierung, Standard 0,5)
 
 `}### Aufdecken: Mehr erfahren
 Text, der erst nach Antippen erscheint.
@@ -1125,6 +1154,7 @@ export function promptFor(info, env) {
 - KEINE Erklärungen, Merkkästen, Figuren, Tipps, Lösungen zum Aufdecken oder Sperren – nur kurze Arbeitsanweisungen, Material (Texte, Tabellen, Abbildungen) und Aufgaben.
 - Gliedere die Prüfung in Stationen als Teilaufgaben oder Themenblöcke (z. B. „## Station: Teil A | Grundwissen“).
 - Gib JEDER Aufgabe (Aufgabe, Quiz, Lückentext, Zuordnen, Markieren, Sortieren, Satzpuzzle, Reihenfolge, Freitext, Handschrift, JPad) eine Zeile „Punkte: n“. Die Punkte spiegeln den Aufwand; ein Quiz bekommt etwa 1 Punkt je Frage, ein Lückentext etwa 1 Punkt je Lücke oder je zwei Lücken, Markieren und Sortieren etwa 1 Punkt je zwei Wörter bzw. Begriffe, ein Satzpuzzle 1–2 Punkte.
+- Teilpunkte: Sind die Teile einer Aufgabe verschieden schwer (z. B. zwei leichte und vier schwerere Zuordnungen), gib jedem Teil seine Punkte mit „(x P)“ in ganzen oder halben Punkten – die Summe muss genau „Punkte:“ ergeben. Gleich schwere Teile brauchen keine Angabe. Beim Markieren kostet jede falsche Markierung 0,5 P („Abzug: n“ ändert das).
 ${!info.types?.length || info.types.includes('short') ? `- Rechenaufgaben mit eindeutigem Ergebnis als „### Aufgabe“ mit „Antwort:“ (Zahl, ohne Einheit, mehrere richtige mit | trennen) – sie werden automatisch bewertet. Schreibe die erwartete Einheit in den Auftrag. Ist das Ergebnis ein Bruch, der genau so dastehen soll (z. B. vollständig gekürzt), schreibe „Antwort: 2/3“ und darunter „Eingabe: Bruch“ – dann tippen die Schüler Zähler und Nenner in zwei Felder übereinander.` : ''}
 ${!info.types?.length || info.types.includes('essay') ? `- Offene Aufgaben (erklären, begründen, beschreiben, beurteilen) als „### Freitext“ mit Erwartungshorizont: mehrere Zeilen „Erwartung: … (Punkte)“; die Summe ergibt die Punkte der Aufgabe.` : ''}
 ${info.ask ? `- AUFGABENARTEN – verwende die Arten, die die Lehrkraft gewählt hat, und zwar JEDE mindestens einmal; ohne Vorgabe eine abwechslungsreiche, zum Thema passende Auswahl (Lösungsschritte nur bei Rechenwegen):

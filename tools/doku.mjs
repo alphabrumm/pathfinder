@@ -44,7 +44,10 @@ const BEWERTUNG = `probe bewertet nach der Abgabe; die Schüler bekommen währen
 | App-Aufgabe (probe-App) | nach der Abgabe bei der Lehrkraft: die App wertet ihre \`Prüfung:\` am Stand der Schülerin aus (Anteil 0–100 % → Teilpunkte); mit \`Erwartung:\` bewertet die Lehrkraft, die Prüfung der App ist nur ein Vorschlag |
 | Experiment | je Teil: verschiedene Werte für die untersuchte Größe, faire Messreihe (nur diese Größe verändert), jede Auswertungslücke; die Hypothese wird nur festgehalten |
 
-**Teilpunkte:** Punkte der Aufgabe × Anteil richtiger Teile, auf halbe Punkte abgerundet.
+**Teilpunkte:** Ohne Angabe Punkte der Aufgabe × Anteil richtiger Teile, auf halbe Punkte abgerundet.
+Mit Angaben „(x P)“ hinter den Teilen (Fragen, Lücken, Paare, Markier-Gruppen, Sortier-Begriffe, Reihenfolge-/Satzpuzzle-Teile) bringt jeder
+richtige Teil genau seine Punkte; Teile ohne Angabe teilen sich den Rest gleichmäßig. Beim Markieren mit Teilpunkten kostet jede falsche
+Markierung \`Abzug:\` Punkte (Standard 0,5), nie unter 0. Die Schüler sehen nur die Punkte der ganzen Aufgabe.
 Die Lehrkraft kann nachträglich weitere Antworten akzeptieren, Punkte überschreiben oder Aufgaben streichen.
 **Notenschlüssel** (Standard, anpassbar): ab 20 % Note 5, 40 % Note 4, 55 % Note 3, 70 % Note 2, 85 % Note 1.`;
 
@@ -145,7 +148,7 @@ als „Prompt für externe KI“ anzeigt. Weicht etwas vom aktuellen probe-Verha
    genannt wurde, nicht erneut fragen. Liegt Material vor, darauf aufbauen und nichts prüfen, was weder im Material noch im
    Lehrplanbezug vorkommt.
 2. **Prüfung schreiben** – exakt nach der Spezifikation unten.
-3. **Selbst prüfen**, bevor du sie ausgibst: jede Aufgabe hat \`Punkte:\`; Freitext-Erwartungen ergeben in Summe die Punkte;
+3. **Selbst prüfen**, bevor du sie ausgibst: jede Aufgabe hat \`Punkte:\`; Freitext-Erwartungen und Teilpunkte „(x P)“ ergeben in Summe die Punkte;
    jede gewählte Aufgabenart kommt vor; keine Lösung steht im Aufgabentext; Umfang passt zur Bearbeitungszeit
    (grob 1 Punkt je Minute bei geschlossenen Aufgaben, mehr Zeit für Freitext); Anhang-Verweise \`anhang:name\` existieren.
 4. **Ausgeben:** Kannst du Dateien erzeugen, liefere \`pruefung.txt\` als Datei und nenne in einer Zeile Gesamtpunkte und

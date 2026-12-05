@@ -1,6 +1,6 @@
 # Prüfungsformat für probe
 
-> Automatisch erzeugt mit `node tools/doku.mjs` aus `core/pftext.js` (PathFinder 2026-12-05a). Nicht von Hand ändern.
+> Automatisch erzeugt mit `node tools/doku.mjs` aus `core/pftext.js` (PathFinder 2026-12-05b). Nicht von Hand ändern.
 
 Prüfungen für [probe](https://github.com/alphabrumm/probe) sind Texte im **PathFinder-Textformat** mit `Art: Prüfung`.
 Jede KI kann sie schreiben; probe liest sie ohne Nacharbeit ein. Der Claude-Skill „probe-pruefung“
@@ -56,6 +56,7 @@ REGELN
 - KEINE Erklärungen, Merkkästen, Figuren, Tipps, Lösungen zum Aufdecken oder Sperren – nur kurze Arbeitsanweisungen, Material (Texte, Tabellen, Abbildungen) und Aufgaben.
 - Gliedere die Prüfung in Stationen als Teilaufgaben oder Themenblöcke (z. B. „## Station: Teil A | Grundwissen“).
 - Gib JEDER Aufgabe (Aufgabe, Quiz, Lückentext, Zuordnen, Markieren, Sortieren, Satzpuzzle, Reihenfolge, Freitext, Handschrift, JPad) eine Zeile „Punkte: n“. Die Punkte spiegeln den Aufwand; ein Quiz bekommt etwa 1 Punkt je Frage, ein Lückentext etwa 1 Punkt je Lücke oder je zwei Lücken, Markieren und Sortieren etwa 1 Punkt je zwei Wörter bzw. Begriffe, ein Satzpuzzle 1–2 Punkte.
+- Teilpunkte: Sind die Teile einer Aufgabe verschieden schwer (z. B. zwei leichte und vier schwerere Zuordnungen), gib jedem Teil seine Punkte mit „(x P)“ in ganzen oder halben Punkten – die Summe muss genau „Punkte:“ ergeben. Gleich schwere Teile brauchen keine Angabe. Beim Markieren kostet jede falsche Markierung 0,5 P („Abzug: n“ ändert das).
 - Rechenaufgaben mit eindeutigem Ergebnis als „### Aufgabe“ mit „Antwort:“ (Zahl, ohne Einheit, mehrere richtige mit | trennen) – sie werden automatisch bewertet. Schreibe die erwartete Einheit in den Auftrag. Ist das Ergebnis ein Bruch, der genau so dastehen soll (z. B. vollständig gekürzt), schreibe „Antwort: 2/3“ und darunter „Eingabe: Bruch“ – dann tippen die Schüler Zähler und Nenner in zwei Felder übereinander.
 - Offene Aufgaben (erklären, begründen, beschreiben, beurteilen) als „### Freitext“ mit Erwartungshorizont: mehrere Zeilen „Erwartung: … (Punkte)“; die Summe ergibt die Punkte der Aufgabe.
 - AUFGABENARTEN – verwende die Arten, die die Lehrkraft gewählt hat, und zwar JEDE mindestens einmal; ohne Vorgabe eine abwechslungsreiche, zum Thema passende Auswahl (Lösungsschritte nur bei Rechenwegen):
@@ -222,6 +223,9 @@ Musterlösung (nur für die Lehrkraft)
 Punkte: 6               (ohne Erwartungshorizont: Punkte × Anteil erfüllter Prüfungen)
 
 Punkte: 2               (in jeder Aufgabe, jedem Quiz, Lückentext, Zuordnen, Markieren, Sortieren, Satzpuzzle, jeder Reihenfolge oder JPad-Aufgabe: Punkte für diese Aufgabe)
+Teilpunkte (optional): „(1 P)“ hinter einem Teil – „? Frage (1 P)“, „links -> rechts (0,5 P)“, „[[Antwort]] (1 P)“, „{{Wort}} (1 P)“,
+                        „Gruppe: Begriff (1 P), Begriff“, „- Abschnitt (1 P)“, „Teil (0,5 P) / Teil / Teil“; Teile ohne Angabe teilen sich den Rest
+Abzug: 0,5              (Markieren mit Teilpunkten: Punkte je falscher Markierung, Standard 0,5)
 
 ### Aufdecken: Mehr erfahren
 Text, der erst nach Antippen erscheint.
@@ -316,7 +320,10 @@ probe bewertet nach der Abgabe; die Schüler bekommen während der Prüfung kein
 | App-Aufgabe (probe-App) | nach der Abgabe bei der Lehrkraft: die App wertet ihre `Prüfung:` am Stand der Schülerin aus (Anteil 0–100 % → Teilpunkte); mit `Erwartung:` bewertet die Lehrkraft, die Prüfung der App ist nur ein Vorschlag |
 | Experiment | je Teil: verschiedene Werte für die untersuchte Größe, faire Messreihe (nur diese Größe verändert), jede Auswertungslücke; die Hypothese wird nur festgehalten |
 
-**Teilpunkte:** Punkte der Aufgabe × Anteil richtiger Teile, auf halbe Punkte abgerundet.
+**Teilpunkte:** Ohne Angabe Punkte der Aufgabe × Anteil richtiger Teile, auf halbe Punkte abgerundet.
+Mit Angaben „(x P)“ hinter den Teilen (Fragen, Lücken, Paare, Markier-Gruppen, Sortier-Begriffe, Reihenfolge-/Satzpuzzle-Teile) bringt jeder
+richtige Teil genau seine Punkte; Teile ohne Angabe teilen sich den Rest gleichmäßig. Beim Markieren mit Teilpunkten kostet jede falsche
+Markierung `Abzug:` Punkte (Standard 0,5), nie unter 0. Die Schüler sehen nur die Punkte der ganzen Aufgabe.
 Die Lehrkraft kann nachträglich weitere Antworten akzeptieren, Punkte überschreiben oder Aufgaben streichen.
 **Notenschlüssel** (Standard, anpassbar): ab 20 % Note 5, 40 % Note 4, 55 % Note 3, 70 % Note 2, 85 % Note 1.
 

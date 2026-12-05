@@ -67,14 +67,37 @@ export function isAnswer(expected, v) {
 }
 /** Markieren: Wörter des Textes (wie markParse in pathfinder.js) und die Indizes der Zielwörter in {{…}} */
 export function markWords(html) {
-  const words = [], targets = []; let on = false;
+  const words = [], targets = [], tgroups = []; let on = false, g = -1; // tgroups: Nummer der {{…}}-Gruppe je Zielwort (für Teilpunkte)
   for (const part of String(html || '').split(/(<[^>]*>)/)) {
     if (part.startsWith('<')) continue;
     for (const m of part.matchAll(/&[#\w]+;|\{\{|\}\}|[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu)) {
-      if (m[0] === '{{') on = true; else if (m[0] === '}}') on = false; else if (m[0][0] !== '&') { if (on) targets.push(words.length); words.push(m[0]); }
+      if (m[0] === '{{') { on = true; g++; } else if (m[0] === '}}') on = false; else if (m[0][0] !== '&') { if (on) { targets.push(words.length); tgroups.push(g); } words.push(m[0]); }
     }
   }
-  return { words, targets };
+  return { words, targets, tgroups };
+}
+
+/* ---------- Teilpunkte (nur Prüfungen) ----------
+   b.tp: Punkte je Teil in fester Reihenfolge (null = ohne Angabe) – Quiz: Fragen · Lückentext: Lücken · Zuordnen: Paare ·
+   Markieren: {{…}}-Gruppen · Sortieren: Begriffe (Gruppe für Gruppe) · Reihenfolge/Satzpuzzle: Teile der Lösung.
+   Teile ohne Angabe teilen sich den Rest gleichmäßig. Markieren mit Teilpunkten: jede falsche Markierung kostet b.abzug (Standard 0,5).
+   Ohne b.tp (und beim Markieren ohne b.abzug) bleibt es bei der alten Regel: Punkte × Anteil richtiger Teile, auf halbe Punkte abgerundet. */
+export const TP_TYPES = new Set(['quiz', 'gap', 'match', 'mark', 'sort', 'order']);
+export const TP_ABZUG = 0.5;
+/** „Text (1,5 P)“ → [„Text“, 1.5]; ohne Angabe [Text, null]. Das „P“ ist Pflicht (echte Klammern im Text bleiben stehen). */
+export const TP_RE = /\s*\((\d+(?:[.,]\d+)?)\s*(?:P|Pkt|Punkte?)\.?\)\s*$/i;
+export function tpCut(t) { const m = String(t ?? '').match(TP_RE); return m ? [String(t).slice(0, m.index).trimEnd(), parseFloat(m[1].replace(',', '.'))] : [String(t ?? ''), null]; }
+export const tpFmt = w => w == null ? '' : ` (${String(+(+w).toFixed(2)).replace('.', ',')} P)`;
+/** Punkte je Teil: Angaben übernehmen, der Rest wird gleichmäßig auf die Teile ohne Angabe verteilt */
+export function tpResolve(tp, n, pts) {
+  const g = Array.from({ length: n }, (_, i) => { const v = tp?.[i]; return v == null || v === '' || isNaN(+v) ? null : Math.max(0, +v); });
+  const S = g.reduce((a, v) => a + (v ?? 0), 0), u = g.filter(v => v == null).length, share = u ? Math.max(0, (+pts || 0) - S) / u : 0;
+  return g.map(v => v ?? share);
+}
+/** gleichmäßige Verteilung in halben Punkten (Vorschlag im Editor): größere Anteile auf die hinteren Teile, Summe = pts */
+export function tpHalves(pts, n) {
+  if (!n) return []; const H = Math.round((+pts || 0) * 2), base = Math.floor(H / n), rest = H - base * n;
+  return Array.from({ length: n }, (_, i) => (base + (i >= n - rest ? 1 : 0)) / 2);
 }
 const ordNorm = t => strip(t).replace(/\s+/g, ' ').trim().toLowerCase();
 /** längste gemeinsame Teilfolge: welche Stellen der Lösung sol stehen in der Eingabe g in richtiger Reihenfolge? */
@@ -171,35 +194,36 @@ export function splitExam(doc) {
     for (const b of s.blocks || []) {
       if (b.hide) continue; // ausgeblendet: weder für Schüler noch in der Bewertung
       const pts = ptsOf(b), title = taskTitle(b);
+      const tpx = TP_TYPES.has(b.type) && (Array.isArray(b.tp) || (b.type === 'mark' && b.abzug != null)) ? { tp: Array.isArray(b.tp) ? b.tp.map(v => v == null || v === '' ? null : +v) : [], ...(b.type === 'mark' ? { abzug: b.abzug != null ? +b.abzug : TP_ABZUG } : {}) } : {}; // Teilpunkte (nur im Schlüssel)
       if (b.type === 'quiz') {
         out.blocks.push({ id: b.id, type: 'quiz', pts, ...(b.html ? { html: b.html } : {}), qs: (b.qs || []).map(q => ({ q: q.q || '', opts: shuffle((q.opts || []).map(o => ({ k: o.k, t: o.t || '' }))) })) });
-        tasks.push({ id: b.id, type: 'quiz', pts, title, qs: (b.qs || []).map(q => ({ q: q.q || '', ok: (q.opts || []).filter(o => o.ok).map(o => o.k), opts: (q.opts || []).map(o => ({ k: o.k, t: o.t || '', ok: !!o.ok, fb: o.fb || '' })) })) });
+        tasks.push({ id: b.id, type: 'quiz', pts, title, ...tpx, qs: (b.qs || []).map(q => ({ q: q.q || '', ok: (q.opts || []).filter(o => o.ok).map(o => o.k), opts: (q.opts || []).map(o => ({ k: o.k, t: o.t || '', ok: !!o.ok, fb: o.fb || '' })) })) });
         if ((b.qs || []).some(q => !(q.opts || []).some(o => o.ok))) warnings.push(`Quiz „${title}“: eine Frage hat keine richtige Antwort.`);
       } else if (b.type === 'gap') {
         const gaps = gapAnswers(b.html), x = { id: b.id, type: 'gap', pts, title: b.title || '', sub: b.sub || '', ...(b.intro ? { intro: b.intro } : {}), heft: !!b.heft, heftBg: b.heftBg || '', heftFont: b.heftFont || '', bank: !!b.bank, html: String(b.html || '').replace(GAP_RE, '[[…]]') };
         if (b.bank) x.words = shuffle(gaps.map(g => g[0]).concat(b.extra || []));
         out.blocks.push(x);
-        tasks.push({ id: b.id, type: 'gap', pts, title, bank: !!b.bank, html: b.html || '', gaps });
+        tasks.push({ id: b.id, type: 'gap', pts, title, ...tpx, bank: !!b.bank, html: b.html || '', gaps });
         if (!gaps.length) warnings.push(`Lückentext „${title}“ hat keine Lücke.`);
       } else if (b.type === 'match') {
         const P = b.pairs || [];
         out.blocks.push({ id: b.id, type: 'match', pts, title: b.title || '', ...(b.html ? { html: b.html } : {}), left: shuffle(P.map(p => ({ k: p.ka, t: p.a || '' }))), right: shuffle(P.map(p => ({ k: p.kb, t: p.b || '' }))) });
-        tasks.push({ id: b.id, type: 'match', pts, title, pairs: P.map(p => ({ a: p.a || '', b: p.b || '', ka: p.ka, kb: p.kb })) });
+        tasks.push({ id: b.id, type: 'match', pts, title, ...tpx, pairs: P.map(p => ({ a: p.a || '', b: p.b || '', ka: p.ka, kb: p.kb })) });
       } else if (b.type === 'mark') {
-        const { words, targets } = markWords(b.html);
+        const { words, targets, tgroups } = markWords(b.html);
         out.blocks.push({ id: b.id, type: 'mark', pts, title: b.title || '', html: String(b.html || '').replace(/\{\{|\}\}/g, '') });
-        tasks.push({ id: b.id, type: 'mark', pts, title, words, targets });
+        tasks.push({ id: b.id, type: 'mark', pts, title, ...tpx, words, targets, tgroups });
         if (!targets.length) warnings.push(`Markieren „${title}“ hat kein Zielwort {{…}}.`);
       } else if (b.type === 'sort') {
         const items = []; (b.groups || []).forEach((g, gi) => (g.items || []).forEach(t => { if (String(t).trim()) items.push({ k: rid(), t: String(t), g: gi }); }));
         const groups = (b.groups || []).map(g => g.name || '');
         out.blocks.push({ id: b.id, type: 'sort', pts, title: b.title || '', gnames: groups, sitems: shuffle(items.map(x => ({ k: x.k, t: x.t }))) });
-        tasks.push({ id: b.id, type: 'sort', pts, title, groups, items });
+        tasks.push({ id: b.id, type: 'sort', pts, title, ...tpx, groups, items });
         if (groups.length < 2 || !items.length) warnings.push(`Sortieren „${title}“ braucht mindestens zwei Gruppen mit Begriffen.`);
       } else if (b.type === 'order') {
         const pool = (b.items || []).map(t => ({ k: rid(), t: String(t) }));
         out.blocks.push({ id: b.id, type: 'order', pts, title: b.title || '', words: !!b.words, opool: shuffle(pool) });
-        tasks.push({ id: b.id, type: 'order', pts, title, words: !!b.words, pool, items: (b.items || []).map(String), alts: (b.alts || []).map(a => a.map(String)) });
+        tasks.push({ id: b.id, type: 'order', pts, title, ...tpx, words: !!b.words, pool, items: (b.items || []).map(String), alts: (b.alts || []).map(a => a.map(String)) });
         if (pool.length < 2) warnings.push(`${b.words ? 'Satzpuzzle' : 'Reihenfolge'} „${title}“ braucht mindestens zwei Teile.`);
       } else if (b.type === 'task') {
         const short = !!b.answer;
@@ -275,15 +299,16 @@ export function gradeExam(key, answers = {}, opt = {}) {
       });
     } else if (t.type === 'mark') {
       const sel = new Set(Object.keys(a || {}).filter(k => a[k]).map(Number)), tg = new Set(t.targets);
-      t.targets.forEach(i => it.parts.push({ label: t.words[i], given: sel.has(i) ? 'markiert' : 'nicht markiert', ok: sel.has(i), expected: 'markieren' }));
-      [...sel].filter(i => !tg.has(i)).sort((x, y) => x - y).forEach(i => it.parts.push({ label: t.words[i] ?? `Wort ${i + 1}`, given: 'markiert', ok: false, expected: 'nicht markieren' }));
+      t.targets.forEach((i, j) => it.parts.push({ label: t.words[i], given: sel.has(i) ? 'markiert' : 'nicht markiert', ok: sel.has(i), expected: 'markieren', tg: t.tgroups?.[j] ?? j }));
+      [...sel].filter(i => !tg.has(i)).sort((x, y) => x - y).forEach(i => it.parts.push({ label: t.words[i] ?? `Wort ${i + 1}`, given: 'markiert', ok: false, expected: 'nicht markieren', wrong: true }));
     } else if (t.type === 'sort') {
       t.items.forEach(x => { const g = a?.[x.k]; it.parts.push({ label: strip(x.t), given: g != null ? strip(t.groups[g] ?? '') : '', ok: g === x.g, expected: strip(t.groups[x.g]) }); });
     } else if (t.type === 'order') {
       const byK = Object.fromEntries(t.pool.map(x => [x.k, x.t])), seq = (Array.isArray(a) ? a : []).map(k => byK[k]).filter(x => x != null), g = seq.map(ordNorm);
       let best = null;
       for (const s of [t.items, ...(t.alts || [])]) { const hit = lcsHits(s.map(ordNorm), g), n = hit.filter(Boolean).length; if (!best || n > best.n) best = { s, hit, n }; }
-      best.s.forEach((x, i) => { const p = g.indexOf(ordNorm(x)); it.parts.push({ label: strip(x), given: p < 0 ? '' : `an Stelle ${p + 1}`, ok: best.hit[i], expected: `an Stelle ${i + 1}` }); });
+      const used = new Set(), idx = x => { const i = t.items.findIndex((y, j) => !used.has(j) && ordNorm(y) === ordNorm(x)); used.add(i); return i; }; // Teil der Lösung (für Teilpunkte bei „Auch richtig“)
+      best.s.forEach((x, i) => { const p = g.indexOf(ordNorm(x)); it.parts.push({ label: strip(x), given: p < 0 ? '' : `an Stelle ${p + 1}`, ok: best.hit[i], expected: `an Stelle ${i + 1}`, ti: idx(x) }); });
       it.answer = seq.map(strip).join(t.words ? ' ' : ' | ').replace(/^./, c => t.words ? c.toUpperCase() : c);
     } else if (t.type === 'task' && t.short) {
       const g = typeof a === 'string' ? a : '';
@@ -329,7 +354,8 @@ export function gradeExam(key, answers = {}, opt = {}) {
       const m = opt.manual?.[t.id];
       if (m == null) { it.open = true; it.pts = null; } else it.pts = Math.max(0, Math.min(t.pts, +m || 0));
     }
-    if (it.auto) {
+    if (it.auto && t.tp && TP_TYPES.has(t.type)) tpGrade(t, it);
+    else if (it.auto) {
       const n = it.parts.length, good = it.parts.reduce((s, p) => s + (p.score != null ? p.score : p.ok ? 1 : 0), 0); // score: Teilpunkte (App-Prüfung)
       it.pts = n ? halfFloor(t.pts * good / n) : 0;
     }
@@ -339,6 +365,22 @@ export function gradeExam(key, answers = {}, opt = {}) {
   });
   const total = items.reduce((s, x) => s + (x.pts || 0), 0), max = items.reduce((s, x) => s + x.max, 0);
   return { items, total, max, pct: max ? 100 * total / max : 0, pending: items.filter(x => x.open).length };
+}
+
+/** Teilpunkte vergeben: jeder richtige Teil bringt seine Punkte (p.w = möglich, p.got = erreicht); Markieren: Abzug je falscher Markierung */
+function tpGrade(t, it) {
+  const P = it.parts;
+  if (t.type === 'mark') {
+    const G = (t.tgroups || []).length ? Math.max(...t.tgroups) + 1 : t.targets.length, W = tpResolve(t.tp, G, t.pts), size = new Array(G).fill(0);
+    P.forEach(p => { if (!p.wrong) size[p.tg] = (size[p.tg] || 0) + 1; });
+    P.forEach(p => { p.w = p.wrong ? 0 : (W[p.tg] || 0) / (size[p.tg] || 1); });
+  } else {
+    const n = t.type === 'order' ? t.items.length : P.length, W = tpResolve(t.tp, n, t.pts);
+    P.forEach((p, i) => { p.w = W[t.type === 'order' ? p.ti : i] || 0; });
+  }
+  let sum = 0; P.forEach(p => { p.got = p.ok ? p.w : 0; sum += p.got; });
+  const wrong = P.filter(p => p.wrong).length; if (t.type === 'mark' && wrong) { it.abzug = wrong * (t.abzug ?? TP_ABZUG); sum -= it.abzug; }
+  it.tp = true; it.pts = halfFloor(Math.max(0, Math.min(t.pts, sum)));
 }
 
 /** Note 1–6 nach Notenschlüssel (Grenzen in Prozent, aufsteigend: ab key[0] % Note 5 … ab key[4] % Note 1) */

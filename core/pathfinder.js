@@ -27,7 +27,7 @@ const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return
 
 /* ---------- Design ---------- */
 /** Stand der Zusatzmodule: bei jeder Änderung an pftext/pfskin/pfexam erhöhen – sonst lädt der Browser evtl. eine alte Fassung aus dem Zwischenspeicher */
-const PF_BUILD = '2026-12-05a';
+const PF_BUILD = '2026-12-05b';
 const modUrl = f => new URL(f + (new URL(import.meta.url).search || '?v=' + PF_BUILD), import.meta.url).href;
 
 /** Farbpaletten: l = heller, d = dunkler Modus (der Lernpfad folgt dem Gerät oder dem Modus, den die Lehrkraft festlegt) */
@@ -995,7 +995,51 @@ export function startPathFinder(opts = {}) {
       + `<button data-bact="dup" title="Verdoppeln">⧉</button>${form ? '<button data-bact="cfg" title="Einstellungen">⚙</button>' : ''}<button class="del" data-bact="del" title="Löschen">🗑</button></div>`;
   }
   const ptsOf = b => Math.max(0, +(b.pts ?? 1) || 0);
-  const ptsTag = b => !doc.pointsOn || !isCheck(b) ? '' : E() ? `<label class="pf-pts" title="Punkte für diese Aufgabe"><input type="number" min="0" step="1" inputmode="numeric" data-pts value="${ptsOf(b)}"><span>P.</span></label>` : `<span class="pf-pts">${ptsOf(b)} P.</span>`;
+  const ptsTag = b => !doc.pointsOn || !isCheck(b) ? '' : E() ? `<label class="pf-pts" title="Punkte für diese Aufgabe"><input type="number" min="0" step="0.5" inputmode="decimal" data-pts value="${ptsOf(b)}"><span>P.</span></label>${EXAMF() && TP_TYPES.has(b.type) ? `<button class="pf-tpb${Array.isArray(b.tp) || b.abzug != null ? ' on' : ''}" data-tpopen title="Punkte für die einzelnen Teile (Lücken, Paare, Fragen …)">Teil-P.</button>` : ''}` : `<span class="pf-pts">${ptsOf(b)} P.</span>`;
+  /* ---------- Teilpunkte (nur Prüfungen; Bewertung in pfsplit.js) ---------- */
+  const TP_TYPES = new Set(['quiz', 'gap', 'match', 'mark', 'sort', 'order']);
+  /** Teile eines Bausteins in der Reihenfolge von b.tp */
+  function tpLabels(b) {
+    const P = x => plain(x).replace(/\s+/g, ' ').trim();
+    switch (b.type) {
+      case 'quiz': return (b.qs || []).map((q, i) => P(q.q) || `Frage ${i + 1}`);
+      case 'gap': return [...String(b.html || '').matchAll(/\[\[(.+?)\]\]/g)].map(m => P(m[1].split('|')[0]));
+      case 'match': return (b.pairs || []).map(p => `${P(p.a)} → ${P(p.b)}`);
+      case 'mark': return [...String(b.html || '').matchAll(/\{\{(.+?)\}\}/g)].map(m => P(m[1]));
+      case 'sort': return (b.groups || []).flatMap(g => (g.items || []).filter(x => String(x).trim()).map(x => `${P(x)} (${P(g.name)})`));
+      case 'order': return (b.items || []).map(P);
+    }
+    return [];
+  }
+  /** gleichmäßig in halben Punkten verteilen, größere Anteile hinten (wie tpHalves in pfsplit.js) */
+  const tpHalves = (pts, n) => { if (!n) return []; const H = Math.round((+pts || 0) * 2), base = Math.floor(H / n), rest = H - base * n; return Array.from({ length: n }, (_, i) => (base + (i >= n - rest ? 1 : 0)) / 2); };
+  function openTp(id) {
+    const r = findBlock(id); if (!r) return; const b = r.b, L = tpLabels(b), pts = ptsOf(b), mark = b.type === 'mark';
+    if (!L.length) { toast('Dieser Baustein hat noch keine Teile.'); return; }
+    const had = Array.isArray(b.tp), def = tpHalves(pts, L.length);
+    const given = L.map((_, i) => had && b.tp[i] != null && b.tp[i] !== '' ? +b.tp[i] : null), gS = given.reduce((a, v) => a + (v ?? 0), 0), gU = given.filter(v => v == null).length;
+    const val = i => !had ? def[i] : given[i] ?? Math.round(Math.max(0, pts - gS) / (gU || 1) * 100) / 100; // ohne Angabe: Anteil am Rest (wie die Bewertung)
+    const num = x => String(Math.round(x * 100) / 100).replace('.', ',');
+    const { el, bd } = dialog(); bd.onclick = () => closeDlg(false); dlg = { el, bd, apply: () => { } };
+    el.innerHTML = `<header><b>Teilpunkte</b><button data-tpx="reset" title="Ohne Teilpunkte: Punkte × Anteil richtiger Teile">Zurücksetzen</button><button class="ok" data-tpx="ok">Fertig</button></header><div class="ed-form">
+      <span class="help">Punkte für jeden einzelnen Teil. Jeder richtige Teil bringt genau seine Punkte. Die Schüler sehen nur die Punkte der ganzen Aufgabe.${had ? '' : ' <b>Vorschlag:</b> gleichmäßig in halben Punkten verteilt – sobald du etwas änderst, gelten die Teilpunkte.'}</span>
+      <div class="pf-tplist">${L.map((l, i) => `<label class="pf-tprow"><span>${esc(l || '…')}</span><input type="number" min="0" step="0.5" inputmode="decimal" data-tpi="${i}" value="${val(i)}"><i>P.</i></label>`).join('')}</div>
+      ${mark ? `<label class="pf-tprow"><span>Abzug je falscher Markierung</span><input type="number" min="0" step="0.5" inputmode="decimal" data-tpabzug value="${b.abzug != null ? b.abzug : 0.5}"><i>P.</i></label>` : ''}
+      <div class="pf-tpsum" data-tpsum></div></div>`;
+    let changed = false;
+    const vals = () => [...el.querySelectorAll('[data-tpi]')].map(x => Math.max(0, +String(x.value).replace(',', '.') || 0));
+    const sum = () => { const S = vals().reduce((a, v) => a + v, 0); el.querySelector('[data-tpsum]').innerHTML = `Summe: <b>${num(S)} P.</b>${Math.abs(S - pts) > 1e-9 ? ` <span class="help">– die Aufgabe hat bisher ${num(pts)} P.; mit „Fertig“ gilt die Summe.</span>` : ''}`; };
+    sum();
+    el.addEventListener('input', e => { if (e.target.matches('[data-tpi],[data-tpabzug]')) { changed = true; sum(); } });
+    el.addEventListener('click', e => {
+      const x = e.target.closest('[data-tpx]'); if (!x) return;
+      if (x.dataset.tpx === 'reset') { delete b.tp; delete b.abzug; closeDlg(false); commit(); render(); toast('Ohne Teilpunkte: Punkte × Anteil richtiger Teile.'); return; }
+      if (changed || had) { const V = vals(); b.tp = V; b.pts = Math.round(V.reduce((a, v) => a + v, 0) * 100) / 100;
+        if (mark) { const a = el.querySelector('[data-tpabzug]'); b.abzug = Math.max(0, +String(a.value).replace(',', '.') || 0); }
+        closeDlg(false); commit(); render(); return; }
+      closeDlg(false);
+    });
+  }
   // Stil „Hack“: Aufgaben bekommen ein Schild „#1 · FORMEL“ (Art aus b.tag oder von der Erweiterung), Ort und XP
   let gridNo = null;
   function gridTag(b) {
@@ -1817,6 +1861,7 @@ export function startPathFinder(opts = {}) {
     if (run) { runAction(run.closest('.blk').dataset.id, run.dataset.run); return; }
     const aop = t.closest('[data-appopen]'); if (aop) { openAppTask(aop.closest('.blk').dataset.id); return; }
     const pop = t.closest('[data-pappopen]'); if (pop) { openPappExam(pop.closest('.blk').dataset.id); return; }
+    const tpo = t.closest('[data-tpopen]'); if (tpo && E()) { openTp(tpo.closest('.blk').dataset.id); return; }
     const atk = t.closest('[data-apptake]'); if (atk) { appTakeBase(atk.closest('.blk').dataset.id); return; }
     if (E()) { const blk = t.closest('.blk'); selId = blk ? blk.dataset.id : null; markSel(); if (blk) curSid = blk.closest('.lp-station')?.dataset.sid || curSid; if (panelOpen && blk && panelWhat !== selId) { panelWhat = selId; drawPanel(); } return; }
     const opt = t.closest('[data-opt]');
@@ -4123,7 +4168,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const { key, warnings } = S.splitExam(doc), R = S.gradeExam(key, prog.ans || {});
     const { el, bd } = dialog(); bd.onclick = () => closeDlg(false); dlg = { el, bd, apply: () => { } };
     el.classList.add('cert-dlg');
-    const row = it => `<tr><td><b>${esc(it.title)}</b>${it.parts.map(p => `<div class="ex-part ${p.ok ? 'ok' : 'no'}">${p.ok ? '✓' : '✗'} ${esc(p.label)} → ${esc(p.given || '–')}${p.ok ? '' : ` <span class="help">richtig: ${esc(p.expected)}</span>`}</div>`).join('')}${it.auto ? '' : `<div class="help">Freitext – bewertest du nach der Abgabe${it.text ? `: „${esc(it.text.slice(0, 120))}${it.text.length > 120 ? '…' : ''}“` : ' (keine Antwort)'}</div>`}</td><td style="text-align:right;white-space:nowrap">${it.pts == null ? '?' : fmtPts(it.pts)} / ${fmtPts(it.max)}</td></tr>`;
+    const row = it => `<tr><td><b>${esc(it.title)}</b>${it.parts.map(p => `<div class="ex-part ${p.ok ? 'ok' : 'no'}">${p.ok ? '✓' : '✗'} ${esc(p.label)} → ${esc(p.given || '–')}${p.ok ? '' : ` <span class="help">richtig: ${esc(p.expected)}</span>`}${p.w != null ? ` <span class="help">${fmtPts(p.got)}/${fmtPts(p.w)} P.</span>` : ''}</div>`).join('')}${it.abzug ? `<div class="help">Abzug für falsche Markierungen: −${fmtPts(it.abzug)} P.</div>` : ''}${it.auto ? '' : `<div class="help">Freitext – bewertest du nach der Abgabe${it.text ? `: „${esc(it.text.slice(0, 120))}${it.text.length > 120 ? '…' : ''}“` : ' (keine Antwort)'}</div>`}</td><td style="text-align:right;white-space:nowrap">${it.pts == null ? '?' : fmtPts(it.pts)} / ${fmtPts(it.max)}</td></tr>`;
     el.innerHTML = `<header><b>Probe-Auswertung</b><button class="ok" data-x="1">Schließen</button></header><div class="ed-form">
       <span class="help">So bewertet die Prüfungsplattform deine Antworten aus der Vorschau. Teilpunkte werden auf halbe Punkte abgerundet. ${R.pending ? 'Freitext zählt hier noch mit 0 Punkten.' : ''}</span>
       <div style="font-weight:700;font-size:18px">${fmtPts(R.total)} von ${fmtPts(R.max)} Punkten (${Math.round(R.pct)} %) · Note ${S.gradeFor(R.pct)}</div><span class="help">Note nach Standard-Notenschlüssel (wie im Abitur: ab 20 % Note 5, ab 40 % Note 4, ab 55 % Note 3, ab 70 % Note 2, ab 85 % Note 1)</span>

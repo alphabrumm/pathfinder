@@ -1,6 +1,6 @@
 // Tests für core/pfsplit.js (Digitale Prüfung: Zerlegen und Bewerten). Aufruf: node tools/test-pfsplit.mjs
 import assert from 'node:assert/strict';
-import { splitExam, gradeExam, gapSwaps, gradeFor, pointsFor, halfFloor, isAnswer } from '../core/pfsplit.js';
+import { splitExam, gradeExam, gapSwaps, gradeFor, pointsFor, halfFloor, isAnswer, tpCut, tpResolve, tpHalves } from '../core/pfsplit.js';
 
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log('✓', name); };
@@ -225,6 +225,24 @@ test('App-Aufgabe (probe-App): Prüfung nur im Schlüssel, Teilpunkte aus „che
   R = gradeExam(k, ans, { appCheck: { x1: { ok: false, score: .6, note: 'n' }, x2: { ok: true, score: 1 } } });
   assert.equal(R.items[0].pts, 2); assert.equal(R.items[0].text, '2 Umformungen'); assert.equal(R.items[1].open, true); assert.equal(R.items[1].suggest, 2);
   R = gradeExam(k, {}, {}); assert.equal(R.items[0].pts, 0);
+});
+
+test('Teilpunkte: Angaben, Rest gleichmäßig, Markieren mit Abzug, Schlüssel ohne Schülerfassung', () => {
+  assert.deepEqual(tpCut('Mars (1,5 P)'), ['Mars', 1.5]); assert.deepEqual(tpCut('Plural (2)'), ['Plural (2)', null]);
+  assert.deepEqual(tpResolve([0.5, 0.5, null, null], 4, 3), [0.5, 0.5, 1, 1]); assert.deepEqual(tpHalves(4, 6), [0.5, 0.5, 0.5, 0.5, 1, 1]);
+  const d = { v: 2, id: 'teil', form: 'pruefung', pointsOn: true, stations: [{ id: 's', blocks: [
+    { id: 'm', type: 'match', pts: 4, tp: [0.5, 0.5, null, null, 1], pairs: ['A', 'B', 'C', 'D', 'E'].map((a, i) => ({ a, b: 'r' + i })) },
+    { id: 'k', type: 'mark', pts: 2, tp: [1, null], abzug: 0.5, html: 'Der Hund {{läuft}} schnell und {{bellt}} laut.' },
+    { id: 'o', type: 'match', pts: 2, pairs: ['A', 'B', 'C'].map((a, i) => ({ a, b: 'r' + i })) }] }] };
+  const { student, key } = splitExam(d); assert.ok(!JSON.stringify(student).includes('"tp"'));
+  const [m, k, o] = key.tasks, ans = { m: {}, k: {}, o: {} };
+  m.pairs.forEach((p, i) => { ans.m[p.kb] = i < 2 ? 'x' : p.ka; });           // die beiden 0,5-Paare falsch
+  ans.k[k.words.indexOf('läuft')] = true; ans.k[k.words.indexOf('Hund')] = true; // 1 richtig, 1 falsch markiert
+  o.pairs.forEach((p, i) => { ans.o[p.kb] = i < 2 ? p.ka : 'x'; });           // ohne Teilpunkte: wie bisher
+  const R = gradeExam(key, ans);
+  assert.equal(R.items[0].pts, 3); assert.deepEqual(R.items[0].parts.map(p => p.w), [0.5, 0.5, 1, 1, 1]);
+  assert.equal(R.items[1].pts, 0.5); assert.equal(R.items[1].abzug, 0.5);
+  assert.equal(R.items[2].pts, 1); assert.equal(R.items[2].parts[0].w, undefined);
 });
 
 console.log(`\n${n} Tests bestanden.`);
