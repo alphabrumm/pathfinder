@@ -1103,8 +1103,9 @@ export function startPathFinder(opts = {}) {
         return wrap(b, h + '</div>');
       }
       case 'gap': {
-        const head = b.heft ? `<div class="heft-title">${ce('title', b.title, 'Titel des Hefteintrags', { tag: 'span' })}</div><div class="heft-sub">${ce('sub', b.sub, 'Unterzeile', { tag: 'span' })}</div>` : `<b class="lp-ctitle">${b.title ? esc(plain(b.title)) : 'Lückentext'}</b>`;
-        if (E()) return wrap(b, `<div class="lp-card lp-gap${heftCls(b)}">${head}${xpTag(b)}${ce('html', b.html, 'Text mit [[Lücke]] …', { rich: true })}<div class="ed-hint">Lücken als <b>[[Antwort]]</b>, mehrere richtige mit | trennen: [[mal|*]]${b.bank ? ` · Begriffe zum Ziehen${b.extra.length ? ` + ${b.extra.length} Ablenker` : ''}` : ''} · ⚙ für Begriffe und Hefteintrag</div></div>`);
+        const head0 = b.heft ? `<div class="heft-title">${ce('title', b.title, 'Titel des Hefteintrags', { tag: 'span' })}</div><div class="heft-sub">${ce('sub', b.sub, 'Unterzeile', { tag: 'span' })}</div>` : `<b class="lp-ctitle">${b.title ? esc(plain(b.title)) : 'Lückentext'}</b>`;
+        if (E()) return wrap(b, `<div class="lp-card lp-gap${heftCls(b)}">${head0}${xpTag(b)}${ce('intro', b.intro, 'Einführungstext (optional) – z. B. Arbeitsauftrag mit Operator; mit Formatierung, Farben, Listen und Formeln', { rich: true, cls: 'lp-mtext' })}${ce('html', b.html, 'Text mit [[Lücke]] …', { rich: true })}<div class="ed-hint">Lücken als <b>[[Antwort]]</b>, mehrere richtige mit | trennen: [[mal|*]]${b.bank ? ` · Begriffe zum Ziehen${b.extra.length ? ` + ${b.extra.length} Ablenker` : ''}` : ''} · ⚙ für Begriffe und Hefteintrag</div></div>`);
+        const head = head0 + (b.intro ? `<div class="lp-mtext">${b.intro}</div>` : ''); // Einführungstext über dem Lückentext
         const got = prog.quiz[b.id] || {}; let n = 0;
         if (b.bank) {
           const words = shuffled(gapWords(b), b.id), used = Object.values(got), seen = {};
@@ -1547,7 +1548,7 @@ export function startPathFinder(opts = {}) {
       return wrap(b, h + '</div>');
     }
     if (b.type === 'gap') {
-      const head = b.heft ? `<div class="heft-title">${esc(b.title)}</div><div class="heft-sub">${esc(b.sub)}</div>` : `<b class="lp-ctitle">${b.title ? esc(plain(b.title)) : 'Lückentext'}</b>`;
+      const head = (b.heft ? `<div class="heft-title">${esc(b.title)}</div><div class="heft-sub">${esc(b.sub)}</div>` : `<b class="lp-ctitle">${b.title ? esc(plain(b.title)) : 'Lückentext'}</b>`) + (b.intro ? `<div class="lp-mtext">${b.intro}</div>` : '');
       let n = 0;
       if (b.bank) {
         const words = bankWords(b), used = Object.values(a || {}), seen = {};

@@ -318,13 +318,14 @@ const CORE_SECTIONS = {
     const b = { type: 'quiz', qs, xp: S.num('xp', 10) }; if (intro.join('').trim()) b.html = H.md(intro);
     return b;
   } },
-  lueckentext: { n: 'Lückentext', keys: ['wortbank', 'extra', 'frei', 'hefteintrag', 'xp', 'punkte'], make(S, H) {
+  lueckentext: { n: 'Lückentext', keys: ['einfuehrung', 'wortbank', 'extra', 'frei', 'hefteintrag', 'xp', 'punkte'], make(S, H) {
     const html = H.md(S.body); if (!/\[\[[^\]]+\]\]/.test(html)) H.err(S.line, 'Lückentext ohne Lücke – schreibe Lücken als [[Antwort]].');
     // Frei: ja → jede Wahl zählt (z. B. Hypothese); die Wortbank zeigt alle Möglichkeiten aus [[a|b|c]]
     const free = /^(ja|yes|true|an)$/i.test(S.one('frei') || '');
     const bank = free || /^(ja|yes|true|an)$/i.test(S.one('wortbank') || '') || !!S.one('extra');
     const b = { type: 'gap', title: S.title, sub: '', html, bank, extra: (S.one('extra') || '').split(/\s*[,;]\s*/).filter(Boolean), heft: false, xp: S.num('xp', 10) };
     if (free) b.free = true;
+    if (S.all('einfuehrung').join('').trim()) b.intro = H.md(S.all('einfuehrung')); // Einführungstext über dem Lückentext (z. B. Arbeitsauftrag)
     // Hefteintrag: ja | kariert | ohne Linien | Handschrift … – gestaltet wie eine Heftseite, Titel als Überschrift
     const hv = norm(S.one('hefteintrag') || '');
     if (hv && !/^(nein|no|false|aus)$/.test(hv)) {
@@ -738,7 +739,7 @@ export function docToText(doc, env, out = {}) {
         case 'task': L.push(`### Aufgabe: ${md(b.title)}`, md(b.html)); if (b.answer) L.push(`Antwort: ${b.answer}`); if (b.answer && b.ansForm === 'bruch') L.push('Eingabe: Bruch'); L.push(...rwLines(b.rw)); if (b.img) L.push(`Bild: ${ref(b.img, 'bild')}`); (b.tips || []).forEach((t, i) => L.push(`Tipp${b.tipsHide?.[i] ? ' (verborgen)' : ''}: ${md(t)}`)); if (b.solution) L.push(`Lösung${b.solHide ? ' (verborgen)' : ''}: ${md(b.solution).replace(/\n+/g, ' ')}`); if (doc.form !== 'pruefung') L.push(`XP: ${b.xp}`); break;
         case 'essay': L.push(`### ${b.hand ? 'Handschrift' : 'Freitext'}: ${md(b.title)}`, md(b.html)); if (b.img) L.push(`Bild: ${ref(b.img, 'bild')}`); (b.rubric || []).forEach(r => L.push(`Erwartung: ${r.t} (${String(r.p).replace('.', ',')})`)); if (!b.hand && (b.lines || 6) !== 6) L.push(`Zeilen: ${b.lines}`); if (b.hand && b.solution) String(b.solution).split('\n').forEach(z => L.push(`Lösung: ${z}`)); break;
         case 'quiz': L.push('### Quiz'); if (String(b.html || '').replace(/<[^>]+>/g, '').trim()) L.push(md(b.html)); b.qs.forEach(q => { L.push(`? ${md(q.q)}`); q.opts.forEach(o => L.push(`[${o.ok ? 'x' : ' '}] ${md(o.t)}${o.fb ? ' // ' + md(o.fb) : ''}`)); }); break;
-        case 'gap': L.push(`### Lückentext${b.title ? ': ' + md(b.title) : ''}`, md(b.html)); if (b.free) L.push('Frei: ja'); else if (b.bank) L.push('Wortbank: ja'); if (b.heft) L.push('Hefteintrag: ' + ([{ kariert: 'kariert', blanko: 'ohne Linien' }[b.heftBg], { pixel: 'Pixel', schlicht: 'Standard', elegant: 'Elegant', hand: 'Handschrift' }[b.heftFont]].filter(Boolean).join(', ') || 'ja')); if (b.extra?.length) L.push(`Extra: ${b.extra.join(', ')}`); break;
+        case 'gap': L.push(`### Lückentext${b.title ? ': ' + md(b.title) : ''}`); if (String(b.intro || '').replace(/<[^>]+>/g, '').trim()) L.push(`Einführung: ${md(b.intro).replace(/\n+/g, ' ')}`); L.push(md(b.html)); if (b.free) L.push('Frei: ja'); else if (b.bank) L.push('Wortbank: ja'); if (b.heft) L.push('Hefteintrag: ' + ([{ kariert: 'kariert', blanko: 'ohne Linien' }[b.heftBg], { pixel: 'Pixel', schlicht: 'Standard', elegant: 'Elegant', hand: 'Handschrift' }[b.heftFont]].filter(Boolean).join(', ') || 'ja')); if (b.extra?.length) L.push(`Extra: ${b.extra.join(', ')}`); break;
         case 'match': L.push(`### Zuordnen: ${md(b.title)}`); if (String(b.html || '').replace(/<[^>]+>/g, '').trim()) L.push(md(b.html)); L.push(...b.pairs.map(p => `${p.a} -> ${p.b}`)); break;
         case 'mark': L.push(`### Markieren: ${md(b.title)}`, md(b.html)); break;
         case 'scale': L.push(`### Skala: ${b.q || ''}`, `Von: ${b.min ?? 1}${b.lo ? ' = ' + b.lo : ''}`, `Bis: ${b.max ?? 10}${b.hi ? ' = ' + b.hi : ''}`, ...svOut(b)); break;
@@ -942,6 +943,7 @@ Lies den **Text** und kreuze an.   (optional: Text vor der ersten Frage = Einfü
 ? zweite Frage …
 
 ### Lückentext: Titel
+Einführung: **Ergänze** die Lücken.   (optional: Einführungstext über dem Lückentext, z. B. der Arbeitsauftrag)
 Satz mit [[Lücke]] und [[Antwort|andere erlaubte Antwort]].
 Wortbank: ja            (optional: Begriffe zum Ziehen)
 Extra: Ablenker, Ablenker   (optional: falsche Begriffe in der Wortbank)

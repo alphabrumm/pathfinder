@@ -163,6 +163,7 @@ Lies den **Text** und kreuze an.   (optional: Text vor der ersten Frage = Einfü
 ? zweite Frage …
 
 ### Lückentext: Titel
+Einführung: **Ergänze** die Lücken.   (optional: Einführungstext über dem Lückentext, z. B. der Arbeitsauftrag)
 Satz mit [[Lücke]] und [[Antwort|andere erlaubte Antwort]].
 Wortbank: ja            (optional: Begriffe zum Ziehen)
 Extra: Ablenker, Ablenker   (optional: falsche Begriffe in der Wortbank)
