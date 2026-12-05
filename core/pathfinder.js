@@ -27,7 +27,7 @@ const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return
 
 /* ---------- Design ---------- */
 /** Stand der Zusatzmodule: bei jeder Änderung an pftext/pfskin/pfexam erhöhen – sonst lädt der Browser evtl. eine alte Fassung aus dem Zwischenspeicher */
-const PF_BUILD = '2026-12-01c';
+const PF_BUILD = '2026-12-05a';
 const modUrl = f => new URL(f + (new URL(import.meta.url).search || '?v=' + PF_BUILD), import.meta.url).href;
 
 /** Farbpaletten: l = heller, d = dunkler Modus (der Lernpfad folgt dem Gerät oder dem Modus, den die Lehrkraft festlegt) */
@@ -255,6 +255,10 @@ let TEXM = null;
 /** pftex.js laden – im exportierten Lernpfad steckt es als <script id="pf-tex"> in der Datei (offline), sonst neben pathfinder.js */
 const loadTex = () => TEXM ? Promise.resolve(TEXM) : (async () => { const inl = document.getElementById('pf-tex');
   TEXM = await import(inl ? URL.createObjectURL(new Blob([inl.textContent], { type: 'text/javascript' })) : modUrl('pftex.js')); return TEXM; })();
+/** pfops.js (Operatoren fett) – im exportierten Lernpfad als <script id="pf-ops"> in der Datei */
+let OPM = null;
+const loadOps = () => OPM ? Promise.resolve(OPM) : (OPM = (async () => { const inl = document.getElementById('pf-ops');
+  return import(inl ? URL.createObjectURL(new Blob([inl.textContent], { type: 'text/javascript' })) : modUrl('pfops.js')); })());
 /* Rechenweg (Werkzeug an Rechenaufgaben): pfrechenweg.js und pfrwcore.js werden erst beim Öffnen geladen –
    im exportierten Lernpfad stecken beide als <script id="pf-rw"> und <script id="pf-rwcore"> in der Datei (offline) */
 let RWM = null;
@@ -590,6 +594,14 @@ export function startPathFinder(opts = {}) {
 
   const lp = $('#lp'), scroller = $('#scroll');
   if (PLAYER && opts.readonly) lp.classList.add('pf-ro');
+  // Operatoren („Berechne“, „Ordne … zu“) im Aufgaben- und Einführungstext fett – für Schüler und in der Vorschau, nie beim
+  // Bearbeiten und nie in Titeln/Überschriften (dort stehen keine Operatoren).
+  // Nur Darstellung: das Dokument bleibt unverändert. Katalog und Erkennung: core/pfops.js (auch für probe „Pfadi sagt“).
+  const NOOPS = new Set(['text', 'info', 'image', 'table', 'reveal', 'file', 'code', 'uml', 'html']), OPS_SKIP = '.lp-ctitle, .task-head, .hd, h1, h2, h3, h4, .opt, .chip, .slot, .lp-tagrow, .lp-state, .fb, .ed-hint, .xp, .lp-bank, .q-opt, .pf-eye';
+  const opsMark = n => { if (mode === 'edit') return; const B = new Set(); const c = n.closest?.('.blk[data-id]'); if (c) B.add(c); n.querySelectorAll?.('.blk[data-id]').forEach(x => B.add(x)); if (!B.size) return;
+    loadOps().then(M => { if (mode === 'edit') return; for (const el of B) { const f = el.isConnected && findBlock(el.dataset.id); if (f && !NOOPS.has(f.b.type)) M.boldOps(el, OPS_SKIP); } }).catch(() => { }); };
+  const opsObs = new MutationObserver(R => { if (mode === 'edit') return; for (const r of R) for (const n of r.addedNodes) if (n.nodeType === 1 && !n.matches('.pf-op')) opsMark(n); });
+  opsObs.observe(lp, { childList: true, subtree: true });
   function save() {
     if (PLAYER || RO) return;
     const ok = LS.set(DOCKEY(doc.id), JSON.stringify(doc));
@@ -4688,6 +4700,7 @@ ${SC}`;
     const js = (await fetchText('pathfinder.js')).replace(/<\/script/gi, '<\\/script');
     const json = JSON.stringify(d).replace(/</g, '\\u003c');
     let texSrc = ''; if (/\$[^$\s]/.test(json)) try { texSrc = (await fetchText('pftex.js')).replace(/<\/script/gi, '<\\/script'); } catch (e) { } // Formeln in Karten: offline mitliefern
+      let opsSrc = ''; try { opsSrc = (await fetchText('pfops.js')).replace(/<\/script/gi, '<\\/script'); } catch (e) { } // Operatoren fett: offline mitliefern
     let rwSrc = ''; if (!NOLEARN() && (d.stations || []).some(st => st.blocks.some(b => rwSetup(b)))) try { const sc = t => t.replace(/<\/script/gi, '<\\/script'); rwSrc = `\n<script type="text/plain" id="pf-rwcore">${sc(await fetchText('pfrwcore.js'))}${SC}\n<script type="text/plain" id="pf-rw">${sc(await fetchText('pfrechenweg.js'))}${SC}`; } catch (e) { } // Rechenweg: offline mitliefern
     let logo = ''; if (opts.logo) { try { logo = opts.logo.startsWith('data:') ? opts.logo : await fetchData(new URL(opts.logo, location.href).href, /\.svg(\?|$)/i.test(opts.logo) ? 'image/svg+xml' : 'image/png'); } catch (e) { } }
     return `<!doctype html>
@@ -4696,7 +4709,8 @@ ${SC}`;
 <style>${css}</style></head>
 <body class="pf-player"><div class="app"><section class="lpwrap"><div class="lp-scroll" id="scroll"><div class="lp" id="lp"></div></div></section></div>
 <script type="application/json" id="pf-doc">${json}${SC}${texSrc ? `
-<script type="text/plain" id="pf-tex">${texSrc}${SC}` : ''}${rwSrc}${app ? await appScripts(app, SC) : ''}
+<script type="text/plain" id="pf-tex">${texSrc}${SC}` : ''}${opsSrc ? `
+<script type="text/plain" id="pf-ops">${opsSrc}${SC}` : ''}${rwSrc}${app ? await appScripts(app, SC) : ''}
 <script type="module">
 ${js}
 ${app ? 'const pfApp = await pfLoadApp();' : 'const pfApp = null;'}
