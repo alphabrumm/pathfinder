@@ -113,3 +113,32 @@ export function boldOps(root, skip = '') {
   }
   return n;
 }
+
+/* ---------- „Pfadi sagt“: Operatoren einer Prüfung erklärt (probe, Jgst. 5–10) ----------
+ * Ein Figur-Baustein oben im ersten Teil: „So sind die Arbeitsaufträge gemeint:“ und je ein Satz zu jedem Operator,
+ * der in den Aufgaben vorkommt. Gelöscht bleibt gelöscht (doc.pfadiOps = 'aus'); von Hand geänderter Text bleibt stehen
+ * (autoHtml ≠ html); sonst passt pfadiOps() ihn an die Aufgaben an. Gibt true zurück, wenn sich doc geändert hat. */
+const plainText = h => String(h || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&[a-z]+;/g, ' ');
+const isOpsBlock = b => b?.auto === 'operatoren';
+/** Text aller Aufgaben, jedes Textfeld als eigene Zeile (ohne Pfadi-Baustein, Figuren und ausgeblendete Bausteine) */
+export function taskText(doc) {
+  const out = [], walk = v => { if (typeof v === 'string') { if (!/^(data:|https?:|blob:)/.test(v)) out.push(plainText(v)); } else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (!/^(id|img|src|type|kind|k|ka|kb|app|autoHtml)$/.test(k)) walk(x); };
+  for (const s of doc.stations || []) for (const b of s.blocks || []) if (!b.hide && !isOpsBlock(b) && !(b.type === 'info' && b.kind === 'figur')) walk(b);
+  return out.join('\n');
+}
+const escH = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export const opsHtml = L => `<p><b>So sind die Arbeitsaufträge gemeint:</b></p><ul>${L.map(o => `<li><b>${escH(o.name)}:</b> ${escH(o.txt)}</li>`).join('')}</ul>`;
+export function pfadiOps(doc, { fach = '', img = '' } = {}) {
+  if (!doc || doc.pfadiOps === 'aus') return false;
+  const st = doc.stations || []; if (!st.length) return false;
+  let alt = null; for (const s of st) { const i = (s.blocks || []).findIndex(isOpsBlock); if (i >= 0) { alt = { s, i, b: s.blocks[i] }; break; } }
+  if (!alt && doc.pfadiOps === 'an') { doc.pfadiOps = 'aus'; return true; } // war schon drin und wurde gelöscht: nicht wieder anlegen
+  if (alt && alt.b.html !== alt.b.autoHtml) return false; // von der Lehrkraft geändert: so lassen
+  const L = findOps(taskText(doc), fach);
+  if (!L.length) { if (!alt) return false; alt.s.blocks.splice(alt.i, 1); delete doc.pfadiOps; return true; }
+  const h = opsHtml(L); if (alt && alt.b.html === h) return false;
+  const b = { id: alt ? alt.b.id : 'ops' + Math.random().toString(36).slice(2, 8), type: 'info', kind: 'figur', title: '', html: h, autoHtml: h, img: img || alt?.b.img || '', name: 'Pfadi', auto: 'operatoren' };
+  if (alt) alt.s.blocks[alt.i] = b; else (st[0].blocks = st[0].blocks || []).unshift(b);
+  doc.pfadiOps = 'an';
+  return true;
+}

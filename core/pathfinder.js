@@ -602,6 +602,14 @@ export function startPathFinder(opts = {}) {
     loadOps().then(M => { if (mode === 'edit') return; for (const el of B) { const f = el.isConnected && findBlock(el.dataset.id); if (f && !NOOPS.has(f.b.type)) M.boldOps(el, OPS_SKIP); } }).catch(() => { }); };
   const opsObs = new MutationObserver(R => { if (mode === 'edit') return; for (const r of R) for (const n of r.addedNodes) if (n.nodeType === 1 && !n.matches('.pf-op')) opsMark(n); });
   opsObs.observe(lp, { childList: true, subtree: true });
+  // probe (Prüfungen Jgst. 5–10): „Pfadi sagt“ mit den Operatoren gleich beim Öffnen bzw. nach dem Generieren oben einfügen
+  // (opts.opsPfadi = { fach }); probe gleicht ihn beim Fertigstellen noch einmal mit den Aufgaben ab
+  function opsPfadiCheck() {
+    if (PLAYER || RO || !opts.opsPfadi || doc?.form !== 'pruefung') return;
+    loadOps().then(M => { if (!M.pfadiOps(doc, { fach: opts.opsPfadi.fach || '', img: FIGURES.pfadiAha.src })) return; hist = [JSON.stringify(doc)]; fut = []; save(); render(); updUndo(); }).catch(() => { });
+  }
+  function opsPfadiSoon() { setTimeout(opsPfadiCheck, 0); }
+  opsPfadiSoon();
   function save() {
     if (PLAYER || RO) return;
     const ok = LS.set(DOCKEY(doc.id), JSON.stringify(doc));
@@ -621,7 +629,7 @@ export function startPathFinder(opts = {}) {
   function undo() { if (pending) commit(); if (hist.length < 2) return; fut.push(hist.pop()); doc = JSON.parse(hist[hist.length - 1]); save(); render(); updUndo(); drawPanel?.(); aiSync(); }
   function redo() { if (!fut.length) return; const s = fut.pop(); hist.push(s); doc = JSON.parse(s); save(); render(); updUndo(); drawPanel?.(); }
   function updUndo() { if (!$('#bUndo')) return; $('#bUndo').disabled = hist.length < 2; $('#bRedo').disabled = !fut.length; }
-  function openDoc(d) { rwClose(); if (!PLAYER && d.form !== 'pruefung' && (convertNext || (!formOk(d.form) && formOk('pruefung')))) { const r = toExam(d); d = r.d; setTimeout(() => toast(examTakenMsg(r), 5000), 60); } convertNext = false; if (pending) commit(); if (panelOpen) { panelWhat = 'design'; hidePanel(); } doc = migrate(d); hist = [JSON.stringify(doc)]; fut = []; prog = prevLoad(); if (solvedView) { solvedView = false; progReal = null; mode = 'preview'; modeBtns(); } selId = null; curSid = null; pageNo = null; host.reset?.(); save(); render(); updUndo(); scroller.scrollTop = 0; drawPanel(); aiSync(); }
+  function openDoc(d) { rwClose(); if (!PLAYER && d.form !== 'pruefung' && (convertNext || (!formOk(d.form) && formOk('pruefung')))) { const r = toExam(d); d = r.d; setTimeout(() => toast(examTakenMsg(r), 5000), 60); } convertNext = false; if (pending) commit(); if (panelOpen) { panelWhat = 'design'; hidePanel(); } doc = migrate(d); hist = [JSON.stringify(doc)]; fut = []; opsPfadiSoon(); prog = prevLoad(); if (solvedView) { solvedView = false; progReal = null; mode = 'preview'; modeBtns(); } selId = null; curSid = null; pageNo = null; host.reset?.(); save(); render(); updUndo(); scroller.scrollTop = 0; drawPanel(); aiSync(); }
 
   function findBlock(id) {
     for (const st of doc.stations) { const i = st.blocks.findIndex(b => b.id === id); if (i >= 0) return { st, i, b: st.blocks[i] }; }
