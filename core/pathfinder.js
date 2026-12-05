@@ -1014,6 +1014,8 @@ export function startPathFinder(opts = {}) {
     return `<div class="blk ${cls}" data-id="${b.id}" data-kc="${esc(t.k)}">${E() ? tools(b) : ''}${ptsTag(b)}${inner}</div>`;
   };
   // size: 'klein' (45 % breit, Standard bei Aufgaben), 'gross' (ganze Breite des Bausteins), sonst wie das Bild ist (Bild-Baustein „volle Breite“)
+  /** Musterlösung für die Lehrkraft lesbar: Zeilen untereinander, Formeln zwischen $…$ bzw. $$…$$ gesetzt */
+  const solHtml = s => String(s || '').split('\n').map(l => txH(l)).join('<br>');
   const imgHtml = (src, cap, size) => src ? `<figure class="lp-img${size === 'gross' ? ' lp-img-gross' : ''}"${size === 'klein' ? ' style="max-width:45%"' : ''}><img src="${src}" alt="">${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>` : '';
   const xpTag = b => doc.form === 'challenge' && b.xp ? `<span class="xp">+${b.xp} XP</span>` : '';
   /** Kennzeichen einer probe-App: ihr Symbol und Name, sonst flaches graues Puzzle und „App“ (wie appTag in pfpapp.js) */
@@ -1025,6 +1027,7 @@ export function startPathFinder(opts = {}) {
     const ok = !!prog.solved[b.id], wh = whereHtml || (where ? esc(where) : '');
     let h = `<div class="lp-card lp-task${ok ? ' ok' : ''}"><div class="hd">${ce('title', b.title, 'Aufgabe 1', { tag: 'b', cls: 'lp-ctitle' })}<span class="hd-tags">${xpTag(b)}${wh ? `<span class="where">${wh}</span>` : ''}<span class="lp-state">${ok ? '✓ geschafft' : ''}</span></span></div>`;
     h += imgHtml(b.img, '', b.imgSize === 'gross' ? 'gross' : 'klein') + ce('html', b.html, 'Arbeitsauftrag …', { rich: true });
+    if (E() && EXAMF() && b.solution) h += `<div class="lp-hand-sol"><b>Musterlösung</b> <span>(nur für dich bei der Korrektur – rechts im Seitenfeld bearbeiten)</span><div class="lp-sol-tx">${solHtml(b.solution)}</div></div>`;
     h += `<div>${buttons}</div>` + (E() && hint ? `<div class="ed-hint">${hint}</div>` : '');
     let k = 0;
     (b.tips || []).forEach((t, i) => {
@@ -1437,7 +1440,7 @@ export function startPathFinder(opts = {}) {
   function essayEdit(b) {
     const R = b.rubric || [];
     return `<div class="lp-card lp-task lp-essay"><div class="hd">${ce('title', b.title, b.hand ? 'Handschriftliche Aufgabe' : 'Freitext', { tag: 'b', cls: 'lp-ctitle' })}</div>${imgHtml(b.img, '', b.imgSize === 'gross' ? 'gross' : 'klein')}${ce('html', b.html, 'Aufgabenstellung …', { rich: true })}`
-      + (b.hand ? `<div class="lp-hand"><div class="lp-hand-empty">📷 Hier fotografieren die Schüler ihre Lösung auf Papier – als Schwarz-Weiß-Bild.</div>${b.solution ? `<div class="lp-hand-sol"><b>Musterlösung</b> <span>(nicht in der Prüfung – rechts im Seitenfeld bearbeiten)</span><pre>${esc(b.solution)}</pre></div>` : ''}</div>`
+      + (b.hand ? `<div class="lp-hand"><div class="lp-hand-empty">📷 Hier fotografieren die Schüler ihre Lösung auf Papier – als Schwarz-Weiß-Bild.</div>${b.solution ? `<div class="lp-hand-sol"><b>Musterlösung</b> <span>(nicht in der Prüfung – rechts im Seitenfeld bearbeiten)</span><div class="lp-sol-tx">${solHtml(b.solution)}</div></div>` : ''}</div>`
         : `<textarea class="lp-essay-in" rows="${Math.max(2, +b.lines || 6)}" disabled placeholder="Hier schreiben die Schüler ihre Antwort."></textarea>`)
       + (E() ? `<div class="ed-hint">${R.length ? `Erwartungshorizont (nur für dich): ${R.map(r => `${esc(r.t || '…')} (${+r.p || 0} P.)`).join(' · ')}` : 'Erwartungshorizont mit Teilpunkten über ⚙'}</div>` : '') + '</div>';
   }
