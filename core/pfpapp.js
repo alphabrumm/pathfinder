@@ -408,7 +408,10 @@ export function mountApp(el, { html, state = null, readonly = false, exam = fals
     task(t) { if (loaded && !cur.readonly) post({ action: 'task', task: { id: String(t.id), title: String(t.title || ''), vorlage: String(t.vorlage || ''), pruefung: String(t.pruefung || ''),
       // Werkzeuge der Lehrkraft (z. B. Präsentation fürs Plenum in „Texte & Folien“): Bilder aus dem Lernpfad, gleich präsentieren, Punkte nacheinander
       ...(Array.isArray(t.bilder) && t.bilder.length ? { bilder: t.bilder.filter(b => b && /^data:image\//.test(String(b.src || ''))).slice(0, 60).map(b => ({ name: String(b.name || '').slice(0, 60), label: String(b.label || b.name || '').slice(0, 80), src: String(b.src) })) } : {}),
-      ...(t.praesentieren ? { praesentieren: true } : {}), ...(t.animiert ? { animiert: true } : {}) } }); },
+      ...(t.praesentieren ? { praesentieren: true } : {}), ...(t.animiert ? { animiert: true } : {}),
+      // Plenumstafel: Kurs, Fach, Design (standard | zeitung | album) und die Schriften des PathFinder-Themes als data:-Adressen
+      ...(t.tafel && typeof t.tafel === 'object' ? { tafel: { kurs: String(t.tafel.kurs || '').slice(0, 60), fach: String(t.tafel.fach || '').slice(0, 60), design: ['standard', 'zeitung', 'album'].includes(t.tafel.design) ? t.tafel.design : 'standard',
+        fonts: Object.fromEntries(Object.entries(t.tafel.fonts || {}).filter(([k, v]) => /^[a-z]{1,20}$/.test(k) && /^data:font\/|^data:application\/(x-)?font/.test(String(v))).slice(0, 4)) } } : {}) } }); },
     get ready() { return loaded; },
     flush(ms = 800) { if (!loaded) return Promise.resolve(null); const req = 'f' + Math.random().toString(36).slice(2); return new Promise(ok => { const t = setTimeout(() => { delete reqs[req]; ok(null); }, ms); reqs[req] = v => { clearTimeout(t); ok(v); }; post({ action: 'flush', req }); }); },
     get state() { return cur.state; },
