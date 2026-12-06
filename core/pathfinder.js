@@ -3274,7 +3274,9 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       themaEigen: !!(info.thema || '').trim() && !!lb && (info.thema || '').trim() !== lb.t,
       fach, jg, klasse: jg ? `Gymnasium in Bayern, Jahrgangsstufe ${jg}` : '',
       kopf: [fach, jg ? jg + '. Klasse' : ''].filter(Boolean).join(' · '),
-      umfang: `ca. ${min} Minuten Bearbeitungszeit für Schüler – ${ST[min] || 'passend viele Stationen'}`,
+      umfang: `ca. ${min} Minuten Bearbeitungszeit für Schüler – ${ST[min] || 'passend viele Stationen'}`, min,
+      // probe: Präsentation fürs Plenum und Challenge für Schnellere (nur Lernpfade für neuen Stoff)
+      ...(opts.plenum && info.plenum !== false && !['challenge', 'pruefung', 'befragung'].includes(info.art) ? { plenum: true, vorher: info.vorher || '' } : {}),
       lehrplan: lb ? `${L.SOURCE}, ${fach} Jahrgangsstufe ${jg}, Lernbereich ${lb.nr !== '–' ? lb.nr + ' ' : ''}„${lb.t}“${lb.g ? ` (${lb.g})` : ''}` : '',
       inhalte: lb ? (info.inh || []).filter(k => lb.k.includes(k)) : [],
       alleInhalte: lb ? lb.k : [],
@@ -3295,7 +3297,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const form = $('.ed-form', el), q = sel => $(sel, el), up = (x, sel) => x && x.closest(sel), lab = sel => up(q(sel), 'label');
     const P = [
       [EX1 ? 'Klasse & Thema' : 'Art, Klasse & Thema', EX1 ? 'Für welche Klasse und welches Thema? Wähle Jahrgangsstufe, Fach und Lernbereich – oder beschreibe ein eigenes Thema.' : 'Was soll entstehen und für wen? Wähle die Art, Jahrgangsstufe, Fach und Lernbereich – oder beschreibe ein eigenes Thema.',
-        [lab('[data-k="art"]'), q('#kiBasis'), up(q('[data-k="jg"]'), '.row'), q('#kiFrei'), lab('#kiLb'), q('#kiLpHint'), q('#kiInh'), lab('[data-k="thema"]'), up(q('[data-k="min"]'), '.row')]],
+        [lab('[data-k="art"]'), q('#kiBasis'), up(q('[data-k="jg"]'), '.row'), q('#kiFrei'), lab('#kiLb'), q('#kiLpHint'), q('#kiInh'), lab('[data-k="thema"]'), up(q('[data-k="min"]'), '.row'), q('#kiPlenum')]],
       ['Aufgaben', EX1 ? 'Wie anspruchsvoll, welche Aufgaben? Lege den Anteil der Anforderungsbereiche fest und wähle die Aufgabenstile.' : 'Wie anspruchsvoll, welche Aufgaben? Lege den Anteil der Schwierigkeitsstufen fest und wähle die Aufgabenstile.',
         [q('#kiAppFix'), q('#kiProj'), q('#kiMix'), q('#kiTypes'), Object.assign(document.createElement('p'), { className: 'ed-hint', id: 'kiWizNo2', textContent: 'Bei einem Lernpfad wählt die KI Erklärungen, Beispiele und Übungen passend zum Thema – hier gibt es nichts einzustellen. Weiter mit Schritt 3.' })]],
       ['Hinweise & Prompt', 'Was soll die KI noch wissen? Ergänze Hinweise und Material. Dann den Prompt erstellen – er wird kopiert – und in deiner KI (z. B. ByLKI oder Claude) einfügen und abschicken.' + (EX1 ? '' : ' Mit hinterlegtem API-Key geht es auch direkt.'),
@@ -3669,6 +3671,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     /** Host merkt sich die Eingaben laufend (probe: Kachel „In Bearbeitung“, auch ohne Prompt) – changed: false = nur Stand/Schritt, ohne Änderung */
     const tellIn = changed => { if (!host.kiInput) return; try { const p = kiPromptInfo(info, L); host.kiInput({ changed: !!changed, art: p.art || info.art || 'lernpfad', info: JSON.parse(JSON.stringify(info)), title: String(info.titel || info.thema || '').trim(), fach: p.fach || '', jg: +info.jg || 0, step: +($('.ki-wpage:not([hidden])', el)?.dataset.wpage || 1) }); } catch (e) { } };
     let parsed = null, lastAtt = {}, fileAtt = {}, tok = 0, matFiles = []; // matFiles: Arbeitsmaterial für Claude (nur mit API-Key, nicht gespeichert)
+    let kiX = { challenge: '', plenum: '' }, kiCh = null; // probe: Challenge für Schnellere und Präsentation fürs Plenum hinter dem Lernpfad
     const opt = (v, t, sel) => `<option value="${esc(v)}"${String(sel) === String(v) ? ' selected' : ''}>${esc(t)}</option>`;
     const EX1 = FORMS_OK.length === 1 && FORMS_OK[0] === 'pruefung'; // nur Prüfungen (eingebettet in probe): Beschriftungen sprechen von der Prüfung
     const SV1 = FORMS_OK.length === 1 && FORMS_OK[0] === 'befragung';
@@ -3702,6 +3705,8 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         ${lookHtml(info.look, T)}
         <div id="kiMat" class="ki-mat"></div>
         <div class="row"><label>Umfang<select data-k="min">${L.UMFANG.map(m => opt(m, m + ' Minuten', info.min)).join('')}</select></label><span></span></div>
+        ${opts.plenum ? `<div id="kiPlenum" class="ki-pl"${info.art && info.art !== 'lernpfad' ? ' hidden' : ''}><label class="ex-ty"><input type="checkbox" data-kpl="1"${info.plenum !== false ? ' checked' : ''}><span><b>Präsentation fürs Plenum und Challenge für Schnellere</b><small>Die KI schreibt zum Lernpfad eine kurze Präsentation für den Einstieg (Wiederholung, „Was erwartet dich heute?“, Zeitplan im Umfang oben, Einführung) und eine Challenge für alle, die früher fertig sind.</small></span></label>
+          ${opts.plenum.kurse?.length ? `<label>Wiederholung aus dem Kurs <span class="help">(optional – die letzte Unterrichtseinheit dort)</span><select data-kplk="1">${opt('', '– kein Kurs: Vorwissen zum Thema –', info.plKurs || '')}${opts.plenum.kurse.map(k => opt(k.id, k.name, info.plKurs)).join('')}</select></label>` : ''}</div>` : ''}
         <div class="ki-btns" id="kiDirRow" hidden><button class="lp-btn" data-direct="ki">⚡ ${W.a} direkt erstellen</button></div>
         <div id="kiLive" class="ki-res"></div>
         <details class="ki-manual" id="kiManual" open><summary>Mit Prompt und Fremd-KI arbeiten</summary>
@@ -3777,6 +3782,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         pj.innerHTML = A.length ? `<label>${EX ? 'App-Aufgaben in der Prüfung <span class="help">(die Schüler arbeiten in der App, bewertet wird nach der Abgabe)</span>' : 'Mit Apps <span class="help">(eine oder mehrere – jede App-Aufgabe öffnet ihre App neben dem Lernpfad, bis „Erledigt“ getippt wird)</span>'}</label><div class="ex-tys">${A.map(a => `<label class="ex-ty"><input type="checkbox" data-kproj="${esc(a.id)}"${info.proj === a.id || (!EX && (info.projs || []).includes(a.id)) ? ' checked' : ''}${a.ready === false ? ' disabled' : ''}><span><b>${a.icon ? esc(a.icon) + ' ' : ''}${esc(EX ? a.name : a.label || `Als ${a.name}-Projekt realisieren`)}</b><small>${esc(a.ready === false ? 'in Vorbereitung' : a.hint || a.beschreibung || '')}</small></span></label>`).join('')}</div>`  + (!EX && opts.appCreate && !opts.kiApp ? `<label class="ex-ty ki-fix"><input type="checkbox" data-kfix="1"${kiSel(info).length === 1 && info.appFix ? ' checked' : ''}${kiSel(info).length === 1 ? '' : ' disabled'}><span><b>App dauerhaft einblenden</b><small>Die App ist das zentrale Werkzeug und steht während der ganzen Bearbeitung neben ${info.art === 'challenge' ? 'der Challenge' : 'dem Lernpfad'} – nur möglich, wenn genau eine App gewählt ist. Ohne Haken öffnen einzelne Aufgaben ihre App, bis „Erledigt“ getippt wird.</small></span></label>` : '') : '';
       }
       $('#kiTypes', el).hidden = info.art !== 'pruefung' && info.art !== 'challenge';
+      const kpl = $('#kiPlenum', el); if (kpl) kpl.hidden = !!info.art && info.art !== 'lernpfad';
       $$('[data-exonly]', el).forEach(x => { x.hidden = info.art !== 'pruefung'; }); // Freitext gibt es nur in Prüfungen
       const inf = /informatik/i.test(info.fsel === '*' ? info.ffrei || '' : info.fsel || ''); $$('[data-inf]', el).forEach(x => { x.hidden = info.art !== 'pruefung' || !inf; }); // JPad nur in Informatik
       kiMoreN();
@@ -3793,11 +3799,14 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         // nur ein Anhang eingefügt? Dann wie eine Anhang-Datei behandeln
         Object.assign(fileAtt, T.readAttachments(src)); $('#kiIn', el).value = ''; res.innerHTML = `<div class="good">✓ ${Object.keys(fileAtt).length} Bild${Object.keys(fileAtt).length === 1 ? '' : 'er'} als Anhang übernommen – jetzt den Text ${EX1 ? 'der Prüfung' : 'des Lernpfads'} einfügen.</div>`; return;
       }
-      parsed = T.parseText(src, { ...env, attachments: lastAtt, files: fileAtt });
+      kiX = opts.plenum ? T.splitExtras(src) : { main: src, challenge: '', plenum: '' };
+      parsed = T.parseText(kiX.main, { ...env, attachments: lastAtt, files: fileAtt });
+      kiCh = null; if (kiX.challenge) { try { const c = T.parseText(kiX.challenge, { ...env, attachments: lastAtt, files: fileAtt }); if (!c.errors.length) kiCh = c.doc; } catch (e) { } }
       const { errors, warnings, stats } = parsed;
       res.innerHTML = (errors.length ? `<div class="bad">✗ ${errors.length} Fehler – bitte korrigieren (oder die KI bitten, es zu korrigieren):</div><ul>${errors.map(e => `<li>Zeile ${e.n}: ${esc(e.m)}</li>`).join('')}</ul>${direct ? '<div class="ki-btns"><button class="lp-btn" data-direct="fix">⚡ Von Claude beheben lassen</button></div>' : ''}` : `<div class="good">✓ Erkannt: „${esc(parsed.doc.title)}“ · ${stats.stations} Station${stats.stations === 1 ? '' : 'en'} · ${stats.blocks} Bausteine · ${stats.tasks} Aufgabe${stats.tasks === 1 ? '' : 'n'}${stats.images ? ` · ${stats.images} Bild${stats.images === 1 ? '' : 'er'}` : ''}</div>`)
         + (warnings.length ? `<div class="warn">Hinweise:</div><ul>${warnings.map(e => `<li>Zeile ${e.n}: ${esc(e.m)}</li>`).join('')}</ul>` : '');
       openB.disabled = !!errors.length;
+      if (!errors.length && (kiX.challenge || kiX.plenum)) res.insertAdjacentHTML('beforeend', `<div class="good">${kiX.plenum ? '✓ Präsentation fürs Plenum dabei' : ''}${kiX.plenum && kiX.challenge ? ' · ' : ''}${kiX.challenge ? (kiCh ? `✓ Challenge für Schnellere „${esc(plain(kiCh.title || ''))}“ dabei` : '⚠ Die Challenge für Schnellere hat Fehler und wird weggelassen') : ''}</div>`);
       // App-Aufgaben, aber keine App gewählt (z. B. Seite zwischendurch neu geladen): nachfragen statt die App stillschweigend wegzulassen
       const Sel = kiSel(info), noApp = b => b.type === 'apptask' && !appIdOf(b.app);
       if (!errors.length && JP && info.art !== 'pruefung' && info.proj !== 'jpad' && Sel.length !== 1 && parsed.doc.stations.some(st => st.blocks.some(noApp))) {
@@ -3856,6 +3865,8 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         const fx = $('[data-kfix]', el); if (fx) { const one = kiSel(info).length === 1; fx.disabled = !one; if (!one) { fx.checked = false; info.appFix = false; } }
         save(); } // höchstens eine Umsetzung
       if (t.dataset.kfix) { info.appFix = t.checked && kiSel(info).length === 1; save(); }
+      if (t.dataset.kpl) { info.plenum = t.checked; save(); }
+      if (t.dataset.kplk) { info.plKurs = t.value; info.vorher = ''; save(); if (t.value && opts.plenum?.vorher) { const k = t.value; Promise.resolve(opts.plenum.vorher(k)).then(v => { if (info.plKurs === k) { info.vorher = v || ''; save(); } }).catch(() => { }); } }
       if (t.dataset.kty != null) { info.types = $$('[data-kty]', el).filter(x => x.checked).map(x => x.dataset.kty); kiMoreN(); save(); }
       if (t.id === 'kiP1' || t.id === 'kiP2') {
         let p1 = +$('#kiP1', el).value, p2 = +$('#kiP2', el).value;
@@ -3913,6 +3924,11 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         if (info.appFix && info.art !== 'pruefung' && kiSel(info).length === 1 && opts.appCreate) { // App dauerhaft einblenden: der Host baut daraus einen Lernpfad mit fester App
           d.stations.forEach(s => s.blocks.forEach(b => { if (b.type === 'apptask') delete b.app; })); delete d.apps; closeDlg(false); opts.appCreate(kiSel(info)[0].id, d); return; }
         if (app && app.id === 'jpad' && opts.jpad?.create) { closeDlg(false); opts.jpad.create(d); return; } // JPad: weiter in JPad (Startcode und Lernpfad nebeneinander); probe-Apps: normaler Lernpfad, die App öffnet sich an ihren Aufgaben
+        if (kiCh || kiX.plenum) { // probe: Challenge für Schnellere und Präsentation fürs Plenum an den Host (er legt sie zum Lernpfad)
+          if (kiCh) { kiCh.form = 'challenge'; if (!plain(kiCh.kicker || '').trim()) kiCh.kicker = esc(pi.kopf); applyLook(kiCh, info.look, info); if (d.meta) kiCh.meta = { ...d.meta }; }
+          let bilder = []; try { const A = { ...fileAtt, ...T.readAttachments(kiX.main) }, want = new Set([...String(kiX.plenum || '').matchAll(/^\s*bild\s*:\s*anhang:\s*(\S+)/gim)].map(m => m[1].toLowerCase()));
+            bilder = Object.entries(A).filter(([n, src]) => want.has(String(n).toLowerCase()) && typeof src === 'string' && /^data:image\//.test(src)).map(([name, src]) => ({ name: String(name).toLowerCase(), src })); } catch (e) { }
+          try { host.kiExtras?.({ challenge: kiCh, plenum: kiX.plenum || '', min: pi.min || 45, bilder }); } catch (e) { } }
         closeDlg(false); openDoc(d); toast(`„${esc(d.title)}“ angelegt – jetzt kannst du alles im Editor anpassen.`);
       }
     });

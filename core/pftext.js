@@ -1244,7 +1244,7 @@ ${info.ask ? '- Schreibe im Kopf die Zeile „Kopfzeile: <Fach> · <Jahrgangsstu
 ${ex || sv ? '' : `- KOPFBILD (Pflicht): Zeichne ein zum Thema passendes Titelbild als SVG und setze es im Kopf ein – im Anhang als „kopf: <svg …>“, im Kopf „Kopfbild: anhang:kopf“ und dazu entweder „Kopfbild-Art: klein“ (ein klares, quadratisches Motiv, viewBox="0 0 200 200", ohne Text) oder „Kopfbild-Art: Hintergrund“ (eine breite, ruhige Szene, viewBox="0 0 1200 400", gedeckte Farben und wenig Details, damit Titel und Untertitel darauf gut lesbar bleiben). Kein Logo, keine Schrift im Bild.
 `}- Innerhalb eines ###-Abschnitts (Aufgabe, Quiz, Lückentext, Zuordnen …) keine Bild-Zeilen und keine Infokästen: Sie beenden den Abschnitt. Bilder und Kästen gehören davor oder dahinter (bei Aufgaben stattdessen „Bild: anhang:name“). Normaler Text nach einem Abschnitt steht nach einer Leerzeile.
 - Im Lückentext ist JEDE [[Lücke]] eine Antwort, die Schüler einsetzen müssen – Arbeitsanweisungen ohne Lücken als normalen Text vor den Abschnitt schreiben.
-${sv ? '' : '\n' + lookRules(info.look, env, info.art)}
+${info.plenum && !ch && !ex && !sv ? plenumExtraRules({ min: info.min, vorher: info.vorher }) : ''}${sv ? '' : '\n' + lookRules(info.look, env, info.art)}
 ${formatHelp({ ...env, appRules: '', withApp: !!appR, withJpad: !!info.jpad, fach: info.fach || '', appLook: info.look?.theme === 'app' && !!info.look?.app }, info.art || 'lernpfad')}`;
 }
 
@@ -1318,4 +1318,84 @@ DAS ORIGINAL („${info.name || 'Datei'}“) – vollständig:
 ${info.text}
 \`\`\`\`` : `
 DAS ORIGINAL: Die Datei „${info.name || 'Datei'}“ lade ich hier im Chat mit hoch. Lies sie vollständig, bevor du beginnst – falls sie fehlt, frag danach.`}`;
+}
+
+/* ================= Plenum: Präsentation für den Einstieg und Challenge für Schnellere =================
+   Ein Lernpfad (neuer Stoff) kann eine Präsentation fürs Plenum mitbringen – im Vorlagen-Format der probe-App „Texte & Folien“ –
+   und eine kurze Challenge für alle, die früher fertig sind. Die KI schreibt beides im selben Codeblock hinter den Lernpfad,
+   getrennt durch die Zeilen „=== CHALLENGE ===“ und „=== PLENUM ===“. */
+const EXTRA_LINE = /^\s*={3,}\s*(CHALLENGE|PLENUM)\s*={3,}\s*$/i;
+const unfence = s => String(s || '').replace(/^\s*`{3,}[\w-]*\s*\n/, '').replace(/\n\s*`{3,}\s*$/, '').trim();
+/** Antwort der KI zerlegen: { main: Lernpfad, challenge: Text | '', plenum: Vorlage | '' } */
+export function splitExtras(src) {
+  const L = String(src || '').replace(/\r/g, '').split('\n'), out = { main: [], challenge: [], plenum: [] }; let cur = 'main';
+  for (const l of L) { const m = l.match(EXTRA_LINE); if (m) { cur = m[1].toLowerCase(); continue; } out[cur].push(l); }
+  const main = out.main.join('\n'), has = out.challenge.length || out.plenum.length;
+  return { main: has ? main.replace(/\n\s*`{3,}\s*$/, '') : main, challenge: unfence(out.challenge.join('\n')), plenum: unfence(out.plenum.join('\n')) };
+}
+/** Kurzfassung einer Einheit für die Wiederholung („Das hatten wir letztes Mal“): Titel, Stationen, Merksätze */
+export function recapOf(doc) {
+  if (!doc) return '';
+  const strip = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+  const st = (doc.stations || []).map(s => strip(s.title)).filter(Boolean);
+  const merk = (doc.stations || []).flatMap(s => (s.blocks || []).filter(b => b.type === 'info' && ['merke', 'regel', 'begriff'].includes(b.kind)).map(b => (b.title ? strip(b.title) + ': ' : '') + strip(b.html))).filter(Boolean);
+  let t = `„${strip(doc.title) || 'ohne Titel'}“${st.length ? ` – Stationen: ${st.join('; ')}` : ''}`;
+  if (merk.length) t += `\nMerksätze daraus: ${merk.join(' | ')}`;
+  return t.slice(0, 1800);
+}
+/** Regeln für die Präsentation fürs Plenum (o: { min, vorher, challenge: Titel der Challenge für Schnellere | true = wird mit erzeugt }) */
+export function plenumRules(o = {}) {
+  const min = +o.min || 45, pl = min >= 60 ? '8–10' : min >= 40 ? '5–8' : '3–5';
+  const ch = o.challenge === true ? 'die Challenge, die du unten mit erzeugst (ihr Titel)' : o.challenge ? `„${o.challenge}“` : '';
+  return `PRÄSENTATION FÜRS PLENUM (Einstieg in die Stunde – die Lehrkraft zeigt sie im Browser am Beamer, die Schüler bekommen sie nicht):
+- Format: Vorlage der probe-App „Texte & Folien“. Kopfzeilen, dann eine Zeile „---“, dann die Folien:
+  art: präsentation
+  titel: <Titel der Stunde>
+  design: klar | nacht | papier | frisch | kontrast   (wähle, was zum Thema passt)
+  ---
+  # <Titel der Stunde> [titel]
+  <Untertitel, z. B. Fach · Jahrgangsstufe>
+  ## <Folientitel> [text]
+  - <Stichpunkt>
+  Notiz: <was die Lehrkraft dazu sagt oder fragt>
+- Jede Folie beginnt mit „## Titel [layout]“ (Titelfolie „# …“). Layouts: [titel], [text], [zwei] (zwei Spalten, getrennt durch eine Zeile „||“), [bildtext] (Bild links, Text rechts), [bild] (großes Bild, Text darunter wird Bildunterschrift), [leer].
+- Bilder nur auf [bildtext] und [bild], als eigene Zeile: „Bild: anhang:<name>“ übernimmt ein Bild aus dem Anhang des Lernpfads (nur Namen, die es dort wirklich gibt – kein neues SVG zeichnen); sonst „Bild: <kurze Bildidee>“, die Lehrkraft setzt dann selbst ein passendes Bild ein.
+- Text: Stichpunkte statt Sätze, höchstens 5 je Folie, je Punkt höchstens etwa 8 Wörter. Im Text gehen **fett** und ==markiert==. Unter JEDE Folie eine Zeile „Notiz: …“ (1–2 Sätze für die Lehrkraft).
+- Reihenfolge (6–9 Folien):
+  1. Titelfolie.
+  2. „Das hatten wir letztes Mal“ – 3–4 Punkte zur Wiederholung${o.vorher ? ` aus der letzten Unterrichtseinheit in diesem Kurs:\n     ${String(o.vorher).replace(/\n/g, '\n     ')}` : ' (das Vorwissen, auf dem der Lernpfad aufbaut)'}. Gern als Fragen an die Klasse, die Antwort in der Notiz.
+  3. „Was erwartet dich heute?“ – 3–4 Ziele der Stunde, aus Sicht der Schüler („Du kannst …“).
+  4. „Unser Zeitplan“ – das Zeitfenster sind ${min} Minuten: zuerst „Plenum (ca. ${pl} min)“, dann die Stationen des Lernpfads mit ihren Minuten (z. B. „Station 1: Titel – 10 min“; zusammen passend ins Zeitfenster), zuletzt „Hefteintrag sichern“${ch ? ` und als letzte Zeile „Schneller fertig? Dann weiter mit der Challenge ${ch}.“` : ''}.
+  5. 1–3 Folien Instruktion zum neuen Stoff: Kernidee, Merksatz oder Begriff, ein anschauliches Beispiel, gern [bildtext] mit einem Bild aus dem Lernpfad. Nicht den ganzen Lernpfad vorwegnehmen.
+  6. „Los geht's!“ – kurzer Arbeitsauftrag (Lernpfad auf dem iPad öffnen, in welcher Sozialform, bis wann).
+- Formeln und Fachbegriffe genau wie im Lernpfad schreiben (Indizes mit _, Hochzahlen mit ^).`;
+}
+/** Zusatz zum Lernpfad-Prompt: Challenge für Schnellere und Präsentation im selben Codeblock (o: { min, vorher }) */
+export function plenumExtraRules(o = {}) {
+  return `
+ZUSÄTZLICH ZUM LERNPFAD – im SELBEN Codeblock direkt hinter dem Lernpfad (nach seinem Anhang), jeweils eingeleitet durch eine eigene Zeile:
+
+=== CHALLENGE ===
+Eine kurze CHALLENGE für alle, die mit dem Lernpfad früher fertig sind: übt nur, was der Lernpfad heute beibringt (keine neuen Inhalte), 2–3 Stationen, etwa 15 Minuten, abwechslungsreiche Aufgaben mit Tipps und Lösungen. Gleiches Textformat wie der Lernpfad, mit eigenem Kopf („# Titel“, „Art: Challenge“, „Kopfzeile: …“) und, falls nötig, eigenem „## Anhang“. Kein Kopfbild nötig.
+
+=== PLENUM ===
+Die Präsentation fürs Plenum nach diesen Regeln:
+${plenumRules({ ...o, challenge: true })}
+`;
+}
+/** Prompt nur für die Präsentation zu einem BESTEHENDEN Lernpfad (o: { text: Lernpfad als Text, min, vorher, challenge, fach, klasse }) */
+export function plenumPrompt(o = {}) {
+  return `Du erstellst eine kurze PRÄSENTATION FÜRS PLENUM zu einem bestehenden Lernpfad der Plattform PathFinder. Die Lehrkraft zeigt sie am Anfang der Stunde im Browser am Beamer: Sie holt die Klasse ab (Wiederholung), zeigt, was heute ansteht, gibt den Zeitplan und führt kurz in den neuen Stoff ein. Danach arbeiten die Schüler den Lernpfad am iPad durch.
+${o.fach ? 'FACH: ' + o.fach + '\n' : ''}${o.klasse ? 'ZIELGRUPPE: ' + o.klasse + '\n' : ''}
+REGELN
+- Den Lernpfad NICHT ändern und keinen neuen erstellen – die Präsentation muss genau zu ihm passen (Stationen, Begriffe, Beispiele, Bilder).
+- Antworte nur mit der Präsentation in EINEM Codeblock: beginne mit vier Backticks und „text“ (\`\`\`\`text), ende mit vier Backticks. Kein Text davor oder danach.
+- Sprache: Deutsch, Schüler werden mit „du“ angesprochen.
+
+${plenumRules(o)}
+
+DER LERNPFAD:
+\`\`\`\`
+${o.text || ''}
+\`\`\`\``;
 }

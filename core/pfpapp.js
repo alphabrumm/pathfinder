@@ -358,7 +358,8 @@ function appServices(el, post, allowMic, store = null) {
   return { tts, mic, file, link, store: stor, destroy() { stopRec(false); sheet?.remove(); if (cur) { cur = null; try { speechSynthesis.cancel(); } catch (e) { } } } };
 }
 
-export function mountApp(el, { html, state = null, readonly = false, exam = false, onState, onEvent, onSolved, onError, onReady, onRoState } = {}) {
+export function mountApp(el, { html, state = null, readonly = false, exam = false, maxState = 0, onState, onEvent, onSolved, onError, onReady, onRoState } = {}) {
+  const maxSt = Math.max(MAX_STATE, +maxState || 0); // größerer Stand nur für Werkzeuge der Lehrkraft (z. B. Präsentation fürs Plenum mit Bildern)
   const ifr = document.createElement('iframe'), url = appUrlOf(html), origin = url ? new URL(url).origin : '*';
   ifr.setAttribute('title', 'App');
   ifr.style.cssText = 'border:0;width:100%;height:100%;display:block;background:#fff';
@@ -377,7 +378,7 @@ export function mountApp(el, { html, state = null, readonly = false, exam = fals
     if (ev.source !== ifr.contentWindow) return; // der Rahmen hat keinen eigenen Ursprung („null“) – erkannt wird er am Fenster
     if (url && ev.origin !== origin) return; // App mit eigener Adresse: nur Meldungen von ihrem Ursprung
     const m = ev.data; if (!m || m.type !== 'probe-app') return;
-    if (m.action === 'ready') { if (!loaded) { loaded = true; onReady?.(); } post({ action: 'load', state: cur.state, readonly: !!cur.readonly, caps: caps(), ...(exam ? { exam: true } : {}) }); return; }
+    if (m.action === 'ready') { if (!loaded) { loaded = true; onReady?.(); } post({ action: 'load', state: cur.state, readonly: !!cur.readonly, caps: caps(), ...(exam ? { exam: true } : {}), ...(maxSt > MAX_STATE ? { maxState: maxSt } : {}) }); return; }
     if (m.action === 'tts') { svc.tts(m); return; }
     if (m.action === 'mic') { svc.mic(m); return; }
     if (m.action === 'store') { svc.store(m); return; }
@@ -385,7 +386,7 @@ export function mountApp(el, { html, state = null, readonly = false, exam = fals
     if (m.action === 'link' && !cur.readonly) { svc.link(m); return; }
     if (m.action === 'checked') { const w = reqs[m.req]; if (w) { delete reqs[m.req]; w({ ok: !!m.ok, score: m.score == null ? (m.ok ? 1 : 0) : Math.max(0, Math.min(1, +m.score || 0)), note: String(m.note ?? '').slice(0, 200) }); } return; }
     if (m.action === 'state') {
-      let st = m.state; try { if (JSON.stringify(st ?? null).length > MAX_STATE) { onError?.('Der Stand der App ist zu groß (über 200 kB) und wird nicht gespeichert.'); return; } } catch (e) { return; }
+      let st = m.state; try { if (JSON.stringify(st ?? null).length > maxSt) { onError?.(`Der Stand der App ist zu groß (über ${Math.round(maxSt / 1000)} kB) und wird nicht gespeichert.`); return; } } catch (e) { return; }
       const sum = m.summary && typeof m.summary === 'object' ? { pct: Math.max(0, Math.min(100, +m.summary.pct || 0)), text: String(m.summary.text ?? '').slice(0, 120) } : null;
       if (m.req && reqs[m.req]) { const w = reqs[m.req]; delete reqs[m.req]; w({ state: st, summary: sum }); }
       if (!cur.readonly) { cur.state = st; onState?.(st, sum); } else if (!m.req) onRoState?.();
@@ -404,7 +405,10 @@ export function mountApp(el, { html, state = null, readonly = false, exam = fals
     /** (v3) Prüfung am geladenen Stand auswerten → { ok, score, note } oder null (keine Antwort) */
     check(t, ms = 3000) { if (!loaded) return Promise.resolve(null); const req = 'c' + Math.random().toString(36).slice(2); return new Promise(ok => { const tm = setTimeout(() => { delete reqs[req]; ok(null); }, ms); reqs[req] = v => { clearTimeout(tm); ok(v); }; post({ action: 'check', req, task: { id: String(t.id), vorlage: String(t.vorlage || ''), pruefung: String(t.pruefung || '') } }); }); },
     /** App-Aufgabe öffnen (v2): Vorlage laden, Prüfung merken */
-    task(t) { if (loaded && !cur.readonly) post({ action: 'task', task: { id: String(t.id), title: String(t.title || ''), vorlage: String(t.vorlage || ''), pruefung: String(t.pruefung || '') } }); },
+    task(t) { if (loaded && !cur.readonly) post({ action: 'task', task: { id: String(t.id), title: String(t.title || ''), vorlage: String(t.vorlage || ''), pruefung: String(t.pruefung || ''),
+      // Werkzeuge der Lehrkraft (z. B. Präsentation fürs Plenum in „Texte & Folien“): Bilder aus dem Lernpfad, gleich präsentieren, Punkte nacheinander
+      ...(Array.isArray(t.bilder) && t.bilder.length ? { bilder: t.bilder.filter(b => b && /^data:image\//.test(String(b.src || ''))).slice(0, 60).map(b => ({ name: String(b.name || '').slice(0, 60), label: String(b.label || b.name || '').slice(0, 80), src: String(b.src) })) } : {}),
+      ...(t.praesentieren ? { praesentieren: true } : {}), ...(t.animiert ? { animiert: true } : {}) } }); },
     get ready() { return loaded; },
     flush(ms = 800) { if (!loaded) return Promise.resolve(null); const req = 'f' + Math.random().toString(36).slice(2); return new Promise(ok => { const t = setTimeout(() => { delete reqs[req]; ok(null); }, ms); reqs[req] = v => { clearTimeout(t); ok(v); }; post({ action: 'flush', req }); }); },
     get state() { return cur.state; },
