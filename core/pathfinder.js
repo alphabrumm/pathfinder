@@ -3650,7 +3650,9 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     if (info.jg == null && info.klasse) { const m = String(info.klasse).match(/\b(5|6|7|8|9|1[0-3])\b/); if (m) info.jg = m[1]; }
     if (info.min == null) { const m = String(info.umfang || '').match(/(\d+)\s*min/i); info.min = m && L.UMFANG.includes(+m[1]) ? +m[1] : 45; }
     if (!Array.isArray(info.inh)) info.inh = [];
-    const save = () => { const p = kiPromptInfo(info, L); info.fach = p.fach; info.klasse = info.jg ? info.jg + '. Klasse' : ''; LS.set(KK, JSON.stringify(info)); };
+    const save = () => { const p = kiPromptInfo(info, L); info.fach = p.fach; info.klasse = info.jg ? info.jg + '. Klasse' : ''; LS.set(KK, JSON.stringify(info)); tellIn(true); };
+    /** Host merkt sich die Eingaben laufend (probe: Kachel „In Bearbeitung“, auch ohne Prompt) – changed: false = nur Stand/Schritt, ohne Änderung */
+    const tellIn = changed => { if (!host.kiInput) return; try { const p = kiPromptInfo(info, L); host.kiInput({ changed: !!changed, art: p.art || info.art || 'lernpfad', info: JSON.parse(JSON.stringify(info)), title: String(info.titel || info.thema || '').trim(), fach: p.fach || '', jg: +info.jg || 0, step: +($('.ki-wpage:not([hidden])', el)?.dataset.wpage || 1) }); } catch (e) { } };
     let parsed = null, lastAtt = {}, fileAtt = {}, tok = 0, matFiles = []; // matFiles: Arbeitsmaterial für Claude (nur mit API-Key, nicht gespeichert)
     const opt = (v, t, sel) => `<option value="${esc(v)}"${String(sel) === String(v) ? ' selected' : ''}>${esc(t)}</option>`;
     const EX1 = FORMS_OK.length === 1 && FORMS_OK[0] === 'pruefung'; // nur Prüfungen (eingebettet in probe): Beschriftungen sprechen von der Prüfung
@@ -3698,7 +3700,8 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         </details>
       </div>`;
     const goto = kiWizard(el, EX1); // Assistent in vier Schritten
-    if (pre.step) setTimeout(() => goto(pre.step), 0); // fortsetzen: gleich bei „Antwort einfügen“
+    if (pre.step) setTimeout(() => goto(pre.step), 0); // fortsetzen: gleich bei „Antwort einfügen“ (bzw. beim gemerkten Schritt)
+    setTimeout(() => tellIn(false), 20); // Host kennt die Eingaben ab dem Öffnen (auch wenn nichts geändert wird)
     const res = $('#kiRes', el), openB = $('#kiOpen', el);
     /** Host merkt sich den KI-Auftrag, sobald der Prompt erstellt ist (probe: Kachel „wartet auf die KI-Antwort“ – geht beim Abmelden nicht verloren) */
     const told = (p, prompt) => { try { host.kiStarted?.({ art: p.art, info: JSON.parse(JSON.stringify(info)), title: String(info.titel || info.thema || '').trim(), fach: p.fach || '', jg: +info.jg || 0, lb: info.lb || '', prompt }); } catch (e) { } };
@@ -3851,6 +3854,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     el.addEventListener('change', e => { if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox') onInput(e); });
     el.addEventListener('click', async e => {
       const t = e.target.closest('button'); if (!t) return;
+      setTimeout(() => tellIn(false), 0); // z. B. Schritt gewechselt: Host kennt den aktuellen Schritt
       if (t.dataset.x) { closeDlg(false); return; }
       if (t.dataset.api) { apiSettings(refreshApi); return; }
       if (t.dataset.nobasis) { kiBasis = null; drawBasis(); return; }
