@@ -1361,7 +1361,7 @@ export function plenumRules(o = {}) {
   ## Schneller fertig?
   - <Titel der Challenge>
 - „Wo sind wir stehen geblieben?“: 2–3 Stichpunkte${o.vorher ? ` aus der letzten Unterrichtseinheit in diesem Kurs:\n    ${String(o.vorher).replace(/\n/g, '\n    ')}` : ' zum Vorwissen, auf dem der Lernpfad aufbaut'}.
-- „Das erwartet dich heute“: 2–5 Stichpunkte zum neuen Lernstoff, aus Sicht der Schüler, konkret (Begriffe, Formeln, Fragen der Stunde).
+- „Das erwartet dich heute“: 2–4 Stichpunkte in Worten: Was lernen die Schüler heute, was können sie danach (z. B. „Du findest heraus, wovon die Geschwindigkeitsänderung abhängt“). NICHT die Stationen aufzählen und möglichst ohne Formeln.
 - „Ablauf“: Zeitfenster ${min} Minuten. Erste Zeile „${pl} | Plenum“, dann je Station des Lernpfads eine Zeile mit Minuten und kurzem Titel (z. B. „12 | Station 1: Stoß messen“), zum Schluss „3 | Hefteintrag sichern“. Die Minuten ergeben zusammen genau ${min}. Keine Uhrzeiten – die rechnet probe beim Öffnen aus.
 - „Schneller fertig?“: ${ch ? `eine Zeile mit ${ch}` : 'weglassen, wenn es keine Challenge gibt'}.
 - Kurze Stichpunkte (höchstens etwa 7 Wörter), keine ganzen Sätze, keine Bilder. Formeln wie im Lernpfad (Indizes mit _, Hochzahlen mit ^).`;
