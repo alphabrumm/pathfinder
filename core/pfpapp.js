@@ -558,12 +558,13 @@ export const pappPlugin = {
         const ev = evs.find(e => e.name === b.event), task = !!(b.vorlage || b.pruefung);
         const hint = b.event ? `Die App${A ? '' : ' links'} prüft: ${esc(ev?.text || b.event)}${+b.count > 1 ? ` (${+b.count}×)` : ''}.`
           : task ? (b.pruefung ? 'Öffne die Aufgabe in der App – die App prüft deine Lösung.' : 'Öffne die Aufgabe in der App.') : '⚙ → Ereignis der App wählen oder Vorlage/Prüfung eintragen';
-        const buttons = (task || A) && !x.prog.solved[b.id] ? `<button class="lp-btn" data-run="open">▶ ${A ? `${esc(A.name)} öffnen` : 'In der App öffnen'}</button>` : '';
+        const buttons = !(task || A) ? '' : !x.prog.solved[b.id] ? `<button class="lp-btn" data-run="open">▶ ${A ? `${esc(A.name)} öffnen` : 'In der App öffnen'}</button>`
+          : A ? `<button class="lp-btn alt" data-run="view" title="Die App mit deinen Eintragungen wieder öffnen">👁 ${esc(A.name)} ansehen</button>` : ''; // gelöst: App mit dem Stand des Kindes öffnen, ohne die Vorlage neu zu laden
         let h = x.taskCard(b, { hint, buttons, whereHtml: A ? appTag(A.icon, A.name) : appTag(x.host.icon, x.host.name) });
         if (task && x.E()) h = h.replace(/<\/div>$/, `<pre class="pa-vorlage">${b.vorlage ? 'Vorlage:\n' + esc(b.vorlage.length > 400 ? b.vorlage.slice(0, 400) + ' …' : b.vorlage) : ''}${b.pruefung ? `${b.vorlage ? '\n' : ''}Prüfung: ${esc(b.pruefung)}` : ''}</pre></div>`);
         return h;
       },
-      run(a, b, x) { if (a === 'open') x.host.task ? x.host.task(b) : x.toast('Die App ist hier nicht verbunden.'); },
+      run(a, b, x) { if (a === 'open' || a === 'view') x.host.task ? x.host.task(b, { view: a === 'view' }) : x.toast('Die App ist hier nicht verbunden.'); }, // view: nur ansehen (gelöste Aufgabe), Vorlage nicht neu laden
       exportAs: b => ({ type: 'task', id: b.id, title: b.title, html: b.html || '' }),
       form: [
         { k: 'title', l: 'Titel', t: 'text' },

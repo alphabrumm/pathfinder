@@ -4386,7 +4386,9 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     let M; try { M = await loadRW(); } catch (e) { toast('Der Rechenweg konnte nicht geladen werden.'); return; }
     if (!prog.rw) prog.rw = {}; if (solvedView && progReal) { progReal.rw = progReal.rw || {}; if (!prog.rw[id] && progReal.rw[id]) prog.rw[id] = progReal.rw[id]; } // Vorschau „gelöst“: Rechenweg bleibt benutzbar, notiert wird im echten Vorschau-Stand
     const mark = () => { const n = $(`.blk[data-id="${id}"] [data-rwn]`, lp), k = prog.rw[id]?.lines?.length || 0; if (n) n.textContent = k ? `(${k})` : ''; };
-    const api = M.openRechenweg({ dock: scroller, theme: lp, view: cf.view, guide: cf.guide, title: plain(b.title), text: plain(b.html), cfg: cf.cfg, state: prog.rw[id] || null, readonly: !!(PLAYER && opts.readonly),
+    const pos = { was: null }; // Seite der App neben dem Lernpfad (Host: appSide()) – Rechenweg liegt dann über dem Lernpfad; geht die App zu, nimmt er ihren Platz ein
+    const where = () => { const sd = opts.host?.appSide?.(); if (sd === 'links' || sd === 'rechts') { pos.was = sd; return { cover: true }; } return { side: pos.was || 'rechts' }; };
+    const api = M.openRechenweg({ dock: scroller, theme: lp, where, view: cf.view, guide: cf.guide, title: plain(b.title), text: plain(b.html), cfg: cf.cfg, state: prog.rw[id] || null, readonly: !!(PLAYER && opts.readonly),
       onChange: s => { prog.rw[id] = s; if (solvedView && progReal) progReal.rw[id] = s; mark(); clearTimeout(rwT); rwT = setTimeout(() => { if (PLAYER) progSave(); else prevSave(); }, 400); },
       onResult: v => { const inp = $(`.blk[data-id="${id}"] [data-ans]`, lp); if (!inp) return; const fr = inp.closest('[data-fracans]');
         if (fr) { const z = fr.querySelector('[data-fz]'), n = fr.querySelector('[data-fd]'); if (z.disabled) return; const s = String(v), i = s.indexOf('/'); z.value = i < 0 ? s : s.slice(0, i); n.value = i < 0 ? '' : s.slice(i + 1); inp.value = s; return; }
