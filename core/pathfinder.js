@@ -744,6 +744,20 @@ export function startPathFinder(opts = {}) {
   const trailEl = () => lp.classList.contains('nb-side') ? null : $('.lp-trail, .pf-skin.editing .trail', lp); // Leiste oben (verdeckt den Anfang einer Station); seitlich: keine
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => { const off = lp.clientWidth > 0 && lp.clientWidth < 560; if (off !== lp.classList.contains('deko-off')) lp.classList.toggle('deko-off', off);
     const side = nbSide(); if (side !== lp.classList.contains('nb-side')) { lp.classList.toggle('nb-side', side); requestAnimationFrame(() => stopIntoView($('#stops a.cur', lp))); } }).observe(lp); // Deko-Streifen nur, wenn Platz ist (z. B. nicht neben einer App)
+  /* Breite ändert sich (App daneben geöffnet/geschlossen, Griff verschoben, iPad gedreht): der Text bricht neu um – die Stelle, an der man gerade arbeitet,
+     bleibt auf derselben Höhe (Anker: zuletzt angetippter Baustein, sonst der oberste sichtbare). Safari kennt kein Scroll-Anchoring, daher von Hand. */
+  if (typeof ResizeObserver === 'function') {
+    let anc = null, ancOff = 0, tapT = 0, fixing = 0, w0 = 0, sT = 0;
+    const top0 = () => scroller.getBoundingClientRect().top;
+    const remember = el => { if (el?.isConnected) { anc = el; ancOff = el.getBoundingClientRect().top - top0(); } };
+    const topEl = () => { const t = top0(), H = scroller.clientHeight; let over = null; for (const e of lp.querySelectorAll('.blk, .lp-sh')) { const r = e.getBoundingClientRect(); if (!r.height || r.bottom <= t + 8) continue; if (r.top >= t - 4 && r.top < t + H * .6) return e; over = over || e; } return over; }; // erster Baustein, der oben im Bild beginnt
+    lp.addEventListener('pointerdown', e => { const b = e.target.closest('.blk, .lp-sh'); if (b) { remember(b); tapT = Date.now(); } }, true);
+    scroller.addEventListener('scroll', () => { if (fixing) return; clearTimeout(sT); sT = setTimeout(() => { if (!fixing && Date.now() - tapT > 1500) remember(topEl()); }, 120); }, { passive: true });
+    new ResizeObserver(() => { const w = scroller.clientWidth; if (!w || w === w0) return; const first = !w0; w0 = w; if (first || !anc?.isConnected) return;
+      const a = anc, off = ancOff, until = Date.now() + 900; fixing++; // einige Frames lang nachführen (Umbruch, Formeln, Bilder, Stationsleiste oben/seitlich)
+      const step = () => { if (!a.isConnected) { fixing--; return; } const d = a.getBoundingClientRect().top - top0() - off; if (Math.abs(d) > 1) scroller.scrollTop += d; if (Date.now() < until) requestAnimationFrame(step); else { fixing--; remember(a); } };
+      requestAnimationFrame(step); }).observe(scroller);
+  }
   function applyDesign() {
     const D = doc.design, p = PALETTES[D.pal] || PALETTES[0], ownF = D.font === 'eigen' && WOFF2_RE.test(D.fontFile?.src || ''), st = lp.style;
     const f = ownF ? { d: `"PF Eigen", ${FONTS.schlicht.d}`, w: D.fontFile.w || 400, ls: '0' } : FONTS[D.font] || FONTS.pixel;
