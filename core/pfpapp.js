@@ -410,7 +410,7 @@ export function mountApp(el, { html, state = null, readonly = false, exam = fals
       ...(Array.isArray(t.bilder) && t.bilder.length ? { bilder: t.bilder.filter(b => b && /^data:image\//.test(String(b.src || ''))).slice(0, 60).map(b => ({ name: String(b.name || '').slice(0, 60), label: String(b.label || b.name || '').slice(0, 80), src: String(b.src) })) } : {}),
       ...(t.praesentieren ? { praesentieren: true } : {}), ...(t.animiert ? { animiert: true } : {}),
       // Plenumstafel: Kurs, Fach, Design (standard | zeitung | album) und die Schriften des PathFinder-Themes als data:-Adressen
-      ...(t.tafel && typeof t.tafel === 'object' ? { tafel: { kurs: String(t.tafel.kurs || '').slice(0, 60), fach: String(t.tafel.fach || '').slice(0, 60), design: ['standard', 'zeitung', 'album'].includes(t.tafel.design) ? t.tafel.design : 'standard',
+      ...(t.tafel && typeof t.tafel === 'object' ? { tafel: { kurs: String(t.tafel.kurs || '').slice(0, 60), fach: String(t.tafel.fach || '').slice(0, 60), design: /^[a-z]{2,12}$/.test(String(t.tafel.design || '')) ? t.tafel.design : 'album',
         fonts: Object.fromEntries(Object.entries(t.tafel.fonts || {}).filter(([k, v]) => /^[a-z]{1,20}$/.test(k) && /^data:font\/|^data:application\/(x-)?font/.test(String(v))).slice(0, 4)) } } : {}) } }); },
     get ready() { return loaded; },
     flush(ms = 800) { if (!loaded) return Promise.resolve(null); const req = 'f' + Math.random().toString(36).slice(2); return new Promise(ok => { const t = setTimeout(() => { delete reqs[req]; ok(null); }, ms); reqs[req] = v => { clearTimeout(t); ok(v); }; post({ action: 'flush', req }); }); },
