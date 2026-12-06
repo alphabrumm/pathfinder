@@ -822,7 +822,8 @@ export function startPathFinder(opts = {}) {
     if (doc.form === 'challenge') { const x = xpNow(), mx = xpMax() || 1; h += `<div class="lp-hud"><span>⚡ ${x} XP</span><span class="bar"><i style="width:${Math.round(100 * x / mx)}%"></i></span><span>von ${mx}</span></div>`; }
     (PG ? PG[pageNo] : doc.stations.map(s => ({ s, blocks: s.blocks, first: true, last: true }))).forEach(sg => {
       const s = sg.s, si = doc.stations.indexOf(s);
-      h += `<section class="lp-station${s.id === curSid ? ' cur' : ''}${sg.first ? '' : ' lp-cont'}" id="st-${s.id}" data-sid="${s.id}">` + (sg.first ? dekoImg(s.deko, ' st') : '');
+      const dkS = side => !NOLEARN() && ((sg.first && s.deko?.src && (s.deko.side === 'links') === (side === 'l')) || (sg.blocks || []).some(b => b.deko?.src && (b.deko.side === 'links') === (side === 'l') && (E() || !b.hide))); // Deko-Streifen dieser Station (seitliche Themes: Platz nur hier)
+      h += `<section class="lp-station${s.id === curSid ? ' cur' : ''}${sg.first ? '' : ' lp-cont'}${dkS('l') ? ' dk-l' : ''}${dkS('r') ? ' dk-r' : ''}" id="st-${s.id}" data-sid="${s.id}">` + (sg.first ? dekoImg(s.deko, ' st') : '');
       h += `<div class="lp-sh"><span class="lp-nr">${esc(s.nr || si + 1)}</span><div style="flex:1;min-width:0">${ce('$st.sub', s.sub, 'Untertitel der Station', { tag: 'small' })}${ce('$st.title', s.title, 'Titel der Station', { tag: 'h2', anim: s.anim, key: 'st:' + s.id })}</div>`
         + `<span class="ed-station-tools"><button data-sact="cfg" title="Station einstellen">⚙</button><button data-sact="up" title="Station nach oben">↑</button><button data-sact="down" title="Station nach unten">↓</button><button data-sact="del" title="Station löschen">🗑</button></span></div>`;
       let open = false, stepHidden = false;
