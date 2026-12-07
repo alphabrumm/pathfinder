@@ -4971,6 +4971,15 @@ ${SC}
     get answers() { return prog.ans; },
     examProtocol: () => examProtocol(),
     examPdf: async name => examPdf(name, await examCode(name)),
+    /** Mappe am Ende der Lerneinheit (probe Play): Rechenwege (nur wenn etwas notiert ist) und Nachweis/Zertifikat als PDF-Bytes */
+    mappeTeile: async (name = '') => {
+      const out = {};
+      try { const T = rwTasks(); if (!NOLEARN() && T.some(({ b }) => prog.rw?.[b.id]?.lines?.length || prog.rw?.[b.id]?.geg?.length)) { const M = await loadRW();
+        out.rw = await M.heftPdf({ title: plain(doc.title), sub: plain(doc.kicker), items: T.map(({ b, st }) => ({ title: plain(b.title), station: plain(st.title), html: b.html || '', state: prog.rw?.[b.id] || null, solved: !!prog.solved?.[b.id] })) }); } } catch (e) { console.error(e); }
+      try { if (!EXAMF() && !SURVEYF() && doc.cert?.on !== false && certReady() && String(name).trim()) out.cert = new Uint8Array(await (await certPdf(certData(String(name).trim()))).arrayBuffer()); } catch (e) { console.error(e); }
+      return out;
+    },
+    get certName() { return LS.get(`${opts.storage || 'pathfinder'}.certname`) || ''; },
     examStart: () => examStart(),
     setSubmitted: (v = true) => { doc.exam = { ...(doc.exam || {}), submitted: !!v }; render(); },
     /** App-Fenster (JPad …): aktuellen Stand holen bzw. schließen, z. B. vor der automatischen Abgabe */
