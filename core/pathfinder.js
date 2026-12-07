@@ -121,6 +121,9 @@ export const LEVEL_THEME = {
 export const SIDE_THEMES = { notiz: { c: NOTIZ_THEME, n: 'Notizbuch', font: 'hand', prog: 'Dein Fortschritt' }, zeitung: { c: ZEITUNG_THEME, n: 'Zeitung', font: 'elegant', prog: 'Gelesen' },
   chat: { c: CHAT_THEME, n: 'Chat', font: 'schlicht', prog: 'Erledigt' }, album: { c: ALBUM_THEME, n: 'Stickeralbum', font: 'hand', prog: 'Dein Album' },
   forscher: { c: FORSCHER_THEME, n: 'Forscherheft', font: 'hand', prog: 'Protokoll' }, karte: { c: KARTE_THEME, n: 'Schatzkarte', font: 'hand', prog: 'Dein Weg' }, level: { c: LEVEL_THEME, n: 'Level-Auswahl', font: 'schlicht', prog: 'Fortschritt' } };
+/** Sichtbarkeit des Kopf-Musters, wenn die Lehrkraft sie nicht selbst eingestellt hat: im Stickeralbum deutlich zurückhaltender (Regler bei etwa 20 %) */
+const PAT_OP_THEME = { album: 0.5 };
+const patOp = D => D.patOpacity ?? PAT_OP_THEME[D.theme] ?? 1;
 const GRID_KINDS = { formel: 'formel', diagramm: 'diagramm', lesen: 'lesen', 'ausfüllen': 'fill', fill: 'fill', tabelle: 'fill', 'kopf-hack': 'quiz', quiz: 'quiz' };
 const FONTS = {
   pixel: { n: 'Pixel', d: '"Pixelify Sans", "Courier New", monospace', w: 700, ls: '0' },
@@ -772,7 +775,7 @@ export function startPathFinder(opts = {}) {
     st.setProperty('--font-display', f.d); st.setProperty('--display-weight', f.w); st.setProperty('--display-ls', f.ls); st.setProperty('--fz', fz);
     lp.dataset.shape = doc.design.shape; lp.dataset.form = doc.form;
     lp.dataset.divider = doc.design.divider || 'linie'; if (doc.design.divColor) st.setProperty('--div', doc.design.divColor); else st.removeProperty('--div');
-    const pat = doc.design.pattern || 'punkte', k = doc.design.patDensity || 1, op = doc.design.patOpacity ?? 1;
+    const pat = doc.design.pattern || 'punkte', k = doc.design.patDensity || 1, op = patOp(doc.design);
     const a = (x) => +(x * op).toFixed(3), sz = n => `${Math.round(n / k)}px ${Math.round(n / k)}px`;
     if (pat === 'punkte') { st.setProperty('--hero-pat', `radial-gradient(rgba(255,255,255,${a(.3)}) 2px, transparent 2px)`); st.setProperty('--hero-pat-size', sz(16)); }
     else if (pat === 'raster') { st.setProperty('--hero-pat', `linear-gradient(rgba(255,255,255,${a(.3)}) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,${a(.3)}) 1px, transparent 1px)`); st.setProperty('--hero-pat-size', sz(22)); }
@@ -2638,7 +2641,7 @@ ${SIDE_HELP[d.theme] ? `<span class="help">${SIDE_HELP[d.theme]} Ist der Lernpfa
         </fieldset>
         <fieldset><legend>Kopf</legend>
         <label>Muster im Hintergrund</label><div class="ed-pat">${PATTERNS.map(([v, n, t]) => `<button data-pat="${esc(v)}" title="${esc(t)}" aria-pressed="${v === pat}">${esc(n)}</button>`).join('')}<input type="text" id="patIn" maxlength="2" placeholder="eigenes" value="${custom ? esc(pat) : ''}" aria-label="eigenes Zeichen oder Emoji"></div>
-        ${pat !== 'keins' ? `<div class="row"><label>Dichte<input type="range" id="patK" min="0.5" max="2" step="0.1" value="${d.patDensity || 1}"><span class="help">weiter ← → dichter</span></label><label>Sichtbarkeit<input type="range" id="patO" min="0.15" max="2" step="0.05" value="${d.patOpacity ?? 1}"><span class="help">durchsichtiger ← → kräftiger</span></label></div>` : ''}
+        ${pat !== 'keins' ? `<div class="row"><label>Dichte<input type="range" id="patK" min="0.5" max="2" step="0.1" value="${d.patDensity || 1}"><span class="help">weiter ← → dichter</span></label><label>Sichtbarkeit<input type="range" id="patO" min="0.15" max="2" step="0.05" value="${patOp(d)}"><span class="help">durchsichtiger ← → kräftiger</span></label></div>` : ''}
         ${(() => { const hack = d.theme === 'grid' || d.theme === 'lumi', nl = heroNoLogo() && !hack; // ohne App-Logo: „kein Bild“ statt „App-Logo“
           return seg('hero', [...(nl ? [] : [['logo', d.theme === 'grid' ? 'Pixel-Totenkopf' : d.theme === 'lumi' ? 'Eule Lumi' : 'App-Logo']]), ['bild', 'eigenes Bild'], ['gross', 'großes Bild rechts'], ['hintergrund', 'Bild als Hintergrund'], ['keins', 'kein Bild']], nl && d.hero === 'logo' ? 'keins' : d.hero); })()}
         ${d.hero !== 'logo' && d.hero !== 'keins' ? `<div class="imgprev">${d.heroImg ? `<img src="${d.heroImg}" alt="">` : ''}<label class="take" style="display:inline-flex;align-items:center;cursor:pointer">🖼 ${d.heroImg ? 'Anderes Bild' : 'Bild/GIF wählen'}<input type="file" accept="image/*" id="heroFile" hidden></label></div>` : ''}
