@@ -833,7 +833,7 @@ export function startPathFinder(opts = {}) {
       lp.classList.toggle('deko-r', dk('r')); lp.classList.toggle('deko-l', dk('l')); lp.classList.toggle('deko-off', lp.clientWidth > 0 && lp.clientWidth < 560); } // Deko-Streifen neben dem Inhalt; zu schmal → ausblenden
     gridNo = null; if (d.theme === 'grid') { gridNo = new Map(); let n = 0; for (const st of doc.stations) for (const b of st.blocks) if (isCheck(b)) gridNo.set(b.id, ++n); }
     h += `<main class="lp-main">`;
-    if (doc.form === 'challenge') { const x = xpNow(), mx = xpMax() || 1; h += `<div class="lp-hud"><span>⚡ ${x} XP</span><span class="bar"><i style="width:${Math.round(100 * x / mx)}%"></i></span><span>von ${mx}</span></div>`; }
+    if (doc.form === 'challenge') { const x = xpNow(), mx = xpMax() || 1; h += `<div class="lp-hud" title="Volle XP für den ersten richtigen Versuch ohne Tipp. Falsche Versuche (−15 %, −15 %, −20 %) und Tipps (je −5 %) kosten etwas – die Hälfte bleibt immer, wenn du die Aufgabe löst."><span>⚡ ${x} XP</span><span class="bar"><i style="width:${Math.round(100 * x / mx)}%"></i></span><span>von ${mx}</span></div>`; }
     (PG ? PG[pageNo] : doc.stations.map(s => ({ s, blocks: s.blocks, first: true, last: true }))).forEach(sg => {
       const s = sg.s, si = doc.stations.indexOf(s);
       const dkS = side => !NOLEARN() && ((sg.first && s.deko?.src && (s.deko.side === 'links') === (side === 'l')) || (sg.blocks || []).some(b => b.deko?.src && (b.deko.side === 'links') === (side === 'l') && (E() || !b.hide))); // Deko-Streifen dieser Station (seitliche Themes: Platz nur hier)
@@ -1067,7 +1067,7 @@ export function startPathFinder(opts = {}) {
     const n = gridNo?.get(b.id); inner = dekoImg(b.deko) + inner;
     if (E() && b.hide) { cls += ' pf-off'; inner = `<span class="pf-eye" title="Ausgeblendet – für Schüler nicht sichtbar" aria-label="ausgeblendet">${EYE_OFF}</span>` + inner; }
     if (!n) return `<div class="blk ${cls}" data-id="${b.id}">${E() ? tools(b) : ''}${ptsTag(b)}${inner}</div>`;
-    const t = gridTag(b), row = `<div class="lp-tagrow"><span class="lp-tag">#${n} · ${esc(t.l)}</span>${t.where ? `<span class="where">${esc(t.where)}</span>` : ''}${b.xp && doc.form === 'challenge' ? `<span class="txp">${+b.xp} XP</span>` : ''}</div>`;
+    const t = gridTag(b), row = `<div class="lp-tagrow"><span class="lp-tag">#${n} · ${esc(t.l)}</span>${t.where ? `<span class="where">${esc(t.where)}</span>` : ''}${b.xp && doc.form === 'challenge' ? `<span class="txp" title="${esc(xpTitle(b))}">${xpTxt(b)} XP</span>` : ''}</div>`;
     inner = inner.replace(/<div class="lp-card[^"]*"[^>]*>/, m => m + row);
     return `<div class="blk ${cls}" data-id="${b.id}" data-kc="${esc(t.k)}">${E() ? tools(b) : ''}${ptsTag(b)}${inner}</div>`;
   };
@@ -1075,7 +1075,10 @@ export function startPathFinder(opts = {}) {
   /** Musterlösung für die Lehrkraft lesbar: Zeilen untereinander, Formeln zwischen $…$ bzw. $$…$$ gesetzt */
   const solHtml = s => String(s || '').split('\n').map(l => txH(l)).join('<br>');
   const imgHtml = (src, cap, size) => src ? `<figure class="lp-img${size === 'gross' ? ' lp-img-gross' : ''}"${size === 'klein' ? ' style="max-width:45%"' : ''}><img src="${src}" alt="">${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>` : '';
-  const xpTag = b => doc.form === 'challenge' && b.xp ? `<span class="xp">+${b.xp} XP</span>` : '';
+  const xpTxt = b => { const v = E() ? +b.xp : xpOf(b); return v < +b.xp ? `${v}/${+b.xp}` : `${+b.xp}`; };
+  const xpTitle = b => { if (E()) return 'XP für die gelöste Aufgabe: je falschem Versuch −15 %, −15 %, −20 %, je Tipp −5 % – mindestens die Hälfte'; const t = Math.min(3, +prog.tries?.[b.id] || 0), n = tipsOf(b.id); return t || n ? `${[t ? `${t} falsche${t === 1 ? 'r' : ''} Versuch${t === 1 ? '' : 'e'}` : '', n ? `${n} Tipp${n === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ')} – mindestens die Hälfte bleibt` : 'Volle XP beim ersten richtigen Versuch ohne Tipps'; };
+  const xpRefresh = id => { const r = findBlock(id); if (!r || doc.form !== 'challenge' || !r.b.xp) return; $$(`.blk[data-id="${id}"] .xp, .blk[data-id="${id}"] .txp`, lp).forEach(t => { t.textContent = (t.classList.contains('xp') ? '+' : '') + xpTxt(r.b) + ' XP'; t.title = xpTitle(r.b); }); };
+  const xpTag = b => doc.form === 'challenge' && b.xp ? `<span class="xp" title="${esc(xpTitle(b))}">+${xpTxt(b)} XP</span>` : '';
   /** Kennzeichen einer probe-App: ihr Symbol und Name, sonst flaches graues Puzzle und „App“ (wie appTag in pfpapp.js) */
   const appTag = (icon, name) => { const n = String(name || '').trim() || 'App', ic = String(icon || '').trim();
     return `${ic && ic !== '🧩' ? `<span class="pa-ic">${esc(ic.slice(0, 8))}</span>` : '<svg class="pa-puz" viewBox="0 0 24 24" width="1.05em" height="1.05em" aria-hidden="true"><path fill="currentColor" d="M10 2.5a2.5 2.5 0 0 1 2.5 2.5v1H16a1 1 0 0 1 1 1v3.5h1a2.5 2.5 0 0 1 0 5h-1V19a1 1 0 0 1-1 1h-3.5v-1a2.5 2.5 0 0 0-5 0v1H4a1 1 0 0 1-1-1v-3.5h1a2.5 2.5 0 0 0 0-5H3V7a1 1 0 0 1 1-1h3.5V5A2.5 2.5 0 0 1 10 2.5z"/></svg>'} <span class="pa-nm" title="${esc(n)}">${esc(n.length > 22 ? n.slice(0, 21) + '…' : n)}</span>`; };
@@ -1768,7 +1771,14 @@ export function startPathFinder(opts = {}) {
   function certReady() { const all = allChecks(), n = all.filter(id => prog.solved[id]).length; if (doc.cert.need === 'immer') return true; if (doc.cert.need === 'pct') return n >= Math.ceil(all.length * doc.cert.pct / 100); return n === all.length; }
   const xpBlocks = () => doc.stations.flatMap(s => s.blocks.filter(isCheck));
   const xpMax = () => xpBlocks().reduce((a, b) => a + (+b.xp || 0), 0);
-  const xpNow = () => xpBlocks().filter(b => prog.solved[b.id]).reduce((a, b) => a + (+b.xp || 0), 0);
+  /* XP in Challenges: je falschem Versuch −15 %, −15 %, −20 % (danach nichts mehr), je geöffnetem Tipp −5 %; wer sich mit der Aufgabe beschäftigt und sie löst, bekommt mindestens 50 %. Ungelöst: 0 */
+  const XP_TRY = [0, .15, .3, .5];
+  const tipsOf = id => Object.keys(prog.tips || {}).filter(k => k.startsWith(id + ':')).length;
+  const xpFactor = id => Math.max(.5, 1 - XP_TRY[Math.min(3, +prog.tries?.[id] || 0)] - .05 * tipsOf(id));
+  const xpOf = b => Math.round((+b.xp || 0) * xpFactor(b.id));
+  const xpNow = () => xpBlocks().filter(b => prog.solved[b.id]).reduce((a, b) => a + xpOf(b), 0);
+  /** falscher Versuch (nur solange die Aufgabe nicht gelöst ist) */
+  const miss = id => { if (!prog.solved[id] && !E()) prog.tries[id] = (prog.tries[id] || 0) + 1; };
   const markSel = () => { $$('.blk', lp).forEach(e => e.classList.toggle('sel', e.dataset.id === selId)); aiPick(); };
   const normAns = s => String(s).trim().toLowerCase().replace(/\s+/g, '').replace(',', '.');
   /** Antwort prüfen: Text ohne Groß/Klein und Leerzeichen, Zahlen auch mit Komma und kleinen Rundungsunterschieden */
@@ -1798,6 +1808,8 @@ export function startPathFinder(opts = {}) {
 
   /* Vorschau einer Befragung: Antworten im Speicher halten (gehen erst an probe) */
   lp.addEventListener('change', ev => {
+    const gp = ev.target.closest?.('[data-gap]'); // Lücke verlassen und falsch: ein Versuch
+    if (gp && !E() && !EXAM() && gp.value.trim() !== '') { const id = gp.closest('.blk')?.dataset.id, r = id && findBlock(id); if (r && !prog.solved[id]) { const vals = $$('[data-gap]', gp.closest('.blk')).map(e => e.value); if (!isGapOk(r.b, +gp.dataset.n, gp.value, vals)) { miss(id); xpRefresh(id); } } return; }
     const hi = ev.target.closest?.('[data-handin]');
     if (hi) { document.documentElement.removeAttribute('data-pf-camera'); const f = hi.files?.[0]; hi.value = ''; if (f && EXAM() && !EXAM_DONE()) handTake(hi.closest('.blk').dataset.id, f); return; }
     const x = ev.target.closest?.('[data-svy]'); if (!x || E()) return; const r = findBlock(x.dataset.svy); if (!r) return; const b = r.b;
@@ -1894,7 +1906,7 @@ export function startPathFinder(opts = {}) {
     const opt = t.closest('[data-opt]');
     if (EXAM_DONE() && t.closest('.lp-exam')) return;
     if (opt && EXAM()) { const id = opt.closest('.blk').dataset.id, r = findBlock(id), [qi, i] = opt.dataset.opt.split('.').map(Number), k = r.b.qs[qi].opts[i].k, a = ansOf(id); if (a[qi] === k) delete a[qi]; else a[qi] = k; render(); examChanged(id); return; }
-    if (opt) { const id = opt.closest('.blk').dataset.id, r = findBlock(id), [qi, i] = opt.dataset.opt.split('.').map(Number); const st = prog.quiz[id] || (prog.quiz[id] = {}); st[qi] = i; if (r.b.qs.every((q, k) => q.opts[st[k]]?.ok)) solve(id); else render(); return; }
+    if (opt) { const id = opt.closest('.blk').dataset.id, r = findBlock(id), [qi, i] = opt.dataset.opt.split('.').map(Number); const st = prog.quiz[id] || (prog.quiz[id] = {}); if (!r.b.qs[qi].opts[i]?.ok && st[qi] !== i) miss(id); st[qi] = i; if (r.b.qs.every((q, k) => q.opts[st[k]]?.ok)) solve(id); else render(); return; }
     const xv = t.closest('[data-xvar]'); if (xv) { expSelect(xv.closest('.blk').dataset.id, xv.dataset.xvar); return; }
     if (Date.now() - dragEnd < 400 && t.closest('[data-chip], [data-gchip], [data-schip], [data-sput], [data-ochip], [data-oput]')) return;
     const mw = t.closest('[data-mw]');
@@ -1919,6 +1931,7 @@ export function startPathFinder(opts = {}) {
     if (d.dataset.tip != null) {
       if (d.dataset.lock && !solvedView) { d.open = false; return; } // gesperrt (z. B. per Tastatur geöffnet)
       const k = id + ':' + d.dataset.tip; if (prog.tips[k] == null) prog.tips[k] = Date.now(); // erste Öffnung zählt
+      xpRefresh(id);
       tipGate(); if (PLAYER) progSave(); else prevSave();
     }
     if (d.dataset.sol) prog.sol[id] = 1;
@@ -1949,7 +1962,7 @@ export function startPathFinder(opts = {}) {
     const r = findBlock(id), got = prog.quiz[id] || (prog.quiz[id] = {});
     for (const k in got) if (got[k] === chip) delete got[k];
     got[slot] = chip;
-    if (r.b.pairs.every((_, i) => got[i] === i)) solve(id); else render();
+    if (r.b.pairs.every((_, i) => got[i] === i)) solve(id); else { if (r.b.pairs.every((_, i) => got[i] != null)) miss(id); render(); }
   }
   function placeGap(id, slot, word) {
     const rx = findBlock(id); if (rx?.b.type === 'widget') { expPlace(rx.b, slot, word); return; }
@@ -1975,7 +1988,7 @@ export function startPathFinder(opts = {}) {
   function solve(id, keepFocus) {
     if (PLAYER && opts.readonly) return;
     prog.solved[id] = true;
-    const r = findBlock(id); if (doc.form === 'challenge' && r?.b.xp) toast(`⚡ +${r.b.xp} XP`);
+    const r = findBlock(id); if (doc.form === 'challenge' && r?.b.xp) toast(`⚡ +${xpOf(r.b)} XP`);
     if (keepFocus) { const s = scroller.scrollTop; const a = document.activeElement, n = a?.dataset?.n; render(); scroller.scrollTop = s; if (n != null) { const e = $(`.blk[data-id="${id}"] [data-n="${n}"]`, lp); e?.focus(); e && (e.selectionStart = e.value.length); } }
     else render();
   }
@@ -4437,24 +4450,24 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     if (a === 'answer') {
       const inp = $(`.blk[data-id="${id}"] [data-ans]`, lp), v = inp?.value || '';
       const okA = isAnswer(b.answer, v); prog.quiz[id] = { v, ok: okA };
-      if (okA) solve(id); else { prog.tries[id] = (prog.tries[id] || 0) + 1; render(); }
+      if (okA) solve(id); else { miss(id); render(); }
     }
     if (a === 'copy') { if (host.copyCode) host.copyCode(b); else { navigator.clipboard?.writeText(b.code || '').then(() => toast('⧉ kopiert'), () => toast('Kopieren nicht möglich')); } }
     if (a === 'markcheck') {
       const P = markParse(b.html), got = prog.quiz[id] || {}, sel = Object.keys(got).filter(k => got[k]).map(Number);
       const wrong = sel.filter(k => !P.targets.has(k)).length, miss = [...P.targets].filter(k => !got[k]).length; prog.quiz[id + ':chk'] = 1;
-      if (!wrong && !miss) solve(id); else { prog.tries[id] = (prog.tries[id] || 0) + 1; render(); toast(`Noch nicht ganz: ${[wrong ? `${wrong} falsch markiert` : '', miss ? `${miss} ${miss === 1 ? 'Wort fehlt' : 'Wörter fehlen'} noch` : ''].filter(Boolean).join(', ')}.`); }
+      if (!wrong && !miss) solve(id); else { miss(id); render(); toast(`Noch nicht ganz: ${[wrong ? `${wrong} falsch markiert` : '', miss ? `${miss} ${miss === 1 ? 'Wort fehlt' : 'Wörter fehlen'} noch` : ''].filter(Boolean).join(', ')}.`); }
     }
     if (a === 'sortcheck') {
       const { I } = sortSides(b), got = prog.quiz[id] || {}; prog.quiz[id + ':chk'] = 1;
-      if (I.every(x => got[x.k] === x.g)) solve(id); else { prog.tries[id] = (prog.tries[id] || 0) + 1; render(); toast(I.some(x => got[x.k] == null) ? 'Erst alle Begriffe einsortieren.' : 'Noch nicht alles richtig – rote Begriffe nochmal ansehen.'); }
+      if (I.every(x => got[x.k] === x.g)) solve(id); else { miss(id); render(); toast(I.some(x => got[x.k] == null) ? 'Erst alle Begriffe einsortieren.' : 'Noch nicht alles richtig – rote Begriffe nochmal ansehen.'); }
     }
     if (a === 'ordercheck') {
       const pool = orderPool(b), byK = Object.fromEntries(pool.map(x => [x.k, x])), seq = seqOf(b, false), T = seq.map(k => ordText(byK[k]?.t)).join('\u0001'); prog.quiz[id + ':chk'] = 1;
       if (seq.length === pool.length && [b.items || [], ...(b.alts || [])].some(s => s.map(ordText).join('\u0001') === T)) solve(id);
-      else { prog.tries[id] = (prog.tries[id] || 0) + 1; render(); toast(seq.length < pool.length ? 'Erst alle Teile anordnen.' : 'Noch nicht richtig – rote Teile stehen an der falschen Stelle.'); }
+      else { miss(id); render(); toast(seq.length < pool.length ? 'Erst alle Teile anordnen.' : 'Noch nicht richtig – rote Teile stehen an der falschen Stelle.'); }
     }
-    if (a === 'gapcheck') { prog.quiz[id + ':chk'] = 1; const n = [...(b.html || '').matchAll(/\[\[(.+?)\]\]/g)].length, got = prog.quiz[id] || {}; let all = true; for (let i = 0; i < n; i++) if (got[i] == null || !isGapOk(b, i, got[i], got)) all = false; if (all) solve(id); else { render(); toast('Noch nicht alles richtig – rote Lücken nochmal ansehen.'); } }
+    if (a === 'gapcheck') { prog.quiz[id + ':chk'] = 1; const n = [...(b.html || '').matchAll(/\[\[(.+?)\]\]/g)].length, got = prog.quiz[id] || {}; let all = true; for (let i = 0; i < n; i++) if (got[i] == null || !isGapOk(b, i, got[i], got)) all = false; if (all) solve(id); else { miss(id); render(); toast('Noch nicht alles richtig – rote Lücken nochmal ansehen.'); } }
     if (a === 'download') { if (!b.data) { toast('Noch keine Datei – ⚙'); return; } const bin = atob(b.data), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); const url = URL.createObjectURL(new Blob([u8])); const l = document.createElement('a'); l.href = url; l.download = b.name || 'datei'; document.body.appendChild(l); l.click(); setTimeout(() => { URL.revokeObjectURL(url); l.remove(); }, 3000); }
     if (host.runFile && a.startsWith('file:')) host.runFile(a.slice(5), b);
   }
