@@ -483,7 +483,8 @@ export function startPathFinder(opts = {}) {
   const NOLEARN = () => EXAMF() || SURVEYF();
   const svy = {}; // Antworten in der Vorschau einer Befragung (nur im Speicher)
   const EXAM = () => EXAMF() && !E();
-  const EXAM_DONE = () => EXAMF() && !!doc.exam?.submitted; // nach der Abgabe: Antworten nur noch ansehen
+  let examSol = false; // Editor: „✓ Lösung“ einer Prüfung – alles richtig ausgefüllt, nur ansehen
+  const EXAM_DONE = () => EXAMF() && (!!doc.exam?.submitted || examSol); // nach der Abgabe (bzw. in der Lösung): Antworten nur noch ansehen
   // stabile Schlüssel für Antwortoptionen und Zuordnungskarten: Antworten bleiben gültig, auch wenn gemischt wird
   const keyOf = () => uid() + uid().slice(0, 3);
   function migrate(d) {
@@ -879,7 +880,7 @@ export function startPathFinder(opts = {}) {
       h += `</section>`;
     });
     if (E()) h += `<button class="ed-add-station" data-act="addStation">＋ Neue Station</button>`;
-    if (lastPage && EXAMF()) h += examFootHtml();
+    if (lastPage && EXAMF() && !examSol) h += examFootHtml();
     else if (lastPage && SURVEYF()) h += surveyFootHtml();
     if (lastPage && !EXAMF() && !SURVEYF() && !doc.skin) h += rwHeftHtml(); // Rechenwege fürs Heft (nur wenn es Rechenweg-Aufgaben gibt)
     if (lastPage && !EXAMF() && !SURVEYF() && (doc.cert.on || E())) h += certHtml();
@@ -889,7 +890,7 @@ export function startPathFinder(opts = {}) {
     lp.innerHTML = h;
     runAnims();
     xDrawAll(); wPlace();
-    { const sb = $('#modeSeg [data-mode="solved"]'); if (sb) sb.hidden = EXAMF(); }
+    { const sb = $('#modeSeg [data-mode="solved"]'); if (sb) { const t = EXAMF() ? '✓ Lösung' : '✓ Gelöst'; if (sb.textContent !== t) sb.textContent = t; sb.title = EXAMF() ? 'Lösung: die Prüfung so, wie die Schüler sie sehen – alle Aufgaben richtig ausgefüllt, Erwartungen und Musterlösungen dazu (nur ansehen)' : 'Gelöste Vorschau: alle Aufgaben richtig gelöst, Sperren offen – zum schnellen Durchsehen'; } }
     if (PLAYER) progSave(); else prevSave();
     scroller.scrollTop = sc;
     if (selId && !findBlock(selId)) selId = null;
@@ -1126,7 +1127,7 @@ export function startPathFinder(opts = {}) {
   }
   function blockHtml(b) {
     if (SURVEY_T.has(b.type)) return wrap(b, surveyCard(b));
-    if (EXAM() && CORE_CHECK.has(b.type)) return examBlockHtml(b);
+    if (EXAM() && CORE_CHECK.has(b.type)) { const h = examBlockHtml(b), box = examSol ? solBox(b) : ''; return box ? h.replace(/<\/div><\/div>$/, box + '</div></div>') : h; }
     if (b.type === 'essay') return wrap(b, essayEdit(b));
     if (b.type === 'app') return wrap(b, appEdit(b));
     if (b.type === 'task' && EXAMF() && E() && !b.answer) return wrap(b, taskCard(b, { hint: 'In der Prüfung: <b>freie Antwort</b>, die du bewertest. Für automatische Bewertung ⚙ → Ergebnis eintragen.' }));
@@ -4596,6 +4597,33 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     }
     return P;
   }
+  /** Prüfung: alle Antworten richtig eintragen (wie die Schüler sie geben würden) – für „✓ Lösung“ im Editor */
+  function examSolvedProg() {
+    const P = freshProg(), first = a => String(a || '').split('|')[0].trim();
+    for (const st of doc.stations) { P.visited[st.id] = 1; for (const b of st.blocks) {
+      if (b.hide) continue;
+      if (b.type === 'quiz') P.ans[b.id] = Object.fromEntries((b.qs || []).map((q, qi) => { for (const o of q.opts) o.k = o.k || keyOf(); return [qi, (q.opts.find(o => o.ok) || {}).k]; }).filter(x => x[1]));
+      else if (b.type === 'gap') P.ans[b.id] = Object.fromEntries([...String(b.html || '').matchAll(/\[\[(.+?)\]\]/g)].map((m, i) => [i, first(m[1])]));
+      else if (b.type === 'match') { matchSides(b); P.ans[b.id] = Object.fromEntries((b.pairs || []).map(p => [p.kb, p.ka])); }
+      else if (b.type === 'mark') P.ans[b.id] = Object.fromEntries([...markParse(b.html).targets].map(k => [k, 1]));
+      else if (b.type === 'sort') P.ans[b.id] = Object.fromEntries(sortSides(b).I.map(x => [x.k, x.g]));
+      else if (b.type === 'order') P.ans[b.id] = (b.items || []).map((_, i) => 'o' + i);
+      else if (b.type === 'task' && (b.answer || b.short)) P.ans[b.id] = first(b.answer);
+      else if (b.type === 'app' && String(b.solution || '').trim()) P.ans[b.id] = { files: [{ name: startFiles(b)[0]?.name || ({ jpad: 'Hauptprogramm', qpad: 'Abfrage' }[b.app || 'jpad'] || 'Programm'), text: b.solution }], ed: true, at: Date.now() };
+    } }
+    return P;
+  }
+  /** „✓ Lösung“ einer Prüfung: Erwartungshorizont, Musterlösung bzw. Prüfung der App unter der Aufgabe (offene und App-Aufgaben) */
+  function solBox(b) {
+    const R = (b.rubric || []).filter(r => String(r.t || '').trim()), rows = [];
+    if (R.length) rows.push(`<ul class="lp-solr">${R.map(r => `<li>${esc(plain(r.t))} <span class="help">(${String(r.p).replace('.', ',')} P)</span></li>`).join('')}</ul>`);
+    if (b.type === 'apptask' && String(b.pruefung || '').trim()) rows.push(`<div><span class="help">Prüfung der App (wertet probe nach der Abgabe aus):</span><pre class="lp-app-out">${esc(b.pruefung)}</pre></div>`);
+    const sol = String(b.solution || '').trim();
+    if (sol && ['essay', 'task', 'apptask', 'app'].includes(b.type)) rows.push(b.type === 'app' ? `<div><span class="help">Musterlösung:</span><pre class="lp-app-out">${esc(sol)}</pre></div>` : `<div class="lp-mtext">${mdLite(sol)}</div>`);
+    if (b.type === 'task' && !b.answer && !b.short && !sol && !R.length) rows.push('<div class="help">Keine Musterlösung hinterlegt.</div>');
+    if ((b.type === 'essay' || b.type === 'apptask') && !rows.length) rows.push('<div class="help">Kein Erwartungshorizont hinterlegt.</div>');
+    return rows.length ? `<div class="lp-solbox"><b>✓ Lösung</b>${rows.join('')}</div>` : '';
+  }
   /** Einen Baustein im Fortschritt P richtig lösen */
   function solveInto(P, b) {
     const first = a => String(a || '').split('|')[0].trim();
@@ -4677,8 +4705,8 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const fromEdit = mode === 'edit' && m !== 'edit', tBid = fromEdit && selId && findBlock(selId) ? selId : null;
     const aBid = fromEdit && !tBid && anchor && findBlock(anchor.id) ? anchor.id : null; // nichts ausgewählt: dort weiter, wo du gerade stehst
     const tSid = tBid ? findBlock(tBid).st.id : aBid ? findBlock(aBid).st.id : curSid;
-    if (m === 'solved') { if (!solvedView) progReal = prog; prog = solvedProg(upto); solvedView = true; m = 'preview'; }
-    else if (solvedView) { prog = progReal || freshProg(); progReal = null; solvedView = false; }
+    if (m === 'solved') { if (!solvedView) progReal = prog; prog = EXAMF() ? examSolvedProg() : solvedProg(upto); solvedView = true; examSol = EXAMF(); m = 'preview'; }
+    else if (solvedView) { prog = progReal || freshProg(); progReal = null; solvedView = false; examSol = false; }
     mode = m; selId = null; closePop();
     modeBtns();
     if (m === 'preview') { prog.visited[curSid] = 1; animDone.clear(); panelBack = panelOpen; hidePanel(); }
@@ -4688,10 +4716,10 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     render();
     if (tBid) jumpToBlock(tBid, tSid); else toAnchor(anchor);
     if (prep && (tBid || nPrep)) { toast(tBid ? (nPrep ? '▶ Vorschau bei deinem Baustein – alles davor ist als erledigt markiert, der Baustein selbst ist frisch.' : '▶ Vorschau bei deinem Baustein – frisch zum Ausprobieren.') : '▶ Vorschau an dieser Stelle – alles davor ist als erledigt markiert.', 4500); return; }
-    toast(solvedView ? (solvedTo(upto) + ' – richtig gelöst, Sperren dort offen. Dein Vorschau-Fortschritt bleibt erhalten.') : m === 'preview' ? (EXAMF() ? '▶ Vorschau – so sehen es die Schüler, ohne Rückmeldung. „Abgeben“ zeigt eine probe-Auswertung.' : '▶ Vorschau – so sehen es die Schüler. Dein Fortschritt bleibt auch nach dem Neuladen; zurücksetzen über ⋯') : RO ? (EXAMF() ? '👁 Mit Lösungen' : '👁 Ansicht') : '✎ Bearbeiten');
+    toast(examSol ? '✓ Lösung – so sehen es die Schüler, alle Aufgaben richtig ausgefüllt (nur ansehen). Darunter Erwartungen und Musterlösungen.' : solvedView ? (solvedTo(upto) + ' – richtig gelöst, Sperren dort offen. Dein Vorschau-Fortschritt bleibt erhalten.') : m === 'preview' ? (EXAMF() ? '▶ Vorschau – so sehen es die Schüler, ohne Rückmeldung. „Abgeben“ zeigt eine probe-Auswertung.' : '▶ Vorschau – so sehen es die Schüler. Dein Fortschritt bleibt auch nach dem Neuladen; zurücksetzen über ⋯') : RO ? (EXAMF() ? '👁 Mit Lösungen' : '👁 Ansicht') : '✎ Bearbeiten');
   }
   if (!PLAYER) {
-  $('#modeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.mode === 'solved') { e.stopPropagation(); askSolved(b); } else setMode(b.dataset.mode); });
+  $('#modeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.mode === 'solved') { e.stopPropagation(); if (EXAMF()) setMode('solved'); else askSolved(b); } else setMode(b.dataset.mode); });
   if ($('#modeSeg') && !$('#modeSeg [data-mode="solved"]')) { const sb = document.createElement('button'); sb.dataset.mode = 'solved'; sb.setAttribute('aria-pressed', 'false'); sb.title = 'Gelöste Vorschau: alle Aufgaben richtig gelöst, Sperren offen – zum schnellen Durchsehen'; sb.textContent = '✓ Gelöst'; $('#modeSeg').appendChild(sb); }
   $('#bUndo').onclick = undo; $('#bRedo').onclick = redo;
   const setSingle = v => { single = v; const b = $('#bSingle'); if (b) { b.classList.toggle('on', single); b.setAttribute('aria-pressed', String(single)); } document.querySelectorAll('#viewSeg button').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.view === 'one') === single))); render(); scroller.scrollTop = 0; };

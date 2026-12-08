@@ -279,7 +279,8 @@ foto: data:image/png;base64,iVBORw0KGgo…
 ## App-Aufgaben (probe-Apps)
 
 In Prüfungen sind auch **App-Aufgaben** mit probe-Apps möglich – nur mit Apps, die einen **Prüfungsmodus** haben
-(eingebaut: Zellaufbau, Textwerkstatt, Quellen-Werkbank, Mathe-Skillbox; eigene Apps nach dem probe-Check). Die App öffnet sich
+(eingebaut: Zellaufbau, Textwerkstatt, Quellen-Werkbank, Mathe-Skillbox, Chemie-Toolbox, Texte & Folien, Inspector Music;
+für Informatik FlowPad, QPad, HyperPad und wEOS; eigene Apps nach dem probe-Check). Die App öffnet sich
 bildschirmfüllend mit „‹ Zurück zur Prüfung“ und zeigt in der Prüfung keine Rückmeldung.
 
 ````text
@@ -299,6 +300,26 @@ Punkte: 2
   bleibt bei der Lehrkraft und darf Lösungen enthalten. Die Formate stehen im Steckbrief der App (probe → Unterricht → probe-Apps);
   wählt man im KI-Dialog von probe die App, stehen sie im Prompt.
 - Keine `Ereignis:`-, `Tipp:`-, `Lösung:`- oder `XP:`-Zeilen; optional `Erwartung: Teilaspekt (Punkte)` für eine Bewertung von Hand.
+- Die Lehrkraft sieht die Prüfung im Editor mit **„✓ Lösung“** (neben „Vorschau“) so, wie die Schüler sie sehen – alle Aufgaben richtig
+  ausgefüllt, darunter Erwartungen, Musterlösungen und die `Prüfung:` der App-Aufgaben.
+
+**Informatik-Apps (eigene Adresse, Prüfungsmodus):** `Prüfung:` hat jeweils eine oder mehrere Bedingungen, verbunden mit „ && “ –
+Teilpunkte = Anteil erfüllter Bedingungen.
+
+- **FlowPad** (`App: flowpad`, Tabellenkalkulation und Datenflussdiagramme). Vorlage: `Tabelle: Name`, die Tabelle ab A1 als Zeilen
+  „| Kopf | Kopf |“ bzw. „| Wert | 0,9 | |“ (leere Zellen leer lassen) und/oder einzelne Zellen „B6: 10%“, optional
+  „Format: B2:B4 eur; B6 pct“ (eur, pct, d1, d2, int), „Stil: A1:E1 kopf; B6 eingabe“, „Breite: A 110“, „Bearbeitbar: D2:E4“; dazu
+  „Zelle: D2“, „Modus: formel | diagramm“, „Diagramm: leer“ (Diagramm bauen) oder „Diagramm: =Formel“ (fertiges Diagramm zum Lesen).
+  Prüfung: „D2: =B2*C2“ – D2 rechnet wie die Musterformel (Formel oder Diagramm; mit vielen Testwerten, jede gleichwertige Formel zählt,
+  abgetippte Ergebnisse nicht); „(formel)“ dahinter: nur die Formel in der Zelle, „(diagramm)“: nur ein Diagramm in Schulnotation.
+  Beispiel: `Prüfung: D2: =B2*C2 (formel) && E2: =D2-D2*B6 (diagramm)`
+- **QPad** (`App: qpad`, SQL). Vorlage: erste Zeile „Datenbank: name“ (pausenkiosk, chinook, terra, world1, schule1, benutzer_buch oder
+  „leer“), danach optional SQL als Anfang (nie die Lösung). Prüfung: eine SELECT-Abfrage (die zuletzt ausgeführte Abfrage muss dasselbe
+  Ergebnis liefern; Zeilenreihenfolge nur mit order by), „daten: SELECT … [=> Wert]“ (für insert/update/delete/create), „muss: Wort“.
+- **HyperPad** (`App: hyperpad`, HTML/CSS). Vorlage: Startdateien, je Datei eine Zeile „--- index.html“ bzw. „--- style.css“ und ihr
+  Inhalt (nur Gerüst). Prüfung: „element: ul > li >= 3“, „text: …“, „stil: h1 color = darkred“, „link: seite2.html“, „datei: style.css“, „fehlerfrei“.
+- **wEOS** (`App: weos`, EOS). Vorlage: Startprogramm (nie die Lösung). Prüfung: „fehlerfrei“, „objekte: KREIS >= 3“,
+  „objekt: RECHTECK füllfarbe = rot, breite = 100“, „variable: n = 5“, „code: wiederhole“.
 
 ## Bewertung in probe
 
