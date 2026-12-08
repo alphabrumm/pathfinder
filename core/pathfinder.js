@@ -4440,7 +4440,17 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       guide: own.guide || all.guide || 'halb', cfg: { geg: own.geg || [], ges: own.ges || [], start: own.start || '', formeln: own.formeln || [], nur: !!own.nur, fach: fachText, jg, groessen: own.groessen || all.groessen || [], angaben: own.angaben || all.angaben || '', umrechnen: own.umrechnen || all.umrechnen || '', term: own.term || '', ziel: own.ziel || '', reihe: own.reihe || '' } };
   }
   /** Aufgaben mit Rechenweg in Reihenfolge: [{ b, st }] */
-  function rwTasks() { const out = []; for (const st of doc.stations) for (const b of st.blocks) if (!b.hide && b.type !== 'page' && rwSetup(b)) out.push({ b, st }); return out; }
+  /** Aufgaben mit Rechenweg in Reihenfolge: [{ b, st, state }] – das Werkzeug an Rechenaufgaben und App-Aufgaben der probe-App „Rechenweg“
+   *  (deren Blätter hält die Plattform: host.rwState(b) liefert das Blatt, null = noch leer, undefined = keine Rechenweg-App) */
+  function rwTasks() {
+    const out = []; for (const st of doc.stations) for (const b of st.blocks) {
+      if (b.hide || b.type === 'page') continue;
+      if (b.type === 'apptask') { let x; try { x = host.rwState?.(b); } catch (e) { } if (x !== undefined) out.push({ b, st, state: x || null }); continue; }
+      if (rwSetup(b)) out.push({ b, st, state: prog.rw?.[b.id] || null });
+    }
+    return out;
+  }
+  const rwItems = T => T.map(({ b, st, state }) => ({ title: plain(b.title), station: plain(st.title), html: b.html || '', state, solved: !!prog.solved?.[b.id] }));
   function rwHeftHtml() {
     if (NOLEARN()) return ''; const T = rwTasks(), fT = [doc.meta?.fach, opts.fach, doc.kicker].filter(Boolean).join(' '); if (!T.length && !(E() && (!fT.trim() || RW_MINT.test(fT)))) return ''; // im Editor als Hinweis nur in MINT-Fächern (oder ohne Fach)
     const ico = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>';
@@ -4451,8 +4461,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const T = rwTasks(); if (!T.length) { toast('Hier gibt es keine Rechenweg-Aufgaben.'); return; }
     toast('PDF wird erstellt …', 1600);
     try {
-      const items = T.map(({ b, st }) => ({ title: plain(b.title), station: plain(st.title), html: b.html || '', state: prog.rw?.[b.id] || null, solved: !!prog.solved?.[b.id] }));
-      const u8 = await M.heftPdf({ title: plain(doc.title), sub: plain(doc.kicker), items });
+      const u8 = await M.heftPdf({ title: plain(doc.title), sub: plain(doc.kicker), items: rwItems(T) });
       download(new Blob([u8], { type: 'application/pdf' }), (plain(doc.title) || 'Rechenwege').replace(/[^\wäöüÄÖÜß -]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) + '-Rechenwege.pdf');
     } catch (e) { console.error(e); toast('Das PDF konnte nicht erstellt werden.'); }
   }
@@ -5035,8 +5044,8 @@ ${SC}
     /** Mappe am Ende der Lerneinheit (probe Play): Rechenwege (nur wenn etwas notiert ist) und Nachweis/Zertifikat als PDF-Bytes */
     mappeTeile: async (name = '') => {
       const out = {};
-      try { const T = rwTasks(); if (!NOLEARN() && T.some(({ b }) => prog.rw?.[b.id]?.lines?.length || prog.rw?.[b.id]?.geg?.length)) { const M = await loadRW();
-        out.rw = await M.heftPdf({ title: plain(doc.title), sub: plain(doc.kicker), items: T.map(({ b, st }) => ({ title: plain(b.title), station: plain(st.title), html: b.html || '', state: prog.rw?.[b.id] || null, solved: !!prog.solved?.[b.id] })) }); } } catch (e) { console.error(e); }
+      try { const T = rwTasks(); if (!NOLEARN() && T.some(({ state }) => state?.lines?.length || state?.geg?.length)) { const M = await loadRW();
+        out.rw = await M.heftPdf({ title: plain(doc.title), sub: plain(doc.kicker), items: rwItems(T) }); } } catch (e) { console.error(e); }
       try { if (!EXAMF() && !SURVEYF() && doc.cert?.on !== false && certReady() && String(name).trim()) out.cert = new Uint8Array(await (await certPdf(certData(String(name).trim()))).arrayBuffer()); } catch (e) { console.error(e); }
       return out;
     },
