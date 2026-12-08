@@ -65,9 +65,9 @@ export const RW_CSS = `
 
 .rw-ldel { color: var(--rink2); } .rw-ldel .rw-ic { width: 16px; height: 16px; }
 .rw-shint { font-size: 13px; color: var(--rink2); margin: 0 2px 6px; }
-.rw-fv { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; } .rw-fv > span { position: relative; font: italic 600 12.5px "Times New Roman", Times, serif; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; border: 1.2px solid var(--rline); color: var(--rink2); }
+.rw-fv { display: inline-flex; align-items: center; gap: 9px; margin-left: 8px; } .rw-fv > span { position: relative; font: italic 600 14px "Times New Roman", Times, serif; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; border: 1.2px solid var(--rline); color: var(--rink2); }
 .rw-fv > span :is(span, i, b) { border: 0 !important; background: none !important; padding: 0; margin: 0; } /* Symbol selbst ohne eigenen Rahmen */
-.rw-fv > span.g { border: 1.2px solid #0e7490; color: #0e7490; background: color-mix(in srgb, #0e7490 12%, transparent); } .rw-fv > span.s { border: 1.2px dashed #b45309; color: #b45309; background: color-mix(in srgb, #b45309 12%, transparent); margin-left: 4px; }
+.rw-fv > span.g { border: 1.2px solid #0e7490; color: #0e7490; background: color-mix(in srgb, #0e7490 12%, transparent); } .rw-fv > span.s { border: 1.2px dashed #b45309; color: #b45309; background: color-mix(in srgb, #b45309 12%, transparent); margin-left: 6px; }
 .rw-fv > span.g::after, .rw-fv > span.s::after { position: absolute; top: -6px; right: -6px; width: 12px; height: 12px; border-radius: 50%; font: 700 9px/12px system-ui, sans-serif; text-align: center; color: #fff; font-style: normal; }
 .rw-fv > span.g::after { content: "✓"; background: #16a34a; } .rw-fv > span.s::after { content: "?"; background: #b45309; }
 .rw-chip.fo.fit { border-color: var(--rgood); box-shadow: 0 0 0 2px color-mix(in srgb, var(--rgood) 35%, transparent); }
