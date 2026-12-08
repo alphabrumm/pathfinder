@@ -211,6 +211,8 @@ b.pf-op { font-weight: 700; }
 .editing .only-preview { display: none; }
 .lp:not(.editing) .only-edit { display: none; }
 .ed-hint { font-size: .82em; color: var(--ink-2); background: var(--surface-2); border-radius: 8px; padding: 4px 8px; margin-top: 6px; }
+.ed-hint.ki-nach { font-size: .9em; padding: 10px 12px; border-left: 4px solid var(--accent, #6d5bd0); line-height: 1.45; }
+.ki-nopt { display: grid; gap: 2px; margin-top: 8px; } .ki-nopt .ck { display: flex; gap: 8px; align-items: center; font-weight: 500; }
 .ed-hint b { color: var(--ink); }
 .single-station .lp-station:not(.cur) { display: none; }
 

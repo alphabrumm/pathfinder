@@ -883,8 +883,8 @@ ${vis}
 - Grafik (nur wenn es zum Thema passt): Zeichenfläche 800 × 600; Hintergrund „Sprite himmel = new Sprite(400, 300, SpriteLibrary.Background, 2); himmel.setAsBackgroundImage();“; eigene Figuren als „class Vogel extends Sprite“ mit „super(x, y, SpriteLibrary.Bird, 0);“, Methoden scale(…), move(dx, dy), setImageIndex(…), getCenterX(); Pause mit SystemTools.pause(Millisekunden).
 - Einrückung mit 3 Leerzeichen; kurze Kommentare mit //.`;
 }
-/** vorausgewählte Aufgabenstile (Lösungsschritte nur, wenn das Thema Rechenwege hat) */
-export const EXAM_STYLES_DEFAULT = ['quiz', 'gapbank', 'gap', 'match', 'short', 'essay'];
+/** vorausgewählte Aufgabenstile; Handschrift gehört in jedem Fach dazu (nur Prüfungen), Lösungsschritte in Mathematik und Physik (setzt der KI-Dialog dazu) */
+export const EXAM_STYLES_DEFAULT = ['quiz', 'gapbank', 'gap', 'match', 'short', 'essay', 'hand'];
 
 /* ---------- Anleitung für die KI ---------- */
 /** Formatbeschreibung; art = 'pruefung' / 'lernpfad' / 'challenge' lässt die Befragungs-Bausteine weg, 'befragung' oder leer nimmt sie auf */
@@ -1127,6 +1127,16 @@ diagramm: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 160">
 foto: data:image/png;base64,iVBORw0KGgo…
 ${extra.length ? '\nZUSÄTZLICH IN DIESER APP:\n' + extra.join('\n\n') + '\n' : ''}${env.appRules ? '\n' + env.appRules.replace(/\s*$/, '\n') : ''}`;
 }
+/** Nachholprüfung: die bisherige Prüfung als Vorlage für eine neue, gleichwertige Fassung (Optionen aus dem KI-Dialog) */
+function nachBlock(info) {
+  if (!info.nach?.trim()) return '';
+  const o = info.nachOpt || {}, L = ['dieselben Themen, Lernziele und Fachbegriffe'];
+  if (o.arten !== false) L.push('dieselben Aufgabenarten in derselben Reihenfolge');
+  if (o.punkte !== false) L.push('dieselben Punkte je Aufgabe und derselbe Umfang (Gesamtpunkte, Bearbeitungszeit)');
+  if (o.schwer !== false) L.push('derselbe Schwierigkeitsgrad – nicht leichter, nicht schwerer');
+  if (o.ops !== false) L.push('dieselben Operatoren in den Arbeitsaufträgen');
+  return `NACHHOLPRÜFUNG – unten steht die bisherige Prüfung „${info.nachTitle || 'Prüfung'}“ mit Lösungen und Punkten. Schreibe eine NEUE, gleichwertige Prüfung für Schüler, die die erste verpasst haben. Gleich bleiben: ${L.join('; ')}.${o.neu !== false ? ' Neu sein müssen Zahlen, Beispiele, Kontexte und Formulierungen: Keine Aufgabe darf aus der alten Prüfung abgeschrieben oder nur leicht umformuliert sein; auch die Lösungen müssen sich unterscheiden.' : ''}\n<<<\n${info.nach.trim()}\n>>>\n`;
+}
 export function promptFor(info, env) {
   const f = (k, d) => (info[k] || '').trim() || d;
   const ch = info.art === 'challenge', ex = info.art === 'pruefung', mix = info.mix || [40, 40, 20];
@@ -1225,10 +1235,10 @@ Warte auf die Antwort. Diese Rückfrage ist die einzige Ausnahme von der Regel, 
   return `${askTop}${matTop}${intro}
 
 ${info.ask ? `THEMA, FACH, ZIELGRUPPE, UMFANG: laut Antwort der Lehrkraft auf deine Rückfrage
-` : `THEMA: ${f('thema', info.basisTitle ? `Inhalte des Lernpfads „${info.basisTitle}“` : '[bitte Thema eintragen]')}
+` : `THEMA: ${f('thema', info.basisTitle ? `Inhalte des Lernpfads „${info.basisTitle}“` : info.nachTitle ? `Themen der Prüfung „${info.nachTitle}“` : '[bitte Thema eintragen]')}
 ${info.fach?.trim() ? 'FACH: ' + info.fach.trim() + '\n' : ''}ZIELGRUPPE: ${f('klasse', '[Jahrgangsstufe / Schulart]')}
 UMFANG: ${f('umfang', 'etwa 4 Stationen, ca. 45 Minuten')}
-`}${sv && info.titel?.trim() ? 'TITEL DER BEFRAGUNG (genau so als „# Titel“ verwenden): ' + info.titel.trim() + '\n' : ''}${info.lehrplan ? 'LEHRPLANBEZUG: ' + info.lehrplan + '\n' : ''}${info.inhalte?.length ? 'ZU BEHANDELNDE LEHRPLANINHALTE: ' + info.inhalte.join('; ') + '\n' : info.lehrplan && info.alleInhalte?.length ? (info.themaEigen ? 'INHALTE DES LERNBEREICHS (nur zur Einordnung – das THEMA hat Vorrang: nimm nur, was direkt zum Thema passt, alles andere lass weg): ' : 'INHALTE DES LERNBEREICHS (sinnvoll auswählen, passend zum Umfang): ') + info.alleInhalte.join('; ') + '\n' : ''}${info.basis ? 'GRUNDLAGE – der Lernpfad, mit dem die Schüler gelernt haben. Prüfe genau diese Inhalte und Fachbegriffe, aber formuliere neue Aufgaben, statt die Übungen des Lernpfads zu kopieren:\n<<<\n' + info.basis.trim() + '\n>>>\n' : ''}${matBody}${info.extra?.trim() ? 'WEITERE WÜNSCHE DER LEHRKRAFT (bitte genau umsetzen): ' + info.extra.trim() + '\n' : ''}
+`}${sv && info.titel?.trim() ? 'TITEL DER BEFRAGUNG (genau so als „# Titel“ verwenden): ' + info.titel.trim() + '\n' : ''}${info.lehrplan ? 'LEHRPLANBEZUG: ' + info.lehrplan + '\n' : ''}${info.inhalte?.length ? 'ZU BEHANDELNDE LEHRPLANINHALTE: ' + info.inhalte.join('; ') + '\n' : info.lehrplan && info.alleInhalte?.length ? (info.themaEigen ? 'INHALTE DES LERNBEREICHS (nur zur Einordnung – das THEMA hat Vorrang: nimm nur, was direkt zum Thema passt, alles andere lass weg): ' : 'INHALTE DES LERNBEREICHS (sinnvoll auswählen, passend zum Umfang): ') + info.alleInhalte.join('; ') + '\n' : ''}${info.basis ? 'GRUNDLAGE – der Lernpfad, mit dem die Schüler gelernt haben. Prüfe genau diese Inhalte und Fachbegriffe, aber formuliere neue Aufgaben, statt die Übungen des Lernpfads zu kopieren:\n<<<\n' + info.basis.trim() + '\n>>>\n' : ''}${nachBlock(info)}${matBody}${info.extra?.trim() ? 'WEITERE WÜNSCHE DER LEHRKRAFT (bitte genau umsetzen): ' + info.extra.trim() + '\n' : ''}
 REGELN
 - WICHTIG – alles in EINEN kopierbaren Textblock: Der komplette Lernpfad samt Anhang mit allen Grafiken steht in einem einzigen Codeblock, damit die Lehrkraft nur einmal kopieren und einfügen muss. Beginne den Block mit vier Backticks und „text“ (\`\`\`\`text) und beende ihn mit vier Backticks (\`\`\`\`), damit Code-Beispiele darin den Block nicht vorzeitig schließen. Kein Text davor oder danach, nichts auf mehrere Blöcke oder Nachrichten verteilen.
 - Halte dich exakt an das unten beschriebene PathFinder-Textformat, damit der Lernpfad ohne Nacharbeit eingelesen werden kann.

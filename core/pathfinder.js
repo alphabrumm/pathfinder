@@ -3230,7 +3230,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     refreshApi();
   }
 
-  let kiBasis = null; const basisOf = () => kiBasis;
+  let kiBasis = null, kiNach = null; const basisOf = () => kiBasis; // kiNach: Nachholprüfung – alte Prüfung als Text und Optionen (probe)
   /** Angaben aus dem KI-Dialog → Beschreibung für den Prompt */
   /** gewählte App-Umsetzung im KI-Dialog (nur Lernpfade; Liste kommt vom Host: opts.kiApps) */
   function kiAppOf(info, loose = false) {
@@ -3298,8 +3298,9 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       alleInhalte: lb ? lb.k : [],
       extra: info.extra || '',
       look: lookFor(info.look, info),
-      ...(info.art === 'pruefung' || info.art === 'challenge' ? { types: (Array.isArray(info.types) ? info.types : ['quiz', 'gapbank', 'gap', 'match', 'short', 'essay']).filter(k => info.art === 'pruefung' || (k !== 'essay' && k !== 'hand')) } : {}),
-      ...(basisOf() ? { basis: basisOf().text, basisTitle: basisOf().title } : {})
+      ...(info.art === 'pruefung' || info.art === 'challenge' ? { types: (Array.isArray(info.types) ? info.types : [...(pftext?.EXAM_STYLES_DEFAULT || ['quiz', 'gapbank', 'gap', 'match', 'short', 'essay', 'hand']), ...(/mathe|physik/i.test(fach) ? ['steps'] : [])]).filter(k => info.art === 'pruefung' || (k !== 'essay' && k !== 'hand')) } : {}),
+      ...(basisOf() ? { basis: basisOf().text, basisTitle: basisOf().title } : {}),
+      ...(kiNach ? { nach: kiNach.text, nachTitle: kiNach.title, nachOpt: { ...kiNach.opt } } : {})
     };
   }
 
@@ -3678,6 +3679,8 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     if (+pre.min > 0) info.min = L.UMFANG.reduce((a, b) => Math.abs(b - pre.min) < Math.abs(a - pre.min) ? b : a);
     if (pre.thema) info.thema = pre.thema;
     kiBasis = preset.basis || null; // Lernpfad als Grundlage für eine Prüfung (nicht gespeichert)
+    // Nachholprüfung (probe): die bisherige Prüfung kommt als Text in den Prompt, die Lehrkraft sieht das und wählt, was gleich bleiben soll
+    kiNach = preset.nach ? { title: String(preset.nach.title || 'Prüfung'), text: preset.nach.text || (preset.nach.doc ? T.docToText(migrate(JSON.parse(JSON.stringify(preset.nach.doc))), env, { refs: true }) : ''), opt: { arten: true, punkte: true, schwer: true, ops: true, neu: true }, old: !!(preset.info && Object.keys(preset.info).length) } : null;
     // ältere Angaben (freie Felder) übernehmen
     if (info.fsel == null && info.fach) { info.fsel = L.FAECHER.includes(info.fach.trim()) ? info.fach.trim() : '*'; info.ffrei = info.fach; }
     if (info.jg == null && info.klasse) { const m = String(info.klasse).match(/\b(5|6|7|8|9|1[0-3])\b/); if (m) info.jg = m[1]; }
@@ -3704,7 +3707,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
           <div class="ex-lv" id="kiLv"></div>
         </div>
         ${JP ? '<div id="kiProj" hidden></div>' : ''}${opts.kiApp ? `<p class="ed-hint" id="kiAppFix">🧩 Umsetzung mit der App <b>${esc(opts.kiApp.name || 'App')}</b> (links). Die KI kennt ihre Ereignisse und baut App-Aufgaben, die die App prüft.</p>` : ''}
-        <div id="kiTypes" hidden><label>Aufgabenstile</label>${(() => { const sel = info.types || T.EXAM_STYLES_DEFAULT, BASIC = ['quiz', 'gapbank', 'gap', 'match', 'short', 'essay'];
+        <div id="kiTypes" hidden><label>Aufgabenstile</label>${(() => { const MP = /mathe|physik/i.test(info.fsel === '*' ? info.ffrei || '' : info.fsel || ''), sel = info.types || [...T.EXAM_STYLES_DEFAULT, ...(MP ? ['steps'] : [])], BASIC = ['quiz', 'gapbank', 'gap', 'match', 'short', 'essay', 'hand', ...(MP ? ['steps'] : [])]; // Grundaufgaben: immer sichtbar (Handschrift in jedem Fach, Lösungsschritte in Mathematik und Physik)
           const tile = ([k, n, h]) => `<label class="ex-ty"${k === 'essay' || k === 'hand' || k === 'jpad' ? ' data-exonly="1"' : ''}${k === 'jpad' ? ' data-inf="1"' : ''}><input type="checkbox" data-kty="${k}"${sel.includes(k) ? ' checked' : ''}><span><b>${esc(n)}</b><small>${esc(h)}</small></span></label>`;
           const more = T.EXAM_STYLES.filter(x => !BASIC.includes(x[0]));
           return `<div class="ex-tys">${T.EXAM_STYLES.filter(x => BASIC.includes(x[0])).map(tile).join('')}</div>
@@ -3788,8 +3791,12 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         + lb.k.map(k => `<label class="chk"><input type="checkbox" data-kw="${esc(k)}"${info.inh.includes(k) ? ' checked' : ''}>${esc(k)}</label>`).join('');
     };
     drawLb();
-    const drawBasis = () => { $('#kiBasis', el).innerHTML = kiBasis ? `<div class="ed-hint">📘 Grundlage: Lernpfad „${esc(kiBasis.title)}“ – die KI schreibt neue Prüfungsaufgaben zu genau diesen Inhalten. <button class="lp-btn alt" data-nobasis="1">✕ ohne Grundlage</button></div>` : ''; };
+    const NOPT = [['arten', 'gleiche Aufgabenarten in derselben Reihenfolge'], ['punkte', 'gleiche Punkte je Aufgabe, gleicher Umfang'], ['schwer', 'gleicher Schwierigkeitsgrad'], ['ops', 'gleiche Operatoren in den Arbeitsaufträgen'], ['neu', 'andere Zahlen, Beispiele und Kontexte – nichts abschreiben']];
+    const drawBasis = () => { if (kiNach) { $('#kiBasis', el).innerHTML = `<div class="ed-hint ki-nach"><b>Nachholprüfung zu „${esc(kiNach.title)}“</b><br>Die bisherige Prüfung – Aufgaben, Lösungen und Punkte – wird vollständig in den KI-Prompt eingefügt. Die KI schreibt daraus eine <b>neue, gleichwertige Prüfung</b> zu denselben Themen. ${kiNach.old ? 'Deine Eingaben von damals stehen unten schon drin; passe sie an, wenn nötig.' : 'Prüfe unten Jahrgangsstufe, Fach und Thema; ergänze bei Bedarf Hinweise für die KI.'}
+        <div class="ki-nopt">${NOPT.map(([k, t]) => `<label class="ck"><input type="checkbox" data-nopt="${k}"${kiNach.opt[k] ? ' checked' : ''}> ${esc(t)}</label>`).join('')}</div></div>`; return; }
+      $('#kiBasis', el).innerHTML = kiBasis ? `<div class="ed-hint">📘 Grundlage: Lernpfad „${esc(kiBasis.title)}“ – die KI schreibt neue Prüfungsaufgaben zu genau diesen Inhalten. <button class="lp-btn alt" data-nobasis="1">✕ ohne Grundlage</button></div>` : ''; };
     drawBasis();
+    el.addEventListener('change', ev => { const c = ev.target.closest?.('[data-nopt]'); if (c && kiNach) kiNach.opt[c.dataset.nopt] = c.checked; });
     const drawMix = () => {
       const pj = $('#kiProj', el);
       if (pj) { // Umsetzung: Apps, die zu Fach (und Jahrgangsstufe) passen – höchstens eine
@@ -3846,7 +3853,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     };
     const ready = () => {
       const p = kiPromptInfo(info, L);
-      if (!p.thema && !p.extra.trim() && !p.basis && !(direct ? matOk().length : info.matExt)) { toast('Bitte einen Lernbereich wählen oder ein Thema eintragen'); return null; }
+      if (!p.thema && !p.extra.trim() && !p.basis && !p.nach && !(direct ? matOk().length : info.matExt)) { toast('Bitte einen Lernbereich wählen oder ein Thema eintragen'); return null; }
       if (p.art === 'pruefung' && !p.types?.length) { toast('Bitte mindestens einen Aufgabenstil wählen'); return null; }
       return p;
     };
