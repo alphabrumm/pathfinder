@@ -2162,6 +2162,8 @@ export function startPathFinder(opts = {}) {
     });
     bd.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') close(); if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) $('[data-ok]', bd).click(); });
   }
+  // KI-Assistent folgt dem angetippten Baustein auch in der Vorschau und bei Drag-&-Drop-Aufgaben (Begriffe, Lücken, Zuordnen fangen den Klick ab)
+  lp.addEventListener('pointerdown', ev => { if (PLAYER || !aiEl) return; const blk = ev.target.closest?.('.blk[data-id]'); if (blk) aiPick(blk.dataset.id); }, true);
   lp.addEventListener('click', ev => { const t = ev.target.closest?.('[data-rich] .pf-tex'); if (!t || !E()) return; ev.preventDefault(); ev.stopPropagation(); openTex(t); }, true);
   function fmtHide() { fmtClose(); if (fmtBar) fmtBar.hidden = true; fmtEl = null; }
   function fmtOpen(btn, kind) {
@@ -2868,8 +2870,8 @@ ${SIDE_HELP[d.theme] ? `<span class="help">${SIDE_HELP[d.theme]} Ist der Lernpfa
     aiDraw();
   }
   /** Wird im Lernpfad ein Baustein angetippt, wählt das Fenster Station und Baustein dazu aus */
-  function aiPick() {
-    if (!aiEl || aiEl.dataset.busy || !selId) return; const r = findBlock(selId); if (!r || r.b.type === 'lock' || r.b.type === 'page') return;
+  function aiPick(id = selId) {
+    if (!aiEl || aiEl.dataset.busy || !id) return; const r = findBlock(id); if (!r || r.b.type === 'lock' || r.b.type === 'page') return;
     if (aiSt === r.st.id && aiBk === r.b.id) return;
     aiSt = r.st.id; aiBk = r.b.id; aiDraw();
   }
