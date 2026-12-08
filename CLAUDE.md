@@ -8,3 +8,4 @@
 - Änderungen direkt auf `main` committen und pushen (Wunsch des Nutzers, keine eigenen Zweige nötig); FTP-Deploy (`main:live`) nur auf „Go FTP“.
 - Syntax prüfen: Datei nach `/tmp/x.mjs` kopieren, `node --check`. Tests: `node tools/test-pfsplit.mjs`.
 - Rechenweg (`core/pfrwcore.js`, `core/pfrechenweg.js`): nach Änderungen am Rechenkern `node tools/test-rechenweg.mjs`; das Werkzeug gilt nicht für Prüfungen (dort erst nach ausdrücklichem Wunsch freischalten, ohne Rückmeldung).
+- **Dunkelmodus:** Jede neue oder geänderte Oberfläche (Editor, Dialoge, Player, Apps, Rechenweg) im hellen UND dunklen Modus prüfen (Playwright mit `colorScheme: 'dark'`) – keine festen hellen Hintergründe mit geerbter Schrift; Farben aus den Variablen bzw. `currentColor` ableiten.
