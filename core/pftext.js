@@ -1144,7 +1144,13 @@ export function promptFor(info, env) {
   const appR = !sv ? (info.appRules || (!ex ? env.appRules : '') || '') : ''; // Prüfung: nur die gewählte App (Regeln für Prüfungen, siehe appExamRules) // Lernpfad/Challenge zu einer App (probe): Regeln und Ereignisse der App
   const app = env.appName && env.appName !== 'PathFinder' ? ` (App: ${env.appName})` : '';
   // App per Baustein (im KI-Dialog gewählte Apps, Zeile „App: <Kennung>“) oder App-Lernpfad (App dauerhaft neben dem Lernpfad, env.appRules)
-  const appBlock = !!info.appRules && !ex && !info.appFix; // info.appFix: im KI-Dialog „App dauerhaft einblenden“ → Regeln wie beim App-Lernpfad
+  const appBlock = !!info.appRules && !ex && !info.appFix;
+  // Prüfung mit App-Aufgaben: Anteil der Punkte (KI-Dialog) – App-Aufgaben sind dann Pflicht
+  const AX = ex && appR ? (info.appExam || { anteil: 'haelfte' }) : null, axId = AX?.id ? `App: ${AX.id}` : 'App: <Kennung>';
+  const AXT = { drittel: 'etwa ein Drittel', haelfte: 'etwa die Hälfte', fast: 'mindestens drei Viertel', nur: 'alle' }[AX?.anteil] || 'etwa die Hälfte';
+  const axFew = AX && (AX.anteil === 'fast' || AX.anteil === 'nur');
+  const appExamPflicht = AX ? `- APP-AUFGABEN SIND PFLICHT: ${AXT} der Punkte entfallen auf „### App-Aufgabe“-Abschnitte (Format unten) mit der Zeile „${axId}“${AX.anteil === 'nur' ? ' – die Prüfung besteht NUR aus App-Aufgaben, keine anderen Aufgabenarten' : AX.anteil === 'fast' ? ' – jede Station enthält App-Aufgaben, andere Aufgabenarten nur kurz ergänzend' : ''}. Verteile die App-Aufgaben über die Stationen und wechsle ab, was die Schüler in der App tun (siehe Regeln der App unten). Zähle vor der Ausgabe die Punkte nach.
+` : ''; // info.appFix: im KI-Dialog „App dauerhaft einblenden“ → Regeln wie beim App-Lernpfad
   const mintF = isMintFach(info.fach);
   const appPflicht = (wo) => appBlock
     ? `- APP-AUFGABEN: Baue mindestens zwei „### App-Aufgabe“-Abschnitte dort ein, wo die App beim Verstehen oder Üben wirklich hilft${wo === 'Stufe' ? ' (am besten in jeder Stufe eine)' : ''}. Jede bekommt direkt unter dem Arbeitsauftrag die Zeile „App: <Kennung>“. Die App öffnet sich erst, wenn die Schüler in der Aufgabe auf „▶ <App> öffnen“ tippen, und schließt mit „Erledigt“ – Zeilen „App: ausblenden“ oder „App: einblenden“ gibt es hier NICHT.
@@ -1171,13 +1177,13 @@ export function promptFor(info, env) {
     ? `- Schreibe im Kopf die Zeile „Art: Prüfung“.
 - KEINE Erklärungen, Merkkästen, Figuren, Tipps, Lösungen zum Aufdecken oder Sperren – nur kurze Arbeitsanweisungen, Material (Texte, Tabellen, Abbildungen) und Aufgaben.
 - Gliedere die Prüfung in Stationen als Teilaufgaben oder Themenblöcke (z. B. „## Station: Teil A | Grundwissen“).
-- Gib JEDER Aufgabe (Aufgabe, Quiz, Lückentext, Zuordnen, Markieren, Sortieren, Satzpuzzle, Reihenfolge, Freitext, Handschrift, JPad) eine Zeile „Punkte: n“. Die Punkte spiegeln den Aufwand; ein Quiz bekommt etwa 1 Punkt je Frage, ein Lückentext etwa 1 Punkt je Lücke oder je zwei Lücken, Markieren und Sortieren etwa 1 Punkt je zwei Wörter bzw. Begriffe, ein Satzpuzzle 1–2 Punkte.
+${appExamPflicht}- Gib JEDER Aufgabe (Aufgabe, Quiz, Lückentext, Zuordnen, Markieren, Sortieren, Satzpuzzle, Reihenfolge, Freitext, Handschrift, JPad${AX ? ', App-Aufgabe' : ''}) eine Zeile „Punkte: n“. Die Punkte spiegeln den Aufwand; ein Quiz bekommt etwa 1 Punkt je Frage, ein Lückentext etwa 1 Punkt je Lücke oder je zwei Lücken, Markieren und Sortieren etwa 1 Punkt je zwei Wörter bzw. Begriffe, ein Satzpuzzle 1–2 Punkte.
 - Teilpunkte: Sind die Teile einer Aufgabe verschieden schwer (z. B. zwei leichte und vier schwerere Zuordnungen), gib jedem Teil seine Punkte mit „(x P)“ in ganzen oder halben Punkten – die Summe muss genau „Punkte:“ ergeben. Gleich schwere Teile brauchen keine Angabe. Beim Markieren kostet jede falsche Markierung 0,5 P („Abzug: n“ ändert das).
 ${!info.types?.length || info.types.includes('short') ? `- Rechenaufgaben mit eindeutigem Ergebnis als „### Aufgabe“ mit „Antwort:“ (Zahl, ohne Einheit, mehrere richtige mit | trennen) – sie werden automatisch bewertet. Schreibe die erwartete Einheit in den Auftrag. Ist das Ergebnis ein Bruch, der genau so dastehen soll (z. B. vollständig gekürzt), schreibe „Antwort: 2/3“ und darunter „Eingabe: Bruch“ – dann tippen die Schüler Zähler und Nenner in zwei Felder übereinander.` : ''}
 ${!info.types?.length || info.types.includes('essay') ? `- Offene Aufgaben (erklären, begründen, beschreiben, beurteilen) als „### Freitext“ mit Erwartungshorizont: mehrere Zeilen „Erwartung: … (Punkte)“; die Summe ergibt die Punkte der Aufgabe.` : ''}
 ${info.ask ? `- AUFGABENARTEN – verwende die Arten, die die Lehrkraft gewählt hat, und zwar JEDE mindestens einmal; ohne Vorgabe eine abwechslungsreiche, zum Thema passende Auswahl (Lösungsschritte nur bei Rechenwegen):
 ${EXAM_STYLES.map(s => `  • ${s[1]}: ${s[3]}`).join('\n')}
-` : ''}${info.types?.length ? `- AUFGABENSTILE – verwende ${appR ? 'neben den App-Aufgaben (siehe unten) nur' : 'AUSSCHLIESSLICH'} diese Aufgabenarten, und zwar JEDE mindestens einmal (sinnvoll auf die Prüfung verteilt):
+` : ''}${info.types?.length && AX?.anteil !== 'nur' ? `- AUFGABENSTILE – verwende ${axFew ? 'für die wenigen Punkte neben den App-Aufgaben nur einige dieser Aufgabenarten (nicht jede muss vorkommen)' : appR ? 'neben den App-Aufgaben (Pflicht, siehe oben) nur diese Aufgabenarten, und zwar JEDE mindestens einmal' : 'AUSSCHLIESSLICH diese Aufgabenarten, und zwar JEDE mindestens einmal'} (sinnvoll auf die Prüfung verteilt):
 ${EXAM_STYLES.filter(s => info.types.includes(s[0])).map(s => `  • ${s[1]}: ${s[3]}`).join('\n')}
 ` : ''}- Anforderungsbereiche: ${info.ask ? 'wie von der Lehrkraft angegeben, sonst ' : ''}etwa ${mix[0]} % der Punkte Reproduktion (AFB I), ${mix[1]} % Anwendung und Transfer (AFB II), ${mix[2]} % Problemlösen und Beurteilen (AFB III); von leicht nach schwer.
 ${info.types?.includes('jpad') || (!info.types?.length && (info.ask || /informatik/i.test(info.fach || ''))) ? `- ${info.types?.includes('jpad') ? '' : 'Nur für JPad-Aufgaben (Informatik): '}${javaRules(info.ask ? 0 : info.jg).replace(/\n/g, '\n  ')}

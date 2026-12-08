@@ -682,12 +682,12 @@ export function appPromptRules(m, { block = false, id = '' } = {}) {
 }
 /** Regeln für die KI, die eine PRÜFUNG mit App-Aufgaben schreibt (nur Apps mit Prüfungsmodus) */
 export function appExamRules(m) {
-  return `PRÜFUNG MIT DER APP „${m.name}“: Einige Aufgaben bearbeiten die Schüler in der App „${m.name}“${m.beschreibung ? ` – ${String(m.beschreibung).trim().replace(/[.!]+$/, '')}` : ''}. Sie öffnet sich bildschirmfüllend, die Schüler kehren mit „Zurück zur Prüfung“ zurück; die App zeigt in der Prüfung keine Rückmeldung.
+  return `PRÜFUNG MIT DER APP „${m.name}“: In App-Aufgaben arbeiten die Schüler in der App „${m.name}“${m.beschreibung ? ` – ${String(m.beschreibung).trim().replace(/[.!]+$/, '')}` : ''}. Sie öffnet sich bildschirmfüllend, die Schüler kehren mit „Zurück zur Prüfung“ zurück; die App zeigt in der Prüfung keine Rückmeldung.
 - Schreibe dafür „### App-Aufgabe“-Abschnitte (Format unten) mit kurzem Arbeitsauftrag, der Zeile „App: ${m.id || m.name}“, Vorlage (\`\`\`vorlage-Block), „Prüfung:“-Zeile und „Punkte: n“ – KEINE „Ereignis:“-, „Tipp:“-, „Lösung:“- oder „XP:“-Zeilen.
 - Die VORLAGE sehen die Schüler – keine Lösungen hineinschreiben. Format: ${m.vorlagen || '(siehe Beschreibung der App)'}${m.vorlageBeispiel ? `\n  Beispiel:\n${m.vorlageBeispiel.split('\n').map(l => '    ' + l).join('\n')}` : ''}
 - Die PRÜFUNG sehen die Schüler nie: Die App wertet sie nach der Abgabe am Stand der Schüler aus (Teilpunkte möglich). Format: ${m.pruefung || '(siehe App)'}${m.pruefungBeispiel ? ` – Beispiel: Prüfung: ${m.pruefungBeispiel}` : ''}
 - Für Teile, die die App nicht prüfen kann, zusätzlich Zeilen „Erwartung: Teilaspekt (Punkte)“ – dann bewertet die Lehrkraft und die Prüfung der App ist nur ein Vorschlag.
-- Etwa ein Drittel der Punkte in App-Aufgaben, der Rest mit den übrigen Aufgabenarten; jede App-Aufgabe prüft eine klar umrissene Fertigkeit.
+- Jede App-Aufgabe prüft eine klar umrissene Fertigkeit; wie viele Punkte auf App-Aufgaben entfallen, steht in den Regeln oben.
 ${m.regeln ? m.regeln.split('\n').map(l => l.trim() ? `- ${l.replace(/^[-•]\s*/, '')}` : '').filter(Boolean).join('\n') + '\n' : ''}`;
 }
 /** App-Aufgaben aus dem Demo-Lernpfad als kurzer Text (Beispiele für den KI-Prompt; höchstens 4 und etwa 2500 Zeichen, ohne Bilder) */
