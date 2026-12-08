@@ -365,7 +365,7 @@ const CORE_SECTIONS = {
     tpSet(b, pairs.map(x => x.p ?? null), S, H, 'Zuordnen'); pairs.forEach(x => delete x.p);
     return b;
   } },
-  freitext: { n: 'Freitext', keys: ['erwartung', 'zeilen', 'punkte', 'bild'], make(S, H) {
+  freitext: { n: 'Freitext', keys: ['erwartung', 'zeilen', 'punkte', 'bild', 'xp'], make(S, H) {
     // Erwartung: Teilaspekt (2)  → Teilaspekt mit 2 Punkten; ohne Zahl 1 Punkt
     const rubric = S.all('erwartung').map(x => { const m = x.match(/^(.*?)\s*\((\d+(?:[.,]\d+)?)\s*(?:P\.?|Punkte?)?\)\s*$/i); return m ? { t: m[1].trim(), p: parseFloat(m[2].replace(',', '.')) } : { t: x.trim(), p: 1 }; }).filter(r => r.t);
     const b = { type: 'essay', title: S.title, html: H.md(S.body), ...bildOf(S, H), lines: Math.max(2, Math.min(30, parseInt(S.one('zeilen')) || 6)), rubric };
@@ -373,7 +373,7 @@ const CORE_SECTIONS = {
     return b;
   } },
   // Handschriftliche Aufgabe: wie Freitext, die Schüler fotografieren ihre Lösung auf Papier
-  handschrift: { n: 'Handschrift', keys: ['erwartung', 'punkte', 'bild', 'loesung'], make(S, H) {
+  handschrift: { n: 'Handschrift', keys: ['erwartung', 'punkte', 'bild', 'loesung', 'xp'], make(S, H) {
     const b = CORE_SECTIONS.freitext.make(S, H); delete b.lines; b.hand = true;
     const sol = S.all('loesung').join('\n').trim(); if (sol) b.solution = sol; // Musterlösung (Text/LaTeX), mehrere Zeilen „Lösung: …“
     return b;
@@ -1012,16 +1012,16 @@ Auch richtig: never / have / I / been / to London   (optional: weitere korrekte 
 - Then he went to school.
                         (je Zeile ein Abschnitt oder eine Dialogzeile, in der richtigen Reihenfolge – Schüler sehen sie gemischt)
 
-${pfOnly ? '' : `### Freitext: Titel       (nur in Prüfungen: offene Antwort, die die Lehrkraft bewertet)
+${art === 'lernpfad' ? '' : `### Freitext: Titel       (${art === 'challenge' ? 'in Challenges nur auf Wunsch der Lehrkraft, ohne XP und ohne „XP:“-Zeile' : 'in Prüfungen; in Challenges ohne XP'}: offene Antwort, die die Lehrkraft ansieht bzw. bewertet)
 Aufgabenstellung.
 Erwartung: erster Teilaspekt der erwarteten Antwort (2)   (Erwartungshorizont, Zahl in Klammern = Punkte)
 Erwartung: zweiter Teilaspekt (1)
 Zeilen: 6               (optional: Höhe des Antwortfelds)
 
-### Handschrift: Titel     (nur in Prüfungen: Lösung auf Papier – die Schüler fotografieren sie, probe macht daraus ein Schwarz-Weiß-Bild)
+### Handschrift: Titel     (${art === 'challenge' ? 'in Challenges nur auf Wunsch der Lehrkraft, ohne XP und ohne „XP:“-Zeile' : 'in Prüfungen; in Challenges ohne XP'}: Lösung auf Papier oder in der Notiz-App – die Schüler fotografieren sie bzw. machen ein Bildschirmfoto, probe macht daraus ein Schwarz-Weiß-Bild)
 Aufgabenstellung (eine kleine Aufgabe: Rechnung, Skizze, Diagramm).
 Erwartung: Teilaspekt (2)   (Erwartungshorizont wie beim Freitext, die Lehrkraft bewertet)
-Lösung: $F = m \\cdot a = 2\\,\\text{kg} \\cdot 3\\,\\text{m/s}^2 = 6\\,\\text{N}$   (Musterlösung, auch mehrere Zeilen; Formeln in LaTeX zwischen $…$ – nie in der Prüfung, nur Lehrkraft, Respizienz und Ergebnisseite)
+Lösung: $F = m \\cdot a = 2\\,\\text{kg} \\cdot 3\\,\\text{m/s}^2 = 6\\,\\text{N}$   (Musterlösung, auch mehrere Zeilen; Formeln in LaTeX zwischen $…$ – sehen die Schüler nie, nur Lehrkraft, Respizienz und Ergebnisseite)
 
 `}${svHelp ? `BEFRAGUNG (nur mit „Art: Befragung“: Umfrage, Fragebogen, Selbstreflexion, Gesprächsbogen – Fragen ohne richtig oder falsch, ohne Punkte;
 jede Station ist ein Abschnitt; Text, Infokästen, Bilder und Tabellen sind erlaubt):
@@ -1192,9 +1192,10 @@ ${appR ? `- ${appR.replace(/\s*$/, '\n')}` : ''}${!info.types?.length || info.ty
 `
     : ch
     ? `- Schreibe im Kopf die Zeile „Art: Challenge“ und „Punkte: ja“.
-- KEINE neuen Inhalte erklären. Höchstens ein kurzer [Merke]-Kasten pro Station zur Erinnerung an Bekanntes; der Schwerpunkt liegt ganz auf Aufgaben, Quiz, Lückentexten und Zuordnungen.
+- KEINE neuen Inhalte erklären. Höchstens ein kurzer [Merke]-Kasten pro Station zur Erinnerung an Bekanntes; der Schwerpunkt liegt ganz auf ${info.types?.length ? 'den Aufgaben' : 'Aufgaben, Quiz, Lückentexten und Zuordnungen'}.
 - Schwierigkeitsmischung der Aufgaben: etwa ${mix[0]} % Grundlagen, ${mix[1]} % Fortgeschritten, ${mix[2]} % Experte. Ordne die Stationen von leicht nach schwer (z. B. „Station: Grundlagen“, „Station: Fortgeschritten“, „Station: Experte“; Stufen mit 0 % weglassen).
 - Schreibe die Stufe in den Titel jeder Aufgabe (z. B. „### Aufgabe: Grundlagen – …“) und vergib XP nach Stufe: Grundlagen 10, Fortgeschritten 20, Experte 30.
+- Handschriftliche Aufgaben („### Handschrift“: Lösung auf Papier oder in der Notiz-App, die Schüler fotografieren sie) und Freitexte („### Freitext“) NUR, wenn die Lehrkraft sie ausdrücklich wünscht – dann genau dort und so viele, wie gewünscht. Sie bringen keine XP (keine „XP:“- und keine „Punkte:“-Zeile, keine Tipps); die Schüler sehen den Hinweis, dass die Lehrkraft sich die Lösung ansieht. Gib ihnen einen Erwartungshorizont („Erwartung: … (Punkte)“) und eine Musterlösung („Lösung: …“) – beides sieht nur die Lehrkraft.
 - Grundlagen = direkte Anwendung des Gelernten; Fortgeschritten = Transfer, mehrere Schritte; Experte = offene, knifflige Probleme oder neue Zusammenhänge.
 - Tipps erinnern an das nötige Vorwissen, statt es neu zu erklären.
 ${info.types?.length ? `- AUFGABENSTILE – verwende ${appR ? 'neben den App-Aufgaben (Pflicht, siehe unten) nur' : 'AUSSCHLIESSLICH'} diese Aufgabenarten (dazu höchstens kurze Merkkästen), und zwar JEDE mindestens einmal, sinnvoll auf die Stufen verteilt:
@@ -1246,7 +1247,8 @@ ${info.fach?.trim() ? 'FACH: ' + info.fach.trim() + '\n' : ''}ZIELGRUPPE: ${f('k
 UMFANG: ${f('umfang', 'etwa 4 Stationen, ca. 45 Minuten')}
 `}${sv && info.titel?.trim() ? 'TITEL DER BEFRAGUNG (genau so als „# Titel“ verwenden): ' + info.titel.trim() + '\n' : ''}${info.lehrplan ? 'LEHRPLANBEZUG: ' + info.lehrplan + '\n' : ''}${info.inhalte?.length ? 'ZU BEHANDELNDE LEHRPLANINHALTE: ' + info.inhalte.join('; ') + '\n' : info.lehrplan && info.alleInhalte?.length ? (info.themaEigen ? 'INHALTE DES LERNBEREICHS (nur zur Einordnung – das THEMA hat Vorrang: nimm nur, was direkt zum Thema passt, alles andere lass weg): ' : 'INHALTE DES LERNBEREICHS (sinnvoll auswählen, passend zum Umfang): ') + info.alleInhalte.join('; ') + '\n' : ''}${info.basis ? 'GRUNDLAGE – der Lernpfad, mit dem die Schüler gelernt haben. Prüfe genau diese Inhalte und Fachbegriffe, aber formuliere neue Aufgaben, statt die Übungen des Lernpfads zu kopieren:\n<<<\n' + info.basis.trim() + '\n>>>\n' : ''}${nachBlock(info)}${matBody}${info.extra?.trim() ? 'WEITERE WÜNSCHE DER LEHRKRAFT (bitte genau umsetzen): ' + info.extra.trim() + '\n' : ''}
 REGELN
-- WICHTIG – alles in EINEN kopierbaren Textblock: Der komplette Lernpfad samt Anhang mit allen Grafiken steht in einem einzigen Codeblock, damit die Lehrkraft nur einmal kopieren und einfügen muss. Beginne den Block mit vier Backticks und „text“ (\`\`\`\`text) und beende ihn mit vier Backticks (\`\`\`\`), damit Code-Beispiele darin den Block nicht vorzeitig schließen. Kein Text davor oder danach, nichts auf mehrere Blöcke oder Nachrichten verteilen.
+${info.extra?.trim() ? `- VORRANG DER LEHRKRAFT: Die „WEITEREN WÜNSCHE DER LEHRKRAFT“ gehen allen anderen Regeln und Angaben vor – auch dem Umfang, der Stationszahl und den Aufgabenstilen. Nennt die Lehrkraft für eine Station eine Anzahl, Aufgabenart, Reihenfolge oder Führung, halte sie genau ein: keine zusätzlichen Aufgaben (auch keine Quiz, Lückentexte oder Zuordnungen „zum Verständnis“) und keine zusätzlichen Stationen außer den gewünschten. Prüfe vor der Ausgabe jede Station Punkt für Punkt gegen die Wünsche.
+` : ''}- WICHTIG – alles in EINEN kopierbaren Textblock: Der komplette Lernpfad samt Anhang mit allen Grafiken steht in einem einzigen Codeblock, damit die Lehrkraft nur einmal kopieren und einfügen muss. Beginne den Block mit vier Backticks und „text“ (\`\`\`\`text) und beende ihn mit vier Backticks (\`\`\`\`), damit Code-Beispiele darin den Block nicht vorzeitig schließen. Kein Text davor oder danach, nichts auf mehrere Blöcke oder Nachrichten verteilen.
 - Halte dich exakt an das unten beschriebene PathFinder-Textformat, damit der Lernpfad ohne Nacharbeit eingelesen werden kann.
 ${mintF ? `- Formelzeichen und Rechnungen immer echt setzen: Indizes und Hochzahlen mit _ und ^ (mehrere Zeichen IMMER in { }: v_{Anfang}, E_{kin}, m/s^2, 10^{-3}); Brüche, Wurzeln und Rechenterme als LaTeX in $…$ (z. B. $v = \\frac{\\Delta s}{\\Delta t}$, $F = m \\cdot a$). Nie „v_Anfang“ ohne Klammern, nie „m/s2“ oder „x2“ statt einer Hochzahl, nie „a/b“ für einen Bruch in einer Formel. Prüfe vor der Ausgabe jede Formel und jedes Formelzeichen daraufhin – auch in Quiz-Antworten, Tipps und Lösungen.
 ` : ''}- Wenn du Dateien zum Herunterladen erzeugen kannst, liefere denselben Inhalt zusätzlich als eine Textdatei „${sv ? 'befragung' : ex ? 'pruefung' : ch ? 'challenge' : 'lernpfad'}.txt“.

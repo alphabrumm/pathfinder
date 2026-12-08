@@ -722,7 +722,7 @@ ${m.vorlageBeispiel.split('\n').map(l => '    ' + l).join('\n')}` : ''}
 - Gib jeder App-Aufgabe, in der die Schüler etwas Neues in der App tun, eine passende Vorlage – genau im Format der App.` : ''}
 ${m.pruefung ? `- PRÜFUNG: Die App prüft selbst, ob eine App-Aufgabe gelöst ist („Prüfung:“-Zeile). Format: ${m.pruefung}${m.pruefungBeispiel ? ` – Beispiel: Prüfung: ${m.pruefungBeispiel}` : ''}
 - App-Aufgaben mit „Prüfung:“ brauchen kein „Ereignis:“. Die Prüfung muss zur Vorlage und zum Arbeitsauftrag passen und eindeutig erfüllbar sein.` : ''}
-- Erkläre im Lernpfad, was die Schüler in der App tun sollen (die App selbst erklärt wenig); ergänze Quiz, Lückentexte und Zuordnungen zum Verständnis.
+- Erkläre im Lernpfad, was die Schüler in der App tun sollen (die App selbst erklärt wenig); wo es passt und die Lehrkraft nichts anderes vorgibt, ergänze kurze Verständnisfragen.
 ${block ? '' : `- Stationen ohne App-Aufgabe, in denen konzentriert etwas anderes bearbeitet wird (Zuordnen, Sortieren, Lückentext …), bekommen direkt unter der Stationszeile „App: ausblenden“ – der Lernpfad nutzt dann die volle Breite. Sobald eine Station mit App-Aufgabe beginnt, erscheint die App von selbst; „App: einblenden“ zeigt sie auch ohne App-Aufgabe (z. B. wenn die App erklärt wird).
 `}- Je App-Aufgabe genau eine Zeile „Ereignis:“ (oder Vorlage und „Prüfung:“); eine App-Aufgabe prüft genau eine Sache.
 ${m.regeln ? m.regeln.split('\n').map(l => l.trim() ? `- ${l.replace(/^[-•]\s*/, '')}` : '').filter(Boolean).join('\n') + '\n' : ''}`;

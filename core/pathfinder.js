@@ -192,8 +192,8 @@ const CORE = {
   sort: { n: 'Sortieren', ic: '▥', g: 'Aufgaben', h: 'Begriffe in Gruppen ordnen', make: () => ({ title: 'Sortiere in die Gruppen', groups: [{ name: 'Gruppe 1', items: ['Begriff', 'Begriff'] }, { name: 'Gruppe 2', items: ['Begriff', 'Begriff'] }], xp: 10 }) },
   puzzle: { n: 'Satzpuzzle', ic: '⇢', g: 'Aufgaben', h: 'Wörter in die richtige Reihenfolge bringen', alias: 'order', make: () => ({ words: true, title: 'Bring die Wörter in die richtige Reihenfolge', items: ['I', 'have', 'never', 'been', 'to London'], alts: [], xp: 10 }) },
   order: { n: 'Reihenfolge', ic: '↕', g: 'Aufgaben', h: 'Abschnitte ordnen (Textpuzzle)', make: () => ({ words: false, title: 'Bring die Abschnitte in die richtige Reihenfolge', items: ['Erster Abschnitt', 'Zweiter Abschnitt', 'Dritter Abschnitt'], alts: [], xp: 10 }) },
-  essay: { n: 'Freitext', ic: '✍', g: 'Aufgaben', h: 'offene Antwort mit Erwartungshorizont – nur in Prüfungen', exam: true, make: () => ({ title: '', html: '', img: '', lines: 6, rubric: [], pts: 4 }) },
-  hand: { n: 'Handschriftliche Aufgabe', ic: '📷', g: 'Aufgaben', h: 'Lösung auf Papier, die Schüler fotografieren sie (Schwarz-Weiß) – nur in Prüfungen', exam: true, alias: 'essay', make: () => ({ title: '', html: '', img: '', lines: 6, rubric: [], pts: 4, hand: true }) },
+  essay: { n: 'Freitext', ic: '✍', g: 'Aufgaben', h: 'offene Antwort mit Erwartungshorizont – im Lernpfad und in der Challenge ohne XP, die Lehrkraft sieht sie an', make: () => ({ title: '', html: '', img: '', lines: 6, rubric: [], pts: 4 }) },
+  hand: { n: 'Handschriftliche Aufgabe', ic: '📷', g: 'Aufgaben', h: 'Lösung auf Papier oder in der Notiz-App, die Schüler fotografieren sie (Schwarz-Weiß) – im Lernpfad und in der Challenge ohne XP', alias: 'essay', make: () => ({ title: '', html: '', img: '', lines: 6, rubric: [], pts: 4, hand: true }) },
   app: { n: 'Programmieren in JPad', ic: '☕', g: 'Aufgaben', h: 'Schüler programmieren in JPad; Ausgabe und Pflicht-Code werden geprüft – nur in Prüfungen', exam: true, make: () => ({ app: 'jpad', title: '', html: '', img: '', files: [{ name: 'Hauptprogramm', text: '' }], expect: '', compare: 'enthaelt', needs: [], rubric: [], solution: '', pts: 4 }) },
   /* Befragung (nur in der Art „Befragung“): Fragen ohne richtig oder falsch – für Umfragen, Selbstreflexion, Gesprächsbögen.
      share = darf mit Einwilligung weitergegeben werden (Gesprächsbogen); consent = diese Auswahl ist die Einwilligung */
@@ -454,7 +454,7 @@ export function startPathFinder(opts = {}) {
     input: (t, b) => { if (!t.dataset?.rwl) return; const L = t.value.split(/\s*;\s*/).map(x => x.trim()).filter(Boolean), k = t.dataset.rwl.split('.')[1]; b.rw = b.rw || {}; if (L.length) b.rw[k] = L; else delete b.rw[k]; } };
   for (const p of plugins) { Object.assign(T, p.blocks || {}); Object.assign(FIELDS, p.fields || {}); if (p.css) { const st = document.createElement('style'); st.textContent = p.css; document.head.appendChild(st); } }
   const def = b => T[b.type];
-  const isCheck = b => !b.hide && (CORE_CHECK.has(b.type) || !!def(b)?.check?.(b)); // ausgeblendete Bausteine zählen nirgends
+  const isCheck = b => !b.hide && !(b.type === 'essay' && doc?.form !== 'pruefung') && (CORE_CHECK.has(b.type) || !!def(b)?.check?.(b)); // ausgeblendete Bausteine zählen nirgends; Freitext und Handschrift außerhalb von Prüfungen auch nicht (keine XP – die Lehrkraft sieht sich die Lösung an)
 
   /* ---------- Beispiel und Umwandlung ---------- */
   const emptyDoc = (form = 'lernpfad') => {
@@ -577,13 +577,18 @@ export function startPathFinder(opts = {}) {
   const prevSave = () => { if (PLAYER) return; clearTimeout(prevT); prevT = setTimeout(() => { const P = solvedView ? progReal : prog; if (P) LS.set(PREVKEY(), JSON.stringify(P)); }, 250); };
   if (!PLAYER) prog = prevLoad();
   addEventListener('pagehide', () => { if (prevT) { clearTimeout(prevT); const P = solvedView ? progReal : prog; if (!PLAYER && P) LS.set(PREVKEY(), JSON.stringify(P)); } });
+  /** Lernpfad/Challenge: nur die Antworten auf Freitext und Handschrift (die Lehrkraft sieht sie sich an) */
+  function essAns() {
+    const o = {}; for (const st of doc.stations) for (const b of st.blocks) if (b.type === 'essay' && prog.ans?.[b.id]) o[b.id] = prog.ans[b.id];
+    return Object.keys(o).length ? { ans: o } : {};
+  }
   function progSave() {
     if (!PLAYER || opts.readonly) return; // nur ansehen (z. B. beendete Einheit): nichts speichern, nichts melden
-    const keep = { solved: prog.solved, tips: prog.tips, sol: prog.sol, visited: prog.visited, start: prog.start, active: prog.active, sent: prog.sent, quiz: prog.quiz, ...(EXAMF() ? { ans: prog.ans } : {}), ...(host.onProgress ? { here: curSid } : {}),
+    const keep = { solved: prog.solved, tips: prog.tips, sol: prog.sol, visited: prog.visited, start: prog.start, active: prog.active, sent: prog.sent, quiz: prog.quiz, ...(EXAMF() ? { ans: prog.ans } : essAns()), ...(host.onProgress ? { here: curSid } : {}),
       ...(prog.w && Object.keys(prog.w).length ? { w: prog.w } : {}), ...(prog.rw && Object.keys(prog.rw).length ? { rw: prog.rw } : {}) };
     let txt = JSON.stringify(keep);
-    if (scorm) { const k = { ...keep }; let t = txt; if (t.length > 4000) { delete k.rw; t = JSON.stringify(k); } if (t.length > 4000) { delete k.w; t = JSON.stringify(k); } if (t.length > 4000) { delete k.quiz; t = JSON.stringify(k); } scorm.report(t); } // SCORM 1.2: höchstens 4096 Zeichen
-    LS.set(PROGKEY, txt); // im Browser vollständig (auch Widget-Eingaben)
+    if (scorm) { const k = { ...keep }; if (!EXAMF()) delete k.ans; let t = JSON.stringify(k); if (t.length > 4000) { delete k.rw; t = JSON.stringify(k); } if (t.length > 4000) { delete k.w; t = JSON.stringify(k); } if (t.length > 4000) { delete k.quiz; t = JSON.stringify(k); } scorm.report(t); } // SCORM 1.2: höchstens 4096 Zeichen
+    if (!LS.set(PROGKEY, txt) && keep.ans && !EXAMF()) { const k = { ...keep }; delete k.ans; LS.set(PROGKEY, JSON.stringify(k)); } // im Browser vollständig (auch Widget-Eingaben); zu voll (Fotos): ohne Fotos
     if (host.onProgress) try { host.onProgress(progSummary(), clone(keep)); } catch (e) { } // eingebettet (probe, Modul Unterricht): Stand an die Lehrkraft
   }
   /** Bearbeitungsstand in Kurzform (für Dashboards): je Station gelöst/gesamt, Tipps, Lösungen; insgesamt Prozent und aktive Zeit */
@@ -1128,7 +1133,7 @@ export function startPathFinder(opts = {}) {
   function blockHtml(b) {
     if (SURVEY_T.has(b.type)) return wrap(b, surveyCard(b));
     if (EXAM() && CORE_CHECK.has(b.type)) { const h = examBlockHtml(b), box = examSol ? solBox(b) : ''; return box ? h.replace(/<\/div><\/div>$/, box + '</div></div>') : h; }
-    if (b.type === 'essay') return wrap(b, essayEdit(b));
+    if (b.type === 'essay') return wrap(b, E() ? essayEdit(b) : essayPlay(b));
     if (b.type === 'app') return wrap(b, appEdit(b));
     if (b.type === 'task' && EXAMF() && E() && !b.answer) return wrap(b, taskCard(b, { hint: 'In der Prüfung: <b>freie Antwort</b>, die du bewertest. Für automatische Bewertung ⚙ → Ergebnis eintragen.' }));
     if (b.type === 'task' && EXAMF() && E()) return wrap(b, taskCard(b, { buttons: `<span class="lp-answer">${b.ansForm === 'bruch' ? fracAns('', '', true) : `<input disabled placeholder="${esc(b.answerPh || 'Ergebnis')}">`}</span>`, hint: `Wird automatisch bewertet. Richtig ist: <b>${esc(b.answer.split('|').join(' oder '))}</b>` }));
@@ -1674,10 +1679,19 @@ export function startPathFinder(opts = {}) {
     return wrap(b, `<div class="lp-card lp-task lp-exam"><div class="hd"><b class="lp-ctitle">${esc(plain(b.title)) || (b.type === 'essay' ? (b.hand ? 'Handschriftliche Aufgabe' : 'Freitext') : 'Aufgabe')}</b>${examState(b)}</div>${imgHtml(b.img, '', b.imgSize === 'gross' ? 'gross' : 'klein')}<div>${b.html || ''}</div>${field}</div>`);
   }
   /** Handschrift: Foto der Lösung auf Papier (Kamera), daraus ein kleines Schwarz-Weiß-Bild; nach dem Abgeben nur ansehen */
-  function handField(b, a) {
+  function handField(b, a, can = !EXAM_DONE()) {
     const img = a?.img && /^data:image\/(png|jpeg);base64,/.test(a.img) ? a.img : '';
-    return `<div class="lp-hand">${img ? `<img class="lp-hand-img" src="${img}" alt="Foto deiner Lösung">` : '<div class="lp-hand-empty">Schreibe deine Lösung auf Papier und fotografiere sie dann.</div>'}`
-      + (EXAM_DONE() ? '' : `<label class="lp-btn lp-hand-btn">📷 ${img ? 'Neu fotografieren' : 'Lösung fotografieren'}<input type="file" accept="image/*" capture="environment" data-handin hidden></label>`) + '</div>';
+    return `<div class="lp-hand">${img ? `<img class="lp-hand-img" src="${img}" alt="Foto deiner Lösung">` : `<div class="lp-hand-empty">${can ? (EXAMF() ? 'Schreibe deine Lösung auf Papier und fotografiere sie dann.' : 'Schreibe deine Lösung auf Papier oder in deine Notiz-App und fotografiere sie dann (oder mach ein Bildschirmfoto).') : 'Noch kein Foto.'}</div>`}`
+      + (!can ? '' : `<label class="lp-btn lp-hand-btn">📷 ${EXAMF() ? (img ? 'Neu fotografieren' : 'Lösung fotografieren') : img ? 'Neues Foto wählen' : 'Foto oder Bildschirmfoto wählen'}<input type="file" accept="image/*"${EXAMF() ? ' capture="environment"' : ''} data-handin hidden></label>`) + '</div>'; // außerhalb von Prüfungen auch aus den Fotos (Bildschirmfoto der Notiz-App)
+  }
+  /** Freitext und Handschrift außerhalb von Prüfungen (Lernpfad, Challenge): ohne XP, die Lehrkraft sieht sich die Lösung an.
+   *  Die Antwort liegt in prog.ans und geht mit dem Stand an die Plattform; Erwartungen und Musterlösung nur in der Lehrkraft-Ansicht (opts.teacher). */
+  const LPESS = () => PLAYER && !opts.readonly && !opts.teacher; // Schüler kann antworten (Vorschau im Editor: ja, wird nicht gespeichert)
+  function essayPlay(b) {
+    const a = prog.ans?.[b.id] || null, can = !PLAYER || LPESS(), T = !!opts.teacher || (!PLAYER && solvedView); // Lehrkraft: Live-Ansicht oder „Gelöst“ im Editor
+    const field = b.hand ? handField(b, a, can) : `<textarea class="lp-essay-in" data-lpess rows="${Math.max(2, +b.lines || 6)}" placeholder="${can ? 'Deine Antwort …' : ''}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"${can ? '' : ' disabled'}>${esc(a?.t || '')}</textarea>`;
+    const note = `<div class="lp-essay-note">👩‍🏫 ${doc.form === 'challenge' ? 'Für diese Aufgabe gibt es keine XP – deine' : 'Deine'} Lehrkraft sieht sich deine Lösung an.</div>`;
+    return `<div class="lp-card lp-task lp-essay"><div class="hd"><b class="lp-ctitle">${esc(plain(b.title)) || (b.hand ? 'Handschriftliche Aufgabe' : 'Freitext')}</b></div>${imgHtml(b.img, '', b.imgSize === 'gross' ? 'gross' : 'klein')}<div class="lp-mtext">${b.html || ''}</div>${field}${note}${T ? solBox(b) : ''}</div>`;
   }
   /** Foto verarbeiten und fragen, ob alles gut erkennbar ist; erst dann wird es die Antwort */
   async function handTake(id, file) {
@@ -1815,13 +1829,16 @@ export function startPathFinder(opts = {}) {
     const gp = ev.target.closest?.('[data-gap]'); // Lücke verlassen und falsch: ein Versuch
     if (gp && !E() && !EXAM() && gp.value.trim() !== '') { const id = gp.closest('.blk')?.dataset.id, r = id && findBlock(id); if (r && !prog.solved[id]) { const vals = $$('[data-gap]', gp.closest('.blk')).map(e => e.value); if (!isGapOk(r.b, +gp.dataset.n, gp.value, vals)) { miss(id); xpRefresh(id); } } return; }
     const hi = ev.target.closest?.('[data-handin]');
-    if (hi) { document.documentElement.removeAttribute('data-pf-camera'); const f = hi.files?.[0]; hi.value = ''; if (f && EXAM() && !EXAM_DONE()) handTake(hi.closest('.blk').dataset.id, f); return; }
+    if (hi) { document.documentElement.removeAttribute('data-pf-camera'); const f = hi.files?.[0]; hi.value = ''; if (f && (EXAM() ? !EXAM_DONE() : !E() && (!PLAYER || LPESS()))) handTake(hi.closest('.blk').dataset.id, f); return; }
     const x = ev.target.closest?.('[data-svy]'); if (!x || E()) return; const r = findBlock(x.dataset.svy); if (!r) return; const b = r.b;
     if (b.type === 'choice') { const all = [...lp.querySelectorAll(`[data-svy="${b.id}"]:checked`)].map(i => +i.value); svy[b.id] = b.multi ? all : all[0]; }
     else if (b.type === 'matrix') { svy[b.id] = { ...(svy[b.id] || {}), [+x.dataset.row]: +x.value }; }
     else if (b.type === 'scale') svy[b.id] = +x.value; else svy[b.id] = x.value;
     svyChanged(b.id);
   });
+  let essT = 0; // Freitext außerhalb von Prüfungen: Antwort merken, gebündelt speichern
+  lp.addEventListener('input', ev => { const t = ev.target.closest?.('textarea[data-lpess]'); if (!t || E() || EXAM() || (PLAYER && !LPESS())) return; const id = t.closest('.blk')?.dataset.id; if (!id) return;
+    (prog.ans || (prog.ans = {}))[id] = { t: t.value.slice(0, 20000), at: Date.now() }; clearTimeout(essT); essT = setTimeout(progSave, 800); });
   lp.addEventListener('input', ev => { const x = ev.target.closest?.('textarea[data-svy], input.sv-line[data-svy]'); if (x && !E()) { svy[x.dataset.svy] = x.value; svyChanged(x.dataset.svy); } });
   const svyBlocks = () => doc.stations.flatMap(s => s.blocks.filter(b => !b.hide && def(b)?.survey));
   const svyDone = b => { const v = svy[b.id]; return v != null && v !== '' && !(Array.isArray(v) && !v.length) && !(typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length); };
@@ -3248,7 +3265,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   function kiSel(info) {
     if (!['lernpfad', 'challenge'].includes(info.art || 'lernpfad') || info.proj === 'jpad') return [];
     const ids = [...new Set([...(info.projs || []), ...(info.proj ? [info.proj] : [])])];
-    return ids.map(id => (opts.kiApps || []).find(x => x.id === id && x.ready !== false)).filter(Boolean);
+    return ids.map(id => (opts.kiApps || []).find(x => x.id === id && x.ready !== false)).filter(a => a && kiAppFits(a, info)); // nur Apps, die zu Fach und Jahrgang passen (eine früher gewählte App eines anderen Fachs bleibt sonst unsichtbar im Prompt)
   }
   /** „Weitere Aufgabenarten · 2 gewählt“ im KI-Dialog */
   function kiMoreN() { const n = $('#kiMoreN'); if (!n) return; const k = $$('#kiMore [data-kty]').filter(x => x.checked && !x.closest('[hidden]')).length; n.textContent = k ? '· ' + k + ' gewählt' : ''; }

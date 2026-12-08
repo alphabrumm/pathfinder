@@ -196,16 +196,16 @@ Auch richtig: never / have / I / been / to London   (optional: weitere korrekte 
 - Then he went to school.
                         (je Zeile ein Abschnitt oder eine Dialogzeile, in der richtigen Reihenfolge – Schüler sehen sie gemischt)
 
-### Freitext: Titel       (nur in Prüfungen: offene Antwort, die die Lehrkraft bewertet)
+### Freitext: Titel       (in Prüfungen; in Challenges ohne XP: offene Antwort, die die Lehrkraft ansieht bzw. bewertet)
 Aufgabenstellung.
 Erwartung: erster Teilaspekt der erwarteten Antwort (2)   (Erwartungshorizont, Zahl in Klammern = Punkte)
 Erwartung: zweiter Teilaspekt (1)
 Zeilen: 6               (optional: Höhe des Antwortfelds)
 
-### Handschrift: Titel     (nur in Prüfungen: Lösung auf Papier – die Schüler fotografieren sie, probe macht daraus ein Schwarz-Weiß-Bild)
+### Handschrift: Titel     (in Prüfungen; in Challenges ohne XP: Lösung auf Papier oder in der Notiz-App – die Schüler fotografieren sie bzw. machen ein Bildschirmfoto, probe macht daraus ein Schwarz-Weiß-Bild)
 Aufgabenstellung (eine kleine Aufgabe: Rechnung, Skizze, Diagramm).
 Erwartung: Teilaspekt (2)   (Erwartungshorizont wie beim Freitext, die Lehrkraft bewertet)
-Lösung: $F = m \cdot a = 2\,\text{kg} \cdot 3\,\text{m/s}^2 = 6\,\text{N}$   (Musterlösung, auch mehrere Zeilen; Formeln in LaTeX zwischen $…$ – nie in der Prüfung, nur Lehrkraft, Respizienz und Ergebnisseite)
+Lösung: $F = m \cdot a = 2\,\text{kg} \cdot 3\,\text{m/s}^2 = 6\,\text{N}$   (Musterlösung, auch mehrere Zeilen; Formeln in LaTeX zwischen $…$ – sehen die Schüler nie, nur Lehrkraft, Respizienz und Ergebnisseite)
 
 ### JPad: Titel         (nur in Prüfungen: Programmieraufgabe, die Schüler in JPad bearbeiten)
 Arbeitsauftrag.
