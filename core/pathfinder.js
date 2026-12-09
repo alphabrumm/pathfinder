@@ -4818,18 +4818,24 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   const bWide = $('#bWide'); if (bWide) bWide.onclick = () => $('#app').classList.toggle('lp-only');
   function infoDlg(title, html) { const { el, bd } = dialog(); bd.onclick = () => closeDlg(false); dlg = { el, bd, apply: () => { } }; el.innerHTML = `<header><b>${title}</b><button class="ok" data-x="1">Schließen</button></header>${html}`; el.onclick = ev => { if (ev.target.closest('[data-x]')) closeDlg(false); }; }
   $('#bMore').onclick = e => {
-    closePop(); pop = document.createElement('div'); pop.className = 'ed-pop';
-    pop.innerHTML = `<h3>Mehr</h3><div class="ed-pal">
-      ${EXAMF() ? `<button data-m="keep"><b>💾 Diese Prüfung sichern</b><span>als Datei – Grundlage z. B. für eine Nachschrift</span></button>` : ''}
-      <button data-m="reset"><b>↺ Vorschau-Fortschritt zurücksetzen</b><span>Haken, Quiz, Sperren wieder leer</span></button>
-      ${doc.versions?.length ? `<button data-m="ver"><b>↶ Versionen (${doc.versions.length})</b><span>Fassungen vor den letzten KI-Anpassungen wiederherstellen</span></button>` : ''}
-      <button data-m="json"><b>{ } Dokument ansehen</b><span>so wird der Lernpfad gespeichert</span></button>
-      <button data-m="ki"><b>${KI_ICON} Vorlage für KI</b><span>Lernpfad von einer KI schreiben lassen und einfügen</span></button>
-      <button data-m="exam"><b>${KI_ICON} Fragensammlung für ByCS generieren</b><span>aus dem Lernpfad Fragen für Moodle/ByCS von einer KI erstellen lassen</span></button>
-      <button data-m="certcheck"><b>✓ Zertifikat prüfen</b><span>Prüfcode eines Schüler-Zertifikats nachrechnen</span></button>
-      <button data-m="keys"><b>⌘ Tastenkürzel</b><span>für die iPad-Tastatur</span></button>
-      <button data-m="del"><b>🗑 Diesen Lernpfad löschen</b><span>nur in diesem Browser</span></button>
-      <button data-m="export"><b>⇩ Export</b><span>HTML-Datei für Moodle · SCORM-Lernpaket</span></button></div>
+    closePop(); pop = document.createElement('div'); pop.className = 'ed-pop ed-menu'; pop.setAttribute('role', 'menu');
+    // nach Themen gruppiert, Zurücksetzen und Löschen getrennt am Ende; eingebettet (probe) gibt es kein „Löschen nur in diesem Browser“
+    const mi = (m, ic, b, sub = '', cls = '') => `<button data-m="${m}" role="menuitem" class="ed-mi${cls ? ' ' + cls : ''}"><span class="ic">${ic}</span><span class="tx"><b>${b}</b>${sub ? `<span>${sub}</span>` : ''}</span></button>`;
+    pop.innerHTML = `<div class="ed-mlist">
+      <div class="grp">Datei</div>
+      ${EXAMF() ? mi('keep', ICO.save, 'Diese Prüfung sichern', 'als Datei – Grundlage z. B. für eine Nachschrift') : ''}
+      ${mi('export', ICO.exp, 'Exportieren', 'HTML-Datei für Moodle · SCORM-Lernpaket')}
+      ${doc.versions?.length ? mi('ver', ICO.ver, `Versionen (${doc.versions.length})`, 'Fassungen vor den letzten KI-Anpassungen') : ''}
+      <div class="grp">Mit KI</div>
+      ${mi('ki', KI_ICON, 'Vorlage für eine KI', 'Lernpfad von einer KI schreiben lassen und einfügen')}
+      ${mi('exam', KI_ICON, 'Fragensammlung für ByCS', 'Fragen für Moodle/ByCS von einer KI erstellen lassen')}
+      <div class="grp">Werkzeuge</div>
+      ${mi('json', ICO.json, 'Dokument ansehen', 'so wird der Lernpfad gespeichert')}
+      ${mi('certcheck', ICO.cert, 'Zertifikat prüfen', 'Prüfcode eines Schüler-Zertifikats nachrechnen')}
+      ${mi('keys', ICO.keys, 'Tastenkürzel', 'für die iPad-Tastatur')}
+      <div class="ed-msep" role="separator"></div>
+      ${mi('reset', ICO.reset, 'Vorschau-Fortschritt zurücksetzen', 'Haken, Quiz, Sperren wieder leer')}
+      ${host.done ? '' : mi('del', ICO.del, 'Diesen Lernpfad löschen …', 'nur in diesem Browser', 'danger')}</div>
       <div class="ed-ver">PathFinder-Version ${PF_BUILD}</div>`;
     document.body.appendChild(pop); placePop(e.currentTarget);
     pop.onclick = ev => {
