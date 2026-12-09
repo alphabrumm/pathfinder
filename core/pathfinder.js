@@ -440,6 +440,19 @@ export function zip(files) {
 }
 
 /** Startet den Editor in der Seite (die Seite liefert das Gerüst mit #lp, #scroll und der Leiste). */
+/* Linien-Symbole für die Bedienung (statt Emoji) – Werkzeugleisten der Bausteine und Teile, Menü „Mehr“ */
+const LI = (d, w = 17) => `<svg class="li" viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICO = {
+  grip: '<svg class="li" viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>',
+  up: LI('<path d="m6 15 6-6 6 6"/>'), down: LI('<path d="m6 9 6 6 6-6"/>'),
+  dup: LI('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'),
+  cfg: LI('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'), // Zahnrad wie in den Hinweisen („über ⚙“)
+  del: LI('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
+  save: LI('<path d="M12 4v11m0 0-4-4m4 4 4-4"/><path d="M5 19h14"/>'), exp: LI('<path d="M12 15V4m0 0-4 4m4-4 4 4"/><path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>'),
+  ver: LI('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 8v4l3 2"/>'), json: LI('<path d="M8 4H7a2 2 0 0 0-2 2v4l-2 2 2 2v4a2 2 0 0 0 2 2h1M16 4h1a2 2 0 0 1 2 2v4l2 2-2 2v4a2 2 0 0 1-2 2h-1"/>'),
+  cert: LI('<circle cx="12" cy="9" r="6"/><path d="m9 9 2 2 4-4M8.5 14l-1.5 7 5-3 5 3-1.5-7"/>'), keys: LI('<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>'),
+  reset: LI('<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/>'),
+};
 export function startPathFinder(opts = {}) {
   const plugins = opts.plugins || [], host = opts.host || {};
   const P = opts.storage || 'pathfinder';
@@ -625,7 +638,7 @@ export function startPathFinder(opts = {}) {
     host.saved?.(clone(doc)); // eingebettet (probe): Entwurf beim Server sichern
     const l = docList(), i = l.findIndex(x => x.id === doc.id), e = { id: doc.id, title: doc.title || 'ohne Titel', form: doc.form, t: Date.now() };
     if (i >= 0) l[i] = e; else l.unshift(e); saveDocList(l);
-    $('#saved').textContent = ok ? '✓ gesichert' : '⚠ zu groß zum Sichern';
+    $('#saved').textContent = ok ? 'gesichert' : '⚠ zu groß zum Sichern';
   }
   function commit() {
     clearTimeout(pending); pending = null;
@@ -848,7 +861,7 @@ export function startPathFinder(opts = {}) {
       const dkS = side => !NOLEARN() && ((sg.first && s.deko?.src && (s.deko.side === 'links') === (side === 'l')) || (sg.blocks || []).some(b => b.deko?.src && (b.deko.side === 'links') === (side === 'l') && (E() || !b.hide))); // Deko-Streifen dieser Station (seitliche Themes: Platz nur hier)
       h += `<section class="lp-station${s.id === curSid ? ' cur' : ''}${sg.first ? '' : ' lp-cont'}${dkS('l') ? ' dk-l' : ''}${dkS('r') ? ' dk-r' : ''}" id="st-${s.id}" data-sid="${s.id}">` + (sg.first ? dekoImg(s.deko, ' st') : '');
       h += `<div class="lp-sh"><span class="lp-nr">${esc(s.nr || si + 1)}</span><div style="flex:1;min-width:0">${ce('$st.sub', s.sub, 'Untertitel der Station', { tag: 'small' })}${ce('$st.title', s.title, 'Titel der Station', { tag: 'h2', anim: s.anim, key: 'st:' + s.id })}</div>`
-        + `<span class="ed-station-tools"><button data-sact="cfg" title="Station einstellen">⚙</button><button data-sact="up" title="Station nach oben">↑</button><button data-sact="down" title="Station nach unten">↓</button><button data-sact="del" title="Station löschen">🗑</button></span></div>`;
+        + `<span class="ed-station-tools"><button data-sact="cfg" title="Station einstellen" aria-label="Station einstellen">${ICO.cfg}</button><button data-sact="up" title="Station nach oben" aria-label="Station nach oben">${ICO.up}</button><button data-sact="down" title="Station nach unten" aria-label="Station nach unten">${ICO.down}</button><button data-sact="del" title="Station löschen" aria-label="Station löschen">${ICO.del}</button></span></div>`;
       let open = false, stepHidden = false;
       // Schrittweise aufdecken: eine Station wird erst frei, wenn die Station davor geschafft ist
       const prevSt = si > 0 ? doc.stations[si - 1] : null;
@@ -895,7 +908,7 @@ export function startPathFinder(opts = {}) {
     lp.innerHTML = h;
     runAnims();
     xDrawAll(); wPlace();
-    { const sb = $('#modeSeg [data-mode="solved"]'); if (sb) { const t = EXAMF() ? '✓ Lösung' : '✓ Gelöst'; if (sb.textContent !== t) sb.textContent = t; sb.title = EXAMF() ? 'Lösung: die Prüfung so, wie die Schüler sie sehen – alle Aufgaben richtig ausgefüllt, Erwartungen und Musterlösungen dazu (nur ansehen)' : 'Gelöste Vorschau: alle Aufgaben richtig gelöst, Sperren offen – zum schnellen Durchsehen'; } }
+    { const sb = $('#modeSeg [data-mode="solved"]'); if (sb) { const t = EXAMF() ? 'Lösung' : 'Gelöst'; if (sb.textContent !== t) sb.textContent = t; sb.title = EXAMF() ? 'Lösung: die Prüfung so, wie die Schüler sie sehen – alle Aufgaben richtig ausgefüllt, Erwartungen und Musterlösungen dazu (nur ansehen)' : 'Gelöste Vorschau: alle Aufgaben richtig gelöst, Sperren offen – zum schnellen Durchsehen'; } }
     if (PLAYER) progSave(); else prevSave();
     scroller.scrollTop = sc;
     if (selId && !findBlock(selId)) selId = null;
@@ -951,7 +964,7 @@ export function startPathFinder(opts = {}) {
     doc.stations.forEach((s, si) => {
       const n = si + 1, cls = (s.skin?.cls || '').replace(/\bis-locked\b/, '').trim();
       h += `<section class="station lp-station${cls ? ' ' + esc(cls) : ''}${s.id === curSid ? ' cur' : ''}" id="st-${s.id}" data-sid="${s.id}">`;
-      h += SK.stationHead(doc, s, n).replace(/<\/div>\s*$/, `<span class="ed-station-tools"><button data-sact="cfg" title="Station einstellen">⚙</button><button data-sact="up" title="Station nach oben">↑</button><button data-sact="down" title="Station nach unten">↓</button><button data-sact="del" title="Station löschen">🗑</button></span></div>`);
+      h += SK.stationHead(doc, s, n).replace(/<\/div>\s*$/, `<span class="ed-station-tools"><button data-sact="cfg" title="Station einstellen" aria-label="Station einstellen">${ICO.cfg}</button><button data-sact="up" title="Station nach oben" aria-label="Station nach oben">${ICO.up}</button><button data-sact="down" title="Station nach unten" aria-label="Station nach unten">${ICO.down}</button><button data-sact="del" title="Station löschen" aria-label="Station löschen">${ICO.del}</button></span></div>`);
       if (s.skin?.unlock) { const k = doc.stations.findIndex(x => x.id === s.skin.unlock); h += `<div class="ed-hint">🔒 Bonus-Station: Schüler sehen sie erst, wenn Station ${k + 1} abgehakt ist.</div>`; }
       s.blocks.forEach((b, i) => { h += plus(s.id, i) + skinBlockEdit(b); });
       h += plus(s.id, s.blocks.length);
@@ -1013,9 +1026,9 @@ export function startPathFinder(opts = {}) {
   function tools(b) {
     const t = def(b);
     const form = !doc.skin || b.type === 'info' || (t && (t.form || FORMS[b.type]));
-    return `<div class="ed-tools" contenteditable="false"><button class="grip" data-bact="grip" title="Ziehen zum Verschieben" aria-label="Verschieben">⠿</button><span class="lbl">${esc(b.type === 'info' ? (INFO_KINDS[b.kind]?.[1] || 'Infokasten') : b.type === 'text' && PS[b.ps] && !doc.skin ? PS[b.ps] : b.type === 'widget' && b.kind !== 'experiment' ? 'Eigenes Widget' : t?.n || b.type)}</span>`
-      + `<button data-bact="up" title="Nach oben (⌥↑)">↑</button><button data-bact="down" title="Nach unten (⌥↓)">↓</button>`
-      + `<button data-bact="dup" title="Verdoppeln">⧉</button>${form ? '<button data-bact="cfg" title="Einstellungen">⚙</button>' : ''}<button class="del" data-bact="del" title="Löschen">🗑</button></div>`;
+    return `<div class="ed-tools" contenteditable="false"><button class="grip" data-bact="grip" title="Ziehen zum Verschieben" aria-label="Verschieben">${ICO.grip}</button><span class="lbl">${esc(b.type === 'info' ? (INFO_KINDS[b.kind]?.[1] || 'Infokasten') : b.type === 'text' && PS[b.ps] && !doc.skin ? PS[b.ps] : b.type === 'widget' && b.kind !== 'experiment' ? 'Eigenes Widget' : t?.n || b.type)}</span>`
+      + `<button data-bact="up" title="Nach oben (⌥↑)" aria-label="Nach oben">${ICO.up}</button><button data-bact="down" title="Nach unten (⌥↓)" aria-label="Nach unten">${ICO.down}</button>`
+      + `<button data-bact="dup" title="Verdoppeln" aria-label="Verdoppeln">${ICO.dup}</button>${form ? `<button data-bact="cfg" title="Einstellungen" aria-label="Einstellungen">${ICO.cfg}</button>` : ''}<button class="del" data-bact="del" title="Löschen" aria-label="Löschen">${ICO.del}</button></div>`;
   }
   const ptsOf = b => Math.max(0, +(b.pts ?? 1) || 0);
   const ptsTag = b => !doc.pointsOn || !isCheck(b) ? '' : E() ? `<label class="pf-pts" title="Punkte für diese Aufgabe"><input type="number" min="0" step="0.5" inputmode="decimal" data-pts value="${ptsOf(b)}"><span>P.</span></label>${EXAMF() && TP_TYPES.has(b.type) ? `<button class="pf-tpb${Array.isArray(b.tp) || b.abzug != null ? ' on' : ''}" data-tpopen title="Punkte für die einzelnen Teile (Lücken, Paare, Fragen …)">Teil-P.</button>` : ''}` : `<span class="pf-pts">${ptsOf(b)} P.</span>`;
@@ -4626,7 +4639,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     if (opts.roExport && !EXAMF()) { // z. B. probe „Vorlage ansehen“: Lernpfad/Challenge herunterladen (HTML, SCORM, Projektdatei) – Prüfungen nie (enthielte die Lösungen)
       const dl = document.createElement('button'); dl.className = 'ed-btn ed-lbl'; dl.id = 'bRoDl'; dl.textContent = '⇩ Herunterladen'; dl.title = 'Als HTML-Datei, SCORM-Lernpaket oder PathFinder-Projekt herunterladen';
       dl.onclick = () => openExport(); tag.after(dl); }
-    const eb = $('#modeSeg [data-mode="edit"]'); if (eb) { eb.textContent = EXAMF() ? '👁 Mit Lösungen' : '👁 Ansicht'; eb.title = 'Alles ansehen – bei Prüfungen mit Lösungen, Punkten und Erwartungen'; }
+    const eb = $('#modeSeg [data-mode="edit"]'); if (eb) { eb.textContent = EXAMF() ? 'Mit Lösungen' : 'Ansicht'; eb.title = 'Alles ansehen – bei Prüfungen mit Lösungen, Punkten und Erwartungen'; }
     const fix = () => { if (!E()) return; $$('[contenteditable="true"]', lp).forEach(x => x.setAttribute('contenteditable', 'false')); $$('input, select, textarea', lp).forEach(x => { x.disabled = true; }); };
     new MutationObserver(fix).observe(lp, { childList: true, subtree: true }); fix();
     const free = t => t.closest?.('[data-fz], #stops a, [data-skst], summary');
@@ -4769,7 +4782,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   }
   if (!PLAYER) {
   $('#modeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.mode === 'solved') { e.stopPropagation(); if (EXAMF()) setMode('solved'); else askSolved(b); } else setMode(b.dataset.mode); });
-  if ($('#modeSeg') && !$('#modeSeg [data-mode="solved"]')) { const sb = document.createElement('button'); sb.dataset.mode = 'solved'; sb.setAttribute('aria-pressed', 'false'); sb.title = 'Gelöste Vorschau: alle Aufgaben richtig gelöst, Sperren offen – zum schnellen Durchsehen'; sb.textContent = '✓ Gelöst'; $('#modeSeg').appendChild(sb); }
+  if ($('#modeSeg') && !$('#modeSeg [data-mode="solved"]')) { const sb = document.createElement('button'); sb.dataset.mode = 'solved'; sb.setAttribute('aria-pressed', 'false'); sb.title = 'Gelöste Vorschau: alle Aufgaben richtig gelöst, Sperren offen – zum schnellen Durchsehen'; sb.textContent = 'Gelöst'; $('#modeSeg').appendChild(sb); }
   $('#bUndo').onclick = undo; $('#bRedo').onclick = redo;
   const setSingle = v => { single = v; const b = $('#bSingle'); if (b) { b.classList.toggle('on', single); b.setAttribute('aria-pressed', String(single)); } document.querySelectorAll('#viewSeg button').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.view === 'one') === single))); render(); scroller.scrollTop = 0; };
   if ($('#bSingle')) $('#bSingle').onclick = () => setSingle(!single);
@@ -4780,7 +4793,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   if (host.done) { // eingebettet (probe): nur diese eine Prüfung; „Fertig“ gibt sie zurück
     $('#bOpen').style.display = 'none';
     const bDone = document.createElement('button'); bDone.className = 'ed-btn ed-lbl ed-done'; bDone.id = 'bDone';
-    bDone.textContent = '✓ ' + (host.doneLabel || 'Fertig'); bDone.title = host.doneTitle || 'Prüfung fertigstellen'; $('#bMore').before(bDone);
+    bDone.textContent = host.doneLabel || 'Fertig'; bDone.title = host.doneTitle || 'Prüfung fertigstellen'; $('#bMore').before(bDone);
     bDone.onclick = async () => {
       if (pending) commit();
       let warn = []; if (EXAMF()) try { warn = (await import(modUrl('pfsplit.js'))).splitExam(doc).warnings; } catch (e) { } // nur Prüfungen (nicht Befragungen)
