@@ -61,6 +61,6 @@ export const MATH_CSS = `.pfm{font-family:'Cambria Math','STIX Two Math','Times 
 .pfm-d{display:block;text-align:center;margin:.4em 0}
 .pfm-frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em}
 .pfm-frac>span{padding:0 .2em;line-height:1.15}.pfm-frac>span+span{border-top:1px solid currentColor}
-.pfm-sqrt{border-top:1px solid currentColor;padding:0 .1em}.pfm-up{font-style:normal}.pfm i{font-style:italic}
+.pfm-sqrt{border-top:1px solid currentColor;padding:0 .1em}.pfm-sqrt:has(.pfm-frac){display:inline-block;vertical-align:middle;padding-top:.12em;margin:.25em 0 .1em}.pfm-up{font-style:normal}.pfm i{font-style:italic}
 .pfm-vec{display:inline-block;position:relative}.pfm-vec::before{content:'→';position:absolute;left:0;right:0;top:-.85em;font-size:.7em;text-align:center}
 .pfm-bar{text-decoration:overline}.pfm sup,.pfm sub{font-size:.72em}`;
