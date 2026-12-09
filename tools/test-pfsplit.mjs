@@ -254,4 +254,12 @@ test('Mischen: „nein“ für den Pfad und je Baustein geht in die Schülerfass
   delete d.nomix; assert.equal(splitExam(d).student.nomix, undefined);
 });
 
+test('Bruch-Eingabe („Eingabe: Bruch“) geht in die Schülerfassung, die Antwort nicht', () => {
+  const d = { v: 2, id: 'br', form: 'pruefung', pointsOn: true, stations: [{ id: 's', blocks: [
+    { id: 'a', type: 'task', pts: 1, title: 'T', html: '', answer: '2/3', ansForm: 'bruch' }, { id: 'b', type: 'task', pts: 1, title: 'U', html: '', answer: '5' }] }] };
+  const { student, key } = splitExam(d), B = student.stations[0].blocks;
+  assert.equal(B[0].ansForm, 'bruch'); assert.equal(B[1].ansForm, undefined); assert.ok(!/"answer"/.test(JSON.stringify(student)));
+  assert.equal(gradeExam(key, { a: '2/3', b: '5' }).total, 2); assert.equal(gradeExam(key, { a: '4/6', b: '5' }).total, 1);
+});
+
 console.log(`\n${n} Tests bestanden.`);

@@ -227,7 +227,7 @@ export function splitExam(doc) {
         if (pool.length < 2) warnings.push(`${b.words ? 'Satzpuzzle' : 'Reihenfolge'} „${title}“ braucht mindestens zwei Teile.`);
       } else if (b.type === 'task') {
         const short = !!b.answer;
-        out.blocks.push({ id: b.id, type: 'task', pts, title: b.title || '', html: b.html || '', img: b.img || '', ...(b.imgSize === 'gross' ? { imgSize: 'gross' } : {}), ...(short ? { short: true, answerPh: b.answerPh || '' } : {}) });
+        out.blocks.push({ id: b.id, type: 'task', pts, title: b.title || '', html: b.html || '', img: b.img || '', ...(b.imgSize === 'gross' ? { imgSize: 'gross' } : {}), ...(short ? { short: true, answerPh: b.answerPh || '', ...(b.ansForm === 'bruch' ? { ansForm: 'bruch' } : {}) } : {}) });
         tasks.push({ id: b.id, type: 'task', pts, title, short, answer: b.answer || '', solution: b.solution || '' });
       } else if (b.type === 'essay') {
         out.blocks.push({ id: b.id, type: 'essay', pts, title: b.title || '', html: b.html || '', img: b.img || '', ...(b.imgSize === 'gross' ? { imgSize: 'gross' } : {}), lines: b.lines || 6, ...(b.hand ? { hand: true } : {}) });
