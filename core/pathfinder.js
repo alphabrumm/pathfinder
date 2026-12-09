@@ -4610,6 +4610,9 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const tag = document.createElement('span'); tag.className = 'ed-ro'; tag.textContent = '🔒 ' + (opts.readOnlyLabel || 'Nur ansehen');
     tag.title = opts.readOnlyTitle || 'Schreibgeschützt: Du kannst alles ansehen und in der Vorschau ausprobieren, aber nichts ändern.';
     const sp = $('.ed-bar .sp'); if (sp) sp.after(tag); else $('.ed-bar')?.appendChild(tag);
+    if (opts.roExport && !EXAMF()) { // z. B. probe „Vorlage ansehen“: Lernpfad/Challenge herunterladen (HTML, SCORM, Projektdatei) – Prüfungen nie (enthielte die Lösungen)
+      const dl = document.createElement('button'); dl.className = 'ed-btn ed-lbl'; dl.id = 'bRoDl'; dl.textContent = '⇩ Herunterladen'; dl.title = 'Als HTML-Datei, SCORM-Lernpaket oder PathFinder-Projekt herunterladen';
+      dl.onclick = () => openExport(); tag.after(dl); }
     const eb = $('#modeSeg [data-mode="edit"]'); if (eb) { eb.textContent = EXAMF() ? '👁 Mit Lösungen' : '👁 Ansicht'; eb.title = 'Alles ansehen – bei Prüfungen mit Lösungen, Punkten und Erwartungen'; }
     const fix = () => { if (!E()) return; $$('[contenteditable="true"]', lp).forEach(x => x.setAttribute('contenteditable', 'false')); $$('input, select, textarea', lp).forEach(x => { x.disabled = true; }); };
     new MutationObserver(fix).observe(lp, { childList: true, subtree: true }); fix();
@@ -4938,7 +4941,7 @@ ${SC}
       el.onclick = e => { if (e.target.closest('[data-x]')) closeDlg(false); if (e.target.closest('[data-json]')) { download(new Blob([JSON.stringify(doc, null, 1)], { type: 'application/json' }), fileName('.probe.json')); closeDlg(false); toast('⇩ Prüfungsdatei erstellt'); } };
       return;
     }
-    const appBlocks = doc.stations.flatMap(s => s.blocks.filter(b => def(b)?.exportAs));
+    const appBlocks = doc.stations.flatMap(s => s.blocks.filter(b => def(b)?.exportAs && b.type !== 'apptask')), pappBlocks = doc.stations.flatMap(s => s.blocks.filter(b => b.type === 'apptask'));
     const bundled = plugins.find(p => p.bundle);
     const st = { fmt: bundled && host.adopt ? 'app' : 'html', pass: doc.pass || 80, cert: doc.cert.on };
     const draw = () => {
@@ -4949,12 +4952,16 @@ ${SC}
         ${st.fmt === 'scorm' ? `<label>Bestanden ab (% der Aufgaben${doc.form === 'challenge' ? ' bzw. XP' : ''})<input type="number" min="0" max="100" id="exPass" value="${st.pass}"></label>` : ''}
         ${doc.skin ? '<span class="help">Originaldesign: Die Datei ist die ursprüngliche Seite mit deinen Änderungen. Sie lässt sich später wieder in PathFinder öffnen und bearbeiten.</span><input type="checkbox" id="exCert" hidden>' : `<label class="chk"><input type="checkbox" id="exCert"${st.cert ? ' checked' : ''}>Zertifikat am Ende anbieten</label>`}
         ${appBlocks.length && st.fmt !== 'app' ? `<div class="ed-hint" style="font-size:13px">${appBlocks.length} App-Baustein${appBlocks.length > 1 ? 'e werden' : ' wird'} für den Export umgewandelt: Aufgaben werden zur <b>Selbstkontrolle</b> (Schüler tippen das Ergebnis ein, das vorher berechnet wird), Tabellen werden als Tabelle gezeigt.</div>` : ''}
-        <span class="help">Alles entsteht hier im Browser; nichts wird hochgeladen.</span></div>`;
+        ${pappBlocks.length && st.fmt !== 'app' ? `<div class="ed-hint" style="font-size:13px">${pappBlocks.length} Aufgabe${pappBlocks.length > 1 ? 'n laufen' : ' läuft'} mit einer probe-App – die gibt es nur in probe. In der Datei steht nur die Aufgabenstellung, ohne App.</div>` : ''}
+        ${st.fmt === 'html' && !doc.skin ? '<span class="help">Die HTML-Datei lässt sich in PathFinder auch wieder öffnen und weiterbearbeiten (Dokumente → Öffnen).</span>' : ''}
+        <span class="help">Alles entsteht hier im Browser; nichts wird hochgeladen.</span>
+        <div style="margin-top:6px"><b>Nur die Projektdatei</b> <span class="help">– zum Öffnen in PathFinder, ohne Schriften und Player</span><br><button class="lp-btn alt" data-pjson="1">{ } PathFinder-Projekt (.json)</button></div></div>`;
     };
     draw();
     el.addEventListener('click', async e => {
       const t = e.target.closest('button'); if (!t) return;
       if (t.dataset.x) { closeDlg(false); return; }
+      if (t.dataset.pjson) { const d = clone(doc); delete d.exam; delete d.versions; download(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), fileName('.json')); closeDlg(false); toast('⇩ Projektdatei gespeichert'); return; }
       const sg = t.closest('[data-eseg]'); if (sg) { st.fmt = t.dataset.v; draw(); return; }
       if (t.dataset.adopt) {
         st.cert = $('#exCert', el).checked; t.disabled = true; t.textContent = 'übernehme …';
