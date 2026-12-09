@@ -946,7 +946,7 @@ ${mint ? `- Kein Formelzeichen steht als „v_Anfang“, „m/s2“ oder „a/b�
 
 /** Prompt für eine andere KI, die eine neue probe-App baut („＋ Eigene probe-App“). Enthält den vollständigen Vertrag:
  *  was die App können MUSS und was sie NICHT darf – sonst läuft sie im Player nicht oder ist für die Lehrkraft nicht beobachtbar. */
-export function appBuildPrompt({ name = '', fach = '', jg = '', beschreibung = '', ideen = '' } = {}) {
+export function appBuildPrompt({ name = '', fach = '', jg = '', beschreibung = '', ideen = '', pruefung = true } = {}) {
   return `Du baust eine PROBE-APP: eine kleine, interaktive Lern-App als EINE HTML-Datei für iPads im Unterricht (Plattform probe/PathFinder).
 Im Unterricht läuft sie links neben einem Lernpfad oder einer Challenge. Der Lernpfad erklärt und stellt Aufgaben („App-Aufgaben“);
 die App ist die Fläche zum Ausprobieren und meldet dem Lernpfad, was die Schüler tun. Die Lehrkraft sieht den Stand jedes Schülers live
@@ -957,7 +957,12 @@ DIE APP
 - Name: ${name || '[Name der App]'}
 - Fach: ${fach || 'alle Fächer'}${jg ? `, Jahrgangsstufe ${jg}` : ''}
 - Was sie können soll: ${beschreibung || '[Beschreibung]'}
-${ideen ? `- Hinweise der Lehrkraft: ${ideen}\n` : ''}- WICHTIG: Was die Lehrkraft hier beschreibt, ist das Herzstück – auch Wünsche zu Gestaltung, Animation und Stimmung (z. B. „schöne
+${ideen ? `- Hinweise der Lehrkraft: ${ideen}\n` : ''}${pruefung
+    ? `- In Prüfungen einsetzbar: JA – der Prüfungsmodus (12.) ist hier Pflicht: Steckbrief „pruefungsmodus“: true, Vorlagen und „pruefung“ (4b), bewerte() vollständig.
+  Hat die Idee von sich aus kein prüfbares Ergebnis, gib der App zusätzlich eine kleine prüfbare Aufgabenform (z. B. etwas beschriften, zuordnen,
+  einstellen, messen oder berechnen), die eine Vorlage stellt und bewerte() auswerten kann. Geht das wirklich nicht, lass den Prüfungsmodus weg und
+  schreib den Grund in „regeln“.\n`
+    : '- In Prüfungen einsetzbar: NEIN – keinen Prüfungsmodus einbauen (12. entfällt, „pruefungsmodus“ nicht setzen).\n'}- WICHTIG: Was die Lehrkraft hier beschreibt, ist das Herzstück – auch Wünsche zu Gestaltung, Animation und Stimmung (z. B. „schöne
   Animation“, „wie ein Malkasten“) sind Pflicht, keine Deko. Setze sie sichtbar und liebevoll um; die Regeln unten sagen nur, WIE die App
   technisch gebaut sein muss. Kann etwas davon technisch nicht gehen, schreib es ehrlich in „regeln“.
 
