@@ -802,7 +802,7 @@ export function docToText(doc, env, out = {}) {
         case 'lock': L.push('--- Sperre ---'); break;
         case 'page': L.push('--- Seite ---'); break;
         case 'file': L.push(`%% Datei „${b.name}“ (nur im Editor)`); break;
-        default: { const t = plug[b.type]; L.push(t?.toText ? t.toText(b, { md }) : `%% Baustein „${b.type}“ – im Textformat nicht darstellbar`); }
+        default: { const t = plug[b.type]; L.push(t?.toText ? t.toText(b, { md, ref }) : `%% Baustein „${b.type}“ – im Textformat nicht darstellbar`); }
       }
       if (b.nomix && MIX_TYPES.includes(b.type)) L.push('Mischen: nein');
       // Punkte je Aufgabe (bei Freitext mit Erwartungshorizont ergeben sie sich aus den Teilpunkten)

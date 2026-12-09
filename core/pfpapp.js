@@ -618,6 +618,7 @@ export const pappPlugin = {
         { k: 'vorlage', l: 'Vorlage für die App (optional – wird beim Öffnen der Aufgabe in die App geladen)', t: 'pa-vorlage', rows: 6 },
         { k: 'pruefung', l: 'Prüfung (optional – die App meldet „gelöst“, wenn sie erfüllt ist)', t: 'text' },
         { k: 'appsol', l: 'Musterlösung für die App (optional – die App zeigt sie in der Lösungsansicht; leer = aus der Prüfung)', t: 'pa-loesung', rows: 4 },
+        { k: 'img', l: 'Bild oder GIF zur Aufgabe (optional)', t: 'image' }, { k: 'imgSize', l: 'Größe des Bildes', t: 'select', o: [['', 'klein'], ['gross', 'groß – ganze Breite des Bausteins']], show: b => !!b.img },
         { k: 'tips', l: 'Tipps (werden nacheinander aufgedeckt)', t: 'list', ph: 'Tipp', vis: 'tipsHide' },
         { k: 'solution', l: 'Lösung zum Aufdecken (leer = keine)', t: 'text' },
         { k: 'solHide', l: 'Lösung für Schüler sichtbar', t: 'shown', show: b => !!b.solution },
@@ -631,6 +632,7 @@ export const pappPlugin = {
         { k: 'pruefung', l: 'Prüfung – Bedingung, mit der die App nach der Abgabe bewertet (Schüler sehen sie nie)', t: 'text' },
         { k: 'appsol', l: 'Musterlösung für die App (optional – die App zeigt sie in der Lösungsansicht und der Korrektur; leer = aus der Prüfung; Schüler sehen sie nie)', t: 'pa-loesung', rows: 4 },
         { k: 'rubric', l: 'Erwartungshorizont (optional – dann bewertest du selbst, die Prüfung der App ist ein Vorschlag)', t: 'rubric' },
+        { k: 'img', l: 'Bild oder GIF zur Aufgabe (optional – steht auch neben der App bei der Aufgabenstellung)', t: 'image' }, { k: 'imgSize', l: 'Größe des Bildes', t: 'select', o: [['', 'klein'], ['gross', 'groß – ganze Breite des Bausteins']], show: b => !!b.img },
       ],
     },
   },
@@ -682,10 +684,11 @@ export const pappPlugin = {
   },
   text: {
     'app-aufgabe': {
-      n: 'App-Aufgabe', type: 'apptask', alias: ['appaufgabe', 'app'], keys: ['ereignis', 'anzahl', 'vorlage', 'pruefung', 'tipp', 'loesung', 'xp', 'punkte', 'erwartung', 'app'], fences: true,
+      n: 'App-Aufgabe', type: 'apptask', alias: ['appaufgabe', 'app'], keys: ['ereignis', 'anzahl', 'vorlage', 'pruefung', 'tipp', 'loesung', 'xp', 'punkte', 'erwartung', 'app', 'bild'], fences: true,
       helpIf: env => env.withApp !== false, // im KI-Prompt nur, wenn der Lernpfad zu einer App gehört
       help: `### App-Aufgabe: Titel
 Arbeitsauftrag: was die Schüler in der App tun sollen (ein, zwei Sätze).
+Bild: anhang:name               (optional: Bild zur Aufgabe aus dem Anhang, „| groß“ für die ganze Breite – erscheint in der Aufgabe und in Prüfungen neben der App)
 Ereignis: name-des-ereignisses  (ein Ereignis aus der Liste der App oben – genau so geschrieben)
 Anzahl: 1                       (optional: wie oft das Ereignis kommen muss)
 Tipp: …
@@ -708,12 +711,13 @@ Prüfung: …                      (Bedingung im Format der App; die App meldet 
         const rub = S.all('erwartung').map(x => { const m = x.match(/^(.*?)\s*\((\d+(?:[.,]\d+)?)\s*(?:P\.?|Punkte?)?\)\s*$/i); return m ? { t: m[1].trim(), p: parseFloat(m[2].replace(',', '.')) } : { t: x.trim(), p: 1 }; }).filter(r => r.t);
         if (rub.length) { b.rubric = rub; b.pts = rub.reduce((a, r) => a + r.p, 0); }
         const aid = (S.one('app') || '').trim(); if (aid) b.app = aid; // Prüfung: welche probe-App (Kennung oder Name)
+        { const v = S.one('bild'); if (v && H.img) { const m = String(v).match(/^(.*?)\s*\|\s*(gro(?:ß|ss)|klein)\s*$/i), src = H.img(m ? m[1] : v, S.line); if (src) { b.img = src; if (m && /^gro/i.test(m[2])) b.imgSize = 'gross'; } } } // Bild zur Aufgabe
         if (lf && lf.code.trim()) b.appsol = lf.code.replace(/\s+$/, ''); // (v4) Musterlösung für die Lösungsansicht der App
         if (!b.event && !b.pruefung && !rub.length) H.warn(S.line, `App-Aufgabe „${S.title}“: Es fehlt „Ereignis:“ oder „Prüfung:“ – sonst kann die App sie nicht lösen.`);
         return H.hideDefaults ? H.hideDefaults(b, S) : b;
       },
-      toText(b, { md }) {
-        return [`### App-Aufgabe: ${md(b.title || '')}`, md(b.html || ''), b.app ? `App: ${b.app}` : '', b.event ? `Ereignis: ${b.event}` : '', +b.count > 1 ? `Anzahl: ${+b.count}` : '',
+      toText(b, { md, ref }) {
+        return [`### App-Aufgabe: ${md(b.title || '')}`, md(b.html || ''), b.img && ref ? `Bild: ${ref(b.img, 'bild')}${b.imgSize === 'gross' ? ' | groß' : ''}` : '', b.app ? `App: ${b.app}` : '', b.event ? `Ereignis: ${b.event}` : '', +b.count > 1 ? `Anzahl: ${+b.count}` : '',
           b.vorlage ? '```vorlage\n' + b.vorlage + '\n```' : '', b.pruefung ? `Prüfung: ${b.pruefung}` : '', b.appsol ? '```loesung\n' + b.appsol + '\n```' : '',
           ...(b.rubric || []).map(r => `Erwartung: ${r.t} (${String(r.p).replace('.', ',')})`),
           ...(b.tips || []).map(t => `Tipp: ${md(t)}`), b.solution ? `Lösung: ${md(b.solution)}` : '', b.app && b.xp == null ? '' : `XP: ${b.xp ?? 20}`].filter(Boolean).join('\n');
