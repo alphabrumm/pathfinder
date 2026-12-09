@@ -2143,6 +2143,25 @@ function pdfChar(ch) {
   return ['m', 63];
 }
 const pdfNum = v => (Math.round(v * 100) / 100).toString();
+/* Handschrift für die Aufgabenstellung (eingebettete TrueType-Schrift, z. B. Caveat): Glyphen über cmap, Breiten aus hmtx */
+let HAND = null; // während heftPdf: { cmap, adv, upm, asc, desc, cap, bbox, bytes, used: Set }
+function ttfInfo(buf) {
+  const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf), dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), T = {};
+  const n = dv.getUint16(4); for (let i = 0; i < n; i++) { const o = 12 + 16 * i, tag = String.fromCharCode(u8[o], u8[o + 1], u8[o + 2], u8[o + 3]); T[tag] = dv.getUint32(o + 8); }
+  if (!T.cmap || !T.hmtx || !T.head || !T.hhea) throw new Error('Schrift unvollständig');
+  const upm = dv.getUint16(T.head + 18), bbox = [dv.getInt16(T.head + 36), dv.getInt16(T.head + 38), dv.getInt16(T.head + 40), dv.getInt16(T.head + 42)], nh = dv.getUint16(T.hhea + 34);
+  const asc = dv.getInt16(T.hhea + 4), desc = dv.getInt16(T.hhea + 6), cap = T['OS/2'] && dv.getUint16(T['OS/2']) >= 2 ? dv.getInt16(T['OS/2'] + 88) : asc * .7;
+  const ng = T.maxp ? dv.getUint16(T.maxp + 4) : nh, adv = []; let last = 0; for (let g = 0; g < ng; g++) { if (g < nh) last = dv.getUint16(T.hmtx + 4 * g); adv.push(last); }
+  const cmap = new Map(), nt = dv.getUint16(T.cmap + 2); let best = null;
+  for (let i = 0; i < nt; i++) { const pl = dv.getUint16(T.cmap + 4 + 8 * i), en = dv.getUint16(T.cmap + 6 + 8 * i), off = T.cmap + dv.getUint32(T.cmap + 8 + 8 * i), fmt = dv.getUint16(off); if (pl === 3 && (en === 10 || en === 1) && (fmt === 12 || fmt === 4) && (!best || fmt === 12)) best = off; }
+  if (best == null) throw new Error('Schrift ohne Unicode-Tabelle');
+  if (dv.getUint16(best) === 4) { const sc = dv.getUint16(best + 6) / 2, ends = best + 14, starts = ends + 2 * sc + 2, dl = starts + 2 * sc, ro = dl + 2 * sc;
+    for (let k = 0; k < sc; k++) { const e = dv.getUint16(ends + 2 * k), st = dv.getUint16(starts + 2 * k), d = dv.getInt16(dl + 2 * k), r = dv.getUint16(ro + 2 * k); if (st === 0xFFFF) continue;
+      for (let c = st; c <= e; c++) { let g; if (!r) g = (c + d) & 0xFFFF; else { const gi = ro + 2 * k + r + 2 * (c - st); g = dv.getUint16(gi); if (g) g = (g + d) & 0xFFFF; } if (g) cmap.set(c, g); } } }
+  else { const ng2 = dv.getUint32(best + 12); for (let k = 0; k < ng2; k++) { const o = best + 16 + 12 * k, st = dv.getUint32(o), e = dv.getUint32(o + 4), g0 = dv.getUint32(o + 8); for (let c = st; c <= e; c++) cmap.set(c, g0 + c - st); } }
+  return { cmap, adv, upm, asc, desc, cap, bbox, bytes: u8 };
+}
+async function deflate(u8) { if (typeof CompressionStream !== 'function') return null; try { const cs = new CompressionStream('deflate'); const w = cs.writable.getWriter(); w.write(u8); w.close(); return new Uint8Array(await new Response(cs.readable).arrayBuffer()); } catch (e) { return null; } }
 const cssCol = s => { const m = String(s).match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); if (p.length > 3 && p[3] === 0) return null; return p.slice(0, 3).map(v => pdfNum(v / 255)).join(' '); };
 /** Grundlinie: Abstand vom oberen Rand des Textrechtecks (je Schrift gemessen) */
 const ascCache = new Map();
@@ -2169,19 +2188,21 @@ function drawDom(root, ox, oy, ops, used) {
   };
   const text = (node, el, cs) => {
     const col = cssCol(cs.color) || '0 0 0', fs = parseFloat(cs.fontSize), asc = ascentOf(cs), s = node.data, r = document.createRange();
+    const hand = HAND && /RWHand/.test(cs.fontFamily || '') && !el.closest('math'); // Aufgabenstellung in Handschrift
+    const pc = ch => { if (hand && !SKIPX.test(ch)) { const g = HAND.cmap.get(ch.codePointAt(0)); if (g) { HAND.used.add(g); return ['h', g]; } } return pdfChar(ch); };
     const re = /\S+/g; let m;
     while ((m = re.exec(s))) {
       let i = m.index; const end = i + m[0].length;
       while (i < end) { // Läufe gleicher Schrift
-        const ch0 = String.fromCodePoint(s.codePointAt(i)); const c0 = pdfChar(ch0); const kind = c0 ? c0[0] : null; let j = i, bytes = '';
-        while (j < end) { const ch = String.fromCodePoint(s.codePointAt(j)); const c = pdfChar(ch); if ((c ? c[0] : null) !== kind) break; if (c) bytes += c[1].toString(16).padStart(2, '0'); j += ch.length; }
+        const ch0 = String.fromCodePoint(s.codePointAt(i)); const c0 = pc(ch0); const kind = c0 ? c0[0] : null; let j = i, bytes = '';
+        while (j < end) { const ch = String.fromCodePoint(s.codePointAt(j)); const c = pc(ch); if ((c ? c[0] : null) !== kind) break; if (c) bytes += c[1].toString(16).padStart(kind === 'h' ? 4 : 2, '0'); j += ch.length; }
         if (kind === 'v') { r.setStart(node, i); r.setEnd(node, j); const rc = r.getClientRects()[0] || r.getBoundingClientRect(); const n = j - i;
           if (rc && rc.width > 0) for (let q = 0; q < n; q++) { const w = rc.width / n, x = rc.left + q * w; fillRect(x + w * .07, rc.top + asc - fs * .29, w * .86, Math.max(.7, fs * .052), col); } i = j; continue; }
         if (kind === 'r') { r.setStart(node, i); r.setEnd(node, j); const rc = r.getClientRects()[0] || r.getBoundingClientRect(); const qi = el.querySelector(':scope > .rw-qi');
           if (rc && rc.width > 0) { const qb = qi && qi.getBoundingClientRect(), lw = Math.max(.8, fs * .06), yt = qb ? qb.top + parseFloat(getComputedStyle(qi).borderTopWidth || 1) / 2 : rc.top + rc.height * .12, yb = qb ? qb.bottom - 1 : rc.bottom - rc.height * .12, x0 = rc.left + rc.width * .05, xe = qb ? qb.left : rc.right;
             stroke([[x0, yb - (yb - yt) * .42], [x0 + rc.width * .2, yb - (yb - yt) * .5], [x0 + rc.width * .5, yb], [xe, yt]], col, lw); } i = j; continue; }
         if (kind && bytes) { r.setStart(node, i); r.setEnd(node, j); const rc = r.getClientRects()[0] || r.getBoundingClientRect();
-          if (rc && rc.width + rc.height > 0) { const f = fontOf(cs, el, kind); used.add(f); let x0 = rc.left; if (kind === 's') { const gw = bytes.length / 2 * fs * (bytes === '2d' ? .549 : bytes === 'd7' ? .25 : .58); x0 += Math.max(0, (rc.width - gw) / 2); }
+          if (rc && rc.width + rc.height > 0) { const f = kind === 'h' ? 'FH' : fontOf(cs, el, kind); used.add(f); let x0 = rc.left; if (kind === 's') { const gw = bytes.length / 2 * fs * (bytes === '2d' ? .549 : bytes === 'd7' ? .25 : .58); x0 += Math.max(0, (rc.width - gw) / 2); }
             ops.push(`BT ${col} rg /${f} ${pdfNum(fs * PDF_S)} Tf ${X(x0)} ${Y(rc.top + asc)} Td <${bytes}> Tj ET`); } }
         i = j;
       }
@@ -2205,14 +2226,27 @@ function drawDom(root, ox, oy, ops, used) {
   };
   walk(root);
 }
-function pdfBytes(pages, used) {
+function pdfBytes(pages, used, hand) {
   const FONTS = { F1: 'Times-Roman', F2: 'Times-Bold', F3: 'Times-Italic', F4: 'Times-BoldItalic', F5: 'Helvetica', F6: 'Helvetica-Bold', F7: 'Helvetica-Oblique', F8: 'Helvetica-BoldOblique', F9: 'Symbol', F10: 'ZapfDingbats' };
-  const objs = [], fk = Object.keys(FONTS), base = 3 + fk.length;
+  const objs = [], fk = Object.keys(FONTS), base = 3 + fk.length, hn = base + 2 * pages.length, useH = !!(hand && used.has('FH'));
   objs.push('<< /Type /Catalog /Pages 2 0 R >>');
   objs.push(`<< /Type /Pages /Kids [${pages.map((_, i) => `${base + 2 * i} 0 R`).join(' ')}] /Count ${pages.length} >>`);
   fk.forEach(k => objs.push(`<< /Type /Font /Subtype /Type1 /BaseFont /${FONTS[k]}${k === 'F9' || k === 'F10' ? '' : ' /Encoding /WinAnsiEncoding'} >>`));
-  const fres = fk.map((k, i) => `/${k} ${3 + i} 0 R`).join(' ');
+  const fres = fk.map((k, i) => `/${k} ${3 + i} 0 R`).join(' ') + (useH ? ` /FH ${hn} 0 R` : '');
   pages.forEach((ops, i) => { objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << ${fres} >> >> /Contents ${base + 2 * i + 1} 0 R >>`); const cs = ops.join('\n'); objs.push(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`); });
+  if (useH) { // Type0 + CIDFontType2 (Identity), eingebettete TrueType-Schrift, ToUnicode für Suchen/Kopieren
+    const k = 1000 / hand.upm, gl = [...hand.used].sort((a, b) => a - b), rev = new Map(); for (const [c, g] of hand.cmap) if (!rev.has(g)) rev.set(g, c);
+    const W = gl.map(g => `${g} [${Math.round(hand.adv[g] * k)}]`).join(' '), hex = v => v.toString(16).toUpperCase().padStart(4, '0');
+    const u16 = c => c > 0xFFFF ? hex(0xD800 + ((c - 0x10000) >> 10)) + hex(0xDC00 + ((c - 0x10000) & 0x3FF)) : hex(c);
+    const bf = gl.filter(g => rev.has(g)), chunks = []; for (let i = 0; i < bf.length; i += 100) chunks.push(`${Math.min(100, bf.length - i)} beginbfchar\n${bf.slice(i, i + 100).map(g => `<${hex(g)}> <${u16(rev.get(g))}>`).join('\n')}\nendbfchar`);
+    const tu = `/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n${chunks.join('\n')}\nendcmap\nCMapName currentdict /CMap defineresource pop\nend\nend`;
+    const ff = hand.z || hand.bytes, toS = u => { let t = ''; for (let i = 0; i < u.length; i += 8192) t += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return t; };
+    objs.push(`<< /Type /Font /Subtype /Type0 /BaseFont /Caveat /Encoding /Identity-H /DescendantFonts [${hn + 1} 0 R] /ToUnicode ${hn + 4} 0 R >>`);
+    objs.push(`<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Caveat /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor ${hn + 2} 0 R /CIDToGIDMap /Identity /DW ${Math.round((hand.adv[0] || 500) * k)} /W [${W}] >>`);
+    objs.push(`<< /Type /FontDescriptor /FontName /Caveat /Flags 32 /FontBBox [${hand.bbox.map(v => Math.round(v * k)).join(' ')}] /ItalicAngle 0 /Ascent ${Math.round(hand.asc * k)} /Descent ${Math.round(hand.desc * k)} /CapHeight ${Math.round(hand.cap * k)} /StemV 80 /FontFile2 ${hn + 3} 0 R >>`);
+    objs.push(`<< /Length ${ff.length} /Length1 ${hand.bytes.length}${hand.z ? ' /Filter /FlateDecode' : ''} >>\nstream\n${toS(ff)}\nendstream`);
+    objs.push(`<< /Length ${tu.length} >>\nstream\n${tu}\nendstream`);
+  }
   let out = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'; const off = [];
   objs.forEach((o, i) => { off.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
   const xref = out.length;
@@ -2226,6 +2260,11 @@ const pdfLatin = t => { let o = ''; for (const ch of String(t)) { const c = pdfC
  * o = { title, sub, items: [{ title, station, html (Aufgabenstellung), state (gespeicherter Rechenweg), solved }] } → Uint8Array
  */
 export async function heftPdf(o = {}) {
+  // o.hand: TrueType-Schrift (Uint8Array/ArrayBuffer) – Aufgabenstellung dann blau in Handschrift; ohne o.hand wie bisher
+  HAND = null; if (o.hand) { try { const hi = ttfInfo(o.hand); if (typeof FontFace === 'function') { const ff = new FontFace('RWHand', hi.bytes.slice().buffer); await ff.load(); document.fonts.add(ff); } HAND = { ...hi, used: new Set(), z: await deflate(hi.bytes) }; } catch (e) { HAND = null; } }
+  try { return await heftPdfIn(o); } finally { HAND = null; }
+}
+async function heftPdfIn(o) {
   if (!document.getElementById('pf-rw-css')) { const st = document.createElement('style'); st.id = 'pf-rw-css'; st.textContent = RW_CSS; document.head.appendChild(st); }
   const CW = PDF_PW - 2 * PDF_M, SANS = 'Helvetica, Arial, sans-serif';
   const F = document.createElement('div'); F.className = 'rw-heft'; F.style.cssText = `position:absolute;left:-40000px;top:0;width:${CW}px;background:#fff;color:#111;font:15px/1.45 ${SANS};text-align:left`;
@@ -2240,7 +2279,7 @@ export async function heftPdf(o = {}) {
     if ((S.ges || []).length) gg.push(`<b style="font-weight:700">Gesucht:</b> ${S.ges.map(g => `<span class="rw-eqn" style="font-size:17px;padding:0;overflow:visible">${symHtml(g.s)}</span>${g.u ? ` in ${esc(g.u)}` : ''}`).join(', ')}`);
     const task = String(it.html || '').replace(/<img[^>]*>/gi, '').replace(/<(button|input|textarea|select)[^>]*>.*?<\/\1>/gis, '');
     const head = `<div style="margin-top:24px;font:700 17px ${SANS};color:#1f2233">Aufgabe ${nr}${it.title ? ': ' + esc(it.title) : ''}${it.station ? ` <span style="font-weight:400;color:#777;font-size:13px">· ${esc(it.station)}</span>` : ''}${it.solved ? '' : ` <span style="font-weight:600;color:#b45309;font-size:12px">· noch nicht gelöst</span>`}</div>`
-      + (task.trim() ? `<div class="hx-task" style="margin-top:4px;color:#333">${task}</div>` : '') + (gg.length ? `<div style="margin-top:6px;color:#222">${gg.join('<span style="display:inline-block;width:24px"></span>')}</div>` : '');
+      + (task.trim() ? `<div class="hx-task" style="margin-top:4px;${HAND ? 'color:#1d4ed8;font-family:RWHand, cursive;font-size:21px;line-height:1.3' : 'color:#333'}">${task}</div>` : '') + (gg.length ? `<div style="margin-top:6px;color:#222">${gg.join('<span style="display:inline-block;width:24px"></span>')}</div>` : '');
     // Zeilen
     const L = lines.map(Ln => { let eq = null, h = ''; try { const r = K.fromSrc(Ln.src); eq = r.eq || null; if (!eq) h = r.x ? K.toHtml(r.x, '', {}) : ''; } catch (e) { } return { Ln, eq, h }; });
     let resI = -1; for (let i = L.length - 1; i >= 0; i--) { if (L[i].Ln.st === 'falsch') continue; if (L[i].eq && K.resultOf(L[i].eq)) resI = i; break; }
@@ -2274,6 +2313,6 @@ export async function heftPdf(o = {}) {
       ops.push(`BT ${col} /F5 8 Tf ${pdfNum(PDF_M * PDF_S)} ${fy} Td ${pdfLatin((o.title || '') + ' – Rechenwege')} Tj ET`);
       const pg = `Seite ${pi + 1} von ${pages.length}`; ops.push(`BT ${col} /F5 8 Tf ${pdfNum(595.28 - PDF_M * PDF_S - pg.length * 4.1)} ${fy} Td ${pdfLatin(pg)} Tj ET`);
       out.push(ops); });
-    return pdfBytes(out, used);
+    return pdfBytes(out, used, HAND);
   } finally { F.remove(); }
 }

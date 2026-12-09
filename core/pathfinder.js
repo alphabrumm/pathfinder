@@ -4461,7 +4461,8 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const T = rwTasks(); if (!T.length) { toast('Hier gibt es keine Rechenweg-Aufgaben.'); return; }
     toast('PDF wird erstellt …', 1600);
     try {
-      const u8 = await M.heftPdf({ title: plain(doc.title), sub: plain(doc.kicker), items: rwItems(T) });
+      const hand = await fetch(new URL('../fonts/Caveat-Heft.ttf', import.meta.url)).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null); // Aufgabenstellung in Handschrift (blau)
+      const u8 = await M.heftPdf({ title: plain(doc.title), sub: plain(doc.kicker), items: rwItems(T), hand });
       download(new Blob([u8], { type: 'application/pdf' }), (plain(doc.title) || 'Rechenwege').replace(/[^\wäöüÄÖÜß -]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) + '-Rechenwege.pdf');
     } catch (e) { console.error(e); toast('Das PDF konnte nicht erstellt werden.'); }
   }
