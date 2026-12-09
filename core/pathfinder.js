@@ -847,7 +847,7 @@ export function startPathFinder(opts = {}) {
       + `<div class="lp-herotxt" style="min-width:0">${ce('$kicker', doc.kicker, 'Kopfzeile, z. B. Fach · Jahrgangsstufe', { tag: 'small' })}${ce('$title', doc.title, EXAMF() ? 'Titel der Prüfung' : SURVEYF() ? 'Titel der Befragung' : 'Titel des Lernpfads', { tag: 'h1', anim: doc.anim?.title })}${ce('$subtitle', doc.subtitle, 'Untertitel', { tag: 'p', rich: true, anim: doc.anim?.subtitle })}`
       + (goals.length ? `<ul class="lp-goals">${goals.map((g, i) => ce('$goals.' + i, g, 'Lernziel', { tag: 'li', rich: true })).join('')}</ul>` : '')
       + (doc.rank ? `<div class="lp-rank">${ce('$rank', doc.rank, 'Rang', { tag: 'span', rich: true })}</div>` : '')
-      + (E() && !SURVEYF() && (!goals.length || !doc.rank) ? `<div class="ed-hint" style="display:inline-block">Lernziele und Rang: ⚙ Einstellungen → Kopf</div>` : '')
+      + (E() && !SURVEYF() && (!goals.length || !doc.rank) ? `<div class="ed-hint" style="display:inline-block">Lernziele und Rang: ⚙ Einstellungen → Gestaltung → Kopf</div>` : '')
       + `</div></header><div class="lp-divider" aria-hidden="true"></div>`;
     { const nDone = doc.stations.filter(stationDone).length, nAll = doc.stations.length;
       h += `<nav class="lp-trail"><div class="lp-trail-in">${SIDE_THEMES[d.theme] && !SURVEYF() ? `<div class="lp-prog" aria-hidden="true"><span>${SIDE_THEMES[d.theme].prog}</span><span class="bar"><i style="width:${nAll ? Math.round(100 * nDone / nAll) : 0}%"></i></span></div>` : ''}<div class="lp-stops" id="stops">${doc.stations.map((s, i) => `<a data-sid="${s.id}" class="${!SURVEYF() && stationDone(s) ? 'done' : ''}${s.id === curSid ? ' cur' : ''}${stepLocked(s, i) ? ' lock' : ''}"${d.theme === 'level' && !SURVEYF() ? ` data-stars="${starsOf(s)}"` : ''} title="${esc(plain(s.title))}"><b class="sn">${!SURVEYF() && stationDone(s) ? '✓' : esc(s.nr || i + 1)}</b><span class="stt">${esc(plain(s.title)) || 'Station ' + esc(s.nr || i + 1)}</span>${s.sub ? `<small class="sts">${esc(plain(s.sub))}</small>` : ''}</a>`).join('')}${doc.cert.on || EXAMF() || LPSUB() ? `<a data-sid="cert" title="${EXAMF() ? 'Abgabe' : 'Abschluss'}" aria-label="${EXAMF() ? 'Abgabe' : 'Abschluss'}"><b class="sn">${FLAG_SVG}</b><span class="stt">${EXAMF() ? 'Abgabe' : 'Abschluss'}</span></a>` : ''}</div>${SURVEYF() ? '' : `<span class="lp-count">${nDone} / ${nAll}</span>`}</div></nav>`; }
@@ -2564,7 +2564,7 @@ export function startPathFinder(opts = {}) {
 
   /* ---------- Design-Fenster ---------- */
   function openDesign() {
-    if (panelFits()) { panelOpen && panelWhat === 'design' ? hidePanel() : showPanel('design'); return; }
+    if (panelFits()) { panelOpen && (panelWhat === 'design' || panelWhat === 'look') ? hidePanel() : showPanel('design'); return; }
     const { el, bd } = dialog('dock'); bd.onclick = () => closeDlg(true);
     dlg = { el, bd, apply: () => commit() };
     designUI(el, false);
@@ -2624,7 +2624,7 @@ export function startPathFinder(opts = {}) {
     if (Object.keys(m).length) doc.meta = m; else delete doc.meta;
     return id !== 'metaLb' && id !== 'metaMin';
   }
-  function designUI(el, live) {    if (doc.skin) { skinDesignUI(el, live); return; }
+  function designUI(el, live, part = 'all') {    if (doc.skin) { skinDesignUI(el, live); return; } // part (Seitenleiste): 'allg' = Art, Punkte, Einordnung · 'look' = Aussehen und Kopf · 'all' = alles (Dialog)
     const seg = (k, o, cur) => `<span class="ed-dseg" data-seg="${k}">${o.map(([v, n]) => `<button data-v="${v}" aria-pressed="${v === cur}">${n}</button>`).join('')}</span>`;
     const sel = (k, cur) => `<select data-anim-k="${k}">${ANIM_OPTS.map(([v, n]) => `<option value="${v}"${(cur || '') === v ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
     const draw = () => {
@@ -2632,8 +2632,9 @@ export function startPathFinder(opts = {}) {
       const pat = d.pattern || 'punkte', custom = !PATTERNS.some(x => x[0] === pat);
       const own = d.theme === 'eigen' && !!(d.colors?.l || d.colors?.d), oneMode = own && !(d.colors.l && d.colors.d) ? (d.colors.l ? 'hell' : 'dunkel') : '';
       const ownK = own ? (oneMode ? (d.colors.l ? 'l' : 'd') : scheme() === 'dunkel' ? 'd' : 'l') : 'l', ownC = own ? d.colors[ownK] : {};
-      el.innerHTML = `${live ? '<div class="pf-ptitle">Allgemein</div>' : '<header><b>Allgemein</b><button class="ok" data-x="ok">Fertig</button></header>'}<div class="ed-form">
-        <fieldset><legend>Art</legend>
+      const A = part !== 'look', L = part !== 'allg';
+      el.innerHTML = `${live ? `<div class="pf-ptitle">${part === 'look' ? 'Gestaltung' : 'Allgemein'}</div>` : '<header><b>Allgemein</b><button class="ok" data-x="ok">Fertig</button></header>'}<div class="ed-form">
+        ${A ? `<fieldset><legend>Art</legend>
         ${seg('form', [['lernpfad', 'Lernpfad'], ['challenge', 'Challenge'], ['pruefung', 'Digitale Prüfung'], ['befragung', 'Befragung']].filter(([v]) => formOk(v)), doc.form)}
         <span class="help">${doc.form === 'challenge' ? 'Challenge: mit XP-Leiste und Rang – spielerisch.' : SURVEYF() ? 'Befragung: Umfrage, Fragebogen oder Gesprächsbogen – Fragen ohne richtig oder falsch (Skala, Auswahl, Raster, offene Frage, Datum). Ausgefüllt wird in probe; jede Station ist ein Abschnitt.' : EXAMF() ? 'Digitale Prüfung: Punkte für jede Aufgabe, keine Tipps, Lösungen oder Sperren. Schüler sehen keine Rückmeldung; bewertet wird nach der Abgabe. Aufgaben ohne Ergebnis und Freitexte bewertest du selbst.' : 'Lernpfad: Stationen der Reihe nach, ruhig und übersichtlich.'}</span>
         ${NOLEARN() ? '' : `<label class="chk"><input type="checkbox" id="ptsIn"${doc.pointsOn ? ' checked' : ''}>Punkte für Aufgaben vergeben</label><span class="help">Die Punkte stehen links neben jeder Aufgabe, lassen sich dort anpassen und zählen im SCORM-Lernpaket.</span>`}
@@ -2648,8 +2649,8 @@ export function startPathFinder(opts = {}) {
         <span class="help">Werkzeug, mit dem Schüler ihren Rechenweg notieren (Gegeben, Gesucht, Formeln, Umformungen). Es erscheint an Aufgaben mit Ergebnis; einzelne Aufgaben können es anders einstellen (⚙).</span>`}
         ${NOLEARN() || (!opts.papp && !doc.stations.some(s => s.blocks.some(b => b.type === 'apptask' && b.app))) ? '' : `<label>${opts.papp ? 'App' : 'Apps'} neben dem Lernpfad<select id="appSideIn">${[['', 'rechts (Standard)'], ['links', 'links']].map(([k, n]) => `<option value="${k}"${(doc.appSide === 'links' ? 'links' : '') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label><span class="help">${opts.papp ? 'Auf welcher Seite die App neben dem Lernpfad steht.' : 'Auf welcher Seite sich eine App öffnet, wenn eine App-Aufgabe sie aufruft.'} Schüler können die Seiten mit ⇄ am Griff selbst tauschen (gilt dann auf ihrem Gerät).</span>`}
         </fieldset>
-        ${metaUI()}
-        <fieldset><legend>Aussehen</legend>
+        ${metaUI()}` : ''}
+        ${L ? `<fieldset><legend>Aussehen</legend>
         ${APP_DESIGN ? `<button class="add" data-appdesign="1" title="Farben, Formen und Schrift wieder wie in der App">🧩 Design der App ${esc(opts.kiApp.name || '')} übernehmen</button>` : ''}
         <label>Farbpalette <span class="help">${d.theme === 'lumi' ? 'Lumi · immer hell' : d.theme === 'grid' ? 'Hack · immer dunkel' : SIDE_THEMES[d.theme] ? SIDE_THEMES[d.theme].n + ' · ' + (scheme() === 'dunkel' ? 'dunkler' : 'heller') + ' Modus' : own ? 'eigene Farben · ' + (oneMode ? 'immer ' + oneMode : (scheme() === 'dunkel' ? 'dunkler' : 'heller') + ' Modus') : esc(PALETTES[d.pal].n) + ' · ' + (scheme() === 'dunkel' ? 'dunkler' : 'heller') + ' Modus'}</span></label><div class="ed-sw"><span class="ed-sw-lbl">Themes</span>${Object.entries(SIDE_THEMES).map(([k, t]) => `<button class="ic" data-sidet="${k}" title="${t.n} (eigener Aufbau, Stationen links, hell und dunkel)" aria-pressed="${d.theme === k}">${PAL_ICONS[k]}</button>`).join('')}<button class="ic" data-hack="1" title="Hack (immer dunkel)" aria-pressed="${d.theme === 'grid'}">${PAL_ICONS.hack}</button><button class="ic lumi" data-lumi="1" title="Lumi (Eule, Nachthimmel, Papier – immer hell)" aria-pressed="${d.theme === 'lumi'}"><img src="${LUMI_OWL}" alt="Lumi" style="image-rendering:pixelated;width:100%;height:100%;background:#221e44;border-radius:4px"></button>${(() => { // erst die Themes, dann Farbpaletten mit Effekt, dann einfache Farbpaletten (Reihenfolge in PALETTES bleibt wegen d.pal)
           const btn = (p, i) => { const c = scheme() === 'dunkel' ? p.d || p.l : p.l, on = !['grid', 'lumi', 'eigen'].includes(d.theme) && !SIDE_THEMES[d.theme] && i === d.pal; return PAL_ICONS[p.fx] ? `<button class="ic" data-pal="${i}" title="${esc(p.n)}" aria-pressed="${on}">${PAL_ICONS[p.fx]}</button>` : `<button data-pal="${i}" title="${esc(p.n)}" aria-pressed="${on}" style="background:${c.bg}"><span style="background:${c.a1}"></span><span style="background:${c.a2}"></span><span style="background:${c.a3}"></span></button>`; };
@@ -2681,7 +2682,7 @@ ${SIDE_HELP[d.theme] ? `<span class="help">${SIDE_HELP[d.theme]} Ist der Lernpfa
         ${d.hero !== 'logo' && d.hero !== 'keins' ? `<div class="imgprev">${d.heroImg ? `<img src="${d.heroImg}" alt="">` : ''}<label class="take" style="display:inline-flex;align-items:center;cursor:pointer">🖼 ${d.heroImg ? 'Anderes Bild' : 'Bild/GIF wählen'}<input type="file" accept="image/*" id="heroFile" hidden></label></div>` : ''}
         <label>Lernziele</label><div class="list">${(doc.goals || []).map((g, i) => `<div class="it"><input type="text" data-goal="${i}" value="${esc(plain(g))}" placeholder="Lernziel ${i + 1}"><button data-gdel="${i}" aria-label="entfernen">✕</button></div>`).join('')}<button class="add" data-gadd="1">＋ Lernziel</button></div>
         <label>Rang / Abzeichen (optional)<input type="text" id="rankIn" value="${esc(plain(doc.rank))}" placeholder="z. B. Dein Rang: HACKER NEWBIE"></label>
-        ${d.hero === 'gross' ? `<label>Tipp-Zeilen auf dem großen Bild (wie ein Terminal)<textarea id="linesIn" class="mono" placeholder="&gt; login crew&#10;&gt; lade daten.exe">${esc((doc.typeLines || []).join('\n'))}</textarea><span class="help">Jede Zeile wird nacheinander getippt.</span></label>` : ''}</fieldset>
+        ${d.hero === 'gross' ? `<label>Tipp-Zeilen auf dem großen Bild (wie ein Terminal)<textarea id="linesIn" class="mono" placeholder="&gt; login crew&#10;&gt; lade daten.exe">${esc((doc.typeLines || []).join('\n'))}</textarea><span class="help">Jede Zeile wird nacheinander getippt.</span></label>` : ''}</fieldset>`: ''}
       </div>`;
     };
     draw();
@@ -2738,7 +2739,7 @@ ${SIDE_HELP[d.theme] ? `<span class="help">${SIDE_HELP[d.theme]} Ist der Lernpfa
     panelEl.addEventListener('click', e => {
       const t = e.target.closest('[data-pt]'); if (!t) return;
       if (t.dataset.pt === 'close') { hidePanel(); return; }
-      panelWhat = t.dataset.pt === 'design' ? 'design' : (selId || 'none'); drawPanel();
+      panelWhat = t.dataset.pt === 'design' || t.dataset.pt === 'look' ? t.dataset.pt : (selId || 'none'); drawPanel();
     });
     addEventListener('resize', () => { if (panelOpen && !panelFits()) hidePanel(); });
   }
@@ -2749,12 +2750,13 @@ ${SIDE_HELP[d.theme] ? `<span class="help">${SIDE_HELP[d.theme]} Ist der Lernpfa
   function drawPanel() {
     if (!panelOpen) return;
     let what = panelWhat;
-    if (what.startsWith('st:') ? !doc.stations.some(x => 'st:' + x.id === what) : what !== 'design' && !findBlock(what)) what = 'none';
+    if (what === 'look' && doc.skin) what = 'design';
+    if (what.startsWith('st:') ? !doc.stations.some(x => 'st:' + x.id === what) : what !== 'design' && what !== 'look' && !findBlock(what)) what = 'none';
     // gleiche Ansicht neu gezeichnet (z. B. nach einer Änderung per Schieberegler): Scrollstand behalten
     const keep = panelDrawn === what ? ($('.pf-pbody', panelEl)?.scrollTop || 0) : 0; panelDrawn = what;
-    panelEl.innerHTML = `<div class="pf-ptabs"><button data-pt="design" aria-pressed="${what === 'design'}">Allgemein</button><button data-pt="sel" aria-pressed="${what !== 'design'}">Auswahl</button><span class="sp"></span><button data-pt="close" aria-label="Seitenleiste schließen" title="schließen">✕</button></div>`;
+    panelEl.innerHTML = `<div class="pf-ptabs"><button data-pt="design" aria-pressed="${what === 'design'}">Allgemein</button>${doc.skin ? '' : `<button data-pt="look" aria-pressed="${what === 'look'}">Gestaltung</button>`}<button data-pt="sel" aria-pressed="${what !== 'design' && what !== 'look'}">Auswahl</button><span class="sp"></span><button data-pt="close" aria-label="Seitenleiste schließen" title="schließen">✕</button></div>`;
     const body = document.createElement('div'); body.className = 'pf-pbody'; panelEl.appendChild(body);
-    if (what === 'design') designUI(body, true);
+    if (what === 'design' || what === 'look') designUI(body, true, doc.skin ? 'all' : what === 'look' ? 'look' : 'allg');
     else if (what === 'none') body.innerHTML = '<div class="ed-form"><span class="help">Tippe im Lernpfad einen Baustein an – hier erscheinen seine Einstellungen. Für eine Station: ⚙ neben dem Stationstitel.</span></div>';
     else formUI(body, what, { live: true });
     if (keep) body.scrollTop = keep;
