@@ -3419,6 +3419,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         <label>Welche Station?<select id="keSt">${stOpts()}</select></label>
         <label id="keBkL" hidden>Welcher Inhalt?<select id="keBk"></select></label>
         <label>Was soll sich ändern?<textarea id="keWish" rows="4" placeholder="z. B. Mach die Aufgaben in Station 2 etwas leichter und ergänze einen Tipp. – Oder: Ergänze nach Station 3 eine Station zur Reibung mit einem Lückentext."></textarea></label>
+        <p class="help" style="margin:0">Antwort der KI schon da (gleicher Bereich wie beim Prompt)? <button type="button" class="ki-wlink" data-wgo="4">Direkt zum Einfügen ›</button></p>
         ${nav(2, 4)}</div>
       <div class="ki-wpage" data-wpage="3" hidden><p class="help ki-wintro">Was soll die KI noch wissen? Theme und Schrift stellt ${esc(appName)} beim Übernehmen selbst um; Wünsche zum Aussehen setzt die KI um.</p>
         <label>Weitere Bemerkungen für die KI<textarea id="keExtra" rows="3" placeholder="z. B. Jahrgangsstufe 8, Fachbegriffe nach LehrplanPLUS, kurze Sätze"></textarea></label>
@@ -3455,7 +3456,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (e.target.dataset.look) { look = { ...look, [e.target.dataset.look]: e.target.value }; check(); }
     });
     el.addEventListener('click', async e => {
-      const w = e.target.closest('[data-wgo]'); if (w) { if (+w.dataset.wgo >= 3 && !$('#keWish', el).value.trim() && !(look.hint || '').trim()) { go(2); toast('Beschreibe zuerst, was sich ändern soll'); $('#keWish', el).focus(); return; } go(+w.dataset.wgo); return; }
+      const w = e.target.closest('[data-wgo]'); if (w) { if (+w.dataset.wgo === 3 && !$('#keWish', el).value.trim() && !(look.hint || '').trim()) { go(2); toast('Beschreibe zuerst, was sich ändern soll'); $('#keWish', el).focus(); return; } go(+w.dataset.wgo); return; }
       const t = e.target.closest('button'); if (!t) return;
       if (t.dataset.x) { closeDlg(false); return; }
       if (t.dataset.ew === 'doc') { go(2); setTimeout(() => $('#keWish', el).focus(), 50); return; }
