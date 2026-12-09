@@ -4652,7 +4652,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     if (R.length) rows.push(`<ul class="lp-solr">${R.map(r => `<li>${esc(plain(r.t))} <span class="help">(${String(r.p).replace('.', ',')} P)</span></li>`).join('')}</ul>`);
     if (b.type === 'apptask' && String(b.pruefung || '').trim()) rows.push(`<div><span class="help">Prüfung der App (wertet probe nach der Abgabe aus):</span><pre class="lp-app-out">${esc(b.pruefung)}</pre></div>`);
     const sol = String(b.solution || '').trim();
-    if (sol && ['essay', 'task', 'apptask', 'app'].includes(b.type)) rows.push(b.type === 'app' ? `<div><span class="help">Musterlösung:</span><pre class="lp-app-out">${esc(sol)}</pre></div>` : `<div class="lp-mtext">${mdLite(sol)}</div>`);
+    if (sol && ['essay', 'task', 'apptask', 'app'].includes(b.type)) rows.push(b.type === 'app' ? `<div><span class="help">Musterlösung:</span><pre class="lp-app-out">${esc(sol)}</pre></div>` : `<div class="lp-mtext">${/<[a-z][^>]*>/i.test(sol) ? sol : mdLite(sol)}</div>`); // Rich-Text-Feld (Formeln als pf-tex) wie in der Bearbeiten-Ansicht; Klartext mit $…$ über mdLite
     if (b.type === 'task' && !b.answer && !b.short && !sol && !R.length) rows.push('<div class="help">Keine Musterlösung hinterlegt.</div>');
     if ((b.type === 'essay' || b.type === 'apptask') && !rows.length) rows.push('<div class="help">Kein Erwartungshorizont hinterlegt.</div>');
     return rows.length ? `<div class="lp-solbox"><b>✓ Lösung</b>${rows.join('')}</div>` : '';
