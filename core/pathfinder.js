@@ -3700,7 +3700,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     if (pre.proj !== undefined) info.proj = pre.proj; // probe: „＋ Neuer Unterricht → JPad-Challenge“ usw.: App schon gewählt
     info.look = lookPre(info.look, info); if (pre.proj && appLook(info) && !info.look.theme) info.look = { ...info.look, theme: 'app' }; // Lernpfad zu einer App: Design der App vorgewählt
     if (+pre.jg >= 5 && +pre.jg <= 13) { if (String(info.jg) !== String(+pre.jg)) { info.lb = ''; info.inh = []; } info.jg = String(+pre.jg); }
-    if (+pre.min > 0) info.min = L.UMFANG.reduce((a, b) => Math.abs(b - pre.min) < Math.abs(a - pre.min) ? b : a);
+    if (+pre.min > 0) info.min = Math.round(+pre.min); // genau übernehmen (z. B. 15 Minuten Bearbeitungszeit aus probe) – die Auswahl bekommt den Wert dazu
     if (pre.thema) info.thema = pre.thema;
     kiBasis = preset.basis || null; // Lernpfad als Grundlage für eine Prüfung (nicht gespeichert)
     // Nachholprüfung (probe): die bisherige Prüfung kommt als Text in den Prompt, die Lehrkraft sieht das und wählt, was gleich bleiben soll
@@ -3747,7 +3747,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         <label>Weitere Bemerkungen für die KI<textarea data-k="extra" rows="3" placeholder="${EX1 ? 'z. B. Alltagsbeispiel Pausenverkauf, eine Rechenaufgabe mit Lösungsweg, keine Aufgaben zur Haushaltsinstallation' : 'z. B. mit Alltagsbeispiel Pausenverkauf, eine Station als Challenge, zwischen den Stationen eine Animation, die einen Aspekt erklärt'}">${esc(info.extra || '')}</textarea></label>
         ${lookHtml(info.look, T)}
         <div id="kiMat" class="ki-mat"></div>
-        <div class="row"><label>Umfang<select data-k="min">${L.UMFANG.map(m => opt(m, m + ' Minuten', info.min)).join('')}</select></label><span></span></div>
+        <div class="row"><label>Umfang<select data-k="min">${[...new Set([...L.UMFANG, +info.min || 0])].filter(m => m > 0).sort((a, b) => a - b).map(m => opt(m, m + ' Minuten', info.min)).join('')}</select></label><span></span></div>
         ${opts.plenum ? `<div id="kiPlenum" class="ki-pl"${info.art && info.art !== 'lernpfad' ? ' hidden' : ''}><label class="ex-ty"><input type="checkbox" data-kpl="1"${info.plenum !== false ? ' checked' : ''}><span><b>Plenumstafel und Challenge für Schnellere</b><small>Die KI schreibt zum Lernpfad eine Tafel für den Einstieg („Wo sind wir stehen geblieben?“, „Das erwartet dich heute“, Ablauf im Umfang oben) und eine Challenge für alle, die früher fertig sind.</small></span></label>
           ${opts.plenum.kurse?.length ? `<label>Wiederholung aus dem Kurs <span class="help">(optional – die letzte Unterrichtseinheit dort)</span><select data-kplk="1">${opt('', '– kein Kurs: Vorwissen zum Thema –', info.plKurs || '')}${opts.plenum.kurse.map(k => opt(k.id, k.name, info.plKurs)).join('')}</select></label>` : ''}</div>` : ''}
         <div class="ki-btns" id="kiDirRow" hidden><button class="lp-btn" data-direct="ki">⚡ ${W.a} direkt erstellen</button></div>
@@ -5062,6 +5062,8 @@ ${SC}
     },
     get certName() { return LS.get(`${opts.storage || 'pathfinder'}.certname`) || ''; },
     examStart: () => examStart(),
+    /** Prüfung: Fortschritt für das Dashboard der Lehrkraft – beantwortete Aufgaben und ihre Punkte (wie die Anzeige „beantwortet“) */
+    examProgress: () => { const T = examTasks(), A = T.filter(answered), sum = L => Math.round(L.reduce((x, b) => x + ptsOf(b), 0) * 100) / 100; return { a: A.length, n: T.length, p: sum(A), pm: sum(T) }; },
     setSubmitted: (v = true) => { doc.exam = { ...(doc.exam || {}), submitted: !!v }; render(); },
     /** App-Fenster (JPad …): aktuellen Stand holen bzw. schließen, z. B. vor der automatischen Abgabe */
     flushApp: async () => { if (APPM) await APPM.flushApp(); }, closeApp: async () => { if (APPM) await APPM.closeApp(true); },
