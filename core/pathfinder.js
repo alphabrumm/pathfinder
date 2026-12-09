@@ -2595,20 +2595,21 @@ export function startPathFinder(opts = {}) {
     return `<fieldset><legend>Einordnung</legend>
       <div class="row"><label>Fach<input type="text" id="metaFach" list="metaFaecher" value="${esc(m.fach || '')}" placeholder="z. B. Physik" autocomplete="off"></label>
       <label>Jahrgangsstufe<select id="metaJg"><option value="">–</option>${[5, 6, 7, 8, 9, 10, 11, 12, 13].map(j => `<option value="${j}"${+m.jg === j ? ' selected' : ''}>${j}</option>`).join('')}</select></label></div>
+      <div class="row"><label>Geplante Dauer in Minuten<input type="number" id="metaMin" min="5" max="600" step="5" inputmode="numeric" value="${+m.min > 0 ? +m.min : ''}" placeholder="z. B. 45"></label><span></span></div>
       <datalist id="metaFaecher">${(LPL?.FAECHER || []).map(f => `<option value="${esc(f)}">`).join('')}</datalist>
       ${lbs.length ? `<label>Lernbereich im LehrplanPLUS<select id="metaLb"><option value="">– keiner –</option>${lbs.map(x => `<option value="${esc(x.id)}"${m.lb === x.id ? ' selected' : ''}>${esc((x.nr !== '–' ? x.nr + ' ' : '') + x.t)}</option>`).join('')}</select></label>`
         : m.lbt ? `<span class="help">Lernbereich: ${esc(m.lbt)}</span>` : m.fach && m.jg ? '<span class="help">Für dieses Fach und diese Jahrgangsstufe ist kein Lehrplan hinterlegt.</span>' : ''}
-      <span class="help">Wird im Lernpfad gespeichert, aber nicht angezeigt – z. B. damit probe deine Lernpfade nach Fach und Jahrgangsstufe ordnet. Der KI-Dialog trägt die Angaben selbst ein.</span></fieldset>`;
+      <span class="help">Wird im Lernpfad gespeichert, aber den Schülern nicht angezeigt – z. B. damit probe deine Lernpfade nach Fach und Jahrgangsstufe ordnet und die geplante Dauer zeigt. Der KI-Dialog trägt die Angaben selbst ein (Dauer = Umfang).</span></fieldset>`;
   }
   /** Einordnung ändern; true, wenn die Auswahl der Lernbereiche neu gezeichnet werden muss */
   function metaSet(id, v) {
     const m = { ...(doc.meta || {}) };
-    if (id === 'metaFach') m.fach = v.trim(); else if (id === 'metaJg') m.jg = v ? +v : ''; else if (id === 'metaLb') { m.lb = v; const x = v && LPL ? LPL.lernbereiche(m.fach, +m.jg).find(y => y.id === v) : null; m.lbt = x ? (x.nr !== '–' ? x.nr + ' ' : '') + x.t : ''; }
+    if (id === 'metaFach') m.fach = v.trim(); else if (id === 'metaJg') m.jg = v ? +v : ''; else if (id === 'metaMin') { const n = Math.round(+v); m.min = n > 0 ? Math.min(600, n) : ''; } else if (id === 'metaLb') { m.lb = v; const x = v && LPL ? LPL.lernbereiche(m.fach, +m.jg).find(y => y.id === v) : null; m.lbt = x ? (x.nr !== '–' ? x.nr + ' ' : '') + x.t : ''; }
     else return false;
     if (id !== 'metaLb' && m.lb && !m.lb.startsWith(`${m.fach}|${m.jg}|`)) { delete m.lb; delete m.lbt; } // Lernbereich passt nicht mehr
     for (const k of Object.keys(m)) if (m[k] === '' || m[k] == null) delete m[k];
     if (Object.keys(m).length) doc.meta = m; else delete doc.meta;
-    return id !== 'metaLb';
+    return id !== 'metaLb' && id !== 'metaMin';
   }
   function designUI(el, live) {    if (doc.skin) { skinDesignUI(el, live); return; }
     const seg = (k, o, cur) => `<span class="ed-dseg" data-seg="${k}">${o.map(([v, n]) => `<button data-v="${v}" aria-pressed="${v === cur}">${n}</button>`).join('')}</span>`;
@@ -3968,11 +3969,12 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
           const lb = L.lernbereiche(info.fsel, +info.jg || 0).find(x => x.id === info.lb);
           d.meta = { ...(pi.fach ? { fach: pi.fach } : {}), ...(info.jg ? { jg: +info.jg } : {}), ...(lb ? { lb: lb.id, lbt: (lb.nr !== '–' ? lb.nr + ' ' : '') + lb.t } : {}) };
         }
+        if (d.form !== 'pruefung' && d.form !== 'befragung' && +info.min > 0) d.meta = { ...(d.meta || {}), min: +info.min }; // geplante Dauer = Umfang aus dem KI-Dialog
         if (info.appFix && info.art !== 'pruefung' && kiSel(info).length === 1 && opts.appCreate) { // App dauerhaft einblenden: der Host baut daraus einen Lernpfad mit fester App
           d.stations.forEach(s => s.blocks.forEach(b => { if (b.type === 'apptask') delete b.app; })); delete d.apps; closeDlg(false); opts.appCreate(kiSel(info)[0].id, d); return; }
         if (app && app.id === 'jpad' && opts.jpad?.create) { closeDlg(false); opts.jpad.create(d); return; } // JPad: weiter in JPad (Startcode und Lernpfad nebeneinander); probe-Apps: normaler Lernpfad, die App öffnet sich an ihren Aufgaben
         if (kiCh || kiX.plenum) { // probe: Challenge für Schnellere und Präsentation fürs Plenum an den Host (er legt sie zum Lernpfad)
-          if (kiCh) { kiCh.form = 'challenge'; if (!plain(kiCh.kicker || '').trim()) kiCh.kicker = esc(pi.kopf); applyLook(kiCh, info.look, info); if (d.meta) kiCh.meta = { ...d.meta }; }
+          if (kiCh) { kiCh.form = 'challenge'; if (!plain(kiCh.kicker || '').trim()) kiCh.kicker = esc(pi.kopf); applyLook(kiCh, info.look, info); if (d.meta) { kiCh.meta = { ...d.meta }; delete kiCh.meta.min; } } // Dauer gilt für den Lernpfad, nicht für die Challenge dazu
           let bilder = []; try { const A = { ...fileAtt, ...T.readAttachments(kiX.main) }, want = new Set([...String(kiX.plenum || '').matchAll(/^\s*bild\s*:\s*anhang:\s*(\S+)/gim)].map(m => m[1].toLowerCase()));
             bilder = Object.entries(A).filter(([n, src]) => want.has(String(n).toLowerCase()) && typeof src === 'string' && /^data:image\//.test(src)).map(([name, src]) => ({ name: String(name).toLowerCase(), src })); } catch (e) { }
           try { host.kiExtras?.({ challenge: kiCh, plenum: kiX.plenum || '', min: pi.min || 45, bilder }); } catch (e) { } }
