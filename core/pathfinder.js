@@ -4144,13 +4144,18 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
      Die App steckt in der Schülerfassung (doc.papps, von probe eingesetzt) bzw. kommt vom Host (opts.examApps: Editor, Vorschau).
      Sie läuft im Prüfungsmodus (keine Rückmeldung richtig/falsch); „task“ bringt nur die Vorlage – die Prüfung (Lösung) bleibt bei der Lehrkraft. */
   const pappOf = b => doc.papps?.[b.app] || (opts.examApps || host.examApps || []).find(x => x.id === b.app || (x.name || '').toLowerCase() === String(b.app || '').trim().toLowerCase()) || null;
+  const PAPPX = { left: false, off: false }; // Aufgabenstellung neben der App: Seite und ein-/ausgeblendet (nur für diese Sitzung)
   async function openPappExam(id) {
     const r = findBlock(id); if (!r) return; const b = r.b, P = pappOf(b); if (!P?.html) { toast('Die App zu dieser Aufgabe fehlt.'); return; }
     let M; try { M = await import(modUrl('pfpapp.js')); } catch (e) { toast('Die App lässt sich nicht laden.'); return; }
     const exam = EXAM(), done = EXAM_DONE(), teacher = !doc.exam?.student; // Vorschau im Editor: die Lehrkraft darf die Prüfung testen
     const own = prog.ans?.[id];
-    const w = document.createElement('div'); w.className = 'pf-pappx';
-    w.innerHTML = `<div class="pf-pappx-bar"><button class="lp-btn" data-x>‹ Zurück zur Prüfung</button><b>${esc(P.icon || '🧩')} ${esc(plain(b.title) || P.name || 'App')}</b>${teacher && b.pruefung ? '<button class="lp-btn alt" data-chk>Prüfung testen</button>' : ''}<span class="pf-pappx-st"></span></div><div class="pf-pappx-app"></div>`;
+    const w = document.createElement('div'); w.className = 'pf-pappx'; for (const k of lp.style) if (k.startsWith('--')) w.style.setProperty(k, lp.style.getPropertyValue(k)); // Farben und Schrift wie die Prüfung (auch dunkle Gestaltungen)
+    w.innerHTML = `<div class="pf-pappx-bar"><button class="lp-btn" data-x>‹ Zurück zur Prüfung</button><b>${esc(P.icon || '🧩')} ${esc(plain(b.title) || P.name || 'App')}</b>${teacher && b.pruefung ? '<button class="lp-btn alt" data-chk>Prüfung testen</button>' : ''}<span class="pf-pappx-st"></span><button class="lp-btn alt" data-tside title="Aufgabe und App tauschen" aria-label="Aufgabe und App tauschen">⇄</button><button class="lp-btn alt" data-tfold aria-pressed="true">Aufgabe ausblenden</button></div>`
+      + `<div class="pf-pappx-main"><div class="pf-pappx-app"></div><aside class="pf-pappx-task" aria-label="Aufgabenstellung"><div class="pf-pappx-tin"><div class="pf-pappx-th"><b>${esc(plain(b.title) || 'Aufgabe')}</b>${doc.pointsOn ? `<span>${fmtPts(ptsOf(b))} P.</span>` : ''}</div>${imgHtml(b.img, '', b.imgSize === 'gross' ? 'gross' : '')}<div class="lp-rich">${b.html || '<p class="help">Bearbeite die Aufgabe in der App.</p>'}</div></div></aside></div>`;
+    // Aufgabenstellung dort, wo sonst der Lernpfad neben der App steht: Standard App links, Aufgabe rechts (⇄ tauscht, gilt bis zum Neuladen)
+    w.classList.toggle('t-left', PAPPX.left); w.classList.toggle('t-off', PAPPX.off);
+    const fold = $('[data-tfold]', w), fl = () => { fold.textContent = w.classList.contains('t-off') ? 'Aufgabe einblenden' : 'Aufgabe ausblenden'; fold.setAttribute('aria-pressed', String(!w.classList.contains('t-off'))); }; fl();
     document.body.appendChild(w); document.documentElement.style.overflow = 'hidden';
     const st = $('.pf-pappx-st', w), show = s => { st.textContent = s ? '✎ ' + s : ''; };
     const A = M.mountApp($('.pf-pappx-app', w), { html: P.html, state: own?.state ?? null, readonly: !exam || done, exam: true,
@@ -4161,6 +4166,8 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const close = async () => { if (exam && !done) { const f = await A.flush(800); if (f && f.state != null) { prog.ans[id] = { state: f.state, summary: f.summary || prog.ans[id]?.summary || null, at: Date.now() }; examChanged(id); } } A.destroy(); w.remove(); document.documentElement.style.overflow = ''; render(); };
     w.addEventListener('click', async e => {
       if (e.target.closest('[data-x]')) close();
+      if (e.target.closest('[data-tside]')) { PAPPX.left = !PAPPX.left; w.classList.toggle('t-left', PAPPX.left); }
+      if (e.target.closest('[data-tfold]')) { PAPPX.off = !PAPPX.off; w.classList.toggle('t-off', PAPPX.off); fl(); }
       if (e.target.closest('[data-chk]')) { const c = await A.check({ id: b.id, vorlage: b.vorlage || '', pruefung: b.pruefung || '' }); toast(!c ? 'Die App antwortet nicht auf die Prüfung.' : `${c.ok ? '✓ erfüllt' : '✗ nicht erfüllt'} · ${Math.round(c.score * 100)} %${c.note ? ' – ' + esc(c.note) : ''}`, 5000); }
     });
   }
