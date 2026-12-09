@@ -117,7 +117,6 @@ Ziele:
 Kopfbild: anhang:logo          (optional, Bild aus dem Anhang)
 Kopfbild-Art: klein | groß | Hintergrund | kein
 Titel-Animation: tippen | einblenden | glitch | leuchten   (optional, ebenso Untertitel-Animation)
-Seiten: Stationen              (optional: jede Station auf einer eigenen Seite mit „Weiter“ und „Zurück“)
 
 Aufdecken: schrittweise        (optional, nicht in Prüfungen: in allen Stationen erscheint der nächste Baustein erst, wenn die Aufgabe davor gelöst ist)
 
@@ -267,8 +266,6 @@ Programmcode (Sprache nach den drei Backticks)
 | --- | --- |
 | Zelle | Zelle |
 
---- Sperre ---          (alles danach in der Station erst frei, wenn die Aufgabe davor gelöst ist)
---- Seite ---           (Seitenumbruch: ab hier eine neue Seite mit „Weiter“ und „Zurück“; Kopf und Stationstitel stehen auf jeder Seite)
 
 ## Anhang               (immer ganz am Ende, im selben Textblock: Bilder, auf die oben mit anhang:name verwiesen wird)
 diagramm: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 160">
