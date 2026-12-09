@@ -1,7 +1,7 @@
 # probe-Apps
 
 Eine **probe-App** ist eine kleine, eigenständige Lern-App (eine einzige HTML-Datei), die im Modul Unterricht von probe
-**links neben einem Lernpfad oder einer Challenge** läuft. Die App meldet Ereignisse („Zellkern richtig beschriftet“);
+**neben einem Lernpfad oder einer Challenge** (Standard: Lernpfad links, App rechts) läuft. Die App meldet Ereignisse („Zellkern richtig beschriftet“);
 **App-Aufgaben** im Lernpfad sind gelöst, wenn ein bestimmtes Ereignis (ggf. mehrmals) gemeldet wurde.
 
 Code: `core/pfpapp.js` (Protokoll, Sandbox, probe-Check, Block „App-Aufgabe“, Prompt für KIs).
@@ -223,7 +223,7 @@ Damit eine kleine Änderung nicht zum Neubau der App führt (und KI-Kosten spart
 
 - Je Station im Textformat direkt unter der Stationszeile: `App: ausblenden` (Lernpfad in voller Breite, z. B. für Zuordnen oder
   Lückentexte) oder `App: einblenden`. Ohne Angabe erscheint die App von selbst, sobald eine Station mit App-Aufgabe beginnt.
-  Im Editor: ⚙ der Station → „App links in dieser Station“. Gespeichert als `station.appView` (`'aus'` | `'ein'`).
+  Im Editor: ⚙ der Station → „App in dieser Station“. Gespeichert als `station.appView` (`'aus'` | `'ein'`).
 - PathFinder meldet eingebettet jede neue aktuelle Station über `host.onStation({ id, app, hasApp }, { editing })`; gibt der Host `true`
   zurück (Breite geändert), bleibt die Station an ihrer Stelle stehen.
 - probe (`app/split.js`): Trennlinie mit Griff zwischen App und Lernpfad – ziehen (App mind. 320 px, Lernpfad mind. 300 px, an den Rand

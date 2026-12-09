@@ -619,7 +619,7 @@ export function parseText(src, env) {
       if (k === 'rechenweg-groessen' || k === 'rechenweg-angaben' || k === 'rechenweg-umrechnen') { doc.rw = doc.rw || {}; if (k === 'rechenweg-groessen') { const g = rwGroessen(v); if (g) doc.rw.groessen = g; } else if (k === 'rechenweg-angaben') { const a = rwAngaben(v); if (a) doc.rw.angaben = a; } else { const u = rwUmrechnen(v); if (u) doc.rw.umrechnen = u; } }
       if (k === 'aufdecken') { if (/schritt/i.test(v)) stepAll = true; continue; }
       if (k === 'mischen') { if (/^(nein|aus|no|false|gleich)/i.test(v)) doc.nomix = true; else delete doc.nomix; continue; }
-      if (k === 'app-seite') { if (/rechts/i.test(v)) doc.appSide = 'rechts'; else if (/links/i.test(v)) delete doc.appSide; else H.warn(n, 'App-Seite: links (Standard) oder rechts.'); continue; }
+      if (k === 'app-seite') { if (/links/i.test(v)) doc.appSide = 'links'; else if (/rechts/i.test(v)) delete doc.appSide; else H.warn(n, 'App-Seite: rechts (Standard) oder links.'); continue; }
       if (k === 'seiten') { if (/station/i.test(v)) doc.pages = 'stationen'; else if (!/^(nein|aus|keine|eine)$/i.test(v.trim())) H.warn(n, 'Seiten: „Stationen“ (jede Station auf einer eigenen Seite) oder weglassen.'); continue; }
       if ((k === 'farbe' || k === 'farben') && /^eigene?$/.test(norm(v))) { if (doc.design.theme !== 'eigen') H.warn(n, 'Farbe: eigene – dieser Lernpfad hat keine eigenen Farben (z. B. aus einer App); Farbpalette bleibt.'); continue; }
       if (k === 'farbe' || k === 'farben') { const p = env.palettes.findIndex(x => norm(x.n) === norm(v)); if (p >= 0) { doc.design.pal = p; if (doc.design.theme === 'eigen') delete doc.design.theme; } else H.warn(n, `Farbe „${v}“ gibt es nicht. Möglich: ${env.palettes.map(x => x.n).join(', ')}.`); continue; }
@@ -730,7 +730,7 @@ export function docToText(doc, env, out = {}) {
   L.push(`Art: ${doc.form === 'challenge' ? 'Challenge' : doc.form === 'pruefung' ? 'Prüfung' : doc.form === 'befragung' ? 'Befragung' : 'Lernpfad'}`);
   if (doc.kicker) L.push(`Kopfzeile: ${md(doc.kicker)}`);
   if (doc.pages === 'stationen') L.push('Seiten: Stationen');
-  if (doc.appSide === 'rechts' && doc.form !== 'pruefung' && doc.form !== 'befragung') L.push('App-Seite: rechts');
+  if (doc.appSide === 'links' && doc.form !== 'pruefung' && doc.form !== 'befragung') L.push('App-Seite: links');
   if (doc.nomix) L.push('Mischen: nein');
   if (rwText(doc.rw)) L.push('Rechenweg: ' + rwText(doc.rw));
   if (doc.rw?.angaben) L.push('Rechenweg-Angaben: ' + doc.rw.angaben); if (doc.rw?.groessen?.length) L.push('Rechenweg-Größen: ' + doc.rw.groessen.join(', ')); if (doc.rw?.umrechnen) L.push('Rechenweg-Umrechnen: ' + doc.rw.umrechnen);
@@ -916,7 +916,7 @@ Kopfbild: anhang:logo          (optional, Bild aus dem Anhang)
 Kopfbild-Art: klein | groß | Hintergrund | kein
 Titel-Animation: tippen | einblenden | glitch | leuchten   (optional, ebenso Untertitel-Animation)
 Seiten: Stationen              (optional: jede Station auf einer eigenen Seite mit „Weiter“ und „Zurück“)
-${art !== 'pruefung' && art !== 'befragung' ? `App-Seite: rechts              (optional, nur mit Apps: die App steht rechts neben dem Lernpfad statt links; Schüler können selbst tauschen)
+${art !== 'pruefung' && art !== 'befragung' ? `App-Seite: links               (optional, nur mit Apps: die App steht links neben dem Lernpfad statt rechts; Schüler können selbst tauschen)
 ` : ''}${RWH ? `Rechenweg: geteilt, halb       (optional: Werkzeug „Rechenweg“ an Rechenaufgaben – Ansicht geteilt | aus und Führung halb | geführt | frei; ohne Angabe erscheint es in MINT-Fächern – auf breiten Bildschirmen geteilt, sonst als Fenster – mit Führung „halb“)
 ` : ''}
 Aufdecken: schrittweise        (optional, nicht in Prüfungen: in allen Stationen erscheint der nächste Baustein erst, wenn die Aufgabe davor gelöst ist)

@@ -2633,7 +2633,7 @@ export function startPathFinder(opts = {}) {
         <label>Gegeben und Gesucht im Rechenweg<select id="rwAngIn">${[['', 'Vorschläge aus dem Text (Standard)'], ['vorgegeben', 'vorgegeben – wie an der Aufgabe eingetragen'], ['symbole', 'nur Symbole wählen – die Werte stehen schon da'], ['zusammenstellen', 'selbst zusammenstellen – Größe (mit Δ) wählen, Wert aus der Angabe zuordnen'], ['frei', 'frei eintippen']].map(([k, n]) => `<option value="${k}"${(doc.rw?.angaben || '') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
         <label>Einheiten der Angaben umrechnen<select id="rwUmIn">${[['', 'automatisch – direkt, bei Führung frei mit Vorschrift'], ['direkt', 'direkt – Einheit antippen, die App rechnet um'], ['vorschrift', 'mit Vorschrift – Schüler wählen z. B. „· 3,6“']].map(([k, n]) => `<option value="${k}"${(doc.rw?.umrechnen || '') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
         <span class="help">Werkzeug, mit dem Schüler ihren Rechenweg notieren (Gegeben, Gesucht, Formeln, Umformungen). Es erscheint an Aufgaben mit Ergebnis; einzelne Aufgaben können es anders einstellen (⚙).</span>`}
-        ${NOLEARN() || (!opts.papp && !doc.stations.some(s => s.blocks.some(b => b.type === 'apptask' && b.app))) ? '' : `<label>${opts.papp ? 'App' : 'Apps'} neben dem Lernpfad<select id="appSideIn">${[['', 'links (Standard)'], ['rechts', 'rechts']].map(([k, n]) => `<option value="${k}"${(doc.appSide || '') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label><span class="help">${opts.papp ? 'Auf welcher Seite die App neben dem Lernpfad steht.' : 'Auf welcher Seite sich eine App öffnet, wenn eine App-Aufgabe sie aufruft.'} Schüler können die Seiten mit ⇄ am Griff selbst tauschen (gilt dann auf ihrem Gerät).</span>`}
+        ${NOLEARN() || (!opts.papp && !doc.stations.some(s => s.blocks.some(b => b.type === 'apptask' && b.app))) ? '' : `<label>${opts.papp ? 'App' : 'Apps'} neben dem Lernpfad<select id="appSideIn">${[['', 'rechts (Standard)'], ['links', 'links']].map(([k, n]) => `<option value="${k}"${(doc.appSide === 'links' ? 'links' : '') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label><span class="help">${opts.papp ? 'Auf welcher Seite die App neben dem Lernpfad steht.' : 'Auf welcher Seite sich eine App öffnet, wenn eine App-Aufgabe sie aufruft.'} Schüler können die Seiten mit ⇄ am Griff selbst tauschen (gilt dann auf ihrem Gerät).</span>`}
         </fieldset>
         ${metaUI()}
         <fieldset><legend>Aussehen</legend>
@@ -3859,7 +3859,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (!errors.length && JP && info.art !== 'pruefung' && info.proj !== 'jpad' && Sel.length !== 1 && parsed.doc.stations.some(st => st.blocks.some(noApp))) {
         const A = Sel.length ? Sel : (opts.kiApps || []).filter(a => a.ready !== false && a.id !== 'jpad');
         if (A.length) {
-          res.insertAdjacentHTML('beforeend', `<div class="warn">Diese Antwort enthält App-Aufgaben. Zu welcher App gehören sie? Dann steht die App links neben ${info.art === 'challenge' ? 'der Challenge' : 'dem Lernpfad'}.</div>
+          res.insertAdjacentHTML('beforeend', `<div class="warn">Diese Antwort enthält App-Aufgaben. Zu welcher App gehören sie? Dann steht die App rechts neben ${info.art === 'challenge' ? 'der Challenge' : 'dem Lernpfad'}.</div>
             <select id="kiAppPick" class="ki-apppick" style="min-height:44px;font:inherit;margin:4px 0 8px"><option value="">– bitte wählen –</option>${A.map(a => `<option value="${esc(a.id)}">${a.icon ? esc(a.icon) + ' ' : ''}${esc(a.name)}</option>`).join('')}<option value="-">ohne App (App-Aufgaben lassen sich dann nicht lösen)</option></select>`);
           openB.disabled = true;
           $('#kiAppPick', el).onchange = ev => { const v = ev.target.value; info.pick = v && v !== '-' ? v : ''; openB.disabled = !v; };
@@ -4144,7 +4144,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
      Die App steckt in der Schülerfassung (doc.papps, von probe eingesetzt) bzw. kommt vom Host (opts.examApps: Editor, Vorschau).
      Sie läuft im Prüfungsmodus (keine Rückmeldung richtig/falsch); „task“ bringt nur die Vorlage – die Prüfung (Lösung) bleibt bei der Lehrkraft. */
   const pappOf = b => doc.papps?.[b.app] || (opts.examApps || host.examApps || []).find(x => x.id === b.app || (x.name || '').toLowerCase() === String(b.app || '').trim().toLowerCase()) || null;
-  const PAPPX = { left: false, off: false }; // Aufgabenstellung neben der App: Seite und ein-/ausgeblendet (nur für diese Sitzung)
+  const PAPPX = { left: true, off: false }; // Aufgabenstellung neben der App: Seite und ein-/ausgeblendet (nur für diese Sitzung)
   async function openPappExam(id) {
     const r = findBlock(id); if (!r) return; const b = r.b, P = pappOf(b); if (!P?.html) { toast('Die App zu dieser Aufgabe fehlt.'); return; }
     let M; try { M = await import(modUrl('pfpapp.js')); } catch (e) { toast('Die App lässt sich nicht laden.'); return; }
@@ -4153,7 +4153,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const w = document.createElement('div'); w.className = 'pf-pappx'; for (const k of lp.style) if (k.startsWith('--')) w.style.setProperty(k, lp.style.getPropertyValue(k)); // Farben und Schrift wie die Prüfung (auch dunkle Gestaltungen)
     w.innerHTML = `<div class="pf-pappx-bar"><button class="lp-btn" data-x>‹ Zurück zur Prüfung</button><b>${esc(P.icon || '🧩')} ${esc(plain(b.title) || P.name || 'App')}</b>${teacher && b.pruefung ? '<button class="lp-btn alt" data-chk>Prüfung testen</button>' : ''}<span class="pf-pappx-st"></span><button class="lp-btn alt" data-tside title="Aufgabe und App tauschen" aria-label="Aufgabe und App tauschen">⇄</button><button class="lp-btn alt" data-tfold aria-pressed="true">Aufgabe ausblenden</button></div>`
       + `<div class="pf-pappx-main"><div class="pf-pappx-app"></div><aside class="pf-pappx-task" aria-label="Aufgabenstellung"><div class="pf-pappx-tin"><div class="pf-pappx-th"><b>${esc(plain(b.title) || 'Aufgabe')}</b>${doc.pointsOn ? `<span>${fmtPts(ptsOf(b))} P.</span>` : ''}</div>${imgHtml(b.img, '', b.imgSize === 'gross' ? 'gross' : '')}<div class="lp-rich">${b.html || '<p class="help">Bearbeite die Aufgabe in der App.</p>'}</div></div></aside></div>`;
-    // Aufgabenstellung dort, wo sonst der Lernpfad neben der App steht: Standard App links, Aufgabe rechts (⇄ tauscht, gilt bis zum Neuladen)
+    // Aufgabenstellung dort, wo sonst der Lernpfad neben der App steht: Standard Aufgabe links, App rechts (für Rechtshänder) (⇄ tauscht, gilt bis zum Neuladen)
     w.classList.toggle('t-left', PAPPX.left); w.classList.toggle('t-off', PAPPX.off);
     const fold = $('[data-tfold]', w), fl = () => { fold.textContent = w.classList.contains('t-off') ? 'Aufgabe einblenden' : 'Aufgabe ausblenden'; fold.setAttribute('aria-pressed', String(!w.classList.contains('t-off'))); }; fl();
     document.body.appendChild(w); document.documentElement.style.overflow = 'hidden';
