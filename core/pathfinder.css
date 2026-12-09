@@ -1108,6 +1108,7 @@ label.lp-btn { display: inline-flex; align-items: center; justify-content: cente
 .pf-pappx-bar .lp-btn { margin: 0; }
 .pf-pappx-bar b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pf-pappx-st { font-size: 13px; color: var(--ink-2, #666); }
+.pf-pappx-sol { font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--good, #2e9e5b); color: #fff; }
 .pf-pappx-main { flex: 1; min-height: 0; display: flex; }
 .pf-pappx-app { flex: 1; min-height: 0; min-width: 0; }
 /* Aufgabenstellung neben der App (wo sonst der Lernpfad steht): Standard rechts, .t-left links, .t-off ausgeblendet */

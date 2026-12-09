@@ -136,6 +136,20 @@ IndexedDB, damit die Prüfung auch offline weiterläuft) – Lösungen nicht: di
   ihren Stand dabei nicht ändern; ohne Prüfungsmodus gibt es einen Hinweis. Beim Bearbeiten einer eigenen App prüft probe sie
   mit den aktuellen Regeln und bietet bei Fehlern oder Hinweisen einen **Korrektur-Prompt** (Regeln + ganzer Code) an.
 
+### Lösungsansicht (v4)
+
+Apps mit `"loesungsansicht": true` zeigen der Lehrkraft die **Musterlösung in der App**: in der Lösungsansicht des Editors („Lösung“,
+Lernpfad, Challenge und Prüfung) mit „✓ Lösung in der App“ bzw. „✓ Lösung zeigen“ und in der Korrektur einer Prüfung („Musterlösung in der App“).
+
+- Player → App `{ action: 'loesung', task: { id, title, vorlage, pruefung, loesung } }`: Vorlage laden und darauf die Musterlösung
+  zeigen – schreibgeschützt, deutlich als Lösung erkennbar, **ohne** zu speichern (kein `state`, `event`, `solved`; der Player verwirft
+  Stände in diesem Modus ohnehin). Antwort sofort: `{ action: 'loesung-ok', task: id, ok, note? }`.
+- Quelle: der optionale ```` ```loesung ````-Block der App-Aufgabe (Feld `appsol`, Format im Steckbrief `loesung`, Beispiel `loesungBeispiel`);
+  ist er leer, baut die App die Lösung so gut es geht aus der `Prüfung:` (z. B. Musterformeln). Geht beides nicht: `ok: false` mit `note`.
+- In Prüfungen stehen `pruefung` und `loesung` nur im Lösungsschlüssel (`key.tasks[].loesung`) – nie in der Schülerfassung. `loesung` schickt
+  der Player nur bei der Lehrkraft (Editor-Lösungsansicht, Korrektur).
+- Bau-Prompt (Regel 13.) und probe-Check verlangen die Lösungsansicht, sobald eine App Vorlagen bzw. eine Prüfung kann.
+
 ## Apps mit eigener Adresse (QPad, FlowPad)
 
 Große Apps, die nicht in eine einzige Datei passen (Datenbanken, Web-Worker, eigene Vorlagen), laufen unter ihrer eigenen Adresse.

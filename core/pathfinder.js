@@ -4149,23 +4149,26 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const r = findBlock(id); if (!r) return; const b = r.b, P = pappOf(b); if (!P?.html) { toast('Die App zu dieser Aufgabe fehlt.'); return; }
     let M; try { M = await import(modUrl('pfpapp.js')); } catch (e) { toast('Die App lässt sich nicht laden.'); return; }
     const exam = EXAM(), done = EXAM_DONE(), teacher = !doc.exam?.student; // Vorschau im Editor: die Lehrkraft darf die Prüfung testen
+    const solOk = teacher && !PLAYER && !!(b.pruefung || b.appsol), sol = solOk && solvedView; // Lösungsansicht: die App zeigt gleich die Musterlösung (nie auf Schülergeräten)
     const own = prog.ans?.[id];
     const w = document.createElement('div'); w.className = 'pf-pappx'; for (const k of lp.style) if (k.startsWith('--')) w.style.setProperty(k, lp.style.getPropertyValue(k)); // Farben und Schrift wie die Prüfung (auch dunkle Gestaltungen)
-    w.innerHTML = `<div class="pf-pappx-bar"><button class="lp-btn" data-x>‹ Zurück zur Prüfung</button><b>${esc(P.icon || '🧩')} ${esc(plain(b.title) || P.name || 'App')}</b>${teacher && b.pruefung ? '<button class="lp-btn alt" data-chk>Prüfung testen</button>' : ''}<span class="pf-pappx-st"></span><button class="lp-btn alt" data-tside title="Aufgabe und App tauschen" aria-label="Aufgabe und App tauschen">⇄</button><button class="lp-btn alt" data-tfold aria-pressed="true">Aufgabe ausblenden</button></div>`
+    w.innerHTML = `<div class="pf-pappx-bar"><button class="lp-btn" data-x>‹ Zurück zur Prüfung</button><b>${esc(P.icon || '🧩')} ${esc(plain(b.title) || P.name || 'App')}</b>${teacher && b.pruefung && !sol ? '<button class="lp-btn alt" data-chk>Prüfung testen</button>' : ''}${solOk && !sol ? '<button class="lp-btn alt" data-sol>✓ Lösung zeigen</button>' : ''}${sol ? '<span class="pf-pappx-sol">✓ Musterlösung</span>' : ''}<span class="pf-pappx-st"></span><button class="lp-btn alt" data-tside title="Aufgabe und App tauschen" aria-label="Aufgabe und App tauschen">⇄</button><button class="lp-btn alt" data-tfold aria-pressed="true">Aufgabe ausblenden</button></div>`
       + `<div class="pf-pappx-main"><div class="pf-pappx-app"></div><aside class="pf-pappx-task" aria-label="Aufgabenstellung"><div class="pf-pappx-tin"><div class="pf-pappx-th"><b>${esc(plain(b.title) || 'Aufgabe')}</b>${doc.pointsOn ? `<span>${fmtPts(ptsOf(b))} P.</span>` : ''}</div>${imgHtml(b.img, '', b.imgSize === 'gross' ? 'gross' : '')}<div class="lp-rich">${b.html || '<p class="help">Bearbeite die Aufgabe in der App.</p>'}</div></div></aside></div>`;
     // Aufgabenstellung dort, wo sonst der Lernpfad neben der App steht: Standard Aufgabe links, App rechts (für Rechtshänder) (⇄ tauscht, gilt bis zum Neuladen)
     w.classList.toggle('t-left', PAPPX.left); w.classList.toggle('t-off', PAPPX.off);
     const fold = $('[data-tfold]', w), fl = () => { fold.textContent = w.classList.contains('t-off') ? 'Aufgabe einblenden' : 'Aufgabe ausblenden'; fold.setAttribute('aria-pressed', String(!w.classList.contains('t-off'))); }; fl();
     document.body.appendChild(w); document.documentElement.style.overflow = 'hidden';
     const st = $('.pf-pappx-st', w), show = s => { st.textContent = s ? '✎ ' + s : ''; };
-    const A = M.mountApp($('.pf-pappx-app', w), { html: P.html, state: own?.state ?? null, readonly: !exam || done, exam: true,
-      onReady: () => setTimeout(() => A.task({ id: b.id, title: plain(b.title), vorlage: b.vorlage || '', pruefung: '' }), 60),
+    const solT = () => ({ id: b.id, title: plain(b.title), vorlage: b.vorlage || '', pruefung: b.pruefung || '', loesung: b.appsol || '' });
+    const A = M.mountApp($('.pf-pappx-app', w), { html: P.html, state: sol ? null : own?.state ?? null, readonly: sol || !exam || done, exam: true,
+      onReady: () => setTimeout(() => sol ? M.showLoesung(A, solT(), m => toast(m, 6000)) : A.task({ id: b.id, title: plain(b.title), vorlage: b.vorlage || '', pruefung: '' }), 60),
       onState: (s, sum) => { if (!exam || EXAM_DONE()) return; prog.ans[id] = { state: s, summary: sum || null, at: Date.now() }; show(sum?.text); examChanged(id); },
       onError: m => toast('⚠ App: ' + esc(m), 5000) });
     show(own?.summary?.text);
     const close = async () => { if (exam && !done) { const f = await A.flush(800); if (f && f.state != null) { prog.ans[id] = { state: f.state, summary: f.summary || prog.ans[id]?.summary || null, at: Date.now() }; examChanged(id); } } A.destroy(); w.remove(); document.documentElement.style.overflow = ''; render(); };
     w.addEventListener('click', async e => {
       if (e.target.closest('[data-x]')) close();
+      if (e.target.closest('[data-sol]')) { M.showLoesung(A, solT(), m => toast(m, 6000)); e.target.closest('[data-sol]').replaceWith(Object.assign(document.createElement('span'), { className: 'pf-pappx-sol', textContent: '✓ Musterlösung' })); }
       if (e.target.closest('[data-tside]')) { PAPPX.left = !PAPPX.left; w.classList.toggle('t-left', PAPPX.left); }
       if (e.target.closest('[data-tfold]')) { PAPPX.off = !PAPPX.off; w.classList.toggle('t-off', PAPPX.off); fl(); }
       if (e.target.closest('[data-chk]')) { const c = await A.check({ id: b.id, vorlage: b.vorlage || '', pruefung: b.pruefung || '' }); toast(!c ? 'Die App antwortet nicht auf die Prüfung.' : `${c.ok ? '✓ erfüllt' : '✗ nicht erfüllt'} · ${Math.round(c.score * 100)} %${c.note ? ' – ' + esc(c.note) : ''}`, 5000); }
@@ -5043,7 +5046,7 @@ ${SC}
   /* ---------- Schnittstelle für Erweiterungen und die App ---------- */
   const ctx = {
     E, esc, plain, uid, ce, toast, imgHtml, xpTag, taskCard, shuffled, findBlock, blockLabel, host,
-    get prog() { return prog; }, get doc() { return doc; }, get mode() { return mode; },
+    get prog() { return prog; }, get doc() { return doc; }, get mode() { return mode; }, get solvedView() { return solvedView; }, // solvedView: Lösungsansicht im Editor (nur Lehrkraft)
     solve: id => solve(id), render: () => render(),
     /** Live-Ansicht (probe): Stand einer Schülerin, eines Schülers zeigen; follow = zur Station springen, in der sie gerade ist */
     refresh: () => { const s = scroller.scrollTop; render(); scroller.scrollTop = s; }, // Host hat etwas geändert (z. B. abgegeben)

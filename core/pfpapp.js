@@ -20,6 +20,13 @@
 //                                                                             geladenen Stand auswerten, NICHTS verändern (auch bei readonly)
 //   App → Player  { type:'probe-app', action:'checked', req, ok, score?, note? }   ok = erfüllt; score 0–1 für Teilpunkte; note = kurze Begründung
 //   Steckbrief „pruefungsmodus“: true – die App kann exam und check (nur solche Apps gibt es in Prüfungen)
+//   Player → App  { type:'probe-app', action:'loesung', task:{ id, title, vorlage, pruefung, loesung } }   (v4) Lösungsansicht der Lehrkraft:
+//                                                                             die Musterlösung der Aufgabe schreibgeschützt zeigen – aus „loesung“
+//                                                                             (```loesung-Block, Format im Steckbrief) bzw. sonst aus der Prüfung.
+//                                                                             NICHTS speichern, keinen Stand melden; danach kommt kein „task“.
+//   App → Player  { type:'probe-app', action:'loesung-ok', task: id, ok, note? }   (v4) Lösung gezeigt (ok) bzw. warum nicht (note)
+//   Steckbrief „loesungsansicht“: true – die App kann „loesung“; „loesung“ (Format des Lösungsblocks), „loesungBeispiel“
+//   Lösungen kommen nie auf Schüler-Geräte: der Player schickt „loesung“ nur in der Lösungsansicht des Editors und in der Korrektur.
 //
 // Steckbrief (Pflicht: name, events): name, icon (ein Emoji), beschreibung, fach (leer = alle Fächer), jg (z. B. "5-7"), version,
 // events: [{ name, text }], summary (was „pct“ bedeutet), layout ('geteilt' | 'nur-app'), regeln (Hinweise für die KI, die den
@@ -161,12 +168,14 @@ export function normManifest(raw, errors = [], warnings = []) {
     ...(typeof (raw?.demo ?? raw?.lernpfadText) === 'string' && (raw.demo ?? raw.lernpfadText).trim() ? { lernpfadText: (raw.demo ?? raw.lernpfadText).slice(0, 60000) } : {}), // Demo-Lernpfad im PathFinder-Textformat („demo“, früher „lernpfadText“)
     vorlagen: s(raw?.vorlagen, 2000), pruefung: s(raw?.pruefung, 2000), vorlageBeispiel: s(raw?.vorlageBeispiel, 4000), pruefungBeispiel: s(raw?.pruefungBeispiel, 400),
     pruefungsmodus: raw?.pruefungsmodus === true, mikrofon: raw?.mikrofon === true, speicher: raw?.speicher === true,
+    loesungsansicht: raw?.loesungsansicht === true, loesung: s(raw?.loesung, 2000), loesungBeispiel: s(raw?.loesungBeispiel, 4000), // (v4) Musterlösung in der App zeigen
   };
   if (m.pruefungsmodus && !m.pruefung) errors.push('„pruefungsmodus“: true braucht „pruefung“ (das Format der Bedingung, die die App bei der Bewertung auswertet).');
   { const th = normTheme(raw?.theme, errors, warnings); if (th) m.theme = th; }
   if (!m.name) errors.push('Im Steckbrief fehlt „name“.');
   if (!m.lernpfad && !m.lernpfadText) errors.push('Die App bringt keinen Demo-Lernpfad mit („demo“ im Steckbrief): Jede probe-App braucht einen kleinen Lernpfad, der ihre Grundfunktionen vorstellt.');
   if (!m.events.length && !m.pruefung) errors.push('Die App meldet nichts, was der Lernpfad prüfen kann: Im Steckbrief stehen weder Ereignisse („events“) noch Prüfungen („pruefung“).');
+  if (!m.loesungsansicht && (m.pruefung || m.vorlagen)) warnings.push('Die App kann keine Lösungsansicht („loesungsansicht“: true, Nachricht „loesung“) – die Lehrkraft sieht die Musterlösung dann nicht in der App.');
   if (m.vorlagen && !m.vorlageBeispiel) warnings.push('Im Steckbrief steht „vorlagen“, aber kein „vorlageBeispiel“ – der probe-Check kann das Laden einer Vorlage nicht ausprobieren.');
   if (!m.beschreibung) warnings.push('Im Steckbrief fehlt eine „beschreibung“ – die KI weiß dann wenig über die App.');
   return { m, errors, warnings };
@@ -367,7 +376,7 @@ export function mountApp(el, { html, state = null, readonly = false, exam = fals
   else if (appFileOf(html)) { ifr.setAttribute('sandbox', 'allow-scripts'); appFullHtml(html).then(h => { ifr.srcdoc = sandboxHtml(h); }).catch(e => onError?.(e.message + ' Prüfe die Internetverbindung.')); } // große eingebaute App: Datei holen
   else { ifr.setAttribute('sandbox', 'allow-scripts'); ifr.srcdoc = sandboxHtml(html); }
   el.appendChild(ifr);
-  let cur = { state, readonly }, loaded = false, reqs = {};
+  let cur = { state, readonly }, loaded = false, reqs = {}, solMode = false, solWait = null; // solMode: Lösungsansicht – die App zeigt die Musterlösung, ihr Stand zählt nicht
   const post = m => { try { ifr.contentWindow?.postMessage({ type: 'probe-app', ...m }, origin); } catch (e) { } };
   let man = null; try { man = readManifest(html).m; } catch (e) { }
   const micOk = () => !!man?.mikrofon && !cur.readonly && !exam && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined';
@@ -385,6 +394,8 @@ export function mountApp(el, { html, state = null, readonly = false, exam = fals
     if (m.action === 'file' && !cur.readonly) { svc.file(m); return; }
     if (m.action === 'link' && !cur.readonly) { svc.link(m); return; }
     if (m.action === 'checked') { const w = reqs[m.req]; if (w) { delete reqs[m.req]; w({ ok: !!m.ok, score: m.score == null ? (m.ok ? 1 : 0) : Math.max(0, Math.min(1, +m.score || 0)), note: String(m.note ?? '').slice(0, 200) }); } return; }
+    if (m.action === 'loesung-ok') { const w = solWait; solWait = null; w?.({ ok: !!m.ok, note: String(m.note ?? '').slice(0, 200) }); return; }
+    if (m.action === 'state' && solMode && !m.req) return; // Lösungsansicht: nichts speichern
     if (m.action === 'state') {
       let st = m.state; try { if (JSON.stringify(st ?? null).length > maxSt) { onError?.(`Der Stand der App ist zu groß (über ${Math.round(maxSt / 1000)} kB) und wird nicht gespeichert.`); return; } } catch (e) { return; }
       const sum = m.summary && typeof m.summary === 'object' ? { pct: Math.max(0, Math.min(100, +m.summary.pct || 0)), text: String(m.summary.text ?? '').slice(0, 120) } : null;
@@ -404,8 +415,14 @@ export function mountApp(el, { html, state = null, readonly = false, exam = fals
     load(state, readonly = cur.readonly) { cur = { state, readonly }; if (readonly) svc.mic({ cmd: 'cancel' }); if (loaded) post({ action: 'load', state, readonly: !!readonly, caps: caps(), ...(exam ? { exam: true } : {}) }); },
     /** (v3) Prüfung am geladenen Stand auswerten → { ok, score, note } oder null (keine Antwort) */
     check(t, ms = 3000) { if (!loaded) return Promise.resolve(null); const req = 'c' + Math.random().toString(36).slice(2); return new Promise(ok => { const tm = setTimeout(() => { delete reqs[req]; ok(null); }, ms); reqs[req] = v => { clearTimeout(tm); ok(v); }; post({ action: 'check', req, task: { id: String(t.id), vorlage: String(t.vorlage || ''), pruefung: String(t.pruefung || '') } }); }); },
+    /** (v4) Lösungsansicht: Musterlösung schreibgeschützt zeigen (nur Lehrkraft) → Promise { ok, note } bzw. null (keine Antwort) */
+    loesung(t, ms = 4000) {
+      if (!loaded) return Promise.resolve(null); solMode = true;
+      return new Promise(ok => { const tm = setTimeout(() => { if (solWait) { solWait = null; ok(null); } }, ms); solWait = v => { clearTimeout(tm); ok(v); };
+        post({ action: 'loesung', task: { id: String(t.id), title: String(t.title || ''), vorlage: String(t.vorlage || ''), pruefung: String(t.pruefung || ''), loesung: String(t.loesung || '') } }); });
+    },
     /** App-Aufgabe öffnen (v2): Vorlage laden, Prüfung merken */
-    task(t) { if (loaded && !cur.readonly) post({ action: 'task', task: { id: String(t.id), title: String(t.title || ''), vorlage: String(t.vorlage || ''), pruefung: String(t.pruefung || ''),
+    task(t) { solMode = false; if (loaded && !cur.readonly) post({ action: 'task', task: { id: String(t.id), title: String(t.title || ''), vorlage: String(t.vorlage || ''), pruefung: String(t.pruefung || ''),
       // Werkzeuge der Lehrkraft (z. B. Präsentation fürs Plenum in „Texte & Folien“): Bilder aus dem Lernpfad, gleich präsentieren, Punkte nacheinander
       ...(Array.isArray(t.bilder) && t.bilder.length ? { bilder: t.bilder.filter(b => b && /^data:image\//.test(String(b.src || ''))).slice(0, 60).map(b => ({ name: String(b.name || '').slice(0, 60), label: String(b.label || b.name || '').slice(0, 80), src: String(b.src) })) } : {}),
       ...(t.praesentieren ? { praesentieren: true } : {}), ...(t.animiert ? { animiert: true } : {}),
@@ -497,6 +514,12 @@ export async function checkApp(html, { timeout = 7000 } = {}) {
           if (!c) errors.push('Die App gibt „pruefungsmodus“ an, antwortet aber nicht auf „check“ (sofort { action: \'checked\', req, ok, score } schicken).');
           const h3 = await app.flush(1500); if (h3 && js(h3.state) !== js(g.state)) errors.push('Die App verändert bei „check“ ihren Stand – die Bewertung darf nichts verändern.');
         }
+        // 5. Lösungsansicht (v4): Musterlösung zeigen – Antwort „loesung-ok“ (danach ist die App im Lösungsmodus: zuletzt prüfen)
+        if (m?.loesungsansicht) {
+          const r = await app.loesung({ id: 'probe-check', title: 'probe-Check', vorlage: m.vorlageBeispiel || '', pruefung: m.pruefungBeispiel || '', loesung: m.loesungBeispiel || '' }, 2500);
+          if (!r) errors.push('Die App gibt „loesungsansicht“ an, antwortet aber nicht auf „loesung“ (sofort { action: \'loesung-ok\', task, ok, note } schicken).');
+          else if (!r.ok) warnings.push('Die App kann die Musterlösung zum Beispiel aus dem Steckbrief nicht zeigen' + (r.note ? ': ' + r.note : '.'));
+        }
       } else if (g && g.state == null) warnings.push('Die App meldet als Stand „null“ – dann kann der Player nichts speichern.');
     }
   }
@@ -513,6 +536,14 @@ export const PUZZLE_SVG = '<svg class="pa-puz" viewBox="0 0 24 24" width="1.05em
 export const appTag = (icon, name) => { const n = String(name || '').trim() || 'App';
   return `${icon && !/^🧩$/u.test(String(icon).trim()) ? `<span class="pa-ic">${esc(String(icon).trim().slice(0, 8))}</span>` : PUZZLE_SVG} <span class="pa-nm" title="${esc(n)}">${esc(n.length > 22 ? n.slice(0, 21) + '…' : n)}</span>`; };
 
+/** (v4) Musterlösung in einer verbundenen App zeigen; meldet, wenn die App das nicht kann oder nicht antwortet */
+export async function showLoesung(app, t, say = () => { }) {
+  const r = await app.loesung(t);
+  if (!r) say('Diese App zeigt keine Musterlösung an (sie kennt die Lösungsansicht noch nicht).');
+  else if (!r.ok) say('Die App konnte die Musterlösung nicht zeigen' + (r.note ? ': ' + esc(r.note) : '.'));
+  return r;
+}
+
 /* ---------- Baustein „App-Aufgabe“ für den Lernpfad neben der App ---------- */
 /**
  * Host für startPathFinder: verbindet den Lernpfad mit der App.
@@ -528,7 +559,11 @@ export function createAppHost({ events = [], name = 'App', vorlagen = '', icon =
     /** die App (mountApp) bzw. eine Funktion, die Aufgaben an sie schickt (v2) */
     link(a) { app = a; },
     /** App-Aufgabe in der App öffnen: Vorlage laden, Prüfung mitgeben */
-    task(b) { if (!app) { api?.toast('Die App ist hier nicht verbunden.'); return; } (typeof app === 'function' ? app : t => app.task(t))({ id: b.id, title: b.title || '', vorlage: b.vorlage || '', pruefung: b.pruefung || '' }); },
+    task(b, o = {}) { if (!app) { api?.toast('Die App ist hier nicht verbunden.'); return; }
+      const t = { id: b.id, title: b.title || '', vorlage: b.vorlage || '', pruefung: b.pruefung || '', ...(o.loesung ? { loesung: b.appsol || '' } : {}) };
+      if (typeof app === 'function') return app(t, o);
+      if (o.loesung) return showLoesung(app, t, m => api?.toast(m, 6000));
+      app.task(t); },
     /** die App meldet: Aufgabe gelöst (ihre Prüfung ist erfüllt) */
     solved(id) {
       if (!api) return;
@@ -566,13 +601,14 @@ export const pappPlugin = {
         const ev = evs.find(e => e.name === b.event), task = !!(b.vorlage || b.pruefung);
         const hint = b.event ? `Die App${A ? '' : ' links'} prüft: ${esc(ev?.text || b.event)}${+b.count > 1 ? ` (${+b.count}×)` : ''}.`
           : task ? (b.pruefung ? 'Öffne die Aufgabe in der App – die App prüft deine Lösung.' : 'Öffne die Aufgabe in der App.') : '⚙ → Ereignis der App wählen oder Vorlage/Prüfung eintragen';
-        const buttons = !(task || A) ? '' : !x.prog.solved[b.id] ? `<button class="lp-btn" data-run="open">▶ ${A ? `${esc(A.name)} öffnen` : 'In der App öffnen'}</button>`
+        const solBtn = x.solvedView && (task || b.appsol) ? `<button class="lp-btn alt" data-run="sol" title="Die App zeigt die Musterlösung (nur ansehen)">✓ Lösung in der App</button>` : ''; // Lösungsansicht der Lehrkraft
+        const buttons = solBtn ? solBtn : !(task || A) ? '' : !x.prog.solved[b.id] ? `<button class="lp-btn" data-run="open">▶ ${A ? `${esc(A.name)} öffnen` : 'In der App öffnen'}</button>`
           : A ? `<button class="lp-btn alt" data-run="view" title="Die App mit deinen Eintragungen wieder öffnen">👁 ${esc(A.name)} ansehen</button>` : ''; // gelöst: App mit dem Stand des Kindes öffnen, ohne die Vorlage neu zu laden
         let h = x.taskCard(b, { hint, buttons, whereHtml: A ? appTag(A.icon, A.name) : appTag(x.host.icon, x.host.name) });
         if (task && x.E()) h = h.replace(/<\/div>$/, `<pre class="pa-vorlage">${b.vorlage ? 'Vorlage:\n' + esc(b.vorlage.length > 400 ? b.vorlage.slice(0, 400) + ' …' : b.vorlage) : ''}${b.pruefung ? `${b.vorlage ? '\n' : ''}Prüfung: ${esc(b.pruefung)}` : ''}</pre></div>`);
         return h;
       },
-      run(a, b, x) { if (a === 'open' || a === 'view') x.host.task ? x.host.task(b, { view: a === 'view' }) : x.toast('Die App ist hier nicht verbunden.'); }, // view: nur ansehen (gelöste Aufgabe), Vorlage nicht neu laden
+      run(a, b, x) { if (a === 'open' || a === 'view' || a === 'sol') x.host.task ? x.host.task(b, a === 'sol' ? { loesung: true } : { view: a === 'view' }) : x.toast('Die App ist hier nicht verbunden.'); }, // sol: Lösungsansicht – Musterlösung in der App // view: nur ansehen (gelöste Aufgabe), Vorlage nicht neu laden
       exportAs: b => ({ type: 'task', id: b.id, title: b.title, html: b.html || '' }),
       form: [
         { k: 'title', l: 'Titel', t: 'text' },
@@ -581,6 +617,7 @@ export const pappPlugin = {
         { k: 'count', l: 'Wie oft? (meist 1)', t: 'number' },
         { k: 'vorlage', l: 'Vorlage für die App (optional – wird beim Öffnen der Aufgabe in die App geladen)', t: 'pa-vorlage', rows: 6 },
         { k: 'pruefung', l: 'Prüfung (optional – die App meldet „gelöst“, wenn sie erfüllt ist)', t: 'text' },
+        { k: 'appsol', l: 'Musterlösung für die App (optional – die App zeigt sie in der Lösungsansicht; leer = aus der Prüfung)', t: 'pa-loesung', rows: 4 },
         { k: 'tips', l: 'Tipps (werden nacheinander aufgedeckt)', t: 'list', ph: 'Tipp', vis: 'tipsHide' },
         { k: 'solution', l: 'Lösung zum Aufdecken (leer = keine)', t: 'text' },
         { k: 'solHide', l: 'Lösung für Schüler sichtbar', t: 'shown', show: b => !!b.solution },
@@ -592,6 +629,7 @@ export const pappPlugin = {
         { k: 'app', l: 'App', t: 'pa-app' },
         { k: 'vorlage', l: 'Vorlage für die App (wird beim Öffnen der Aufgabe geladen – keine Lösungen hineinschreiben)', t: 'pa-vorlage', rows: 6 },
         { k: 'pruefung', l: 'Prüfung – Bedingung, mit der die App nach der Abgabe bewertet (Schüler sehen sie nie)', t: 'text' },
+        { k: 'appsol', l: 'Musterlösung für die App (optional – die App zeigt sie in der Lösungsansicht und der Korrektur; leer = aus der Prüfung; Schüler sehen sie nie)', t: 'pa-loesung', rows: 4 },
         { k: 'rubric', l: 'Erwartungshorizont (optional – dann bewertest du selbst, die Prüfung der App ist ein Vorschlag)', t: 'rubric' },
       ],
     },
@@ -622,6 +660,13 @@ export const pappPlugin = {
         inp.click();
       },
     },
+    'pa-loesung': { // (v4) Musterlösung im Format der App (```loesung) – nur für Lösungsansicht und Korrektur
+      html(f, v, b, x) {
+        const ea = (x.host.examApps || []).find(a => a.id === b.app), LA = ea ? null : lpApp(b, x), M = ea || LA?.m || LA || null;
+        const fmt = M ? (M.loesungsansicht ? (M.loesung ? `<span class="help">${esc(M.loesung)}</span>` : '') : `<span class="help">⚠ Diese App kann noch keine Musterlösung zeigen.</span>`) : '';
+        return `<label>${esc(f.l)}${fmt}<textarea class="mono" data-k="${f.k}" rows="${f.rows || 4}" spellcheck="false" autocapitalize="off">${esc(v || '')}</textarea></label>`;
+      },
+    },
     'pa-lpapp': { // normaler Lernpfad: welche App öffnet diese Aufgabe (neben dem Lernpfad); im Lernpfad + App ohne Auswahl
       html(f, v, b, x) {
         const A = x.host.lpApps || []; if (!A.length && !v) return '';
@@ -650,22 +695,26 @@ XP: 20
 (Inhalt der Vorlage genau im Format der App – wird beim Öffnen der Aufgabe in die App geladen)
 \`\`\`
 Prüfung: …                      (Bedingung im Format der App; die App meldet „gelöst“, wenn sie erfüllt ist)
+\`\`\`loesung
+(optional, nur wenn die App eine Lösungsansicht hat: Musterlösung im Lösungsformat der App – die Lehrkraft sieht sie in der App)
+\`\`\`
 – in einer Prüfung: keine Ereignisse, Tipps oder XP, dafür „App: kennung-der-app“, „Punkte: n“ und immer Vorlage und Prüfung (die App bewertet danach bei der Lehrkraft,
   Teilpunkte möglich); optional „Erwartung: Teilaspekt (Punkte)“ – dann bewertet die Lehrkraft selbst, die Prüfung der App ist nur ein Vorschlag`,
       make(S, H) {
-        const vf = (S.code || []).find(c => c.lang === 'vorlage' || /^vorlage$/i.test(c.tag));
+        const vf = (S.code || []).find(c => c.lang === 'vorlage' || /^vorlage$/i.test(c.tag)), lf = (S.code || []).find(c => c.lang === 'loesung' || c.lang === 'lösung' || /^l(oe|ö)sung$/i.test(c.tag || ''));
         const b = { type: 'apptask', title: S.title, html: H.md(S.body), event: (S.one('ereignis') || '').trim().toLowerCase(), count: S.num('anzahl', 1),
           vorlage: vf ? vf.code : (S.one('vorlage') || '').trim(), pruefung: (S.one('pruefung') || '').trim(),
           xp: S.num('xp', 20), tips: S.all('tipp').map(H.inline || (t => t)), solution: S.one('loesung') ? (H.inline || (t => t))(S.one('loesung')) : '', img: '' };
         const rub = S.all('erwartung').map(x => { const m = x.match(/^(.*?)\s*\((\d+(?:[.,]\d+)?)\s*(?:P\.?|Punkte?)?\)\s*$/i); return m ? { t: m[1].trim(), p: parseFloat(m[2].replace(',', '.')) } : { t: x.trim(), p: 1 }; }).filter(r => r.t);
         if (rub.length) { b.rubric = rub; b.pts = rub.reduce((a, r) => a + r.p, 0); }
         const aid = (S.one('app') || '').trim(); if (aid) b.app = aid; // Prüfung: welche probe-App (Kennung oder Name)
+        if (lf && lf.code.trim()) b.appsol = lf.code.replace(/\s+$/, ''); // (v4) Musterlösung für die Lösungsansicht der App
         if (!b.event && !b.pruefung && !rub.length) H.warn(S.line, `App-Aufgabe „${S.title}“: Es fehlt „Ereignis:“ oder „Prüfung:“ – sonst kann die App sie nicht lösen.`);
         return H.hideDefaults ? H.hideDefaults(b, S) : b;
       },
       toText(b, { md }) {
         return [`### App-Aufgabe: ${md(b.title || '')}`, md(b.html || ''), b.app ? `App: ${b.app}` : '', b.event ? `Ereignis: ${b.event}` : '', +b.count > 1 ? `Anzahl: ${+b.count}` : '',
-          b.vorlage ? '```vorlage\n' + b.vorlage + '\n```' : '', b.pruefung ? `Prüfung: ${b.pruefung}` : '',
+          b.vorlage ? '```vorlage\n' + b.vorlage + '\n```' : '', b.pruefung ? `Prüfung: ${b.pruefung}` : '', b.appsol ? '```loesung\n' + b.appsol + '\n```' : '',
           ...(b.rubric || []).map(r => `Erwartung: ${r.t} (${String(r.p).replace('.', ',')})`),
           ...(b.tips || []).map(t => `Tipp: ${md(t)}`), b.solution ? `Lösung: ${md(b.solution)}` : '', b.app && b.xp == null ? '' : `XP: ${b.xp ?? 20}`].filter(Boolean).join('\n');
       },
@@ -686,7 +735,8 @@ export function appExamRules(m) {
 - Schreibe dafür „### App-Aufgabe“-Abschnitte (Format unten) mit kurzem Arbeitsauftrag, der Zeile „App: ${m.id || m.name}“, Vorlage (\`\`\`vorlage-Block), „Prüfung:“-Zeile und „Punkte: n“ – KEINE „Ereignis:“-, „Tipp:“-, „Lösung:“- oder „XP:“-Zeilen.
 - Die VORLAGE sehen die Schüler – keine Lösungen hineinschreiben. Format: ${m.vorlagen || '(siehe Beschreibung der App)'}${m.vorlageBeispiel ? `\n  Beispiel:\n${m.vorlageBeispiel.split('\n').map(l => '    ' + l).join('\n')}` : ''}
 - Die PRÜFUNG sehen die Schüler nie: Die App wertet sie nach der Abgabe am Stand der Schüler aus (Teilpunkte möglich). Format: ${m.pruefung || '(siehe App)'}${m.pruefungBeispiel ? ` – Beispiel: Prüfung: ${m.pruefungBeispiel}` : ''}
-- Für Teile, die die App nicht prüfen kann, zusätzlich Zeilen „Erwartung: Teilaspekt (Punkte)“ – dann bewertet die Lehrkraft und die Prüfung der App ist nur ein Vorschlag.
+${m.loesungsansicht ? `- MUSTERLÖSUNG FÜR DIE APP: Gib jeder App-Aufgabe mit Vorlage bzw. „Prüfung:“ einen \`\`\`loesung-Block mit der vollständigen Musterlösung – die Lehrkraft sieht sie in der Lösungsansicht in der App, Schüler nie. Format: ${m.loesung || '(siehe App)'}${m.loesungBeispiel ? `\n  Beispiel:\n${m.loesungBeispiel.split('\n').map(l => '    ' + l).join('\n')}` : ''}
+` : ''}- Für Teile, die die App nicht prüfen kann, zusätzlich Zeilen „Erwartung: Teilaspekt (Punkte)“ – dann bewertet die Lehrkraft und die Prüfung der App ist nur ein Vorschlag.
 - Jede App-Aufgabe prüft eine klar umrissene Fertigkeit; wie viele Punkte auf App-Aufgaben entfallen, steht in den Regeln oben.
 ${m.regeln ? m.regeln.split('\n').map(l => l.trim() ? `- ${l.replace(/^[-•]\s*/, '')}` : '').filter(Boolean).join('\n') + '\n' : ''}`;
 }
@@ -704,7 +754,7 @@ export function appDemoTasks(m) {
     secs = secs.map(s => s.join('\n').trim());
   } else if (m?.lernpfad?.stations) {
     const md = t => String(t || '').replace(/<[^>]+>/g, '').trim();
-    secs = m.lernpfad.stations.flatMap(s => s.blocks).filter(b => b.type === 'apptask').map(b => [`### App-Aufgabe: ${md(b.title)}`, md(b.html), b.event ? `Ereignis: ${b.event}` : '', b.vorlage ? '```vorlage\n' + b.vorlage + '\n```' : '', b.pruefung ? `Prüfung: ${b.pruefung}` : ''].filter(Boolean).join('\n'));
+    secs = m.lernpfad.stations.flatMap(s => s.blocks).filter(b => b.type === 'apptask').map(b => [`### App-Aufgabe: ${md(b.title)}`, md(b.html), b.event ? `Ereignis: ${b.event}` : '', b.vorlage ? '```vorlage\n' + b.vorlage + '\n```' : '', b.pruefung ? `Prüfung: ${b.pruefung}` : '', b.appsol ? '```loesung\n' + b.appsol + '\n```' : ''].filter(Boolean).join('\n'));
   }
   let out = '', n = 0;
   for (const s of secs) { if (n >= 4 || out.length + s.length > 2500) break; out += (out ? '\n\n' : '') + s; n++; }
@@ -712,7 +762,7 @@ export function appDemoTasks(m) {
 }
 function appPromptRaw(m, block = false) {
   return `${block ? `APP „${m.name}“: Die interaktive App „${m.name}“${m.beschreibung ? ` (${String(m.beschreibung).trim().replace(/[.!]+$/, '')})` : ''} öffnet sich neben dem Lernpfad, sobald die Schüler in einer App-Aufgabe „▶ ${m.name} öffnen“ tippen, und schließt mit „Erledigt“; ihr Stand bleibt erhalten.`
-    : `APP-LERNUMGEBUNG „${m.name}“: Links neben dem Lernpfad läuft die interaktive App „${m.name}“${m.beschreibung ? ` – ${String(m.beschreibung).trim().replace(/[.!]+$/, '')}` : ''}.`}
+    : `APP-LERNUMGEBUNG „${m.name}“: Neben dem Lernpfad läuft die interaktive App „${m.name}“${m.beschreibung ? ` – ${String(m.beschreibung).trim().replace(/[.!]+$/, '')}` : ''}.`}
 - Baue in die Stationen „### App-Aufgabe“-Abschnitte (Format siehe unten): Die Schüler tun etwas in der App, die App meldet ein Ereignis, und die Aufgabe ist gelöst.
 ${m.events.length ? `- Verwende NUR diese Ereignisse der App (Name genau so schreiben):
 ${m.events.map(e => `  • ${e.name} – ${e.text || ''}`).join('\n')}` : '- Die App meldet keine festen Ereignisse – App-Aufgaben arbeiten hier mit Vorlage und Prüfung.'}
@@ -722,7 +772,8 @@ ${m.vorlageBeispiel.split('\n').map(l => '    ' + l).join('\n')}` : ''}
 - Gib jeder App-Aufgabe, in der die Schüler etwas Neues in der App tun, eine passende Vorlage – genau im Format der App.` : ''}
 ${m.pruefung ? `- PRÜFUNG: Die App prüft selbst, ob eine App-Aufgabe gelöst ist („Prüfung:“-Zeile). Format: ${m.pruefung}${m.pruefungBeispiel ? ` – Beispiel: Prüfung: ${m.pruefungBeispiel}` : ''}
 - App-Aufgaben mit „Prüfung:“ brauchen kein „Ereignis:“. Die Prüfung muss zur Vorlage und zum Arbeitsauftrag passen und eindeutig erfüllbar sein.` : ''}
-- Erkläre im Lernpfad, was die Schüler in der App tun sollen (die App selbst erklärt wenig); wo es passt und die Lehrkraft nichts anderes vorgibt, ergänze kurze Verständnisfragen.
+${m.loesungsansicht ? `- MUSTERLÖSUNG FÜR DIE APP: Gib jeder App-Aufgabe mit Vorlage bzw. „Prüfung:“ einen \`\`\`loesung-Block mit der vollständigen Musterlösung – die Lehrkraft sieht sie in der Lösungsansicht in der App, Schüler nie. Format: ${m.loesung || '(siehe App)'}${m.loesungBeispiel ? `\n  Beispiel:\n${m.loesungBeispiel.split('\n').map(l => '    ' + l).join('\n')}` : ''}
+` : ''}- Erkläre im Lernpfad, was die Schüler in der App tun sollen (die App selbst erklärt wenig); wo es passt und die Lehrkraft nichts anderes vorgibt, ergänze kurze Verständnisfragen.
 ${block ? '' : `- Stationen ohne App-Aufgabe, in denen konzentriert etwas anderes bearbeitet wird (Zuordnen, Sortieren, Lückentext …), bekommen direkt unter der Stationszeile „App: ausblenden“ – der Lernpfad nutzt dann die volle Breite. Sobald eine Station mit App-Aufgabe beginnt, erscheint die App von selbst; „App: einblenden“ zeigt sie auch ohne App-Aufgabe (z. B. wenn die App erklärt wird).
 `}- Je App-Aufgabe genau eine Zeile „Ereignis:“ (oder Vorlage und „Prüfung:“); eine App-Aufgabe prüft genau eine Sache.
 ${m.regeln ? m.regeln.split('\n').map(l => l.trim() ? `- ${l.replace(/^[-•]\s*/, '')}` : '').filter(Boolean).join('\n') + '\n' : ''}`;
@@ -821,17 +872,19 @@ DIE APP MUSS
      if (m.action === 'flush') send({ action: 'state', state, summary: zusammenfassung(), req: m.req });
      if (m.action === 'task') { task = m.task; ladeVorlage(task); }                  // nur wenn die App Vorlagen kann (siehe 4.)
      if (m.action === 'check') { const r = bewerte(m.task); send({ action: 'checked', req: m.req, ok: r.ok, score: r.score, note: r.note }); } // Prüfungsmodus (12.)
+     if (m.action === 'loesung') { const r = zeigeLoesung(m.task); send({ action: 'loesung-ok', task: m.task.id, ok: r.ok, note: r.note }); } // Lösungsansicht (13.)
    });
    function speichern() { if (!readonly) send({ action: 'state', state, summary: zusammenfassung() }); }   // nach JEDER Änderung aufrufen
    function ereignis(name) { if (!readonly) send({ action: 'event', name }); }       // Namen genau wie im Steckbrief
    function geloest() { if (!readonly && !exam && task) send({ action: 'solved', task: task.id }); } // die Prüfung der geöffneten Aufgabe ist erfüllt
    function bewerte(t) { /* ★ Prüfung t.pruefung am Stand zur Vorlage t.vorlage auswerten – NICHTS ändern */ return { ok: false, score: 0, note: '' }; }   // nur mit Prüfungsmodus (12.)
+   function zeigeLoesung(t) { /* ★ Musterlösung zur Vorlage t.vorlage zeigen – aus t.loesung bzw. sonst aus t.pruefung; schreibgeschützt, NICHT speichern */ return { ok: false, note: '' }; } // 13.
    function neuerStand() { return { /* ★ Anfangszustand */ }; }
    function zeigeStand() { /* ★ die GANZE Ansicht aus state aufbauen – auch Auswahl, Modus, offene Ansicht */ }
    function zusammenfassung() { return { pct: /* ★ 0–100 */ 0, text: /* ★ z. B. '5 von 8 richtig' */ '' }; }
    </script>
-   Kann die App keine Vorlagen (4b) und keinen Prüfungsmodus (12.), lässt du die Zeilen zu „task“ und „check“ sowie ladeVorlage/bewerte
-   ersatzlos weg; geloest() bleibt nur, wenn die App selbst Aufgaben prüft. Die Variablen in der ersten Zeile und alle übrigen Zeilen bleiben
+   Kann die App keine Vorlagen (4b) und keinen Prüfungsmodus (12.), lässt du die Zeilen zu „task“, „check“ und „loesung“ sowie
+   ladeVorlage/bewerte/zeigeLoesung ersatzlos weg; geloest() bleibt nur, wenn die App selbst Aufgaben prüft. Die Variablen in der ersten Zeile und alle übrigen Zeilen bleiben
    stehen; ergänzen darfst du (z. B. in zeigeStand() einen geladenen Stand prüfen und reparieren).
 
 2. Den Stand vollständig in „state“ halten (kleines JSON, deutlich unter 200 kB, keine Bilder darin – Zeichnungen, Malspuren oder Kleckse als
@@ -882,6 +935,9 @@ ${mint ? `   Formelzeichen und Einheiten ECHT setzen: in der App mit HTML <sub>/
      "vorlageBeispiel": "nur bei 4b: eine vollständige, gültige Beispiel-Vorlage",
      "pruefung": "nur bei 4b: Format der Prüfung",
      "pruefungBeispiel": "nur bei 4b: eine gültige Beispiel-Prüfung zur Beispiel-Vorlage",
+     "loesungsansicht": true,   (nur bei 4b, siehe 13.)
+     "loesung": "nur bei 4b: Format der Musterlösung (\`\`\`loesung-Block) – oder dass sie aus der Prüfung entsteht",
+     "loesungBeispiel": "nur bei 4b: eine gültige Musterlösung zur Beispiel-Vorlage",
      "demo": "PFLICHT: der Demo-Lernpfad (siehe 10.) als JSON-Text, Zeilenumbrüche als \\n",
      "theme": { … siehe 11. … } }
    </script>
@@ -929,6 +985,14 @@ ${mint ? `   (Formelzeichen im Demo-Text: v_{Anfang}, E_{kin}, m/s^2 – mehrere
    ok = erfüllt, score = 0–1 für Teilpunkte (z. B. 3 von 4 Teilen richtig = 0.75), note = kurze Begründung für die Lehrkraft. Hat der Stand zur
    Vorlage noch nichts (nicht bearbeitet): ok false, score 0. Die Prüfungs-Bedingung kann dafür auch Lösungen enthalten, die sonst in der Vorlage
    stünden – beschreibe das in „pruefung“.
+13. LÖSUNGSANSICHT (Pflicht, sobald die App Vorlagen bzw. eine Prüfung kann – Steckbrief „loesungsansicht“: true, „loesung“, „loesungBeispiel“):
+   Die Lehrkraft will in der Lösungsansicht und bei der Korrektur die Musterlösung IN DER APP sehen. Dafür schickt der Player (nur bei der
+   Lehrkraft, nie auf Schülergeräten) { action: 'loesung', task: { id, title, vorlage, pruefung, loesung } }. Die App lädt die Vorlage und zeigt
+   darauf die vollständige Musterlösung (zeigeLoesung(), siehe Gerüst) – gut erkennbar als Lösung (z. B. Band „Musterlösung“), schreibgeschützt,
+   ohne zu speichern (kein „state“, kein „event“, kein „solved“) – und antwortet sofort mit { action: 'loesung-ok', task: id, ok, note }.
+   Woraus: aus „loesung“ (eigener Block in der App-Aufgabe, Format in „loesung“ beschreiben – z. B. die fertigen Einträge, Anweisungen oder Schritte),
+   und wenn der leer ist, so gut es geht aus der Prüfung (z. B. Musterformeln, Sollwerte, richtige Zuordnungen). Geht beides nicht: ok false und
+   in note kurz, was fehlt.
 
 BEVOR DU ANTWORTEST – prüfe selbst:
 - Kein „http“ in src, href oder url(); kein fetch/XMLHttpRequest/localStorage/alert in deinem Code.
@@ -941,6 +1005,7 @@ ${mint ? `- Kein Formelzeichen steht als „v_Anfang“, „m/s2“ oder „a/b�
 - „theme“ passt zu den Farben der App, Schrift hat genug Kontrast – im hellen UND im dunklen Modus –, kein freies CSS darin.
 - Die App selbst ist im hellen und im dunklen Modus des iPads lesbar (prefers-color-scheme), keine Schrift auf zu ähnlichem Hintergrund.
 - Falls Prüfungsmodus: bei exam: true keine Rückmeldung richtig/falsch; „check“ wird sofort mit „checked“ beantwortet und ändert den Stand nicht.
+- Falls Vorlagen/Prüfung: „loesung“ zeigt die Musterlösung zum Beispiel aus „loesungBeispiel“, antwortet sofort mit „loesung-ok“ und speichert nichts.
 `;
 }
 
@@ -958,7 +1023,8 @@ DIE APP
 - Fach: ${fach || 'alle Fächer'}${jg ? `, Jahrgangsstufe ${jg}` : ''}
 - Was sie können soll: ${beschreibung || '[Beschreibung]'}
 ${ideen ? `- Hinweise der Lehrkraft: ${ideen}\n` : ''}${pruefung
-    ? `- In Prüfungen einsetzbar: JA – der Prüfungsmodus (12.) ist hier Pflicht: Steckbrief „pruefungsmodus“: true, Vorlagen und „pruefung“ (4b), bewerte() vollständig.
+    ? `- In Prüfungen einsetzbar: JA – der Prüfungsmodus (12.) ist hier Pflicht: Steckbrief „pruefungsmodus“: true, Vorlagen und „pruefung“ (4b), bewerte() vollständig,
+  dazu die Lösungsansicht (13.): zeigeLoesung() vollständig.
   Hat die Idee von sich aus kein prüfbares Ergebnis, gib der App zusätzlich eine kleine prüfbare Aufgabenform (z. B. etwas beschriften, zuordnen,
   einstellen, messen oder berechnen), die eine Vorlage stellt und bewerte() auswerten kann. Geht das wirklich nicht, lass den Prüfungsmodus weg und
   schreib den Grund in „regeln“.\n`

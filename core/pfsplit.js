@@ -244,7 +244,7 @@ export function splitExam(doc) {
         // in student.papps ab (sie steckt nicht im Dokument).
         out.blocks.push({ id: b.id, type: 'apptask', pts, title: b.title || '', html: b.html || '', img: b.img || '', ...(b.imgSize === 'gross' ? { imgSize: 'gross' } : {}), app: String(b.app || ''), vorlage: String(b.vorlage || '') });
         const rubric = (b.rubric || []).map(r => ({ t: r.t || '', p: +r.p || 0 }));
-        tasks.push({ id: b.id, type: 'papp', pts, title, app: String(b.app || ''), vorlage: String(b.vorlage || ''), pruefung: String(b.pruefung || ''), rubric });
+        tasks.push({ id: b.id, type: 'papp', pts, title, app: String(b.app || ''), vorlage: String(b.vorlage || ''), pruefung: String(b.pruefung || ''), ...(b.appsol ? { loesung: String(b.appsol) } : {}), rubric }); // loesung: Musterlösung für die Lösungsansicht der App (nur im Schlüssel)
         if (!b.app) warnings.push(`${title}: keine App gewählt.`);
         if (!String(b.pruefung || '').trim() && !rubric.length) warnings.push(`${title}: ohne Prüfung und Erwartungshorizont – du bewertest sie nach der Abgabe von Hand.`);
       } else if (b.type === 'widget' && b.kind === 'experiment') {

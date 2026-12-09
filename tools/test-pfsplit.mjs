@@ -262,4 +262,12 @@ test('Bruch-Eingabe („Eingabe: Bruch“) geht in die Schülerfassung, die Antw
   assert.equal(gradeExam(key, { a: '2/3', b: '5' }).total, 2); assert.equal(gradeExam(key, { a: '4/6', b: '5' }).total, 1);
 });
 
+test('App-Aufgabe: Musterlösung für die App nur im Schlüssel', () => {
+  const d = { v: 2, id: 'al', form: 'pruefung', pointsOn: true, stations: [{ id: 's', blocks: [
+    { id: 'a', type: 'apptask', pts: 2, app: 'flowpad', title: 'T', html: '', vorlage: 'A1: 3', pruefung: 'B1: =A1*2', appsol: 'B1: =A1*2' }] }] };
+  const { student, key } = splitExam(d), j = JSON.stringify(student);
+  assert.ok(!/appsol|loesung|=A1\*2/.test(j), 'nichts von der Lösung in der Schülerfassung');
+  assert.equal(key.tasks[0].loesung, 'B1: =A1*2'); assert.equal(key.tasks[0].pruefung, 'B1: =A1*2');
+});
+
 console.log(`\n${n} Tests bestanden.`);
