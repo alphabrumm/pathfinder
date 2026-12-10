@@ -170,6 +170,13 @@ In probe steckt dann statt der App nur ein kleines HTML mit Steckbrief und Adres
 - Kein probe-Check (die App ist kein eingefügter Code); die App ist für die Einhaltung der Regeln selbst verantwortlich
   (keine Lösungen im Prüfungsmodus, `check` ohne Änderung des Stands).
 
+## Stand als Text für die Korrektur (v5)
+
+Für die KI-Korrektur (und zum Lesen für die Lehrkraft) fragt der Player bei der Lehrkraft `{ action: 'text', req, task: { id, vorlage, pruefung } }`;
+die App antwortet mit `{ action: 'text-ok', req, text }` – der geladene Stand in Worten (Tabellen mit Formeln und Werten, Diagramme mit ihren
+Bausteinen, Code …, höchstens 12 000 Zeichen). Ändert nichts. Steckbrief `"korrekturtext": true`; `mountApp(…).text(task)` liefert den Text
+bzw. `null`. probe holt ihn in der Auswertung zusammen mit der Prüfung der App ab und legt ihn verschlüsselt in der Bewertung ab.
+
 ## Große eingebaute Apps als Dateiverweis
 
 Eingebaute Apps des Hosts (probe: `apps/*.html`, z. B. Inspector Music mit 6 MB) reisen in Lernpfaden, Einheiten und Prüfungen nur als

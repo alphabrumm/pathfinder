@@ -27,6 +27,10 @@
 //   App → Player  { type:'probe-app', action:'loesung-ok', task: id, ok, note? }   (v4) Lösung gezeigt (ok) bzw. warum nicht (note)
 //   Steckbrief „loesungsansicht“: true – die App kann „loesung“; „loesung“ (Format des Lösungsblocks), „loesungBeispiel“
 //   Lösungen kommen nie auf Schüler-Geräte: der Player schickt „loesung“ nur in der Lösungsansicht des Editors und in der Korrektur.
+//   Player → App  { type:'probe-app', action:'text', req, task:{ id, vorlage, pruefung } }   (v5) Korrektur: den geladenen Stand als lesbaren Text
+//                                                                             (z. B. für die KI-Korrektur) – ändert nichts, nur bei der Lehrkraft
+//   App → Player  { type:'probe-app', action:'text-ok', req, text }               text ≤ 12 000 Zeichen (Tabellen, Diagramme, Code … in Worten)
+//   Steckbrief „korrekturtext“: true – die App kann „text“
 //
 // Steckbrief (Pflicht: name, events): name, icon (ein Emoji), beschreibung, fach (leer = alle Fächer), jg (z. B. "5-7"), version,
 // events: [{ name, text }], summary (was „pct“ bedeutet), layout ('geteilt' | 'nur-app'), regeln (Hinweise für die KI, die den
@@ -168,6 +172,7 @@ export function normManifest(raw, errors = [], warnings = []) {
     ...(typeof (raw?.demo ?? raw?.lernpfadText) === 'string' && (raw.demo ?? raw.lernpfadText).trim() ? { lernpfadText: (raw.demo ?? raw.lernpfadText).slice(0, 60000) } : {}), // Demo-Lernpfad im PathFinder-Textformat („demo“, früher „lernpfadText“)
     vorlagen: s(raw?.vorlagen, 2000), pruefung: s(raw?.pruefung, 2000), vorlageBeispiel: s(raw?.vorlageBeispiel, 4000), pruefungBeispiel: s(raw?.pruefungBeispiel, 400),
     pruefungsmodus: raw?.pruefungsmodus === true, mikrofon: raw?.mikrofon === true, speicher: raw?.speicher === true,
+    korrekturtext: typeof raw?.korrekturtext === 'boolean' ? raw.korrekturtext : undefined, // (v5) Stand als Text für die Korrektur (fehlt: unbekannt, dann fragen)
     loesungsansicht: raw?.loesungsansicht === true, loesung: s(raw?.loesung, 2000), loesungBeispiel: s(raw?.loesungBeispiel, 4000), // (v4) Musterlösung in der App zeigen
   };
   if (m.pruefungsmodus && !m.pruefung) errors.push('„pruefungsmodus“: true braucht „pruefung“ (das Format der Bedingung, die die App bei der Bewertung auswertet).');
@@ -397,6 +402,7 @@ export function mountApp(el, { html, state = null, readonly = false, exam = fals
     if (m.action === 'file' && !cur.readonly) { svc.file(m); return; }
     if (m.action === 'link' && !cur.readonly) { svc.link(m); return; }
     if (m.action === 'checked') { const w = reqs[m.req]; if (w) { delete reqs[m.req]; w({ ok: !!m.ok, score: m.score == null ? (m.ok ? 1 : 0) : Math.max(0, Math.min(1, +m.score || 0)), note: String(m.note ?? '').slice(0, 200) }); } return; }
+    if (m.action === 'text-ok') { const w = reqs[m.req]; if (w) { delete reqs[m.req]; w(String(m.text ?? '').slice(0, 12000)); } return; }
     if (m.action === 'loesung-ok') { const w = solWait; solWait = null; w?.({ ok: !!m.ok, note: String(m.note ?? '').slice(0, 200) }); return; }
     if (m.action === 'state' && solMode && !m.req) return; // Lösungsansicht: nichts speichern
     if (m.action === 'state') {
@@ -418,6 +424,9 @@ export function mountApp(el, { html, state = null, readonly = false, exam = fals
     load(state, readonly = cur.readonly) { cur = { state, readonly }; if (readonly) svc.mic({ cmd: 'cancel' }); if (loaded) post({ action: 'load', state, readonly: !!readonly, caps: caps(), ...(exam ? { exam: true } : {}) }); },
     /** (v3) Prüfung am geladenen Stand auswerten → { ok, score, note } oder null (keine Antwort) */
     check(t, ms = 3000) { if (!loaded) return Promise.resolve(null); const req = 'c' + Math.random().toString(36).slice(2); return new Promise(ok => { const tm = setTimeout(() => { delete reqs[req]; ok(null); }, ms); reqs[req] = v => { clearTimeout(tm); ok(v); }; post({ action: 'check', req, task: { id: String(t.id), vorlage: String(t.vorlage || ''), pruefung: String(t.pruefung || '') } }); }); },
+    /** (v5) Stand als Text für die Korrektur (nur Lehrkraft) → Promise<string> bzw. null (App kann das nicht / keine Antwort).
+     *  Ältere Steckbriefe (z. B. in schon fertigen Prüfungen) kennen „korrekturtext“ nicht – dann wird trotzdem gefragt. */
+    text(t, ms = 3000) { if (!loaded || man?.korrekturtext === false) return Promise.resolve(null); const req = 't' + Math.random().toString(36).slice(2); return new Promise(ok => { const tm = setTimeout(() => { delete reqs[req]; ok(null); }, ms); reqs[req] = v => { clearTimeout(tm); ok(v); }; post({ action: 'text', req, task: { id: String(t.id), vorlage: String(t.vorlage || ''), pruefung: String(t.pruefung || '') } }); }); },
     /** (v4) Lösungsansicht: Musterlösung schreibgeschützt zeigen (nur Lehrkraft) → Promise { ok, note } bzw. null (keine Antwort) */
     loesung(t, ms = 4000) {
       if (!loaded) return Promise.resolve(null); solMode = true;
