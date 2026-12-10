@@ -162,6 +162,11 @@ In probe steckt dann statt der App nur ein kleines HTML mit Steckbrief und Adres
   keine Projektliste, keine Dateien, keine Lernpfade – probe speichert, was sie mit `state` meldet.
 - Steckbrief: `probe-app.json` neben der App (per CORS abrufbar); probe nimmt ihn von dort und sonst eine mitgelieferte Kopie (`apps/<id>.json`).
 - In Prüfungen braucht die App Netz (wie JPad); der Stand liegt trotzdem verschlüsselt in der Prüfung.
+- **Kopie beim Host** (probe: `flowpad/` – in Prüfungen gibt das MDM nur die Domain von probe frei): Liegt die Adresse auf dem Ursprung des Hosts,
+  setzt `mountApp` den Rahmen auf `sandbox="allow-scripts allow-modals allow-downloads"` (ohne `allow-same-origin`) – sonst sähe die App den
+  Browserspeicher des Hosts (Schlüssel). Ihr Ursprung ist dann „null“: Meldungen erkennt `mountApp` am Fenster und schickt an `*`; die App muss
+  ohne localStorage/IndexedDB/Service Worker auskommen, und der Host muss ihre Dateien mit `Access-Control-Allow-Origin: *` ausliefern
+  (Modul-Skripte, Schriften, JSON aus einem „null“-Ursprung).
 - Kein probe-Check (die App ist kein eingefügter Code); die App ist für die Einhaltung der Regeln selbst verantwortlich
   (keine Lösungen im Prüfungsmodus, `check` ohne Änderung des Stands).
 

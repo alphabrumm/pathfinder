@@ -369,10 +369,13 @@ function appServices(el, post, allowMic, store = null) {
 
 export function mountApp(el, { html, state = null, readonly = false, exam = false, maxState = 0, onState, onEvent, onSolved, onError, onReady, onRoState } = {}) {
   const maxSt = Math.max(MAX_STATE, +maxState || 0); // größerer Stand nur für Werkzeuge der Lehrkraft (z. B. Präsentation fürs Plenum mit Bildern)
-  const ifr = document.createElement('iframe'), url = appUrlOf(html), origin = url ? new URL(url).origin : '*';
+  const ifr = document.createElement('iframe'), url = appUrlOf(html);
+  // Kopie der App beim Host selbst (z. B. probe.pandapy.de/flowpad/ – nur diese Domain gibt das MDM frei): gleicher Ursprung wie der Host, daher abgeschottet
+  // (sandbox ohne allow-same-origin) – sonst sähe die App den Browserspeicher des Hosts. Ihr Ursprung ist dann „null“, erkannt wird sie am Fenster.
+  const local = !!url && new URL(url, location.href).origin === location.origin, origin = url && !local ? new URL(url).origin : '*';
   ifr.setAttribute('title', 'App');
   ifr.style.cssText = 'border:0;width:100%;height:100%;display:block;background:#fff';
-  if (url) { ifr.setAttribute('allow', 'clipboard-read; clipboard-write; fullscreen'); ifr.src = url + (url.includes('?') ? '&' : '?') + 'probeapp=1'; } // App mit eigener Adresse
+  if (url) { if (local) ifr.setAttribute('sandbox', 'allow-scripts allow-modals allow-downloads'); ifr.setAttribute('allow', 'clipboard-read; clipboard-write; fullscreen'); ifr.src = url + (url.includes('?') ? '&' : '?') + 'probeapp=1'; } // App mit eigener Adresse
   else if (appFileOf(html)) { ifr.setAttribute('sandbox', 'allow-scripts'); appFullHtml(html).then(h => { ifr.srcdoc = sandboxHtml(h); }).catch(e => onError?.(e.message + ' Prüfe die Internetverbindung.')); } // große eingebaute App: Datei holen
   else { ifr.setAttribute('sandbox', 'allow-scripts'); ifr.srcdoc = sandboxHtml(html); }
   el.appendChild(ifr);
@@ -385,7 +388,7 @@ export function mountApp(el, { html, state = null, readonly = false, exam = fals
     caps = () => ({ tts: typeof speechSynthesis !== 'undefined', mic: micOk(), store: storeOk(), file: !cur.readonly, link: !cur.readonly });
   const on = ev => {
     if (ev.source !== ifr.contentWindow) return; // der Rahmen hat keinen eigenen Ursprung („null“) – erkannt wird er am Fenster
-    if (url && ev.origin !== origin) return; // App mit eigener Adresse: nur Meldungen von ihrem Ursprung
+    if (url && !local && ev.origin !== origin) return; // App mit eigener Adresse: nur Meldungen von ihrem Ursprung
     const m = ev.data; if (!m || m.type !== 'probe-app') return;
     if (m.action === 'ready') { if (!loaded) { loaded = true; onReady?.(); } post({ action: 'load', state: cur.state, readonly: !!cur.readonly, caps: caps(), ...(exam ? { exam: true } : {}), ...(maxSt > MAX_STATE ? { maxState: maxSt } : {}) }); return; }
     if (m.action === 'tts') { svc.tts(m); return; }
