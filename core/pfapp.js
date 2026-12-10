@@ -47,6 +47,8 @@ const CSS = `
 .pfapp-bar .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pfapp-bar .s{font-weight:400;font-size:13px;color:var(--ink-2,#666);white-space:nowrap}
 .pfapp-bar button{font:600 15px -apple-system,system-ui,sans-serif;border:0;border-radius:10px;padding:9px 14px;background:var(--a1,#3157f5);color:#fff;cursor:pointer;min-height:40px}
+.pfapp-bar .pf-clock{font:700 15px ui-monospace,Menlo,monospace;padding:3px 9px;border-radius:8px;background:var(--surface,#fff);color:var(--ink,#222);border:1px solid var(--line,#ddd);white-space:nowrap}
+.pfapp-bar .pf-clock.warn{background:#e8961e;color:#18203a;border-color:#e8961e}
 .pfapp-bar button.alt{background:transparent;color:var(--a1,#3157f5);border:1px solid currentColor}
 .pfapp-body{position:relative;flex:1;min-height:0}
 .pfapp-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
@@ -74,7 +76,7 @@ function overlay() {
   if (OV) return OV;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const el = document.createElement('div'); el.className = 'pfapp-ov'; el.hidden = true;
-  el.innerHTML = `<div class="pfapp-bar"><span class="t" data-t></span><span class="s" data-s></span><button data-close>✓ Fertig</button></div><div class="pfapp-body" data-body><div class="pfapp-msg" data-msg hidden></div></div>`;
+  el.innerHTML = `<div class="pfapp-bar"><span class="t" data-t></span><span class="s" data-s></span><span class="pf-clock" data-pf-clock hidden></span><button data-close>✓ Fertig</button></div><div class="pfapp-body" data-body><div class="pfapp-msg" data-msg hidden></div></div>`;
   (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(el);
   el.querySelector('[data-close]').onclick = () => closeApp();
   addEventListener('message', onMessage);

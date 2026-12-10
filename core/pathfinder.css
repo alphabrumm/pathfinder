@@ -1124,6 +1124,9 @@ label.lp-btn { display: inline-flex; align-items: center; justify-content: cente
 .pf-pappx { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; background: var(--bg, #fff); }
 .pf-pappx-bar { flex: none; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 6px; background: var(--surface, #fff); border-bottom: 1px solid var(--line, #ddd); font-family: var(--font-body, system-ui); color: var(--ink, #222); }
 .pf-pappx-bar .lp-btn { margin: 0; }
+/* Restzeit der Prüfung in App-Fenstern: der Host (probe) setzt Text und „warn“ in [data-pf-clock] – sonst bleibt sie verborgen */
+.pf-clock { flex: none; font: 700 15px ui-monospace, Menlo, monospace; padding: 3px 9px; border-radius: 8px; background: var(--surface-2, #f1f1f4); color: var(--ink, #222); border: 1px solid var(--line, #ddd); white-space: nowrap; }
+.pf-clock.warn { background: #e8961e; color: #18203a; border-color: #e8961e; }
 .pf-pappx-bar b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pf-pappx-st { font-size: 13px; color: var(--ink-2, #666); }
 .pf-pappx-sol { font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--good, #2e9e5b); color: #fff; }
@@ -1138,6 +1141,7 @@ label.lp-btn { display: inline-flex; align-items: center; justify-content: cente
 .pf-pappx-th b { flex: 1; font-size: 1.08em; }
 .pf-pappx-th span { font-size: 13px; color: var(--ink-2, #666); white-space: nowrap; }
 .pf-pappx-tin img { max-width: 100%; height: auto; }
+@media (max-width: 900px) { .pf-pappx-bar .pf-pappx-st { display: none; } } /* iPad hochkant: Platz für Restzeit und Knöpfe in einer Zeile */
 @media (max-width: 700px) { /* schmal: Aufgabe oben, die App darunter */
   .pf-pappx-main { flex-direction: column; }
   .pf-pappx-task, .pf-pappx.t-left .pf-pappx-task { order: -1; flex: 0 0 auto; max-height: 34vh; border: 0; border-bottom: 1px solid var(--line, #ddd); }
