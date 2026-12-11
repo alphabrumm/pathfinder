@@ -363,6 +363,15 @@ export function gradeExam(key, answers = {}, opt = {}) {
       const n = it.parts.length, good = it.parts.reduce((s, p) => s + (p.score != null ? p.score : p.ok ? 1 : 0), 0); // score: Teilpunkte (App-Prüfung)
       it.pts = n ? halfFloor(t.pts * good / n) : 0;
     }
+    // Auf Papier weitergearbeitet: die Lehrkraft hat ein Foto der Lösung ergänzt (answers.__paper[id], Schwarz-Weiß-Scan). Dann zählt die Aufgabe wie eine
+    // handschriftliche: Foto statt digitaler Antwort, Punkte nur von Hand (keine automatische Bewertung, keine KI); die digitale Antwort bleibt für die Lehrkraft sichtbar.
+    const pp = answers?.__paper?.[t.id];
+    if (typeof pp === 'string' && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(pp)) {
+      const prev = it.hand ? '' : String(it.text || it.answer || it.parts.map(q => `${q.label}: ${q.given || '–'}`).join('\n') || '');
+      for (const k of ['suggest', 'checking', 'abzug', 'answer', 'papp', 'files']) delete it[k];
+      Object.assign(it, { hand: true, paper: true, img: pp, auto: false, parts: [], text: '[Auf Papier ergänzte Lösung als Foto]', ...(prev ? { digital: prev } : {}) });
+      const m = opt.manual?.[t.id]; if (m == null) { it.open = true; it.pts = null; } else { it.open = false; it.pts = Math.max(0, Math.min(t.pts, +m || 0)); }
+    }
     if (opt.override?.[t.id] != null) { it.pts = Math.max(0, Math.min(t.pts, +opt.override[t.id] || 0)); it.open = false; it.overridden = true; }
     if (drop.has(t.id)) { it.dropped = true; it.max = 0; it.pts = 0; it.open = false; }
     return it;

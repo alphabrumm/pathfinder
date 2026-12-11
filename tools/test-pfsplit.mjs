@@ -270,4 +270,16 @@ test('App-Aufgabe: Musterlösung für die App nur im Schlüssel', () => {
   assert.equal(key.tasks[0].loesung, 'B1: =A1*2'); assert.equal(key.tasks[0].pruefung, 'B1: =A1*2');
 });
 
+test('Papierlösung (answers.__paper): Aufgabe zählt wie eine handschriftliche – Punkte nur von Hand', () => {
+  const d = { v: 2, id: 'pp', form: 'pruefung', pointsOn: true, stations: [{ id: 's', blocks: [
+    { id: 'a', type: 'task', pts: 2, title: 'T', html: '', answer: '5' }, { id: 'b', type: 'task', pts: 1, title: 'U', html: '', answer: '7' }] }] };
+  const { key } = splitExam(d), img = 'data:image/png;base64,iVBORw0KGgo=';
+  const r0 = gradeExam(key, { a: '5', b: '7' }); assert.equal(r0.total, 3);
+  const r1 = gradeExam(key, { a: '4', b: '7', __paper: { a: img } }), it = r1.items[0];
+  assert.ok(it.hand && it.paper && it.img === img && !it.auto && it.open && it.pts === null, 'offen, Foto, von Hand');
+  assert.match(it.digital, /4/); assert.equal(r1.total, 1); assert.equal(r1.pending, 1);
+  assert.equal(gradeExam(key, { a: '4', b: '7', __paper: { a: img } }, { manual: { a: 1.5 } }).total, 2.5);
+  assert.equal(gradeExam(key, { a: '5', __paper: { a: 'javascript:alert(1)' } }).items[0].paper, undefined, 'nur echte Bilder');
+});
+
 console.log(`\n${n} Tests bestanden.`);
