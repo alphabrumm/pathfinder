@@ -26,7 +26,7 @@ const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return
 
 /* ---------- Design ---------- */
 /** Stand der Zusatzmodule: bei jeder Änderung an pftext/pfskin/pfexam erhöhen – sonst lädt der Browser evtl. eine alte Fassung aus dem Zwischenspeicher */
-const PF_BUILD = '2026-12-12a';
+const PF_BUILD = '2026-12-12b';
 const modUrl = f => new URL(f + (new URL(import.meta.url).search || '?v=' + PF_BUILD), import.meta.url).href;
 
 /** Farbpaletten: l = heller, d = dunkler Modus (der Lernpfad folgt dem Gerät oder dem Modus, den die Lehrkraft festlegt) */
@@ -459,6 +459,7 @@ const ICO = {
   reset: LI('<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/>'),
 };
 export function startPathFinder(opts = {}) {
+  import(modUrl('pfki.js')).then(K => K.kiCss()).catch(() => { }); // KI-Baustein: Stil früh laden
   const plugins = opts.plugins || [], host = opts.host || {};
   const P = opts.storage || 'pathfinder';
   const DOCS = P + '.docs', CUR = P + '.cur', DOCKEY = id => P + '.doc.' + id;
@@ -2780,16 +2781,10 @@ ${SIDE_HELP[d.theme] ? `<span class="help">${SIDE_HELP[d.theme]} Ist der Lernpfa
   }
   /** gängiges KI-Symbol (Funkelsterne) */
   const KI_ICON = '<svg class="ki-ico" viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true"><path fill="currentColor" d="M10 2.5l1.7 5.3a3 3 0 0 0 1.9 1.9L19 11.5l-5.4 1.8a3 3 0 0 0-1.9 1.9L10 20.5l-1.7-5.3a3 3 0 0 0-1.9-1.9L1 11.5l5.4-1.8a3 3 0 0 0 1.9-1.9z"/><path fill="currentColor" d="M19 1.5l.8 2.2a1.4 1.4 0 0 0 .8.8l2.2.8-2.2.8a1.4 1.4 0 0 0-.8.8l-.8 2.2-.8-2.2a1.4 1.4 0 0 0-.8-.8l-2.2-.8 2.2-.8a1.4 1.4 0 0 0 .8-.8z"/></svg>';
-  /** Hinweis nach „KI-Prompt generieren“: was jetzt in der KI zu tun ist */
-  function kiCopiedPopup(what = 'mit dem Bau des Lernpfads fertig ist', extra = '', onOk = null) {
-    const w = document.createElement('div'); w.className = 'ki-pop-bd';
-    w.innerHTML = `<div class="ki-pop" role="dialog" aria-modal="true"><div class="ki-pop-ico">${KI_ICON}</div>
-      <p>Der Prompt für deine KI (ByLKI, Mistral AI, Claude, …) wurde generiert und in die Zwischenablage kopiert. Gehe jetzt zu deinem KI-Chatbot und füge den Prompt per Rechtsklick oder Tastenkürzel (⌘V bzw. Strg+V) ein.</p>${extra ? `<p><b>${extra}</b></p>` : ''}
-      <p>Warte, bis deine KI ${what}, und kopiere ihr Ergebnis hierher ins Feld „Antwort der KI“.</p>
-      <button class="lp-btn" data-ok="1">Erledigt</button></div>`;
-    w.addEventListener('click', e => { if (e.target.closest('[data-ok]')) { w.remove(); onOk && onOk(); document.getElementById('kiIn')?.focus(); } });
-    document.body.appendChild(w); w.querySelector('[data-ok]').focus();
-  }
+  /* Einheitlicher KI-Baustein (core/pfki.js): Knopf „Prompt kopieren“, danach ein Hinweis direkt im Dialog statt eines Fensters */
+  const loadKi = () => import(modUrl('pfki.js'));
+  const kiB = (label = 'Prompt kopieren', attrs = '') => `<button type="button" class="lp-btn alt ki-cp" ${attrs}>${KI_ICON}<span>${label}</span></button>`;
+  async function kiDo(btn, text, o = {}) { const K = await loadKi(); return K.kiCopy(btn, text, { ...o, next: o.next && { cls: 'lp-btn', ...o.next } }); }
   /* ---------- KI direkt: eigener Claude-API-Key ---------- */
   const loadApi = () => import(modUrl('pfapi.js'));
   const loadLp = () => import(modUrl('pflehrplan.js'));
@@ -3173,7 +3168,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         <label>Aufgabenstile</label>
         <div class="ex-types">${X.TYPES.map(([k, n, h]) => `<label class="chk"><input type="checkbox" data-type="${k}"${o.types.includes(k) ? ' checked' : ''}>${n} <span class="help">– ${h}</span></label>`).join('')}</div>
         <label>Weitere Wünsche (optional)<textarea data-o="extra" rows="2" placeholder="z. B. Schwerpunkt auf Station 3, keine Fragen zur Geschichte">${esc(o.extra)}</textarea></label>
-        <div class="ki-btns"><button class="lp-btn" data-direct="exam" hidden>⚡ Direkt erstellen</button><button class="lp-btn" data-copy="exam">${KI_ICON} KI-Prompt generieren</button></div>
+        <div class="ki-btns"><button class="lp-btn" data-direct="exam" hidden>⚡ Direkt erstellen</button>${kiB('Prompt kopieren', 'data-copy="exam"')}</div>
         <div class="ki-step"><span class="n">2</span><b>Antwort der KI hier einfügen</b></div>
         <div id="kiLive" class="ki-res"></div>
         <textarea id="kiIn" rows="9" spellcheck="false" placeholder="&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;&#10;&lt;quiz&gt; …"></textarea>
@@ -3220,7 +3215,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         return `${head}<div class="ex-q" data-qi="${q.i}"><div class="ex-qh"><b>${esc(q.name)}</b><span class="ex-tag">${esc(names[q.type] || q.type)}</span>${q.grade ? `<span class="ex-tag">${esc(q.grade)} P.</span>` : ''}<span class="sp"></span><button class="ex-del" data-del="${q.i}" title="Frage entfernen">🗑</button></div>
           <div class="ex-qt">${body}</div>${extra}${ans}${q.grader ? `<div class="ex-fb"><b>Erwartungshorizont:</b> ${clean(q.grader)}</div>` : ''}${q.feedback ? `<div class="ex-fb"><b>Rückmeldung:</b> ${clean(q.feedback)}</div>` : ''}
           <input type="text" class="ex-note" data-note="${esc(q.name)}" value="${esc(notes[q.name] || '')}" placeholder="Korrekturwunsch an die KI (optional)"></div>`;
-      }).join('') + `<div class="ki-btns">${direct ? '<button class="lp-btn" data-direct="fix">⚡ Korrekturen direkt umsetzen</button>' : ''}<button class="lp-btn${direct ? ' alt' : ''}" data-copy="fix">${KI_ICON} Korrektur-Prompt generieren</button><span class="help" style="align-self:center">für alle Fragen mit Korrekturwunsch – die Antwort der KI ersetzt oben die Datei</span></div>`;
+      }).join('') + `<div class="ki-btns">${direct ? '<button class="lp-btn" data-direct="fix">⚡ Korrekturen direkt umsetzen</button>' : ''}${kiB('Korrektur-Prompt kopieren', 'data-copy="fix"')}<span class="help" style="align-self:center">für alle Fragen mit Korrekturwunsch – die Antwort der KI ersetzt oben die Datei</span></div>`;
     };
     el.addEventListener('input', e => {
       const t = e.target;
@@ -3258,13 +3253,13 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (t.dataset.copy === 'fix') {
         const list = Object.entries(notes).filter(([, v]) => v.trim());
         if (!list.length) { toast('Trage zuerst bei mindestens einer Frage einen Korrekturwunsch ein'); return; }
-        if (await copyText(X.correctionPrompt(checked.xml, list))) { kiCopiedPopup('die Fragen überarbeitet hat'); $('#kiIn', el).value = ''; $('#kiIn', el).placeholder = 'Hier die überarbeitete Datei der KI einfügen …'; for (const k in notes) delete notes[k]; check(); $('#kiIn', el).scrollIntoView({ block: 'center' }); }
+        if (await kiDo(t, X.correctionPrompt(checked.xml, list), { wait: 'die Fragen überarbeitet hat', at: $('#kiIn', el), before: true, answer: $('#kiIn', el) })) { $('#kiIn', el).value = ''; $('#kiIn', el).placeholder = 'Hier die überarbeitete Datei der KI einfügen …'; for (const k in notes) delete notes[k]; check(); $('#kiIn', el).scrollIntoView({ block: 'center' }); }
         else toast('Kopieren ging nicht');
       }
       if (t.dataset.copy === 'exam') {
         if (!o.types.length) { toast('Bitte mindestens einen Aufgabenstil wählen'); return; }
         const p = X.examPrompt({ ...o, title: plain(doc.title) || 'Lernpfad' }, T.docToText(doc, env));
-        if (await copyText(p)) kiCopiedPopup('die Fragen erstellt hat (eine Moodle-XML-Datei)'); else toast('Kopieren ging nicht');
+        await kiDo(t, p, { wait: 'die Fragen erstellt hat (eine Moodle-XML-Datei)', answer: $('#kiIn', el) });
       }
       if (t.id === 'exDl' && checked && !checked.errors.length) { download(new Blob([checked.xml], { type: 'application/xml' }), X.fileName(plain(doc.title))); toast('⇩ Moodle-XML gespeichert'); }
     });
@@ -3444,7 +3439,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       <div class="ki-wpage" data-wpage="3" hidden><p class="help ki-wintro">Was soll die KI noch wissen? Theme und Schrift stellt ${esc(appName)} beim Übernehmen selbst um; Wünsche zum Aussehen setzt die KI um.</p>
         <label>Weitere Bemerkungen für die KI<textarea id="keExtra" rows="3" placeholder="z. B. Jahrgangsstufe 8, Fachbegriffe nach LehrplanPLUS, kurze Sätze"></textarea></label>
         ${lookHtml(look, T, { keep: true })}
-        <div class="ki-btns"><button class="lp-btn" data-ecopy="1">${KI_ICON} KI-Prompt generieren</button></div>
+        <div class="ki-btns">${kiB('Prompt kopieren', 'data-ecopy="1"')}</div>
         ${nav(3, 4)}</div>
       <div class="ki-wpage" data-wpage="4" hidden><p class="help ki-wintro">Füge hier die komplette Antwort der KI ein. Beim Übernehmen sichert ${esc(appName)} die bisherige Fassung (⋯ → Versionen).</p>
         <textarea id="kiIn" rows="10" spellcheck="false" placeholder="=== ERSETZE B2&#10;…"></textarea>
@@ -3486,7 +3481,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         if (!wish && !(look.hint || '').trim()) { go(2); toast('Beschreibe zuerst, was sich ändern soll'); return; }
         const C = ctxNow(); if (C.error) { toast(C.error); return; }
         const p = `${C.system}\n\nÄNDERUNGSWUNSCH: ${wish || '(nur das Aussehen, siehe unten)'}${extra ? `\nWEITERE HINWEISE DER LEHRKRAFT: ${extra}` : ''}${lookWish()}\n\n${C.ctx}`;
-        if (await copyText(p)) kiCopiedPopup('mit den Änderungen fertig ist', '', () => go(4)); else toast('Kopieren ging nicht');
+        await kiDo(t, p, { wait: 'mit den Änderungen fertig ist', next: { label: 'Weiter: Antwort einfügen ›', fn: () => go(4) } });
         return;
       }
       if (t.id === 'keApply' && res && !res.errors.length) {
@@ -3535,13 +3530,13 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       <div class="ki-wpage" data-wpage="2" hidden><p class="help ki-wintro">Was soll die KI noch wissen? Dann den Prompt erstellen – er wird kopiert – und in deiner KI einfügen und abschicken (bei großen Dateien und PDFs die Datei dort mit hochladen).</p>
         <label>Weitere Bemerkungen für die KI<textarea id="kiExtra" rows="3" placeholder="z. B. Station 3 weglassen, am Ende ein Quiz zur Wiederholung ergänzen">${esc(pre.extra || '')}</textarea></label>
         ${lookHtml(look, T)}
-        <div class="ki-btns"><button class="lp-btn" data-icopy="1">${KI_ICON} KI-Prompt generieren</button><button type="button" class="lp-btn alt" data-ifile="1" title="Den Prompt als Textdatei speichern – manche KIs nehmen so viel Text nur als Datei an">Prompt als Datei</button><span id="kiOrig"></span></div>
+        <div class="ki-btns">${kiB('Prompt kopieren', 'data-icopy="1"')}<button type="button" class="ki-lnk" data-ifile="1" title="Den Prompt als Textdatei speichern – manche KIs nehmen so viel Text nur als Datei an">als Datei</button><span id="kiOrig"></span></div>
         ${nav(2, 3)}</div>
       <div class="ki-wpage" data-wpage="3" hidden><p class="help ki-wintro">Füge hier die komplette Antwort der KI ein – oder lade ihre Datei. Fehler im Format zeigt ${esc(appName)} sofort an.</p>
         <textarea id="kiIn" rows="10" spellcheck="false" placeholder="# Titel des Lernpfads&#10;&#10;## Station: …"></textarea>
         <div class="ki-btns"><label class="lp-btn alt" style="cursor:pointer">📎 Datei der KI laden<input type="file" id="kiFiles" multiple accept=".txt,.md,.svg,.png,.jpg,.jpeg,.webp,.zip" hidden></label></div>
         <div id="kiRes" class="ki-res"></div>
-        <div class="ki-btns ki-wnav"><button type="button" class="lp-btn alt" data-wgo="2">‹ Zurück</button><span class="sp"></span>${pre.fixed ? '<button type="button" class="lp-btn alt" data-ifix="1" title="Die Fehler als Prompt kopieren und der KI zurückgeben" hidden>Korrektur-Prompt kopieren</button>' : ''}<button class="lp-btn" id="kiOpen" disabled>＋ Als neuen Lernpfad öffnen</button></div></div>
+        <div class="ki-btns ki-wnav"><button type="button" class="lp-btn alt" data-wgo="2">‹ Zurück</button><span class="sp"></span>${pre.fixed ? kiB('Korrektur-Prompt kopieren', 'data-ifix="1" title="Die Fehler als Prompt kopieren und der KI zurückgeben" hidden') : ''}<button class="lp-btn" id="kiOpen" disabled>＋ Als neuen Lernpfad öffnen</button></div></div>
     </div>`;
     go(1);
     const showSrc = () => { $('#kiSrcInfo', el).innerHTML = src ? `<div class="good">✓ ${esc(src.name)}</div><div class="help">${esc(src.note)}</div>` : '';
@@ -3583,7 +3578,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (t.dataset.icopy) {
         if (!src) { go(1); toast('Bitte zuerst die Datei wählen'); return; }
         const p = promptNow(); started(p);
-        if (await copyText(p)) kiCopiedPopup('mit dem Umbau fertig ist', src.extern ? `<p><b>Lade dort auch die Datei „${esc(src.name)}“ hoch.</b></p>` : '', () => go(3)); else toast('Kopieren ging nicht');
+        await kiDo(t, p, { wait: 'mit dem Umbau fertig ist', hint: src.extern ? `<b>Lade dort auch die Datei „${esc(src.name)}“ hoch.</b>` : '', next: { label: 'Weiter: Antwort einfügen ›', fn: () => go(3) }, file: () => $('[data-ifile]', el)?.click() });
         return;
       }
       if (t.dataset.ifile) { if (!src) { go(1); toast('Bitte zuerst die Datei wählen'); return; } const p = promptNow(); started(p);
@@ -3591,7 +3586,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         toast('Prompt gespeichert – lade die Datei in deiner KI hoch und schick sie ab. Danach weiter mit „Antwort einfügen“.', 6000); return; }
       if (t.dataset.iorig && pre.file) { download(pre.file, pre.file.name || 'original.html'); return; }
       if (t.dataset.ifix && parsed?.errors?.length) { const p = `Dein Lernpfad lässt sich noch nicht einlesen. Korrigiere GENAU diese Stellen im PathFinder-Textformat und gib den kompletten Lernpfad noch einmal in EINEM Codeblock aus (danach wieder „Nicht übernommen:“):\n${parsed.errors.map(x => `- Zeile ${x.n}: ${x.m}`).join('\n')}`;
-        if (await copyText(p)) toast('Korrektur-Prompt kopiert – in derselben KI-Unterhaltung einfügen.', 5000); else toast('Kopieren ging nicht'); return; }
+        await kiDo(t, p, { wait: 'den Lernpfad korrigiert hat', hint: 'Füge ihn in <b>derselben</b> KI-Unterhaltung ein.', answer: $('#kiIn', el) }); return; }
       if (t.id === 'kiOpen' && parsed && !parsed.errors.length) {
         const d = parsed.doc; if (imp.art === 'challenge' && d.form === 'lernpfad') d.form = 'challenge';
         const fach = $('#kiFach', el).value.trim(), jg = $('#kiJg', el).value;
@@ -3626,7 +3621,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
           <label>Wer wird befragt?<select data-s="alter">${opt('', '– Altersstufe wählen –', info.alter || '')}${SV_ALTER.map(a => opt(a, a, info.alter)).join('')}</select></label>
           <label>Was möchtest du befragen?<textarea data-s="was" rows="6" placeholder="z. B. Wie gut haben die Schüler:innen die Einheit verstanden, wie fanden sie die Experimente und die Gruppenarbeit, was wünschen sie sich für die nächste Einheit? Etwa 10 Fragen, höchstens 10 Minuten.">${esc(info.was || '')}</textarea></label>
           <div id="kiMat" class="ki-mat"></div>
-          <div class="ki-btns"><button class="lp-btn" data-copy="prompt">${KI_ICON} KI-Prompt generieren</button><button class="lp-btn alt" data-copy="show">Format ansehen</button></div>
+          <div class="ki-btns">${kiB('Prompt kopieren', 'data-copy="prompt"')}<button class="lp-btn alt" data-copy="show">Format ansehen</button></div>
           <div class="ki-btns" id="kiDirRow" hidden><button class="lp-btn" data-direct="ki">⚡ Umfrage direkt erstellen</button></div>
           <div id="kiLive" class="ki-res"></div>
           <div class="ki-btns ki-wnav"><button type="button" class="ki-wlink" data-wgo="2">Antwort der KI schon da? Direkt zu Schritt 2 ›</button><span class="sp"></span><button type="button" class="lp-btn alt" data-wgo="2">Weiter: Antwort einfügen ›</button></div>
@@ -3680,7 +3675,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (t.dataset.api) { apiSettings(refreshApi); return; }
       if (t.dataset.matdel != null) { matFiles.splice(+t.dataset.matdel, 1); drawMat(); return; }
       if (t.dataset.copy === 'show') { const pre = document.createElement('pre'); pre.className = 'ki-fmt'; pre.textContent = T.formatHelp(env, 'befragung'); t.closest('.ki-btns').after(pre); t.remove(); return; }
-      if (t.dataset.copy === 'prompt') { const p = ready(false); if (!p) return; if (await copyText(T.promptFor(p, env))) kiCopiedPopup('mit der Umfrage fertig ist', p.material ? 'Lade dort auch dein Material hoch – sonst fragt die KI zuerst danach.' : '', () => go(2)); else toast('Kopieren ging nicht'); return; }
+      if (t.dataset.copy === 'prompt') { const p = ready(false); if (!p) return; await kiDo(t, T.promptFor(p, env), { wait: 'mit der Umfrage fertig ist', hint: p.material ? 'Lade dort auch dein Material hoch – sonst fragt die KI zuerst danach.' : '', next: { label: 'Weiter: Antwort einfügen ›', fn: () => go(2) } }); return; }
       if (t.dataset.direct === 'ki') {
         const p = ready(true); if (!p) return; const inp = $('#kiIn', el); inp.value = ''; check();
         const r = await runDirect({ prompt: T.promptFor(p, env), content: matOk().flatMap(m => m.blocks), target: inp, box: $('#kiLive', el), maxTokens: 24000, what: 'die Umfrage', title: 'Umfrage wird gebaut' });
@@ -3773,7 +3768,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         <div class="ki-btns" id="kiDirRow" hidden><button class="lp-btn" data-direct="ki">⚡ ${W.a} direkt erstellen</button></div>
         <div id="kiLive" class="ki-res"></div>
         <details class="ki-manual" id="kiManual" open><summary>Mit Prompt und Fremd-KI arbeiten</summary>
-        <div class="ki-btns"><button class="lp-btn" data-copy="prompt">${KI_ICON} KI-Prompt generieren</button><button class="lp-btn alt" data-copy="doc" title="${EX1 ? 'Die geöffnete Prüfung' : 'Den geöffneten Lernpfad'} als Text – z. B. um ${EX1 ? 'sie' : 'ihn'} von der KI überarbeiten zu lassen">📋 ${EX1 ? 'Aktuelle Prüfung' : 'Aktuellen Lernpfad'} als Text</button><button class="lp-btn alt" data-copy="show">Format ansehen</button></div>
+        <div class="ki-btns">${kiB('Prompt kopieren', 'data-copy="prompt"')}<button class="lp-btn alt" data-copy="doc" title="${EX1 ? 'Die geöffnete Prüfung' : 'Den geöffneten Lernpfad'} als Text – z. B. um ${EX1 ? 'sie' : 'ihn'} von der KI überarbeiten zu lassen">📋 ${EX1 ? 'Aktuelle Prüfung' : 'Aktuellen Lernpfad'} als Text</button><button class="lp-btn alt" data-copy="show">Format ansehen</button></div>
         <div class="ki-step"><span class="n">2</span><b>Antwort der KI hier einfügen</b></div>
         <textarea id="kiIn" rows="10" spellcheck="false" placeholder="# Titel ${EX1 ? 'der Prüfung' : 'des Lernpfads'}&#10;&#10;## Station: …"></textarea>
         <div class="ki-btns"><label class="lp-btn alt" style="cursor:pointer">📎 Datei der KI laden<input type="file" id="kiFiles" multiple accept=".txt,.md,.svg,.png,.gif,.jpg,.jpeg,.webp,.zip" hidden></label><span class="help" style="align-self:center">statt Einfügen: ${W.file} – auch zusätzliche Bilder (.svg, .png, .gif, ZIP)</span></div>
@@ -3955,7 +3950,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (t.dataset.nobasis) { kiBasis = null; drawBasis(); return; }
       if (t.dataset.matdel != null) { matFiles.splice(+t.dataset.matdel, 1); drawMat(); return; }
       if (t.dataset.inh) { const lb = L.lernbereiche(info.fsel, +info.jg || 0).find(x => x.id === info.lb); if (!lb) return; info.inh = info.inh.length === lb.k.length ? [] : [...lb.k]; drawInh(); save(); return; }
-      if (t.dataset.copy === 'prompt') { const p = ready(); if (!p) return; const pm = withMat(p, false), pr = T.promptFor(pm, env); told(p, pr); if (await copyText(pr)) kiCopiedPopup(EX1 ? 'mit der Prüfung fertig ist' : undefined, pm.material ? 'Lade dort auch dein Arbeitsmaterial hoch (z. B. Arbeitsblätter als PDF oder Foto) – sonst fragt die KI zuerst danach.' : '', goto && (() => goto(4))); else toast('Kopieren ging nicht'); }
+      if (t.dataset.copy === 'prompt') { const p = ready(); if (!p) return; const pm = withMat(p, false), pr = T.promptFor(pm, env); told(p, pr); await kiDo(t, pr, { wait: EX1 ? 'mit der Prüfung fertig ist' : 'mit dem Lernpfad fertig ist', hint: pm.material ? 'Lade dort auch dein Arbeitsmaterial hoch (z. B. Arbeitsblätter als PDF oder Foto) – sonst fragt die KI zuerst danach.' : '', ...(goto ? { next: { label: 'Weiter: Antwort einfügen ›', fn: () => goto(4) } } : { answer: $('#kiIn', el) }) }); }
       if (t.dataset.direct === 'ki') {
         const p = ready(); if (!p) return;
         const inp = $('#kiIn', el); inp.value = ''; check();
@@ -3978,7 +3973,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         if (r != null) { await imgCheck; if (parsed && !parsed.errors.length) { openB.click(); return; } }
       }
       if (t.dataset.copy === 'doc') { const o = {}; const txt = T.docToText(doc, env, o); lastAtt = Object.fromEntries(Object.entries(o.attachments).map(([k, v]) => [k.toLowerCase(), v])); }
-      if (t.dataset.copy === 'doc') toast(await copyText('Überarbeite diesen Lernpfad. Behalte das Format genau bei und antworte nur mit dem vollständigen Lernpfad in einem Codeblock. Verweise wie anhang:bild1 ohne Eintrag im Anhang einfach stehen lassen.\n\n' + T.formatHelp(env) + '\nLERNPFAD:\n' + T.docToText(doc, env)) ? `📋 ${W.a} als Text kopiert (mit Formatbeschreibung)` : 'Kopieren ging nicht');
+      if (t.dataset.copy === 'doc') await kiDo(t, 'Überarbeite diesen Lernpfad. Behalte das Format genau bei und antworte nur mit dem vollständigen Lernpfad in einem Codeblock. Verweise wie anhang:bild1 ohne Eintrag im Anhang einfach stehen lassen.\n\n' + T.formatHelp(env) + '\nLERNPFAD:\n' + T.docToText(doc, env), { wait: 'fertig ist', ...(goto ? { next: { label: 'Weiter: Antwort einfügen ›', fn: () => goto(4) } } : { answer: $('#kiIn', el) }) });
       if (t.dataset.copy === 'show') { const pre = document.createElement('pre'); pre.className = 'ki-fmt'; pre.textContent = T.formatHelp(env); t.closest('.ki-btns').after(pre); t.remove(); }
       if (t.id === 'kiOpen' && parsed && !parsed.errors.length) {
         const d = parsed.doc, pi = kiPromptInfo(info, L); if (!plain(d.kicker || '').trim()) d.kicker = esc(pi.kopf); applyLook(d, info.look, info);
@@ -4379,7 +4374,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         el.innerHTML = `<header><button data-v="start">‹ Zurück</button><b>Prompt für externe KI</b><button data-x="1">Abbrechen</button></header><div class="ed-form">
           <span class="help">Mit diesem Prompt erstellt jede KI (ByLKI, ChatGPT, Gemini, Copilot, Mistral, Claude …) ${LPM ? 'einen Lernpfad' : 'eine ' + W}, die ${esc(appName)} ohne Nacharbeit einlesen kann. ${SV ? 'Die KI fragt zuerst nach Zielgruppe, Anlass und Thema.' : 'Die KI fragt zuerst nach Fach, Jahrgangsstufe, Thema, Zeit und Aufgabenarten.'}</span>
           <ol class="ex-steps"><li><b>Prompt kopieren</b> und in den KI-Chat einfügen.</li><li>Die <b>Rückfragen der KI</b> beantworten${SV ? '' : ' – gern mit Arbeitsblättern als Datei'}.</li><li>Den <b>Textblock</b> der Antwort kopieren (oder die Datei ${F}.txt laden).</li><li>Hier unter <b>${LPM ? 'Fertigen Lernpfad' : 'Fertige ' + W} laden</b> einfügen.</li></ol>
-          <div class="ki-btns"><button class="lp-btn" data-pcopy="1">📋 Prompt kopieren</button><button class="lp-btn alt" data-v="load">Weiter: ${W} laden ›</button></div>
+          <div class="ki-btns">${kiB('Prompt kopieren', 'data-pcopy="1"')}<button class="lp-btn alt" data-v="load">Weiter: ${W} laden ›</button></div>
           <pre class="ki-fmt" id="exPrompt">lädt …</pre></div>`;
         loadText().then(T => { const p = $('#exPrompt', el); if (p) p.textContent = promptText(T); });
         return;
@@ -4440,7 +4435,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (t.dataset.x) { closeDlg(false); return; }
       if (t.dataset.vor) { const v = opts.vorlagen[+t.dataset.vor]; if (!v) return; let src = v.doc; if (!src && v.text) { const T = await loadText(), r = T.parseText(v.text, { ...textEnv(), attachments: {}, files: {} }); if (r.errors.length) { toast('Vorlage fehlerhaft: ' + esc(r.errors[0].m)); return; } src = r.doc; } const d = asSurvey(migrate(JSON.parse(JSON.stringify(src)))); d.id = uid(); if (opts.ki?.kopf && !plain(d.kicker || '').trim()) d.kicker = esc(opts.ki.kopf); closeDlg(false); openDoc(d); toast(`„${esc(plain(d.title))}“ übernommen – passe die Fragen an.`); return; }
       if (t.dataset.v === 'start' || t.dataset.v === 'lp' || t.dataset.v === 'load' || t.dataset.v === 'prompt' || t.dataset.v === 'vor') { view = t.dataset.v; sel = null; draw(); return; }
-      if (t.dataset.pcopy) { const T = await loadText(); toast(await copyText(promptText(T)) ? '📋 Prompt kopiert – jetzt im KI-Chat einfügen' : 'Kopieren ging nicht'); return; }
+      if (t.dataset.pcopy) { const T = await loadText(); await kiDo(t, promptText(T), { hint: 'Die KI stellt zuerst Rückfragen – beantworte sie. Den fertigen Textblock fügst du danach unter „Weiter: … laden“ ein.' }); return; }
       if (t.id === 'exOpen' && parsed && !parsed.errors.length) { const d = asSurvey(parsed.doc); if (!plain(d.kicker || '').trim() && opts.ki?.kopf) d.kicker = esc(opts.ki.kopf); closeDlg(false); fitForm(d); if (!LPM && d.form !== F) convertNext = true; openDoc(d); toast(SV ? `„${esc(plain(d.title))}“ geladen – prüfe die Fragen im Editor.` : LPM ? `„${esc(plain(d.title))}“ geladen – prüfe ihn im Editor.` : `„${esc(plain(d.title))}“ geladen – prüfe Aufgaben und Punkte im Editor.`); return; }
       if (t.dataset.v === 'new') { closeDlg(false); const d = emptyDoc(F); if (opts.ki?.kopf) d.kicker = opts.ki.kopf; openDoc(d); toast(SV ? 'Leere Befragung angelegt – Titel antippen, Fragen über ＋ einfügen' : LPM ? 'Leerer Lernpfad angelegt – Titel antippen, Bausteine über ＋ einfügen' : 'Leere Prüfung angelegt – Titel antippen, Aufgaben über ＋ einfügen'); return; }
       if (t.dataset.v === 'ki') { closeDlg(false); openKI({ art: F }); return; }
