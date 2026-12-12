@@ -1764,3 +1764,11 @@ html.pf-fenster .pf-pappx-bar { padding-left: 64px; }
   body:not(.pf-player) .ol-grip { color: #6f6886; }
   body:not(.pf-player) .ol-sum { background: var(--dk-surf2); }
 }
+.pf-zoom { position: absolute; right: 16px; bottom: 16px; z-index: 40; min-height: 36px; padding: 0 14px; border: 1px solid #e3dceb; border-radius: 99px; background: #fff; color: #3f2fa6; font: 700 13px system-ui, sans-serif; box-shadow: 0 4px 14px rgba(20, 10, 40, .16); cursor: pointer; }
+.pf-zoom[hidden] { display: none; }
+.panel-open .pf-zoom { right: 356px; }
+.ol-all { background: transparent; color: #776d88; }
+@media (prefers-color-scheme: dark) {
+  body:not(.pf-player) .pf-zoom { background: var(--dk-surf); color: #c4b8ff; border-color: var(--dk-line); }
+  body:not(.pf-player) .ol-all { background: transparent; color: var(--dk-mute); }
+}

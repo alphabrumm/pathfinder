@@ -2868,7 +2868,7 @@ ${SIDE_HELP[d.theme] ? `<span class="help">${SIDE_HELP[d.theme]} Ist der Lernpfa
     if (!show) return;
     let n = 0, tot = 0, tasks = 0;
     const PTS = !!doc.pointsOn, word = olWord();
-    let h = `<div class="ol-head"><b>Gliederung</b><span class="sp"></span><button type="button" class="ol-add" data-ol="addst" title="${word} am Ende anlegen">+ ${word}</button><button type="button" class="ol-x" data-ol="close" aria-label="Gliederung schließen" title="Gliederung schließen">${LI('<path d="M6 6l12 12M18 6 6 18"/>', 16)}</button></div><div class="ol-list" role="tree" aria-label="Gliederung">`;
+    let h = `<div class="ol-head"><b>Gliederung</b><span class="sp"></span>${doc.stations.length > 1 ? (() => { const allC = doc.stations.every(x => olClosed.has(x.id)); return `<button type="button" class="ol-x ol-all" data-ol="all" aria-label="${allC ? 'Alle aufklappen' : 'Alle zuklappen'}" title="${allC ? 'Alle aufklappen' : 'Alle zuklappen'}">${LI(allC ? '<path d="m7 8 5 5 5-5M7 14l5 5 5-5"/>' : '<path d="m7 16 5-5 5 5M7 10l5-5 5 5"/>', 16)}</button>`; })() : ''}<button type="button" class="ol-add" data-ol="addst" title="${word} am Ende anlegen">+ ${word}</button><button type="button" class="ol-x" data-ol="close" aria-label="Gliederung schließen" title="Gliederung schließen">${LI('<path d="M6 6l12 12M18 6 6 18"/>', 16)}</button></div><div class="ol-list" role="tree" aria-label="Gliederung">`;
     if (!doc.skin) h += `<button type="button" class="ol-top" data-ol="top">${LI('<path d="M4 6h16M4 12h10M4 18h7"/>', 16)}<span>Kopf${doc.goals?.length || doc.design?.goals ? ' und Lernziele' : ''}</span></button>`;
     doc.stations.forEach((st, si) => {
       const items = st.blocks.filter(olShown), sp = st.blocks.filter(isCheck).reduce((a, b) => a + ptsOf(b), 0), closed = olClosed.has(st.id);
@@ -2904,7 +2904,8 @@ ${SIDE_HELP[d.theme] ? `<span class="help">${SIDE_HELP[d.theme]} Ist der Lernpfa
     if (off || curSid !== r.st.id) goStation(r.st.id);
     curSid = r.st.id; markSel();
     const el = $(`.blk[data-id="${bid}"]`, lp);
-    if (el) { const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - (trailEl()?.offsetHeight || 0) - 24; jumpUntil = Date.now() + 900; scroller.scrollTo({ top, behavior: 'smooth' }); }
+    if (el) { const tools = $(':scope > .ed-tools', el), th = tools ? tools.offsetHeight + 12 : 0; // die kleine Leiste hängt über dem Baustein
+      const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - (trailEl()?.offsetHeight || 0) - 20 - Math.max(th, 52); jumpUntil = Date.now() + 900; scroller.scrollTo({ top, behavior: 'smooth' }); }
     if (panelOpen && panelWhat !== 'design' && panelWhat !== 'look') { panelWhat = bid; drawPanel(); }
     if (!olDocked()) { olOpen = false; drawOutline(); }
   }
@@ -2923,6 +2924,7 @@ ${SIDE_HELP[d.theme] ? `<span class="help">${SIDE_HELP[d.theme]} Ist der Lernpfa
       const t = e.target.closest('[data-ol]'); if (!t) return;
       const a = t.dataset.ol;
       if (a === 'close') { if (olWide()) { LS.set(OL_KEY, 'aus'); } olOpen = false; drawOutline(); return; }
+      if (a === 'all') { const allC = doc.stations.every(x => olClosed.has(x.id)); doc.stations.forEach(x => allC ? olClosed.delete(x.id) : olClosed.add(x.id)); drawOutline(); return; }
       if (a === 'tog') { const id = t.dataset.sid; olClosed.has(id) ? olClosed.delete(id) : olClosed.add(id); drawOutline(); return; }
       if (a === 'top') { scroller.scrollTo({ top: 0, behavior: 'smooth' }); if (!olDocked()) { olOpen = false; drawOutline(); } return; }
       if (a === 'st') { goStation(t.dataset.sid, true); if (!olDocked()) { olOpen = false; } drawOutline(); return; }
@@ -2955,6 +2957,33 @@ ${SIDE_HELP[d.theme] ? `<span class="help">${SIDE_HELP[d.theme]} Ist der Lernpfa
       selId = d.id; commit(); render(); setTimeout(() => olGoBlock(d.id), 30);
     };
     olEl.addEventListener('pointerup', olDrop); olEl.addEventListener('pointercancel', () => { if (olDrag) { olDrag.line.remove(); olDrag.row.classList.remove('drag'); olDrag = null; } });
+
+    // Zoomen auf der Seite (nur im Editor): zwei Finger auseinander/zusammen, am Trackpad Zoom-Geste bzw. Strg + Mausrad
+    const ZK = P + '.zoom', zClamp = z => Math.min(1.6, Math.max(.5, Math.round(z * 100) / 100));
+    let zoom = zClamp(+LS.get(ZK) || 1), pinch = null, zT = 0;
+    const zPill = document.createElement('button'); zPill.type = 'button'; zPill.className = 'pf-zoom'; zPill.hidden = true; zPill.title = 'Zurück auf 100 %';
+    $('.pf-body').appendChild(zPill);
+    const zApply = (z, cx, cy) => { // cx/cy: Punkt im Lernpfad, der beim Zoomen an seiner Stelle bleibt
+      z = zClamp(z); if (z === zoom && lp.style.zoom) return;
+      const r = scroller.getBoundingClientRect(), px = cx == null ? r.width / 2 : cx - r.left, py = cy == null ? 0 : cy - r.top;
+      const ax = (scroller.scrollLeft + px) / zoom, ay = (scroller.scrollTop + py) / zoom;
+      zoom = z; lp.style.zoom = z === 1 ? '' : String(z);
+      scroller.scrollTop = ay * zoom - py; scroller.scrollLeft = ax * zoom - px;
+      zPill.hidden = z === 1; zPill.textContent = Math.round(z * 100) + ' %';
+      clearTimeout(zT); zT = setTimeout(() => LS.set(ZK, String(zoom)), 400);
+    };
+    zPill.addEventListener('click', () => zApply(1));
+    if (zoom !== 1) { lp.style.zoom = String(zoom); zPill.hidden = false; zPill.textContent = Math.round(zoom * 100) + ' %'; }
+    const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    scroller.addEventListener('touchstart', e => { if (e.touches.length === 2 && E()) pinch = { d: dist(e.touches), z: zoom }; }, { passive: true });
+    scroller.addEventListener('touchmove', e => {
+      if (!pinch || e.touches.length !== 2) return;
+      e.preventDefault();
+      const t = e.touches; zApply(pinch.z * dist(t) / pinch.d, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2);
+    }, { passive: false });
+    scroller.addEventListener('touchend', e => { if (e.touches.length < 2) pinch = null; }, { passive: true });
+    ['gesturestart', 'gesturechange'].forEach(n => scroller.addEventListener(n, e => { if (E()) e.preventDefault(); }, { passive: false })); // Safari: nicht die ganze Seite zoomen
+    scroller.addEventListener('wheel', e => { if (!e.ctrlKey || !E()) return; e.preventDefault(); zApply(zoom * Math.exp(-e.deltaY / 300), e.clientX, e.clientY); }, { passive: false });
     addEventListener('resize', () => { if (olOpen && olWide()) olOpen = false; drawOutline(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && olOpen && !olDocked()) { olOpen = false; drawOutline(); } });
   }
