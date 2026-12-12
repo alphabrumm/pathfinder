@@ -9,3 +9,6 @@
 - Syntax prüfen: Datei nach `/tmp/x.mjs` kopieren, `node --check`. Tests: `node tools/test-pfsplit.mjs`.
 - Rechenweg (`core/pfrwcore.js`, `core/pfrechenweg.js`): nach Änderungen am Rechenkern `node tools/test-rechenweg.mjs`; das Werkzeug gilt nicht für Prüfungen (dort erst nach ausdrücklichem Wunsch freischalten, ohne Rückmeldung).
 - **Dunkelmodus:** Jede neue oder geänderte Oberfläche (Editor, Dialoge, Player, Apps, Rechenweg) im hellen UND dunklen Modus prüfen (Playwright mit `colorScheme: 'dark'`) – keine festen hellen Hintergründe mit geerbter Schrift; Farben aus den Variablen bzw. `currentColor` ableiten.
+- **Prüfungsablauf-Dokument** (Claude-Doc „probe · So laufen Prüfungen ab“, https://claude.ai/artifact/Jxvj7EwRcfuQb99RzVUiVp, Doc-ID 917a5fd7-fb86-4810-8e1c-f453c4c9a3e3): Ändert sich technisch oder im Ablauf etwas an Prüfungen
+  (Vorbereitung, Durchführung, Auswertung, individuelle Challenges, Freigabe, Respizienz, Archiv, Schülersicht, Speicherorte/Tabellen/Schlüssel/Status),
+  das Dokument im selben Arbeitsgang mit den Docs-Werkzeugen aktualisieren (Wunsch des Nutzers). Fehlen die Docs-Werkzeuge, den Nutzer darauf hinweisen.
