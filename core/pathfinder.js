@@ -575,6 +575,8 @@ export function startPathFinder(opts = {}) {
   }
   if (!PLAYER && !formOk(doc.form)) { startHere = true; doc = migrate(emptyDoc(FORMS_OK[0])); }
   let mode = PLAYER ? 'preview' : 'edit', selId = null, curSid = null, single = false, fz = 1, pageNo = null;
+  const OL_KEY = P + '.outline', olClosed = new Set(); // Gliederung (siehe unten)
+  let olEl = null, olOpen = false, olDrag = null;
   /** Seiten für Schüler und Vorschau: Liste von Seiten, jede eine Liste von Stationsteilen { s, blocks, first, last }.
    *  Neue Seite bei jedem Baustein „Nächste Seite“ und – mit „Stationen auf eigene Seiten“ – bei jeder Station. null = alles auf einer Seite (und immer im Bearbeitungsmodus). */
   function pagesNow() {
@@ -675,6 +677,7 @@ export function startPathFinder(opts = {}) {
     const s = JSON.stringify(doc); if (s === hist[hist.length - 1]) return;
     hist.push(s); if (hist.length > (s.length > 300000 ? 25 : 200)) hist.shift(); fut = []; save(); updUndo(); aiSync();
     if (panelOpen && !panelEl.contains(document.activeElement) && Date.now() - panelTouched > 1500) drawPanel(); // im Lernpfad Geändertes auch rechts zeigen
+    if (olEl && !olEl.hidden && !olDrag) drawOutline();
   }
   function softCommit() { $('#saved').textContent = '…'; clearTimeout(pending); pending = setTimeout(commit, 500); }
   function undo() { if (pending) commit(); if (hist.length < 2) return; fut.push(hist.pop()); doc = JSON.parse(hist[hist.length - 1]); save(); render(); updUndo(); drawPanel?.(); aiSync(); }
@@ -944,6 +947,7 @@ export function startPathFinder(opts = {}) {
     if (selId && !findBlock(selId)) selId = null;
     markSel();
     tipGate();
+    drawOutline?.();
     if (host.onStation) setTimeout(() => announce(curSid), 0);
   }
   /* Tipps nacheinander: der nächste Tipp öffnet sich frühestens TIP_GAP nach dem vorigen (nicht im Editor, nicht in der gelösten Vorschau) */
@@ -1840,7 +1844,7 @@ export function startPathFinder(opts = {}) {
   const xpNow = () => xpBlocks().filter(b => prog.solved[b.id]).reduce((a, b) => a + xpOf(b), 0);
   /** falscher Versuch (nur solange die Aufgabe nicht gelöst ist) */
   const miss = id => { if (!prog.solved[id] && !E()) prog.tries[id] = (prog.tries[id] || 0) + 1; };
-  const markSel = () => { $$('.blk', lp).forEach(e => e.classList.toggle('sel', e.dataset.id === selId)); aiPick(); };
+  const markSel = () => { $$('.blk', lp).forEach(e => e.classList.toggle('sel', e.dataset.id === selId)); aiPick(); olMark?.(); };
   const normAns = s => String(s).trim().toLowerCase().replace(/\s+/g, '').replace(',', '.');
   /** Antwort prüfen: Text ohne Groß/Klein und Leerzeichen, Zahlen auch mit Komma und kleinen Rundungsunterschieden */
   /** Antwortfeld als Bruch (Aufgabe mit „Eingabe: Bruch“): Zähler, Bruchstrich, Nenner; der Wert steht wie gewohnt als „z/n“ im versteckten Feld */
@@ -2832,6 +2836,127 @@ ${SIDE_HELP[d.theme] ? `<span class="help">${SIDE_HELP[d.theme]} Ist der Lernpfa
       panelWhat = t.dataset.pt === 'design' || t.dataset.pt === 'look' ? t.dataset.pt : (selId || 'none'); drawPanel();
     });
     addEventListener('resize', () => { if (panelOpen && !panelFits()) hidePanel(); });
+  }
+  /* ---------- Gliederung (links): Teile/Stationen mit ihren Aufgaben – springen, verschieben, Summe ----------
+     breit (≥ 1100 px): fest neben der Seite (abschaltbar über den Knopf), schmal: als Schublade über der Seite */
+  const olWide = () => wrapEl.clientWidth >= 1100;
+  const olDocked = () => !!olEl && E() && olWide() && LS.get(OL_KEY) !== 'aus';
+  const olStName = (st, i) => st.title ? plain(st.title) : (EXAMF() || SURVEYF() ? 'Teil ' : 'Station ') + (st.nr || i + 1);
+  const olWord = () => EXAMF() || SURVEYF() ? 'Teil' : 'Station';
+  const olShown = b => !['text', 'heading', 'page', 'lock'].includes(b.type);
+  function olLabel(b) {
+    const t = def(b), cut = x => { x = String(x || '').replace(/\s+/g, ' ').trim(); return x.length > 48 ? x.slice(0, 46) + ' …' : x; };
+    if (b.type === 'info') return cut(b.title || plain(b.html)) || (INFO_KINDS[b.kind]?.[1] || 'Infokasten');
+    return cut(b.title || (b.type === 'quiz' ? plain(b.qs?.[0]?.q) : '') || plain(b.q || b.html || b.caption || b.summary || '')) || t?.n || b.type;
+  }
+  function olWarn(b) { // was einer Aufgabe noch fehlt (rote Nummer)
+    if (!isCheck(b)) return '';
+    if (doc.pointsOn && ptsOf(b) === 0) return 'noch keine Punkte';
+    if (b.type === 'quiz' && (b.qs || []).some(q => !(q.opts || []).some(o => o.ok))) return 'eine Frage hat keine richtige Antwort';
+    if (b.type === 'quiz' && (b.qs || []).some(q => !plain(q.q).trim())) return 'eine Frage ist leer';
+    if (b.type === 'gap' && !gapCount(b)) return 'noch keine Lücke [[…]]';
+    if (b.type === 'match' && (b.pairs || []).some(p => !String(p.a || '').trim() || !String(p.b || '').trim())) return 'ein Paar ist unvollständig';
+    return '';
+  }
+  const fmtP = x => String(Math.round(x * 100) / 100).replace('.', ',');
+  function drawOutline() {
+    if (!olEl) return;
+    const dock = olDocked(), show = E() && (dock || olOpen);
+    wrapEl.classList.toggle('ol-dock', dock); wrapEl.classList.toggle('ol-drawer', !dock && show);
+    olEl.hidden = !show; $('#olBack')?.toggleAttribute('hidden', !( !dock && show));
+    const ob = $('#bOutline'); if (ob) { ob.hidden = !E(); ob.setAttribute('aria-expanded', String(show)); ob.classList.toggle('on', show); }
+    if (!show) return;
+    let n = 0, tot = 0, tasks = 0;
+    const PTS = !!doc.pointsOn, word = olWord();
+    let h = `<div class="ol-head"><b>Gliederung</b><span class="sp"></span><button type="button" class="ol-add" data-ol="addst" title="${word} am Ende anlegen">+ ${word}</button><button type="button" class="ol-x" data-ol="close" aria-label="Gliederung schließen" title="Gliederung schließen">${LI('<path d="M6 6l12 12M18 6 6 18"/>', 16)}</button></div><div class="ol-list" role="tree" aria-label="Gliederung">`;
+    if (!doc.skin) h += `<button type="button" class="ol-top" data-ol="top">${LI('<path d="M4 6h16M4 12h10M4 18h7"/>', 16)}<span>Kopf${doc.goals?.length || doc.design?.goals ? ' und Lernziele' : ''}</span></button>`;
+    doc.stations.forEach((st, si) => {
+      const items = st.blocks.filter(olShown), sp = st.blocks.filter(isCheck).reduce((a, b) => a + ptsOf(b), 0), closed = olClosed.has(st.id);
+      const sub = st.sub ? plain(st.sub) : '';
+      h += `<div class="ol-st${st.id === curSid ? ' cur' : ''}" data-sid="${st.id}" role="treeitem" aria-expanded="${!closed}">
+        <div class="ol-sth" data-drop="${st.id}"><button type="button" class="ol-tg" data-ol="tog" data-sid="${st.id}" aria-label="${closed ? 'Aufklappen' : 'Zuklappen'}">${LI(closed ? '<path d="m9 6 6 6-6 6"/>' : '<path d="m6 9 6 6 6-6"/>', 15)}</button><button type="button" class="ol-stn" data-ol="st" data-sid="${st.id}"><b>${esc(olStName(st, si))}</b>${sub ? `<span> · ${esc(sub)}</span>` : ''}</button>${PTS && sp ? `<span class="ol-p">${fmtP(sp)} P.</span>` : ''}</div>`;
+      if (!closed) {
+        h += '<div class="ol-items" role="group">';
+        items.forEach(b => {
+          const chk = isCheck(b), w = chk ? olWarn(b) : '', t = def(b);
+          if (chk) { n++; tasks++; tot += ptsOf(b); }
+          h += `<div class="ol-it${b.id === selId ? ' sel' : ''}${b.hide ? ' off' : ''}" data-bid="${b.id}" role="treeitem"><span class="ol-grip" data-grip="${b.id}" title="Ziehen zum Verschieben" aria-hidden="true">${ICO.grip}</span><button type="button" data-ol="blk" data-bid="${b.id}" title="${esc((t?.n || b.type) + (w ? ' – ' + w : '') + (b.hide ? ' – ausgeblendet' : ''))}"><span class="ol-n${w ? ' warn' : ''}${chk ? '' : ' i'}">${chk ? n : blkIcon(b.type, t || {})}</span><span class="ol-t">${esc(olLabel(b))}</span></button>${PTS && chk ? `<span class="ol-p">${fmtP(ptsOf(b))} P.</span>` : ''}</div>`;
+        });
+        if (!items.length) h += `<p class="ol-empty">noch keine Aufgabe</p>`;
+        h += '</div>';
+      } else st.blocks.filter(isCheck).forEach(b => { n++; tasks++; tot += ptsOf(b); });
+      h += '</div>';
+    });
+    h += `</div><div class="ol-sum"><b>${tasks} Aufgabe${tasks === 1 ? '' : 'n'}${PTS ? ` · ${fmtP(tot)} Punkte` : ''}</b>${doc.stations.length > 1 ? `<span>${doc.stations.length} ${word === 'Teil' ? 'Teile' : 'Stationen'} · Ziehen am Griff verschiebt eine Aufgabe</span>` : ''}</div>`;
+    const keep = $('.ol-list', olEl)?.scrollTop || 0;
+    olEl.innerHTML = h; if (keep) $('.ol-list', olEl).scrollTop = keep;
+  }
+  function olMark() { if (!olEl || olEl.hidden) return; $$('.ol-it', olEl).forEach(e => e.classList.toggle('sel', e.dataset.bid === selId)); $$('.ol-st', olEl).forEach(e => e.classList.toggle('cur', e.dataset.sid === curSid)); }
+  function olToggle() {
+    if (olWide()) { LS.set(OL_KEY, olDocked() ? 'aus' : 'an'); olOpen = false; }
+    else olOpen = !olOpen;
+    drawOutline();
+  }
+  function olGoBlock(bid) {
+    const r = findBlock(bid); if (!r) return;
+    selId = bid;
+    const off = !$(`.blk[data-id="${bid}"]`, lp);
+    if (off || curSid !== r.st.id) goStation(r.st.id);
+    curSid = r.st.id; markSel();
+    const el = $(`.blk[data-id="${bid}"]`, lp);
+    if (el) { const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - (trailEl()?.offsetHeight || 0) - 24; jumpUntil = Date.now() + 900; scroller.scrollTo({ top, behavior: 'smooth' }); }
+    if (panelOpen && panelWhat !== 'design' && panelWhat !== 'look') { panelWhat = bid; drawPanel(); }
+    if (!olDocked()) { olOpen = false; drawOutline(); }
+  }
+  if (!PLAYER) {
+    olEl = document.createElement('aside'); olEl.className = 'pf-outline'; olEl.hidden = true; olEl.setAttribute('aria-label', 'Gliederung');
+    const back = document.createElement('div'); back.id = 'olBack'; back.className = 'pf-ol-back'; back.hidden = true; back.addEventListener('click', () => { olOpen = false; drawOutline(); });
+    const pb = $('.pf-body'); pb.insertBefore(olEl, pb.firstChild); pb.appendChild(back);
+    const bar = $('#edBar');
+    if (bar) {
+      const b = document.createElement('button'); b.className = 'ed-btn ed-ol'; b.id = 'bOutline'; b.type = 'button'; b.title = 'Gliederung: Teile und Aufgaben im Überblick'; b.setAttribute('aria-expanded', 'false');
+      b.innerHTML = `${LI('<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', 18)}<span class="t">Gliederung</span>`;
+      const brand = $('.pf-brand', bar); brand ? brand.after(b) : bar.prepend(b);
+      b.addEventListener('click', olToggle);
+    }
+    olEl.addEventListener('click', e => {
+      const t = e.target.closest('[data-ol]'); if (!t) return;
+      const a = t.dataset.ol;
+      if (a === 'close') { if (olWide()) { LS.set(OL_KEY, 'aus'); } olOpen = false; drawOutline(); return; }
+      if (a === 'tog') { const id = t.dataset.sid; olClosed.has(id) ? olClosed.delete(id) : olClosed.add(id); drawOutline(); return; }
+      if (a === 'top') { scroller.scrollTo({ top: 0, behavior: 'smooth' }); if (!olDocked()) { olOpen = false; drawOutline(); } return; }
+      if (a === 'st') { goStation(t.dataset.sid, true); if (!olDocked()) { olOpen = false; } drawOutline(); return; }
+      if (a === 'blk') { olGoBlock(t.dataset.bid); return; }
+      if (a === 'addst') { if (pending) commit(); const s = { id: uid(), title: '', sub: '', check: !!doc.skin, blocks: [{ id: uid(), type: 'text', html: '' }] }; doc.stations.push(s); curSid = s.id; commit(); render(); goStation(s.id, true); setTimeout(() => $(`#st-${s.id} h2[data-f]`)?.focus(), 350); if (!olDocked()) { olOpen = false; drawOutline(); } }
+    });
+    // Ziehen am Griff: Aufgabe verschieben, auch in einen anderen Teil (Ziel = über/unter einer Zeile oder auf die Kopfzeile eines Teils)
+    olEl.addEventListener('pointerdown', e => {
+      const g = e.target.closest('[data-grip]'); if (!g || e.button > 0) return;
+      e.preventDefault(); if (pending) commit();
+      const row = g.closest('.ol-it'), line = document.createElement('div'); line.className = 'ol-line';
+      olDrag = { id: g.dataset.grip, row, line, to: null, pid: e.pointerId };
+      row.classList.add('drag'); try { olEl.setPointerCapture(e.pointerId); } catch (x) { }
+    });
+    olEl.addEventListener('pointermove', e => {
+      if (!olDrag) return;
+      const el = document.elementFromPoint(e.clientX, e.clientY), it = el?.closest?.('.ol-it'), sh = el?.closest?.('.ol-sth');
+      const list = $('.ol-list', olEl), r = list.getBoundingClientRect(); // am Rand mitscrollen
+      if (e.clientY < r.top + 30) list.scrollTop -= 8; else if (e.clientY > r.bottom - 30) list.scrollTop += 8;
+      if (it && it !== olDrag.row) { const bb = it.getBoundingClientRect(), after = e.clientY > bb.top + bb.height / 2; after ? it.after(olDrag.line) : it.before(olDrag.line); olDrag.to = { id: it.dataset.bid, after }; }
+      else if (sh) { const box = sh.parentElement.querySelector('.ol-items'); if (box) { box.prepend(olDrag.line); olDrag.to = { sid: sh.dataset.drop, start: true }; } else { sh.after(olDrag.line); olDrag.to = { sid: sh.dataset.drop, end: true }; } }
+    });
+    const olDrop = () => {
+      if (!olDrag) return; const d = olDrag; olDrag = null; d.line.remove(); d.row.classList.remove('drag');
+      if (!d.to || d.to.id === d.id) return;
+      const r = findBlock(d.id); if (!r) return;
+      r.st.blocks.splice(r.i, 1);
+      if (d.to.sid) { const st = doc.stations.find(x => x.id === d.to.sid); if (!st) { r.st.blocks.splice(r.i, 0, r.b); return; } d.to.start ? st.blocks.unshift(r.b) : st.blocks.push(r.b); curSid = st.id; }
+      else { const t = findBlock(d.to.id); if (!t) { r.st.blocks.splice(r.i, 0, r.b); return; } t.st.blocks.splice(t.i + (d.to.after ? 1 : 0), 0, r.b); curSid = t.st.id; }
+      selId = d.id; commit(); render(); setTimeout(() => olGoBlock(d.id), 30);
+    };
+    olEl.addEventListener('pointerup', olDrop); olEl.addEventListener('pointercancel', () => { if (olDrag) { olDrag.line.remove(); olDrag.row.classList.remove('drag'); olDrag = null; } });
+    addEventListener('resize', () => { if (olOpen && olWide()) olOpen = false; drawOutline(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && olOpen && !olDocked()) { olOpen = false; drawOutline(); } });
   }
   function panelFits() { return !!panelEl && wrapEl.clientWidth >= 760; }
   function showPanel(what) { panelWhat = what || panelWhat; panelOpen = true; panelEl.hidden = false; wrapEl.classList.add('panel-open'); $('#bDesign')?.classList.add('on'); drawPanel(); }
