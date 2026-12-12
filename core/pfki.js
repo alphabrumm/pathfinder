@@ -94,7 +94,7 @@ export async function kiCopy(btn, text, opts = {}) {
     A.classList.add('ki-next'); A.addEventListener('input', () => A.classList.remove('ki-next'), { once: true });
     const step = A.closest('.ki-st')?.querySelector('[data-kians]') || btn.closest('.ki-st')?.querySelector('[data-kians]'); step?.classList.add('ki-now');
     if (ok) setTimeout(() => A.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50);
-  } else btn.closest('.ki-st')?.querySelector('[data-kians]')?.classList.add('ki-now');
+  } else { btn.closest('.ki-st')?.querySelector('[data-kians]')?.classList.add('ki-now'); setTimeout(() => note.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50); }
   return ok;
 }
 /** Knopf wieder auf den Anfang (z. B. wenn sich die Eingaben geändert haben) */
