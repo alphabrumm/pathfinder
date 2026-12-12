@@ -458,6 +458,30 @@ const ICO = {
   cert: LI('<circle cx="12" cy="9" r="6"/><path d="m9 9 2 2 4-4M8.5 14l-1.5 7 5-3 5 3-1.5-7"/>'), keys: LI('<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>'),
   reset: LI('<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/>'),
 };
+// Baustein-Dialog: Gruppen in Lehrkraft-Sprache und Linien-Symbole je Bausteinart (statt Emoji)
+const INS_GROUP = { Aufgaben: 'Aufgaben', Grundbausteine: 'Text und Medien', Widgets: 'Interaktiv', App: 'Apps', JPad: 'Apps', Ablauf: 'Aufbau', Befragung: 'Befragung' };
+const insGroup = t => INS_GROUP[t.g] || t.g || 'Weitere';
+const BLK_IC = {
+  text: '<path d="M13 4v16M17 4v16M19 4H9.5a4.5 4.5 0 0 0 0 9H13"/>', heading: '<path d="M6 4v16M18 4v16M6 12h12"/>',
+  info: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/>', figur: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>', table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',
+  reveal: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 3 3-3 3"/>', file: '<path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/>',
+  code: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4"/>', uml: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M4 9h16M4 15h16"/>', html: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 4l-4 16"/>',
+  task: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>', quiz: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/>',
+  gap: '<path d="M3 7h18M3 17h4M10 17h4M17 17h4"/>', match: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>', mark: '<path d="m9 11-5 5v4h4l5-5"/><path d="m14 6 4 4-5 5-4-4z"/><path d="M15 21h6"/>',
+  sort: '<rect x="3" y="4" width="7" height="16" rx="1"/><rect x="14" y="4" width="7" height="16" rx="1"/>', puzzle: '<path d="M4 7h7M4 12h11M4 17h5"/><path d="m17 14 3 3-3 3"/>',
+  order: '<path d="M8 4v16m0 0-3-3m3 3 3-3M14 6h6M14 12h6M14 18h6"/>', essay: '<path d="M4 6h16M4 10h16M4 14h10M4 18h7"/>', open: '<path d="M4 6h16M4 10h16M4 14h10M4 18h7"/>',
+  hand: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', app: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m8 10 2 2-2 2M12 15h4"/>',
+  scale: '<path d="M4 19h16M6 19v-3M10 19v-6M14 19v-9M18 19v-12"/>', choice: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/>',
+  multi: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/>', yesno: '<path d="m5 12 3 3 5-6M15 15l4-4M19 15l-4-4"/>',
+  matrix: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>', datefield: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  consent: '<path d="M3 16c3 0 4-8 7-8s1 8 4 8 3-4 7-4"/><path d="M3 20h18"/>', widget: '<path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7 15h10"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', page: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>',
+  _app: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  _x: '<rect x="4" y="4" width="16" height="16" rx="3"/>',
+};
+const blkIcon = (k, t) => BLK_IC[k] ? LI(BLK_IC[k], 18) : (t.g === 'App' || t.g === 'JPad' || /widget/.test(k)) ? LI(BLK_IC[t.g === 'JPad' ? 'app' : '_app'], 18)
+  : /^[\x20-⯿]{1,3}$/.test(t.ic || '') ? `<b class="t">${esc(t.ic)}</b>` : LI(BLK_IC._x, 18); // kurze Zeichen wie „H“ oder „{ }“ bleiben, Emoji nicht
 export function startPathFinder(opts = {}) {
   import(modUrl('pfki.js')).then(K => K.kiCss()).catch(() => { }); // KI-Baustein: Stil früh laden
   const plugins = opts.plugins || [], host = opts.host || {};
@@ -899,7 +923,7 @@ export function startPathFinder(opts = {}) {
         }
       });
       if (open) h += '</div></div>';
-      if (E()) h += plus(s.id, s.blocks.length);
+      if (E()) h += plus(s.id, s.blocks.length, true);
       if (s.check && !NOLEARN() && sg.last) { const ok = !!prog.solved['st:' + s.id]; h += `<label class="lp-done${ok ? ' ok' : ''}"><input type="checkbox" data-sdone="${s.id}"${ok ? ' checked' : ''}${E() ? ' disabled' : ''}> Station erledigt</label>`; }
       h += `</section>`;
     });
@@ -973,7 +997,7 @@ export function startPathFinder(opts = {}) {
       h += SK.stationHead(doc, s, n).replace(/<\/div>\s*$/, `<span class="ed-station-tools"><button data-sact="cfg" title="Station einstellen" aria-label="Station einstellen">${ICO.cfg}</button><button data-sact="up" title="Station nach oben" aria-label="Station nach oben">${ICO.up}</button><button data-sact="down" title="Station nach unten" aria-label="Station nach unten">${ICO.down}</button><button data-sact="del" title="Station löschen" aria-label="Station löschen">${ICO.del}</button></span></div>`);
       if (s.skin?.unlock) { const k = doc.stations.findIndex(x => x.id === s.skin.unlock); h += `<div class="ed-hint">🔒 Bonus-Station: Schüler sehen sie erst, wenn Station ${k + 1} abgehakt ist.</div>`; }
       s.blocks.forEach((b, i) => { h += plus(s.id, i) + skinBlockEdit(b); });
-      h += plus(s.id, s.blocks.length);
+      h += plus(s.id, s.blocks.length, true);
       if (s.check) h += SK.doneRow(doc, n).replace(/<input\b/, '<input disabled');
       h += '</section>';
     });
@@ -1022,7 +1046,7 @@ export function startPathFinder(opts = {}) {
     return blockHtml(b);
   }
   const SKIN_TYPES = new Set(['text', 'heading', 'info', 'task', 'quiz', 'code', 'image', 'html']);
-  const plus = (sid, at) => `<div class="ed-plus" data-sid="${sid}" data-at="${at}"><button title="Baustein einfügen" aria-label="Baustein einfügen">+</button></div>`;
+  const plus = (sid, at, end) => `<div class="ed-plus${end ? ' end' : ''}" data-sid="${sid}" data-at="${at}"><button title="Baustein einfügen" aria-label="Baustein einfügen">${LI('<path d="M12 5v14M5 12h14"/>', 14)} Baustein</button></div>`;
   function blockLabel(b) {
     const dl = def(b)?.label?.(b); if (dl) return dl;
     if (b.type === 'task') return b.title || 'die Aufgabe';
@@ -2063,12 +2087,16 @@ export function startPathFinder(opts = {}) {
   /* ---------- Bausteinauswahl (+ und /) ---------- */
   let pop = null;
   const closePop = () => { pop?.remove(); pop = null; };
+  // alle Bausteine, die in dieses Dokument passen (Form, Prüfung, Befragung, Skin)
+  const palItems = () => Object.entries(T).filter(([k, t]) => (doc.skin ? SKIN_TYPES.has(k) : !t.skinOnly)).filter(([k, t]) => SURVEYF() ? !!t.survey || SURVEY_OK.has(k) : EXAMF() ? (!!CORE[k] || (t.inExam && !!(opts.examApps || host.examApps || []).length)) && k !== 'lock' && k !== 'page' && !t.noExam && !t.survey : !t.exam && !t.survey);
+  const palMatch = (k, t, f) => !f || (t.n + ' ' + t.h + ' ' + k + ' ' + insGroup(t)).toLowerCase().includes(f);
   function openPalette(anchor, c) {
     closePop();
+    if (!c.slash) return openInsert(c);
     pop = document.createElement('div'); pop.className = 'ed-pop';
     let filter = '', hi = 0;
     const draw = () => {
-      const items = Object.entries(T).filter(([k, t]) => (doc.skin ? SKIN_TYPES.has(k) : !t.skinOnly)).filter(([k, t]) => SURVEYF() ? !!t.survey || SURVEY_OK.has(k) : EXAMF() ? (!!CORE[k] || (t.inExam && !!(opts.examApps || host.examApps || []).length)) && k !== 'lock' && k !== 'page' && !t.noExam && !t.survey : !t.exam && !t.survey).filter(([k, t]) => !filter ||(t.n + ' ' + t.h + ' ' + k).toLowerCase().includes(filter));
+      const items = palItems().filter(([k, t]) => palMatch(k, t, filter));
       let g = '', h = `<h3>${c.slash ? `Baustein: „/${esc(filter)}“` : 'Baustein einfügen'}</h3><div class="ed-pal">`;
       items.forEach(([k, t], i) => { if (t.g !== g) { g = t.g; h += `<div class="grp">${g}</div>`; } h += `<button data-type="${k}" class="${i === hi ? 'hi' : ''}"><b>${t.ic} ${esc(t.n)}</b><span>${esc(t.h)}</span></button>`; });
       if (!items.length) h += '<div class="grp">nichts gefunden</div>';
@@ -2093,6 +2121,62 @@ export function startPathFinder(opts = {}) {
     let x = Math.min(innerWidth - w - 10, Math.max(10, r.left + r.width / 2 - w / 2)), y = r.bottom + 6;
     if (y + ph > innerHeight - 10) y = Math.max(10, r.top - ph - 6);
     pop.style.left = x + 'px'; pop.style.top = y + 'px';
+  }
+  /* „+ Baustein“: Dialog mit Suche, Gruppen links, „Zuletzt genutzt“ und Kacheln; unten steht, wo der Baustein landet */
+  const RECENT = P + '.blkRecent';
+  const recentGet = () => { try { const a = JSON.parse(LS.get(RECENT) || '[]'); return Array.isArray(a) ? a.filter(k => typeof k === 'string') : []; } catch (e) { return []; } };
+  const recentAdd = k => LS.set(RECENT, JSON.stringify([k, ...recentGet().filter(x => x !== k)].slice(0, 6)));
+  function openInsert(c) {
+    const all = palItems(), st = doc.stations.find(s => s.id === c.sid);
+    if (!st) return;
+    const prev = c.at > 0 ? st.blocks[c.at - 1] : null, sti = doc.stations.indexOf(st);
+    const stName = st.title ? `„${esc(st.title)}“` : EXAMF() ? `Teil ${sti + 1}` : `Station ${sti + 1}`;
+    const where = prev ? `Einfügen unter <b>${esc(blockLabel(prev))}</b>${doc.stations.length > 1 ? ` in ${stName}` : ''}` : `Einfügen am Anfang von <b>${stName}</b>`;
+    const ORD = EXAMF() || doc.form === 'challenge' ? ['Aufgaben', 'Text und Medien'] : ['Text und Medien', 'Aufgaben']; // in Prüfungen und Challenges zuerst die Aufgaben
+    const groups = []; all.forEach(([, t]) => { const g = insGroup(t); if (!groups.includes(g)) groups.push(g); });
+    groups.sort((a, b) => (ORD.indexOf(a) + 1 || 9) - (ORD.indexOf(b) + 1 || 9));
+    let cat = '', q = '', hi = 0, vis = [];
+    pop = document.createElement('div'); pop.className = 'ed-ins-back';
+    pop.innerHTML = `<div class="ed-ins" role="dialog" aria-modal="true" aria-label="Baustein einfügen">
+      <div class="ed-ins-q">${LI('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>')}<input type="search" placeholder="Baustein suchen – z. B. Lückentext, Bild${(opts.examApps || host.examApps || []).length || T.papp ? ', App' : ''}" aria-label="Baustein suchen" autocomplete="off" enterkeyhint="go"><button type="button" class="ed-ins-x" data-x aria-label="Schließen">esc</button></div>
+      <div class="ed-ins-main"><nav class="ed-ins-cats" aria-label="Gruppen"></nav><div class="ed-ins-list" role="listbox" aria-label="Bausteine"></div></div>
+      <footer class="ed-ins-foot"><span class="ed-ins-where">${where}</span><span class="ed-ins-keys">↑ ↓ wählen · ⏎ einfügen</span><button type="button" class="ed-ins-ok" data-ok>Einfügen</button></footer></div>`;
+    const inp = $('input', pop), list = $('.ed-ins-list', pop), nav = $('.ed-ins-cats', pop);
+    const tile = ([k, t], i) => `<button type="button" role="option" data-type="${k}" class="ed-ins-t${i === hi ? ' hi' : ''}" aria-selected="${i === hi}"><span class="ic">${blkIcon(k, t)}</span><span class="tx"><b>${esc(t.n)}</b><span>${esc(t.h)}</span></span></button>`;
+    const draw = () => {
+      const f = q.trim().toLowerCase();
+      const shown = all.filter(([k, t]) => palMatch(k, t, f) && (f || !cat || insGroup(t) === cat));
+      const order = f || cat ? shown : groups.flatMap(g => shown.filter(([, t]) => insGroup(t) === g));
+      vis = order; hi = Math.min(hi, Math.max(0, vis.length - 1));
+      nav.innerHTML = [['', 'Alle', all.length], ...groups.map(g => [g, g, all.filter(([, t]) => insGroup(t) === g).length])].map(([v, n, k]) => `<button type="button" data-cat="${esc(v)}" aria-pressed="${!f && cat === v}">${esc(n)}<span>${k}</span></button>`).join('');
+      const rec = !f && !cat ? recentGet().map(k => all.find(x => x[0] === k)).filter(Boolean).slice(0, 5) : [];
+      let h = rec.length ? `<div class="grp">Zuletzt genutzt</div><div class="ed-ins-rec">${rec.map(([k, t]) => `<button type="button" data-type="${k}">${esc(t.n)}</button>`).join('')}</div>` : '';
+      let g = null;
+      vis.forEach((it, i) => { const gg = insGroup(it[1]); if (!f && gg !== g) { if (g !== null) h += '</div>'; g = gg; h += `<div class="grp">${esc(gg)}</div><div class="ed-ins-grid">`; } else if (g === null) { g = ''; h += '<div class="ed-ins-grid">'; } h += tile(it, i); });
+      if (g !== null) h += '</div>';
+      if (!vis.length) h += `<p class="ed-ins-none">Kein Baustein passt zu „${esc(q)}“.</p>`;
+      list.innerHTML = h;
+      $('[data-ok]', pop).disabled = !vis.length;
+    };
+    const go = k => { if (!k) return; recentAdd(k); closePop(); insertBlock(k, c.sid, c.at, c.replaceId); };
+    const showHi = () => { $$('.ed-ins-t', list).forEach((b, i) => { b.classList.toggle('hi', i === hi); b.setAttribute('aria-selected', String(i === hi)); }); $$('.ed-ins-t', list)[hi]?.scrollIntoView({ block: 'nearest' }); };
+    pop.addEventListener('click', e => {
+      if (e.target === pop || e.target.closest('[data-x]')) { closePop(); return; }
+      const cb = e.target.closest('[data-cat]'); if (cb) { cat = cb.dataset.cat; q = ''; inp.value = ''; hi = 0; draw(); list.scrollTop = 0; return; }
+      if (e.target.closest('[data-ok]')) { go(vis[hi]?.[0]); return; }
+      const b = e.target.closest('[data-type]'); if (b) go(b.dataset.type);
+    });
+    inp.addEventListener('input', () => { q = inp.value; hi = 0; draw(); list.scrollTop = 0; });
+    pop._key = e => {
+      if (e.key === 'Escape') { e.preventDefault(); closePop(); return true; }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); hi = Math.max(0, Math.min(vis.length - 1, hi + (e.key === 'ArrowDown' ? 1 : -1))); showHi(); return true; }
+      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go(vis[hi]?.[0]); return true; }
+      return true; // alles andere gehört dem Suchfeld, nicht den Tastenkürzeln des Editors
+    };
+    draw();
+    document.body.appendChild(pop);
+    // auf dem iPad keine Tastatur aufklappen lassen – erst beim Antippen des Suchfelds
+    if (matchMedia('(hover: hover) and (pointer: fine)').matches) inp.focus(); else $('.ed-ins', pop).setAttribute('tabindex', '-1'), $('.ed-ins', pop).focus();
   }
   document.addEventListener('pointerdown', e => { if (pop && !pop.contains(e.target) && !e.target.closest('.ed-plus') && !e.target.closest('#bMore, #bOpen')) closePop(); }, true);
 
