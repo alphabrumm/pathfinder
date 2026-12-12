@@ -740,7 +740,7 @@ export function startPathFinder(opts = {}) {
   /* ---------- Rendern ---------- */
   const E = () => mode === 'edit';
   /** tex: Feld mit reinem Text, in dem Formeln $…$ stehen dürfen – zeigt sie als Formel, beim Antippen den Text zum Bearbeiten */
-  function ce(path, val, ph, { rich = false, tag = 'div', cls = '', anim = '', key = '', tex = false } = {}) {
+  function ce(path, val, ph, { rich = false, tag = 'div', cls = '', anim = '', key = '', tex = !rich } = {}) { // einzeilige Felder zeigen Formeln ($…$) immer gesetzt
     if (!E()) { const T = /(^|\.)(title|sub|subtitle)$/.test(path), pl = tex ? (T ? txS(val) : txH(val)) : T ? subSupT(esc(val)) : esc(val); return `<${tag}${cls ? ` class="${cls}"` : ''}${anim ? ` data-anim="${anim}" data-ak="${esc(key || path)}"` : ''}>${rich ? (val || '') : pl}</${tag}>`; }
     return `<${tag} class="${cls}" contenteditable="true" data-f="${path}"${rich ? ' data-rich="1"' : ''}${tex ? ` data-tex="1" data-raw="${esc(val ?? '')}"` : ''}${anim ? ` data-anim-ed="${ANIMS[anim] || anim}"` : ''} data-ph="${esc(ph)}" spellcheck="true">${rich ? (val || '') : tex ? txH(val) : esc(val)}</${tag}>`;
   }
@@ -1130,7 +1130,7 @@ export function startPathFinder(opts = {}) {
   // size: 'klein' (45 % breit, Standard bei Aufgaben), 'gross' (ganze Breite des Bausteins), sonst wie das Bild ist (Bild-Baustein „volle Breite“)
   /** Musterlösung für die Lehrkraft lesbar: Zeilen untereinander, Formeln zwischen $…$ bzw. $$…$$ gesetzt */
   const solHtml = s => String(s || '').split('\n').map(l => txH(l)).join('<br>');
-  const imgHtml = (src, cap, size) => src ? `<figure class="lp-img${size === 'gross' ? ' lp-img-gross' : ''}"${size === 'klein' ? ' style="max-width:45%"' : ''}><img src="${src}" alt="">${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>` : '';
+  const imgHtml = (src, cap, size) => src ? `<figure class="lp-img${size === 'gross' ? ' lp-img-gross' : ''}"${size === 'klein' ? ' style="max-width:45%"' : ''}><img src="${src}" alt="">${cap ? `<figcaption>${txS(cap)}</figcaption>` : ''}</figure>` : '';
   const xpTxt = b => { const v = E() ? +b.xp : xpOf(b); return v < +b.xp ? `${v}/${+b.xp}` : `${+b.xp}`; };
   const xpTitle = b => { if (E()) return 'XP für die gelöste Aufgabe: je falschem Versuch −15 %, −15 %, −20 %, je Tipp −5 % – mindestens die Hälfte'; const t = Math.min(3, +prog.tries?.[b.id] || 0), n = tipsOf(b.id); return t || n ? `${[t ? `${t} falsche${t === 1 ? 'r' : ''} Versuch${t === 1 ? '' : 'e'}` : '', n ? `${n} Tipp${n === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ')} – mindestens die Hälfte bleibt` : 'Volle XP beim ersten richtigen Versuch ohne Tipps'; };
   const xpRefresh = id => { const r = findBlock(id); if (!r || doc.form !== 'challenge' || !r.b.xp) return; $$(`.blk[data-id="${id}"] .xp, .blk[data-id="${id}"] .txp`, lp).forEach(t => { t.textContent = (t.classList.contains('xp') ? '+' : '') + xpTxt(r.b) + ' XP'; t.title = xpTitle(r.b); }); };
@@ -1160,7 +1160,7 @@ export function startPathFinder(opts = {}) {
   function surveyCard(b) {
     const ed = E(), dis = ed ? ' disabled' : '', v = svy[b.id], nm = 'sv' + b.id, attr = `data-svy="${b.id}"${dis}`;
     const tags = (b.share ? '<span class="where" title="Darf mit Einwilligung an die nächste Klassleitung weitergegeben werden">↪ Weitergabe</span>' : '') + (b.consent ? '<span class="where">✍ Einwilligung</span>' : '');
-    const head = `<div class="hd">${ce('q', b.q, 'Frage …', { tag: 'b', cls: 'lp-ctitle' })}${tags}</div>${b.hint ? `<div class="help">${esc(b.hint)}</div>` : ''}${b.text ? `<p class="sv-text">${esc(b.text)}</p>` : ''}`;
+    const head = `<div class="hd">${ce('q', b.q, 'Frage …', { tag: 'b', cls: 'lp-ctitle' })}${tags}</div>${b.hint ? `<div class="help">${txH(b.hint)}</div>` : ''}${b.text ? `<p class="sv-text">${esc(b.text)}</p>` : ''}`;
     let body = '';
     if (b.type === 'scale') {
       const lo = +b.min || 0, hi = Math.max(lo + 1, +b.max || 10), N = Array.from({ length: Math.min(21, hi - lo + 1) }, (_, i) => lo + i);
@@ -1199,7 +1199,7 @@ export function startPathFinder(opts = {}) {
         return wrap(b, `<div class="lp-tablewrap"><table class="lp-table">${rows.map((r, ri) => `<tr>${r.map((c, ci) => { const tag = b.head && ri === 0 ? 'th' : 'td'; return E() ? `<${tag} contenteditable="true" data-f="rows.${ri}.${ci}" data-rich="1" data-ph="…">${c}</${tag}>` : `<${tag}>${c}</${tag}>`; }).join('')}</tr>`).join('')}</table></div>${E() ? '<div class="ed-hint">Zeilen und Spalten über ⚙</div>' : ''}`);
       }
       case 'reveal': return wrap(b, E() ? `<div class="lp-card">${ce('summary', b.summary, 'Überschrift der Klappbox', { tag: 'b', cls: 'lp-ctitle' })}${ce('html', b.html, 'Inhalt, der aufgeklappt wird', { rich: true })}</div>`
-        : `<details class="lp-card"><summary>${esc(b.summary)}</summary><div>${b.html}</div></details>`);
+        : `<details class="lp-card"><summary>${txS(b.summary)}</summary><div>${b.html}</div></details>`);
       case 'file': {
         const extra = host.fileButton?.(b) || '';
         return wrap(b, `<div class="lp-card lp-file"><div class="hd"><span class="fic">${/\.xlsx?$/i.test(b.name || '') ? '📊' : '📎'}</span><b>${esc(b.name || (E() ? '(noch keine Datei – ⚙)' : ''))}</b>${b.data ? `<span class="sz">${Math.round(b.data.length * .75 / 1024)} KB</span>` : ''}</div>${ce('html', b.html, 'Beschreibung (optional)', { rich: true })}<div><button class="lp-btn" data-run="download">⇩ Herunterladen</button>${extra}</div></div>`);
