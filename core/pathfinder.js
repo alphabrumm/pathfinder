@@ -2893,9 +2893,15 @@ ${SIDE_HELP[d.theme] ? `<span class="help">${SIDE_HELP[d.theme]} Ist der Lernpfa
   }
   function olMark() { if (!olEl || olEl.hidden) return; $$('.ol-it', olEl).forEach(e => e.classList.toggle('sel', e.dataset.bid === selId)); $$('.ol-st', olEl).forEach(e => e.classList.toggle('cur', e.dataset.sid === curSid)); }
   function olToggle() {
+    const was = olDocked() || olOpen;
     if (olWide()) { LS.set(OL_KEY, olDocked() ? 'aus' : 'an'); olOpen = false; }
     else olOpen = !olOpen;
+    if (!was) { // beim Öffnen: alles zugeklappt, nur der Teil des gewählten Bausteins offen
+      const keep = selId ? findBlock(selId)?.st.id : null;
+      olClosed.clear(); doc.stations.forEach(x => { if (x.id !== keep) olClosed.add(x.id); });
+    }
     drawOutline();
+    if (!was && selId) $(`.ol-it[data-bid="${selId}"]`, olEl)?.scrollIntoView({ block: 'center' });
   }
   function olGoBlock(bid) {
     const r = findBlock(bid); if (!r) return;
