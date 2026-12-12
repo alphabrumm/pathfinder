@@ -977,10 +977,10 @@ label.lp-btn { display: inline-flex; align-items: center; justify-content: cente
 .lp-svy .sv-date { width: auto; }
 .lp-svy :disabled + span, .lp-svy input:disabled, .lp-svy textarea:disabled { cursor: default; }
 /* Stil „Lumi“ (Standard für Befragungen): Nachthimmel mit Pixel-Sternen, Inhalt auf einem Papierblatt, Pixel-Eule als Kopfbild */
-.lp[data-theme="lumi"] { background: #e7e2fa var(--lumi-stars) repeat; background-size: 288px 288px; }
+.lp[data-theme="lumi"] { background: #f3f0fd var(--lumi-stars) repeat; background-size: 288px 288px; }
 .lp[data-theme="lumi"] .lp-hero { background-color: transparent; color: #2b2440; padding: 22px 18px 18px; }
 .lp[data-theme="lumi"] .lp-hero:not(.has-bg) { background-image: none; }
-.lp[data-theme="lumi"]:not([style*="--lumi-stars"]) { background-color: #e7e2fa; } /* ohne Sternenbild trotzdem Lavendel – die Kopfschrift ist dunkel */
+.lp[data-theme="lumi"]:not([style*="--lumi-stars"]) { background-color: #f3f0fd; } /* ohne Sternenbild trotzdem Lavendel – die Kopfschrift ist dunkel */
 .lp[data-theme="lumi"] .lp-hero::before { display: none; }
 .lp[data-theme="lumi"] .lp-hero small { color: #5648a8; opacity: 1; }
 .lp[data-theme="lumi"] .lp-hero h1 { color: #221e44; }
@@ -989,13 +989,28 @@ label.lp-btn { display: inline-flex; align-items: center; justify-content: cente
 .lp[data-theme="lumi"] .lp-logo { width: 78px; height: 78px; background: none; box-shadow: none; border-radius: 0; }
 .lp[data-theme="lumi"] .lp-logo img { object-fit: contain; image-rendering: pixelated; image-rendering: crisp-edges; }
 .lp[data-theme="lumi"] .lp-divider { background: var(--div, #5648a8); height: 4px; }
-.lp[data-theme="lumi"] .lp-trail { background: #d3cbf3; border-bottom: 0; }
+.lp[data-theme="lumi"] .lp-trail { background: #e4defa; border-bottom: 0; }
 .lp[data-theme="lumi"] .lp-trail .lp-count { color: #2b2440; }
 .lp[data-theme="lumi"] .lp-main { background: #f6f4fc; border: 3px solid #191532; border-radius: 6px; box-shadow: 4px 4px 0 #191532, 4px 4px 0 3px rgba(142,124,240,.25); margin-top: 18px !important; margin-bottom: 26px !important; padding-top: 14px; }
 .lp[data-theme="lumi"] .lp-card { background: #fff; border: 2px solid #191532; border-radius: 6px; box-shadow: 3px 3px 0 #191532; }
 .lp[data-theme="lumi"] .lp-foot { color: #595380; border-top: 0; }
 .lp[data-theme="lumi"] .fontsize button { background: #f6f4fc; color: #2b2440; border-color: #5648a8; }
 .lp[data-theme="lumi"] .sv-scale input:checked + span, .lp[data-theme="lumi"] .sv-opts input:checked + span::before { background: #5648a8; border-color: #5648a8; }
+/* Lumi dunkel: Nachthimmel, helle Kopfschrift, Bausteine in dunklem Violett mit schwarzen Pixel-Kanten */
+.lp[data-theme="lumi"][data-scheme="dunkel"] { background-color: #221e44; }
+.lp[data-theme="lumi"][data-scheme="dunkel"] .lp-hero { color: #f6f4fc; }
+.lp[data-theme="lumi"][data-scheme="dunkel"] .lp-hero small { color: #ffe58a; }
+.lp[data-theme="lumi"][data-scheme="dunkel"] .lp-hero h1 { color: #f6f4fc; }
+.lp[data-theme="lumi"][data-scheme="dunkel"] .lp-hero p { color: #e6e2f5; }
+.lp[data-theme="lumi"][data-scheme="dunkel"] .lp-divider { background: var(--div, #8e7cf0); }
+.lp[data-theme="lumi"][data-scheme="dunkel"] .lp-trail { background: #191532; }
+.lp[data-theme="lumi"][data-scheme="dunkel"] .lp-trail .lp-count { color: #e6e2f5; }
+.lp[data-theme="lumi"][data-scheme="dunkel"] .lp-main { background: #2a2550; border-color: #0e0b22; box-shadow: 4px 4px 0 #0e0b22, 4px 4px 0 3px rgba(142,124,240,.3); }
+.lp[data-theme="lumi"][data-scheme="dunkel"] .lp-card { background: #322c5e; border-color: #0e0b22; box-shadow: 3px 3px 0 #0e0b22; }
+.lp[data-theme="lumi"][data-scheme="dunkel"] .lp-foot { color: #b9b6cb; }
+.lp[data-theme="lumi"][data-scheme="dunkel"] .fontsize button { background: #3a3465; color: #f6f4fc; border-color: #8e7cf0; }
+.lp[data-theme="lumi"][data-scheme="dunkel"] .sv-scale input:checked + span, .lp[data-theme="lumi"][data-scheme="dunkel"] .sv-opts input:checked + span::before { background: #8e7cf0; border-color: #8e7cf0; }
+.lp[data-theme="lumi"] .sv-mx input { accent-color: var(--a1); }
 .ed-sw button.lumi { padding: 0; overflow: hidden; }
 /* Handschriftliche Aufgabe: Foto der Lösung als Schwarz-Weiß-Bild */
 .lp-hand { margin-top: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
