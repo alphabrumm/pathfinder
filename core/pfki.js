@@ -1,7 +1,7 @@
 // PathFinder – einheitlicher KI-Baustein: „Prompt kopieren“ → Hinweis im Dialog → Antwort einfügen.
 // Gilt für alle Stellen, an denen PathFinder, probe und Play einen Prompt für eine externe KI erzeugen.
 //   kiBtn('Prompt kopieren', { cls: 'lp-btn alt', attrs: 'data-copy="prompt"' })   Knopf mit KI-Symbol, fette Schrift
-//   kiSteps({ copy, file, send, answer })                                             nummerierte Schritte 1–3 (wo Kopieren und Antwort auf einer Seite stehen)
+//   kiSteps({ copy, file, answer })                                                   Schritte 1 Kopieren, 2 Antwort (wo beides auf einer Seite steht)
 //   await kiCopy(btn, text, { answer, wait, hint, next, file })                       kopieren und den Hinweis direkt darunter zeigen
 // Kein Fenster und keine kurze Meldung: Auf dem iPad wechselt man zur KI-App und zurück – der Hinweis steht dann noch da.
 // Farben über --ki-c, --ki-bg, --ki-line (probe setzt sein Pink, PathFinder hat Lila); hell und dunkel.
@@ -44,10 +44,10 @@ export function kiBtn(label = 'Prompt kopieren', { cls = 'btn', attrs = '' } = {
 }
 /** kleiner Link „als Datei“ neben dem Knopf */
 export const kiFile = (attrs = '', label = 'als Datei') => `<button type="button" class="ki-lnk" ${attrs}>${label}</button>`;
-/** Schritte 1–3: copy = Knopf (+ Datei-Link), send/answer = Texte */
-export function kiSteps({ copy, file = '', send = 'In deiner KI einfügen und abschicken.', answer = 'Die ganze Antwort hier einfügen:' } = {}) {
+/** Schritte: 1 Knopf (+ Datei-Link), 2 Antwort einfügen. Was dazwischen in der KI zu tun ist, sagt der Hinweis nach dem Kopieren. */
+export function kiSteps({ copy, file = '', answer = 'Die ganze Antwort der KI hier einfügen:' } = {}) {
   kiCss();
-  return `<ol class="ki-st"><li><span class="ki-n">1</span>${copy}${file}</li><li><span class="ki-n">2</span><span>${send}</span></li><li data-kians><span class="ki-n">3</span><span>${answer}</span></li></ol>`;
+  return `<ol class="ki-st"><li><span class="ki-n">1</span>${copy}${file}</li><li data-kians><span class="ki-n">2</span><span>${answer}</span></li></ol>`;
 }
 
 async function toClip(t) {
