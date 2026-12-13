@@ -1066,6 +1066,10 @@ const EDIT_FORMAT = `ANTWORTFORMAT – nur Änderungsblöcke, NICHT die ganze Da
 - Nur wenn sich mehr als etwa die Hälfte der Datei ändern müsste: stattdessen die komplette Datei in einem Codeblock.`;
 
 /** Prompt für eine andere KI: eine bestehende probe-App gezielt ändern. Enthält den kompletten Code, damit die KI nichts neu erfinden muss. */
+/** Fach und Jahrgang aus dem Steckbrief (für das Regelwerk im Änderungs-Prompt) */
+function steckbriefOf(html) {
+  try { const m = String(html).match(/<script[^>]*id=["']probe-app["'][^>]*>([\s\S]*?)<\/script>/i), j = m ? JSON.parse(m[1]) : {}; return { fach: j.fach || '', jg: j.jg || '' }; } catch (e) { return {}; }
+}
 export function appEditPrompt(html, wunsch = '') {
   const fence = '`'.repeat(Math.max(4, ...[...String(html).matchAll(/`{3,}/g)].map(x => x[0].length + 1)));
   return `Du überarbeitest eine bestehende PROBE-APP: eine kleine Lern-App als EINE HTML-Datei für iPads, die im Unterricht neben einem Lernpfad läuft.
@@ -1081,7 +1085,15 @@ DAS MUSS SO BLEIBEN (sonst lehnt der probe-Check die App ab):
 - Steckbrief <script type="application/json" id="probe-app">: Ereignisnamen nicht umbenennen und nicht entfernen – vorhandene Lernpfade benutzen sie; neue Ereignisse dürfen dazukommen (dann auch in „events“ eintragen). Erhöhe „version“ um 1.
 - Gespeicherte Stände der bisherigen Fassung müssen weiter geladen werden können: neue Felder im Stand bekommen einen Standardwert, alte Felder werden weiter verstanden.
 - Wenn sich Bedienung oder Ereignisse ändern, passe den Demo-Lernpfad („demo“ im Steckbrief) mit an. Der Steckbrief bleibt gültiges JSON.
+
+AUCH DAS GEHÖRT ZUR ÄNDERUNG (der probe-Check prüft es wie bei einer neuen App – fehlt etwas, gibt es eine zweite Runde):
+- Jede NEUE Art von Ereignis bekommt im Demo-Lernpfad eine kurze „### App-Aufgabe“ mit „Ereignis: name“ (gleichartige Ereignisse, die den letzten
+  Wortteil teilen, z. B. lampe-durchgebrannt und sicherung-durchgebrannt, vertritt EIN Beispiel). Neue Namen klein, ohne Umlaute, Aufbau „was-art“; höchstens 10 Ereignisse.
+- Neue Bedienung, neue Werkzeuge, Ansichten oder Modi: in der Demo kurz erklären und in „regeln“ und „beschreibung“ nachtragen; „summary“ anpassen, falls sich der Fortschritt ändert.
+- Alle übrigen Regeln des Regelwerks unten gelten auch für alles, was du neu einbaust (iPad, flexible Größe, hell/dunkel, Formelzeichen, readonly, speichern()).
 ${/design|theme|farbe|deko|schrift|aussehen|einheitlich/i.test(wunsch) ? '\n' + THEME_SPEC + '\n   Die Demo („demo“) übernimmt das Design automatisch – darin keine Zeilen „Farbe:“, „Schrift:“, „Bausteine:“, „Knöpfe:“; gern 1–2 Dekorationen („Deko: anhang:name | rechts“, SVG im „## Anhang“ der Demo).\n' : ''}
+DAS VOLLSTÄNDIGE REGELWERK FÜR PROBE-APPS (gilt für alles, was du änderst oder neu einbaust):
+${appRules(steckbriefOf(html))}
 ${EDIT_FORMAT}
 
 AKTUELLER CODE (vollständig):
