@@ -5327,7 +5327,7 @@ ${SC}
     get answers() { return prog.ans; },
     examProtocol: () => examProtocol(),
     examPdf: async name => examPdf(name, await examCode(name)),
-    /** Mappe am Ende der Lerneinheit (probe Play): Rechenwege (nur wenn etwas notiert ist) und Nachweis/Zertifikat als PDF-Bytes */
+    /** Mappe am Ende der Lerneinheit (Schüler-App pathfinder): Rechenwege (nur wenn etwas notiert ist) und Nachweis/Zertifikat als PDF-Bytes */
     mappeTeile: async (name = '') => {
       const out = {};
       try { const T = rwTasks(); if (!NOLEARN() && T.some(({ state }) => state?.lines?.length || state?.geg?.length)) { const M = await loadRW();

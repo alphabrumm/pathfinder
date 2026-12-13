@@ -213,7 +213,7 @@ Die Antwort (HTML) wird in probe eingefügt, geprüft und als eigene App der Leh
 Im KI-Dialog von pathfinder (Schritt 2) erscheinen passende Apps (Fach/Jahrgangsstufe) als „Als …-Projekt realisieren“
 (`opts.kiApps`), die Regeln der App kommen über `appPromptRules` in den Lernpfad-Prompt.
 
-## Im pathfinder Play (probe, `play.html`)
+## In der Schüler-App pathfinder (probe, `play.html`)
 
 - **Lernpfad + App** (`form: 'papp'`, `{ app: {id, m, html}, lernpfad }`): links `mountApp`, rechts `startPathFinder` mit `pappPlugin`
   und `createAppHost`. Gespeichert wird `{ app: {state, summary}, sum, prog }`.

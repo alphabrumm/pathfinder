@@ -1,6 +1,6 @@
 {
-  "name": "pathfinder – Lernpfade bauen",
-  "short_name": "pathfinder",
+  "name": "Editor für pathfinder-Lernpfade",
+  "short_name": "Lernpfade",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f7f6fb",

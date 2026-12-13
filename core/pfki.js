@@ -1,5 +1,5 @@
 // pathfinder – einheitlicher KI-Baustein: „Prompt kopieren“ → Hinweis im Dialog → Antwort einfügen.
-// Gilt für alle Stellen, an denen pathfinder, probe und Play einen Prompt für eine externe KI erzeugen.
+// Gilt für alle Stellen, an denen der Editor, probe und die Schüler-App pathfinder einen Prompt für eine externe KI erzeugen.
 //   kiBtn('Prompt kopieren', { cls: 'lp-btn alt', attrs: 'data-copy="prompt"' })   Knopf mit KI-Symbol, fette Schrift
 //   kiSteps({ copy, file, answer })                                                   Schritte 1 Kopieren, 2 Antwort (wo beides auf einer Seite steht)
 //   await kiCopy(btn, text, { answer, wait, hint, next, file })                       kopieren und den Hinweis direkt darunter zeigen

@@ -1,4 +1,4 @@
-# pathfinder – Lernpfade bauen
+# Editor für pathfinder-Lernpfade
 
 pathfinder ist ein Editor für interaktive Lernpfade: Stationen mit Texten, Infokästen, Bildern, Aufgaben,
 Quiz, Lückentexten, Zuordnungen, Sperren, Seiten (Weiter/Zurück) und Zertifikat – direkt im Browser bearbeitet, so wie die Schüler
