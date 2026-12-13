@@ -3580,6 +3580,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       alleInhalte: lb ? lb.k : [],
       extra: info.extra || '',
       look: lookFor(info.look, info),
+      ...((info.art || 'lernpfad') === 'lernpfad' && info.lpTypes?.length ? { lpTypes: info.lpTypes.filter(k => !['essay', 'hand', 'jpad'].includes(k)) } : {}),
       ...(info.art === 'pruefung' || info.art === 'challenge' ? { types: (Array.isArray(info.types) ? info.types : [...(pftext?.EXAM_STYLES_DEFAULT || ['quiz', 'gapbank', 'gap', 'match', 'short', 'essay', 'hand']), ...(/mathe|physik/i.test(fach) ? ['steps'] : [])]).filter(k => info.art === 'pruefung' || (k !== 'essay' && k !== 'hand')) } : {}),
       ...(basisOf() ? { basis: basisOf().text, basisTitle: basisOf().title } : {}),
       ...(kiNach ? { nach: kiNach.text, nachTitle: kiNach.title, nachOpt: { ...kiNach.opt } } : {})
@@ -3598,7 +3599,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       [EX1 ? 'Klasse & Thema' : 'Art, Klasse & Thema', EX1 ? 'Für welche Klasse und welches Thema? Wähle Jahrgangsstufe, Fach und Lernbereich – oder beschreibe ein eigenes Thema.' : 'Was soll entstehen und für wen? Wähle die Art, Jahrgangsstufe, Fach und Lernbereich – oder beschreibe ein eigenes Thema.',
         [lab('[data-k="art"]'), q('#kiBasis'), up(q('[data-k="jg"]'), '.row'), q('#kiFrei'), lab('#kiLb'), q('#kiLpHint'), q('#kiInh'), lab('[data-k="thema"]'), up(q('[data-k="min"]'), '.row'), q('#kiPlenum')]],
       ['Aufgaben', EX1 ? 'Wie anspruchsvoll, welche Aufgaben? Lege den Anteil der Anforderungsbereiche fest und wähle die Aufgabenstile.' : 'Wie anspruchsvoll, welche Aufgaben? Lege den Anteil der Schwierigkeitsstufen fest und wähle die Aufgabenstile.',
-        [q('#kiAppFix'), q('#kiProj'), q('#kiMix'), q('#kiTypes'), Object.assign(document.createElement('p'), { className: 'ed-hint', id: 'kiWizNo2', textContent: 'Bei einem Lernpfad wählt die KI Erklärungen, Beispiele und Übungen passend zum Thema – hier gibt es nichts einzustellen. Weiter mit Schritt 3.' })]],
+        [q('#kiAppFix'), q('#kiProj'), q('#kiMix'), q('#kiTypes'), Object.assign(document.createElement('p'), { className: 'ed-hint', id: 'kiWizNo2', textContent: 'Bei einem Lernpfad wählt die KI Erklärungen, Beispiele und Übungen passend zum Thema. Weiter mit Schritt 3.' })]],
       ['Hinweise & Prompt', 'Was soll die KI noch wissen? Ergänze Hinweise und Material. Dann den Prompt erstellen – er wird kopiert – und in deiner KI (z. B. ByLKI oder Claude) einfügen und abschicken.' + (EX1 ? '' : ' Mit hinterlegtem API-Key geht es auch direkt.'),
         [lab('[data-k="extra"]'), q('#kiLook'), q('#kiMat'), up(q('[data-copy="prompt"]'), '.ki-btns'), q('#kiDirRow'), q('#kiLive')]],
       ['Antwort einfügen', 'Füge hier die komplette Antwort der KI ein – oder lade ihre Datei. Fehler im Format zeigt pathfinder sofort an.',
@@ -3995,7 +3996,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
           const more = T.EXAM_STYLES.filter(x => !BASIC.includes(x[0]));
           return `<div class="ex-tys">${T.EXAM_STYLES.filter(x => BASIC.includes(x[0])).map(tile).join('')}</div>
           <details class="ex-more" id="kiMore"${more.some(x => sel.includes(x[0])) ? ' open' : ''}><summary>Weitere Aufgabenarten <span id="kiMoreN" class="help"></span></summary><div class="ex-tys">${more.map(tile).join('')}</div></details>`; })()}
-          <span class="help">Die KI nimmt jede angekreuzte Art mindestens einmal auf – und keine anderen.</span></div>
+          <span class="help" id="kiTyHelp">Die KI nimmt jede angekreuzte Art mindestens einmal auf – und keine anderen.</span></div>
         <div class="row"><label>Jahrgangsstufe<select data-k="jg">${opt('', '– wählen –', info.jg || '')}${[5, 6, 7, 8, 9, 10, 11, 12, 13].map(j => opt(j, j + '. Jahrgangsstufe', info.jg)).join('')}</select></label>
           <label>Fach<select data-k="fsel">${opt('', '– wählen –', info.fsel || '')}${L.FAECHER.map(f => opt(f, f, info.fsel)).join('')}${opt('*', 'anderes Fach …', info.fsel)}</select></label></div>
         <label id="kiFrei" hidden>Fach<input type="text" data-k="ffrei" value="${esc(info.ffrei || '')}" placeholder="z. B. Chemie"></label>
@@ -4087,7 +4088,13 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         pj.hidden = !A.length;
         pj.innerHTML = A.length ? `<label>${EX ? 'App-Aufgaben in der Prüfung <span class="help">(die Schüler arbeiten in der App, bewertet wird nach der Abgabe)</span>' : 'Mit Apps <span class="help">(eine oder mehrere – jede App-Aufgabe öffnet ihre App neben dem Lernpfad, bis „Erledigt“ getippt wird)</span>'}</label><div class="ex-tys">${A.map(a => `<label class="ex-ty"><input type="checkbox" data-kproj="${esc(a.id)}"${info.proj === a.id || (!EX && (info.projs || []).includes(a.id)) ? ' checked' : ''}${a.ready === false ? ' disabled' : ''}><span><b>${a.icon ? esc(a.icon) + ' ' : ''}${esc(EX ? a.name : a.label || `Als ${a.name}-Projekt realisieren`)}</b><small>${esc(a.ready === false ? 'in Vorbereitung' : a.hint || a.beschreibung || '')}</small></span></label>`).join('')}</div>` + (EX ? `<div class="row" id="kiAnteil"${info.proj ? '' : ' hidden'}><label>Anteil der App-Aufgaben<select data-kanteil="1">${[['drittel', 'etwa ein Drittel der Punkte'], ['haelfte', 'etwa die Hälfte der Punkte'], ['fast', 'fast alle Punkte (mind. drei Viertel)'], ['nur', 'nur App-Aufgaben']].map(([v, t]) => `<option value="${v}"${(info.appAnteil || 'haelfte') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>` : '') + (!EX && opts.appCreate && !opts.kiApp ? `<label class="ex-ty ki-fix"><input type="checkbox" data-kfix="1"${kiSel(info).length === 1 && info.appFix ? ' checked' : ''}${kiSel(info).length === 1 ? '' : ' disabled'}><span><b>App dauerhaft einblenden</b><small>Die App ist das zentrale Werkzeug und steht während der ganzen Bearbeitung neben ${info.art === 'challenge' ? 'der Challenge' : 'dem Lernpfad'} – nur möglich, wenn genau eine App gewählt ist. Ohne Haken öffnen einzelne Aufgaben ihre App, bis „Erledigt“ getippt wird.</small></span></label>` : '') : '';
       }
-      $('#kiTypes', el).hidden = info.art !== 'pruefung' && info.art !== 'challenge';
+      // Lernpfad: eigene Auswahl (info.lpTypes, Standard leer) – angekreuzte Arten sind Pflicht, daneben wählt die KI frei
+      const LPT = (info.art || 'lernpfad') === 'lernpfad', kt = $('#kiTypes', el); kt.hidden = !LPT && info.art !== 'pruefung' && info.art !== 'challenge';
+      if (kt.dataset.mode !== (LPT ? 'lp' : 'ex')) { kt.dataset.mode = LPT ? 'lp' : 'ex';
+        const MP = /mathe|physik/i.test(info.fsel === '*' ? info.ffrei || '' : info.fsel || ''), cur = LPT ? (info.lpTypes || []) : (info.types || [...T.EXAM_STYLES_DEFAULT, ...(MP ? ['steps'] : [])]);
+        $$('[data-kty]', kt).forEach(x => { x.checked = cur.includes(x.dataset.kty); });
+        $('label', kt).textContent = LPT ? 'Aufgabenarten, die unbedingt vorkommen sollen' : 'Aufgabenstile';
+        $('#kiTyHelp', kt).textContent = LPT ? 'Jede angekreuzte Art kommt mindestens einmal im Lernpfad vor; daneben wählt die KI passende Übungen selbst. Nichts angekreuzt: Die KI wählt frei.' : 'Die KI nimmt jede angekreuzte Art mindestens einmal auf – und keine anderen.'; }
       const kpl = $('#kiPlenum', el); if (kpl) kpl.hidden = !!info.art && info.art !== 'lernpfad';
       $$('[data-exonly]', el).forEach(x => { x.hidden = info.art !== 'pruefung'; }); // Freitext gibt es nur in Prüfungen
       const inf = /informatik/i.test(info.fsel === '*' ? info.ffrei || '' : info.fsel || ''); $$('[data-inf]', el).forEach(x => { x.hidden = info.art !== 'pruefung' || !inf; }); // JPad nur in Informatik
@@ -4175,7 +4182,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (t.dataset.kfix) { info.appFix = t.checked && kiSel(info).length === 1; save(); }
       if (t.dataset.kpl) { info.plenum = t.checked; save(); }
       if (t.dataset.kplk) { info.plKurs = t.value; info.vorher = ''; save(); if (t.value && opts.plenum?.vorher) { const k = t.value; Promise.resolve(opts.plenum.vorher(k)).then(v => { if (info.plKurs === k) { info.vorher = v || ''; save(); } }).catch(() => { }); } }
-      if (t.dataset.kty != null) { info.types = $$('[data-kty]', el).filter(x => x.checked).map(x => x.dataset.kty); kiMoreN(); save(); }
+      if (t.dataset.kty != null) { const L = $$('[data-kty]', el).filter(x => x.checked).map(x => x.dataset.kty); if ((info.art || 'lernpfad') === 'lernpfad') info.lpTypes = L; else info.types = L; kiMoreN(); save(); }
       if (t.id === 'kiP1' || t.id === 'kiP2') {
         let p1 = +$('#kiP1', el).value, p2 = +$('#kiP2', el).value;
         if (p1 > p2) { if (t.id === 'kiP1') p2 = p1; else p1 = p2; $('#kiP1', el).value = p1; $('#kiP2', el).value = p2; }
