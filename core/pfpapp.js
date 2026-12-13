@@ -34,7 +34,7 @@
 //
 // Steckbrief (Pflicht: name, events): name, icon (ein Emoji), beschreibung, fach (leer = alle Fächer), jg (z. B. "5-7"), version,
 // events: [{ name, text }], summary (was „pct“ bedeutet), layout ('geteilt' | 'nur-app'), regeln (Hinweise für die KI, die den
-// Lernpfad dazu schreibt), lernpfad (optional: PathFinder-Dokument als eingebauter Beispiel-Lernpfad),
+// Lernpfad dazu schreibt), lernpfad (optional: pathfinder-Dokument als eingebauter Beispiel-Lernpfad),
 // vorlagen (v2: wie eine Vorlage aussieht, z. B. „GeoGebra-Befehle, einer pro Zeile“), pruefung (v2: wie eine Prüfung geschrieben wird),
 // vorlageBeispiel / pruefungBeispiel (v2: je ein Beispiel – der probe-Check probiert es aus).
 
@@ -54,7 +54,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
  *              "eigeneSchrift": { "name", "datei": "data:font/woff2;base64,…" (≤ 250 KB), "lizenz": freie Lizenz (z. B. SIL Open Font License 1.1), "quelle", "gewicht"? },
  *              "trenner": "Linie | Doppelt | Gestrichelt | Punkte | Welle | keiner", "muster": "Punkte | Raster | keins | ein Zeichen",
  *              "deko": "Motiv für die Dekorationen der KI, z. B. herunterhängende Kabel, Platinen" }
- * → m.theme (Werte wie doc.design; PathFinder: themeToDesign) */
+ * → m.theme (Werte wie doc.design; pathfinder: themeToDesign) */
 const nrm = s => String(s || '').trim().toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
 const TW = { // wie DESIGN_WORDS in pftext.js
   shape: { eckig: 'eckig', rund: 'rund', skizziert: 'skizze', skizze: 'skizze' },
@@ -169,7 +169,7 @@ export function normManifest(raw, errors = [], warnings = []) {
     version: s(raw?.version, 20) || '1', summary: s(raw?.summary, 200), layout: raw?.layout === 'nur-app' ? 'nur-app' : 'geteilt', regeln: s(raw?.regeln, 4000),
     events: (Array.isArray(raw?.events) ? raw.events : []).slice(0, 40).map(e => ({ name: s(e?.name, 40).replace(/[^a-z0-9_-]/gi, '-').toLowerCase(), text: s(e?.text, 160) })).filter(e => e.name),
     ...(raw?.lernpfad && typeof raw.lernpfad === 'object' && Array.isArray(raw.lernpfad.stations) ? { lernpfad: raw.lernpfad } : {}),
-    ...(typeof (raw?.demo ?? raw?.lernpfadText) === 'string' && (raw.demo ?? raw.lernpfadText).trim() ? { lernpfadText: (raw.demo ?? raw.lernpfadText).slice(0, 60000) } : {}), // Demo-Lernpfad im PathFinder-Textformat („demo“, früher „lernpfadText“)
+    ...(typeof (raw?.demo ?? raw?.lernpfadText) === 'string' && (raw.demo ?? raw.lernpfadText).trim() ? { lernpfadText: (raw.demo ?? raw.lernpfadText).slice(0, 60000) } : {}), // Demo-Lernpfad im pathfinder-Textformat („demo“, früher „lernpfadText“)
     vorlagen: s(raw?.vorlagen, 2000), pruefung: s(raw?.pruefung, 2000), vorlageBeispiel: s(raw?.vorlageBeispiel, 4000), pruefungBeispiel: s(raw?.pruefungBeispiel, 400),
     pruefungsmodus: raw?.pruefungsmodus === true, mikrofon: raw?.mikrofon === true, speicher: raw?.speicher === true,
     korrekturtext: typeof raw?.korrekturtext === 'boolean' ? raw.korrekturtext : undefined, // (v5) Stand als Text für die Korrektur (fehlt: unbekannt, dann fragen)
@@ -186,7 +186,7 @@ export function normManifest(raw, errors = [], warnings = []) {
   return { m, errors, warnings };
 }
 
-/** Demo-Lernpfad der App als PathFinder-Dokument → { doc, errors } (Steckbrief: lernpfad oder demo/lernpfadText) */
+/** Demo-Lernpfad der App als pathfinder-Dokument → { doc, errors } (Steckbrief: lernpfad oder demo/lernpfadText) */
 export async function demoDoc(m) {
   if (m?.lernpfad) return { doc: JSON.parse(JSON.stringify(m.lernpfad)), errors: [] };
   if (!m?.lernpfadText) return { doc: null, errors: ['kein Demo-Lernpfad'] };
@@ -438,7 +438,7 @@ export function mountApp(el, { html, state = null, readonly = false, exam = fals
       // Werkzeuge der Lehrkraft (z. B. Präsentation fürs Plenum in „Texte & Folien“): Bilder aus dem Lernpfad, gleich präsentieren, Punkte nacheinander
       ...(Array.isArray(t.bilder) && t.bilder.length ? { bilder: t.bilder.filter(b => b && /^data:image\//.test(String(b.src || ''))).slice(0, 60).map(b => ({ name: String(b.name || '').slice(0, 60), label: String(b.label || b.name || '').slice(0, 80), src: String(b.src) })) } : {}),
       ...(t.praesentieren ? { praesentieren: true } : {}), ...(t.animiert ? { animiert: true } : {}),
-      // Plenumstafel: Kurs, Fach, Design (nach dem PathFinder-Theme) und die Schriften des PathFinder-Themes als data:-Adressen
+      // Plenumstafel: Kurs, Fach, Design (nach dem pathfinder-Theme) und die Schriften des pathfinder-Themes als data:-Adressen
       ...(t.tafel && typeof t.tafel === 'object' ? { tafel: { kurs: String(t.tafel.kurs || '').slice(0, 60), fach: String(t.tafel.fach || '').slice(0, 60), design: /^[a-z]{2,12}$/.test(String(t.tafel.design || '')) ? t.tafel.design : 'album',
         ...(+t.tafel.t0 > 0 ? { t0: +t.tafel.t0 } : {}), ...(t.tafel.still ? { still: true } : {}), // t0: Startzeit des Ablaufs (ms), still: Fahrplan auf Schülergeräten (alles sichtbar)
         fonts: Object.fromEntries(Object.entries(t.tafel.fonts || {}).filter(([k, v]) => /^[a-z]{1,20}$/.test(k) && /^data:font\/|^data:application\/(x-)?font/.test(String(v))).slice(0, 4)) } } : {}) } }); },
@@ -962,7 +962,7 @@ ${mint ? `   Formelzeichen und Einheiten ECHT setzen: in der App mit HTML <sub>/
    Die Demo stellt ALLE Funktionen der App vor – kurz und knapp: jede Art von Bedienung und jedes Werkzeug, jede Ansicht bzw. jeden Modus,
    Vorlagen und Prüfung (falls die App sie kann) mindestens einmal; gleichartige Ereignisse (z. B. „zellkern-richtig“, „zellwand-richtig“)
    vertritt EIN Beispiel. 1–2 Stationen: je Funktion ein, zwei Sätze Erklärung und eine „### App-Aufgabe“ (meist 3–6), höchstens ein kurzes
-   Quiz. Die Demo ist zugleich das Vorbild, nach dem die KI später Lernpfade für die App baut. Format (PathFinder-Textformat):
+   Quiz. Die Demo ist zugleich das Vorbild, nach dem die KI später Lernpfade für die App baut. Format (pathfinder-Textformat):
    # Titel der Demo
    Art: Lernpfad
    Kopfbild: anhang:kopf
@@ -1028,7 +1028,7 @@ ${mint ? `- Kein Formelzeichen steht als „v_Anfang“, „m/s2“ oder „a/b�
 /** Prompt für eine andere KI, die eine neue probe-App baut („＋ Eigene probe-App“). Enthält den vollständigen Vertrag:
  *  was die App können MUSS und was sie NICHT darf – sonst läuft sie im Player nicht oder ist für die Lehrkraft nicht beobachtbar. */
 export function appBuildPrompt({ name = '', fach = '', jg = '', beschreibung = '', ideen = '', pruefung = true } = {}) {
-  return `Du baust eine PROBE-APP: eine kleine, interaktive Lern-App als EINE HTML-Datei für iPads im Unterricht (Plattform probe/PathFinder).
+  return `Du baust eine PROBE-APP: eine kleine, interaktive Lern-App als EINE HTML-Datei für iPads im Unterricht (Plattform probe/pathfinder).
 Im Unterricht läuft sie links neben einem Lernpfad oder einer Challenge. Der Lernpfad erklärt und stellt Aufgaben („App-Aufgaben“);
 die App ist die Fläche zum Ausprobieren und meldet dem Lernpfad, was die Schüler tun. Die Lehrkraft sieht den Stand jedes Schülers live
 (die App wird bei ihr mit dem gespeicherten Stand schreibgeschützt geöffnet). Die App wird nach dem Erstellen automatisch geprüft
@@ -1108,7 +1108,7 @@ const checkList = res => `${res?.errors?.length ? `\nFEHLER (müssen weg):\n${re
 export function appCheckPrompt(html, res = null) {
   const fence = '`'.repeat(Math.max(4, ...[...String(html).matchAll(/`{3,}/g)].map(x => x[0].length + 1)));
   const m = res?.m || readManifest(html).m || {};
-  return `Du prüfst eine bestehende PROBE-APP (eine Lern-App als EINE HTML-Datei für iPads, Plattform probe/PathFinder) gegen das
+  return `Du prüfst eine bestehende PROBE-APP (eine Lern-App als EINE HTML-Datei für iPads, Plattform probe/pathfinder) gegen das
 vollständige Regelwerk unten und passt sie an, wo sie davon abweicht. Die App ist aufwändig gebaut: Funktionen, Aussehen und
 Bedienung bleiben, wie sie sind – ändere NUR, was gegen eine Regel verstößt oder fehlt.
 

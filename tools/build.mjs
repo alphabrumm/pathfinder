@@ -1,4 +1,4 @@
-// PathFinder bauen: App-Dateien nach dist/ kopieren und CSS/JS mit Versionsnummer laden (frische Dateien nach jedem Update).
+// pathfinder bauen: App-Dateien nach dist/ kopieren und CSS/JS mit Versionsnummer laden (frische Dateien nach jedem Update).
 // Aufruf: node tools/build.mjs [zielordner]   – braucht nur Node, keine Pakete.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,4 +19,4 @@ for (const f of ['core/pathfinder.js', 'core/pathfinder.css', 'core/pftext.js', 
 const v = hash.digest('hex').slice(0, 10);
 const ip = path.join(out, 'index.html');
 fs.writeFileSync(ip, fs.readFileSync(ip, 'utf8').replace('core/pathfinder.css"', `core/pathfinder.css?v=${v}"`).replace("'./core/pathfinder.js'", `'./core/pathfinder.js?v=${v}'`));
-console.log('PathFinder gebaut nach', out, '· Version', v);
+console.log('pathfinder gebaut nach', out, '· Version', v);

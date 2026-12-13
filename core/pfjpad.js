@@ -1,10 +1,10 @@
-/* JPad-Erweiterung für PathFinder (Baustein „Programmier-Aufgabe“, Brücke zu JPad) – Kopie von JPad public/editor/jpad-plugin.js,
+/* JPad-Erweiterung für pathfinder (Baustein „Programmier-Aufgabe“, Brücke zu JPad) – Kopie von JPad public/editor/jpad-plugin.js,
  * damit probe (Modul Unterricht, „JPad-Lernumgebung“) KI-Texte mit Programmier-Aufgaben einlesen und bearbeiten kann.
  * Bei Änderungen beide Dateien gleich halten. */
-/* JPad-Erweiterung für den Lernpfad-Editor PathFinder.
+/* JPad-Erweiterung für den Lernpfad-Editor pathfinder.
  * Baustein „Programmier-Aufgabe“: JPad meldet nach jedem Programmlauf die Ausgabe; stimmt sie (und kommt im Code
  * vor, was verlangt ist), ist die Aufgabe gelöst. Code-Bausteine bekommen in JPad „In JPad übernehmen“.
- * Läuft PathFinder in JPad (Editor im Lernpfad-Bereich oder exportierter Lernpfad im Projekt), spricht
+ * Läuft pathfinder in JPad (Editor im Lernpfad-Bereich oder exportierter Lernpfad im Projekt), spricht
  * createBridgeHost() per postMessage mit JPad – siehe JPAD.md, „Lernpfad-Schnittstelle“. */
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 

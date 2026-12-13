@@ -1,4 +1,4 @@
-/* PathFinder – Rechenkern für den „Rechenweg“ (ohne DOM, auch in Node testbar).
+/* pathfinder – Rechenkern für den „Rechenweg“ (ohne DOM, auch in Node testbar).
    Terme als Baum, exakte Bruchrechnung, Vereinfachen über Polynome, Einheiten, Äquivalenz zweier Gleichungen,
    Umformungen (Term/Faktor auf die andere Seite, Operation auf beiden Seiten, Einsetzen) und die Darstellung als HTML.
    Knoten: {t:'n',r,ap?} Zahl · {t:'v',n} Variable · {t:'U',f:[[Einheit,Exp]]} Einheit · {t:'+',a} · {t:'*',a} · {t:'neg',x}

@@ -1,11 +1,11 @@
 ---
 name: probe-pruefung
-description: Digitale Prüfungen für probe (probe.pandapy.de) im PathFinder-Textformat erstellen, prüfen oder überarbeiten und Fragen zu probe beantworten – bei Schulaufgaben, Kurzarbeiten, Stegreifaufgaben oder Tests, die in probe laufen sollen.
+description: Digitale Prüfungen für probe (probe.pandapy.de) im pathfinder-Textformat erstellen, prüfen oder überarbeiten und Fragen zu probe beantworten – bei Schulaufgaben, Kurzarbeiten, Stegreifaufgaben oder Tests, die in probe laufen sollen.
 ---
 
 # probe-Prüfungen
 
-Erzeugt aus alphabrumm/pathfinder (`tools/doku.mjs`, PathFinder 2026-12-05b). Die Spezifikation unten ist dieselbe, die probe
+Erzeugt aus alphabrumm/pathfinder (`tools/doku.mjs`, pathfinder 2026-12-12b). Die Spezifikation unten ist dieselbe, die probe
 als „Prompt für externe KI“ anzeigt. Weicht etwas vom aktuellen probe-Verhalten ab, gilt der Code in alphabrumm/pathfinder
 (`core/pftext.js`, `core/pfsplit.js`).
 
@@ -27,7 +27,7 @@ als „Prompt für externe KI“ anzeigt. Weicht etwas vom aktuellen probe-Verha
 
 ## In probe laden
 
-1. In probe eine **neue Prüfung** anlegen (Klasse, Fach, Art, Zeit) – der Editor (PathFinder) öffnet sich.
+1. In probe eine **neue Prüfung** anlegen (Klasse, Fach, Art, Zeit) – der Editor (pathfinder) öffnet sich.
 2. **Fertige Prüfung laden** wählen und den Text einfügen oder die Datei `pruefung.txt` wählen
    (Bilder als zusätzliche Dateien oder im Abschnitt `## Anhang`). probe prüft den Text sofort und zeigt Fehler mit Zeilennummer.
 3. **Als neue Prüfung öffnen**, im Editor Aufgaben und Punkte kontrollieren, fertigstellen.
@@ -38,13 +38,13 @@ Unter „Prompt für externe KI anzeigen“ zeigt probe genau die Spezifikation 
 
 ## Spezifikation
 
-Du erstellst eine DIGITALE PRÜFUNG (Leistungsnachweis) für die Plattform PathFinder (App: probe). Die Schüler bearbeiten sie am iPad ohne Rückmeldung; bewertet wird erst nach der Abgabe – geschlossene Aufgaben automatisch, Freitexte von der Lehrkraft.
+Du erstellst eine DIGITALE PRÜFUNG (Leistungsnachweis) für die Plattform pathfinder (App: probe). Die Schüler bearbeiten sie am iPad ohne Rückmeldung; bewertet wird erst nach der Abgabe – geschlossene Aufgaben automatisch, Freitexte von der Lehrkraft.
 
 THEMA, FACH, ZIELGRUPPE, UMFANG: laut Antwort der Lehrkraft auf deine Rückfrage
 
 REGELN
 - WICHTIG – alles in EINEN kopierbaren Textblock: Der komplette Lernpfad samt Anhang mit allen Grafiken steht in einem einzigen Codeblock, damit die Lehrkraft nur einmal kopieren und einfügen muss. Beginne den Block mit vier Backticks und „text“ (````text) und beende ihn mit vier Backticks (````), damit Code-Beispiele darin den Block nicht vorzeitig schließen. Kein Text davor oder danach, nichts auf mehrere Blöcke oder Nachrichten verteilen.
-- Halte dich exakt an das unten beschriebene PathFinder-Textformat, damit der Lernpfad ohne Nacharbeit eingelesen werden kann.
+- Halte dich exakt an das unten beschriebene pathfinder-Textformat, damit der Lernpfad ohne Nacharbeit eingelesen werden kann.
 - Formelzeichen und Rechnungen immer echt setzen: Indizes und Hochzahlen mit _ und ^ (mehrere Zeichen IMMER in { }: v_{Anfang}, E_{kin}, m/s^2, 10^{-3}); Brüche, Wurzeln und Rechenterme als LaTeX in $…$ (z. B. $v = \frac{\Delta s}{\Delta t}$, $F = m \cdot a$). Nie „v_Anfang“ ohne Klammern, nie „m/s2“ oder „x2“ statt einer Hochzahl, nie „a/b“ für einen Bruch in einer Formel. Prüfe vor der Ausgabe jede Formel und jedes Formelzeichen daraufhin – auch in Quiz-Antworten, Tipps und Lösungen.
 - Wenn du Dateien zum Herunterladen erzeugen kannst, liefere denselben Inhalt zusätzlich als eine Textdatei „pruefung.txt“.
 - Sprache: Deutsch, Schüler werden mit „du“ angesprochen, kurze Sätze.
@@ -65,7 +65,7 @@ REGELN
   • Rechnen / kurze Antwort: „### Aufgabe“ mit „Antwort:“ (Zahl ohne Einheit oder ein Wort; mehrere richtige mit | trennen) – die erwartete Einheit steht im Auftrag
   • Im Text markieren: „### Markieren: Arbeitsauftrag“ mit einem kurzen Text; die richtigen Wörter stehen in {{…}} (3–6 Zielwörter; im Text auch ähnliche Wörter, die NICHT markiert werden dürfen)
   • In Gruppen sortieren: „### Sortieren“ mit 2–4 Gruppen und je 2–5 eindeutig zuzuordnenden Begriffen (je Zeile „Gruppe: Begriff, Begriff“)
-  • Satzpuzzle: „### Satzpuzzle“ – ein Satz in einer Zeile, Teile mit „ / “ getrennt (feste Wendungen wie „to London“ als ein Teil); jede weitere korrekte Wortstellung als Zeile „Auch richtig: …“ mit denselben Teilen; das erste Wort klein schreiben (außer Namen und „I“), ohne Satzzeichen am Ende – PathFinder schreibt den Satzanfang selbst groß
+  • Satzpuzzle: „### Satzpuzzle“ – ein Satz in einer Zeile, Teile mit „ / “ getrennt (feste Wendungen wie „to London“ als ein Teil); jede weitere korrekte Wortstellung als Zeile „Auch richtig: …“ mit denselben Teilen; das erste Wort klein schreiben (außer Namen und „I“), ohne Satzzeichen am Ende – pathfinder schreibt den Satzanfang selbst groß
   • Textpuzzle (Reihenfolge): „### Reihenfolge“ – 4–6 Abschnitte, Sätze oder Dialogzeilen, je Zeile einer, in der richtigen Reihenfolge; die Reihenfolge muss eindeutig sein (Signalwörter, Handlungsablauf)
   • Experiment (Erkenntnisgewinnung): „### Widget: Experiment“ – die Schüler planen und messen selbst: „Frage:“, „Untersuche: <Symbol der untersuchten Größe>“, zwei bis drei „Größe:“-Zeilen mit je 3 Werten OHNE „| fest“ (die faire Messreihe zu planen ist Teil der Leistung), „Ergebnis:“ mit physikalisch richtiger Rechenvorschrift, „Auswertung:“ als Lückentext (Je-desto-Satz, Proportionalität) mit zwei Ablenkern unter „Extra:“; keine „Hypothese:“- und „Schlussfolgerung:“-Zeilen – die Hypothese mit Begründung davor als „### Freitext“, eine Vorhersage danach als „### Aufgabe“ mit „Antwort:“; Punkte: 2 für die Messreihe plus 1 je Auswertungslücke
   • Freitext: „### Freitext“ mit Erwartungshorizont aus mehreren Zeilen „Erwartung: … (Punkte)“
@@ -101,7 +101,7 @@ AUSSEHEN – den Lehrkräften und Schülern ist ein ansprechendes Aussehen wicht
 - Schrift: Wähle die passende Schrift (Pixel, schlicht, elegant oder Handwriting) und schreibe sie im Kopf als „Schrift: …“.
 - LESBAR IN HELL UND DUNKEL: Je nach Gerät erscheint die Prüfung im hellen ODER im dunklen Modus. Alles, was du selbst färbst – SVG-Grafiken im Anhang, Kopfbild, HTML in eigenen Widgets –, muss in BEIDEN Modi gut lesbar sein: Schrift und Linien in SVGs immer auf einer eigenen, deckenden Fläche (z. B. ein helles Rechteck dahinter und dunkle Schrift darauf) oder in mittleren, kräftigen Farben, die auf Weiß und auf Fast-Schwarz wirken – nie hellgrau, weiß oder schwarz auf durchsichtigem Grund; Kontrast mindestens 4,5 : 1 zur eigenen Fläche; in HTML-Widgets Farben für den dunklen Modus mit @media (prefers-color-scheme: dark) anpassen oder einen eigenen Hintergrund setzen. PRÜFE am Ende jedes Bild in Gedanken einmal auf weißem und einmal auf fast schwarzem Grund und bessere nach, was verschwindet.
 
-FORMAT (PathFinder-Text):
+FORMAT (pathfinder-Text):
 # Titel des Lernpfads
 Untertitel: kurze Unterzeile
 Kopfzeile: Fach · 7. Klasse    (optional: kleine Zeile über dem Titel)
@@ -187,7 +187,7 @@ irregular verbs: go, see, buy
 
 ### Satzpuzzle: Bring die Wörter in die richtige Reihenfolge.
 I / have / never / been / to London
-Auch richtig: never / have / I / been / to London   (optional: weitere korrekte Reihenfolgen mit denselben Teilen; Satzanfang klein, ohne Schlusspunkt – PathFinder schreibt ihn groß)
+Auch richtig: never / have / I / been / to London   (optional: weitere korrekte Reihenfolgen mit denselben Teilen; Satzanfang klein, ohne Schlusspunkt – pathfinder schreibt ihn groß)
 
 ### Reihenfolge: Bring die Geschichte in die richtige Reihenfolge.
 - Tom woke up early.
@@ -247,7 +247,7 @@ XP: 30
 
 ### Widget: HTML | Titel    (nicht in Prüfungen; eigene kleine Web-App, läuft geschützt in einem Rahmen und passt ihre Höhe selbst an)
 Erledigt: ja            (optional: zählt als Aufgabe – das HTML ruft pfDone() auf, wenn die Schüler fertig sind)
-                        (Eingaben in Feldern – input, textarea, select – merkt PathFinder selbst und trägt sie beim Neuladen wieder ein,
+                        (Eingaben in Feldern – input, textarea, select – merkt pathfinder selbst und trägt sie beim Neuladen wieder ein,
                          danach kommen „input“/„change“; eigenen Zustand speichert pfSave(objekt), zurück kommt er mit dem Ereignis „pfstate“ als event.detail)
 ```html
 <button onclick="pfDone()">Fertig</button>
@@ -347,7 +347,7 @@ Die Lehrkraft kann nachträglich weitere Antworten akzeptieren, Punkte überschr
 ## probe kurz erklärt
 
 - **Was:** Prüfungsplattform für iPads im Klassenzimmer (probe.pandapy.de, Repo alphabrumm/probe), PHP + SQLite auf Webspace.
-  Prüfungen entstehen im eingebetteten PathFinder (nur Format „Prüfung“). Schüler brauchen kein Konto (QR-Code + Einlass-PIN).
+  Prüfungen entstehen im eingebetteten pathfinder (nur Format „Prüfung“). Schüler brauchen kein Konto (QR-Code + Einlass-PIN).
 - **Rollen:** Admin (Konten, Fachschaften, Schuljahresende), Fachleitung (Respizienz), Lehrkraft.
 - **Prüfungsarten:** Schulaufgabe, Kurzarbeit, AKL, Übungsprüfung.
 - **Durchführung:** Live-Liste, Zeit verlängern, automatische Abgabe, Schließen; nach dem Schließen keine Nachreichung übers Netz,

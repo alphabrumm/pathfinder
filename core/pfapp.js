@@ -1,4 +1,4 @@
-// PathFinder – App-Aufgaben: Programmieren in einer eigenen Web-App (JPad, später QPad, FlowPad) innerhalb einer Prüfung.
+// pathfinder – App-Aufgaben: Programmieren in einer eigenen Web-App (JPad, später QPad, FlowPad) innerhalb einer Prüfung.
 //
 // Die App läuft in einem Vollbild-Fenster über der Prüfung (iframe). Die Prüfung hält den Stand (Dateien, letzter
 // Programmlauf) als Antwort der Aufgabe; die App ist nur das Werkzeug. Ablauf (postMessage, Protokoll „pf-app“ v1):
@@ -65,7 +65,7 @@ const frames = new Map();
 let cur = null; // { task, frame, onState, readonly }
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-/** Fortschritt, den eine App aus ihrem Lernpfad meldet (wie PathFinders progSummary) – nur Zahlen und kurze Texte übernehmen */
+/** Fortschritt, den eine App aus ihrem Lernpfad meldet (wie pathfinders progSummary) – nur Zahlen und kurze Texte übernehmen */
 function progressOf(p) {
   if (!p || typeof p !== 'object' || typeof p.pct !== 'number' || !isFinite(p.pct)) return null;
   const n = (x, max = 1e6) => Math.max(0, Math.min(max, Math.round(+x || 0)));

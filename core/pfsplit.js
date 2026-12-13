@@ -1,4 +1,4 @@
-// PathFinder – Digitale Prüfung: Zerlegen in Schülerfassung und Lösungsschlüssel, Bewerten mit Teilpunkten.
+// pathfinder – Digitale Prüfung: Zerlegen in Schülerfassung und Lösungsschlüssel, Bewerten mit Teilpunkten.
 //   splitExam(doc)                 → { student, key, warnings }
 //   gradeExam(key, answers, opt)   → { items, total, max, pct, pending }
 //   gradeFor(pct) / pointsFor(pct) → Note 1–6 bzw. 0–15 Punkte nach Notenschlüssel

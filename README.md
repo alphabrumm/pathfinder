@@ -1,6 +1,6 @@
-# PathFinder – Lernpfade bauen
+# pathfinder – Lernpfade bauen
 
-PathFinder ist ein Editor für interaktive Lernpfade: Stationen mit Texten, Infokästen, Bildern, Aufgaben,
+pathfinder ist ein Editor für interaktive Lernpfade: Stationen mit Texten, Infokästen, Bildern, Aufgaben,
 Quiz, Lückentexten, Zuordnungen, Sperren, Seiten (Weiter/Zurück) und Zertifikat – direkt im Browser bearbeitet, so wie die Schüler
 die Seite später sehen. Gebaut für das iPad (mit oder ohne Tastatur).
 
@@ -106,11 +106,11 @@ Neben „Lernpfad“ und „Challenge“ gibt es das Format **Digitale Prüfung*
 oder ⚙ Einstellungen → Art). Es ist die Grundlage für die Prüfungsplattform **probe**:
 
 * Eine neue Prüfung beginnt mit der Wahl: **aus einem Lernpfad** (Aufgaben übernehmen oder von der KI neue Aufgaben zu seinem Inhalt
-  schreiben lassen), **mit KI**, **leer** oder als **fertige Prüfung laden** (Text im PathFinder-Format einfügen oder Datei wählen,
+  schreiben lassen), **mit KI**, **leer** oder als **fertige Prüfung laden** (Text im pathfinder-Format einfügen oder Datei wählen,
   z. B. von einer externen KI). Der Lernpfad selbst bleibt unverändert. Dort gibt es auch einen allgemeinen **Prompt für externe KI**:
   Die KI fragt zuerst nach Fach, Jahrgangsstufe, Thema, Zeit, Aufgabenarten und Material und liefert dann eine einlesbare Prüfung
   (`promptFor({ art: 'pruefung', ask: true }, env)`).
-* `index.html?nur=pruefung` zeigt PathFinder so, wie er in probe eingebettet ist: nur Prüfungen, Lernpfade werden beim Öffnen zur Prüfung.
+* `index.html?nur=pruefung` zeigt pathfinder so, wie er in probe eingebettet ist: nur Prüfungen, Lernpfade werden beim Öffnen zur Prüfung.
 * Vorgaben für den KI-Dialog: `?fach=Physik&jg=8&min=45` (statt `jg` auch `klasse=8b`, dazu `kopf=…` für die Kopfzeile) bzw.
   `startPathFinder({ ki: { fach, jg, min, kopf } })` – Fach, Jahrgangsstufe und Umfang sind dann schon ausgefüllt.
 * Eingebettet: `startPathFinder({ forms: ['pruefung'], doc, startDialog: true, lernpfadStorage: 'pathfinder', examFromLernpfad: false (ohne Start „Aus einem Lernpfad“), host: { saved(doc), done(doc), doneLabel } })`
@@ -148,7 +148,7 @@ startPathFinder({ plugins: [flowpadPlugin], host: { /* Verbindung zur App */ }, 
 ```
 
 Eine Erweiterung ist ein Objekt `{ id, name, blocks, fields, migrate, css }` – Details stehen oben in `core/pathfinder.js`.
-Bausteine einer App, die gerade nicht geladen ist, zeigt PathFinder als Kasten „braucht FlowPad“ an; nichts geht verloren.
+Bausteine einer App, die gerade nicht geladen ist, zeigt pathfinder als Kasten „braucht FlowPad“ an; nichts geht verloren.
 
 ## Vorhandene Lernpfade übernehmen (Originaldesign)
 
@@ -157,11 +157,11 @@ Original (Farben, Schriften, Bilder, Animationen, eigene Skripte), die Inhalte w
 Zwischenüberschriften als Text, `.note` als Infokasten, `.task` als Aufgabe, `.code[data-src]` als Code,
 `.quiz[data-quiz]` als Quiz, Bilder mit Bildunterschrift als Bild. Interaktive Teile mit eigener Logik (z. B. Labore)
 bleiben HTML-Bausteine. Quelltexte und Quizfragen stehen in der Seite als `const SRC = {…}` und `const QUIZ = {…}`;
-PathFinder liest sie dort und schreibt sie beim Export zurück.
+pathfinder liest sie dort und schreibt sie beim Export zurück.
 
 Erwartet wird der Aufbau `<section class="station">` mit `.station-head` (Nummer, `<small>`, `<h2>`) und `.done-row`.
 Die exportierte Datei ist wieder die ursprüngliche Seite und enthält das Dokument (`#pf-doc`), damit sie sich später
-erneut in PathFinder öffnen lässt. Code: `core/pfskin.js`.
+erneut in pathfinder öffnen lässt. Code: `core/pfskin.js`.
 
 ## Bauen und veröffentlichen
 

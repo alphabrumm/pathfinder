@@ -1,4 +1,4 @@
-# Baut PathFinder bei jeder Änderung auf main und veröffentlicht es auf GitHub Pages.
+# Baut pathfinder bei jeder Änderung auf main und veröffentlicht es auf GitHub Pages.
 # Voraussetzung: Settings → Pages → Source = "GitHub Actions".
 name: Pages veröffentlichen
 on:

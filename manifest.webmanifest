@@ -1,6 +1,6 @@
 {
-  "name": "PathFinder – Lernpfade bauen",
-  "short_name": "PathFinder",
+  "name": "pathfinder – Lernpfade bauen",
+  "short_name": "pathfinder",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f7f6fb",

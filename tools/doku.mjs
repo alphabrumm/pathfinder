@@ -18,7 +18,7 @@ const full = T.promptFor({ art: 'pruefung', ask: true }, env);
 const spec = full.slice(full.indexOf('Du erstellst eine DIGITALE PRÜFUNG')).trim();
 const styles = T.EXAM_STYLES.map(s => `| ${s[1]} | ${s[3].replace(/\|/g, '\\|')} |`).join('\n');
 
-const LADEN = `1. In probe eine **neue Prüfung** anlegen (Klasse, Fach, Art, Zeit) – der Editor (PathFinder) öffnet sich.
+const LADEN = `1. In probe eine **neue Prüfung** anlegen (Klasse, Fach, Art, Zeit) – der Editor (pathfinder) öffnet sich.
 2. **Fertige Prüfung laden** wählen und den Text einfügen oder die Datei \`pruefung.txt\` wählen
    (Bilder als zusätzliche Dateien oder im Abschnitt \`## Anhang\`). probe prüft den Text sofort und zeigt Fehler mit Zeilennummer.
 3. **Als neue Prüfung öffnen**, im Editor Aufgaben und Punkte kontrollieren, fertigstellen.
@@ -95,7 +95,7 @@ Teilpunkte = Anteil erfüllter Bedingungen.
   „objekt: RECHTECK füllfarbe = rot, breite = 100“, „variable: n = 5“, „code: wiederhole“.`;
 
 const PROBE = `- **Was:** Prüfungsplattform für iPads im Klassenzimmer (probe.pandapy.de, Repo alphabrumm/probe), PHP + SQLite auf Webspace.
-  Prüfungen entstehen im eingebetteten PathFinder (nur Format „Prüfung“). Schüler brauchen kein Konto (QR-Code + Einlass-PIN).
+  Prüfungen entstehen im eingebetteten pathfinder (nur Format „Prüfung“). Schüler brauchen kein Konto (QR-Code + Einlass-PIN).
 - **Rollen:** Admin (Konten, Fachschaften, Schuljahresende), Fachleitung (Respizienz), Lehrkraft.
 - **Prüfungsarten:** Schulaufgabe, Kurzarbeit, AKL, Übungsprüfung.
 - **Durchführung:** Live-Liste, Zeit verlängern, automatische Abgabe, Schließen; nach dem Schließen keine Nachreichung übers Netz,
@@ -108,9 +108,9 @@ const PROBE = `- **Was:** Prüfungsplattform für iPads im Klassenzimmer (probe.
 
 const doc = `# Prüfungsformat für probe
 
-> Automatisch erzeugt mit \`node tools/doku.mjs\` aus \`core/pftext.js\` (PathFinder ${build}). Nicht von Hand ändern.
+> Automatisch erzeugt mit \`node tools/doku.mjs\` aus \`core/pftext.js\` (pathfinder ${build}). Nicht von Hand ändern.
 
-Prüfungen für [probe](https://github.com/alphabrumm/probe) sind Texte im **PathFinder-Textformat** mit \`Art: Prüfung\`.
+Prüfungen für [probe](https://github.com/alphabrumm/probe) sind Texte im **pathfinder-Textformat** mit \`Art: Prüfung\`.
 Jede KI kann sie schreiben; probe liest sie ohne Nacharbeit ein. Der Claude-Skill „probe-pruefung“
 ([docs/skill/probe-pruefung/SKILL.md](skill/probe-pruefung/SKILL.md)) enthält dieselbe Spezifikation.
 
@@ -152,12 +152,12 @@ committet die erzeugten Dateien und aktualisiert den Skill „probe-pruefung“ 
 
 const skill = `---
 name: probe-pruefung
-description: Digitale Prüfungen für probe (probe.pandapy.de) im PathFinder-Textformat erstellen, prüfen oder überarbeiten und Fragen zu probe beantworten – bei Schulaufgaben, Kurzarbeiten, Stegreifaufgaben oder Tests, die in probe laufen sollen.
+description: Digitale Prüfungen für probe (probe.pandapy.de) im pathfinder-Textformat erstellen, prüfen oder überarbeiten und Fragen zu probe beantworten – bei Schulaufgaben, Kurzarbeiten, Stegreifaufgaben oder Tests, die in probe laufen sollen.
 ---
 
 # probe-Prüfungen
 
-Erzeugt aus alphabrumm/pathfinder (\`tools/doku.mjs\`, PathFinder ${build}). Die Spezifikation unten ist dieselbe, die probe
+Erzeugt aus alphabrumm/pathfinder (\`tools/doku.mjs\`, pathfinder ${build}). Die Spezifikation unten ist dieselbe, die probe
 als „Prompt für externe KI“ anzeigt. Weicht etwas vom aktuellen probe-Verhalten ab, gilt der Code in alphabrumm/pathfinder
 (\`core/pftext.js\`, \`core/pfsplit.js\`).
 

@@ -1,10 +1,10 @@
-// PathFinder – einheitlicher KI-Baustein: „Prompt kopieren“ → Hinweis im Dialog → Antwort einfügen.
-// Gilt für alle Stellen, an denen PathFinder, probe und Play einen Prompt für eine externe KI erzeugen.
+// pathfinder – einheitlicher KI-Baustein: „Prompt kopieren“ → Hinweis im Dialog → Antwort einfügen.
+// Gilt für alle Stellen, an denen pathfinder, probe und Play einen Prompt für eine externe KI erzeugen.
 //   kiBtn('Prompt kopieren', { cls: 'lp-btn alt', attrs: 'data-copy="prompt"' })   Knopf mit KI-Symbol, fette Schrift
 //   kiSteps({ copy, file, answer })                                                   Schritte 1 Kopieren, 2 Antwort (wo beides auf einer Seite steht)
 //   await kiCopy(btn, text, { answer, wait, hint, next, file })                       kopieren und den Hinweis direkt darunter zeigen
 // Kein Fenster und keine kurze Meldung: Auf dem iPad wechselt man zur KI-App und zurück – der Hinweis steht dann noch da.
-// Farben über --ki-c, --ki-bg, --ki-line (probe setzt sein Pink, PathFinder hat Lila); hell und dunkel.
+// Farben über --ki-c, --ki-bg, --ki-line (probe setzt sein Pink, pathfinder hat Lila); hell und dunkel.
 
 export const KI_ICON = '<svg class="ki-ico" viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true"><path fill="currentColor" d="M10 2.5l1.7 5.3a3 3 0 0 0 1.9 1.9L19 11.5l-5.4 1.8a3 3 0 0 0-1.9 1.9L10 20.5l-1.7-5.3a3 3 0 0 0-1.9-1.9L1 11.5l5.4-1.8a3 3 0 0 0 1.9-1.9z"/><path fill="currentColor" d="M19 1.5l.8 2.2a1.4 1.4 0 0 0 .8.8l2.2.8-2.2.8a1.4 1.4 0 0 0-.8.8l-.8 2.2-.8-2.2a1.4 1.4 0 0 0-.8-.8l-2.2-.8 2.2-.8a1.4 1.4 0 0 0 .8-.8z"/></svg>';
 const OK_ICON = '<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -38,7 +38,7 @@ export function kiCss(doc = document) {
   const s = doc.createElement('style'); s.id = 'pf-ki-css'; s.textContent = CSS; doc.head.appendChild(s);
 }
 
-/** Knopf „Prompt kopieren“ (cls: Knopf-Klassen der Umgebung, z. B. 'btn' in probe, 'lp-btn alt' in PathFinder) */
+/** Knopf „Prompt kopieren“ (cls: Knopf-Klassen der Umgebung, z. B. 'btn' in probe, 'lp-btn alt' in pathfinder) */
 export function kiBtn(label = 'Prompt kopieren', { cls = 'btn', attrs = '' } = {}) {
   kiCss(); return `<button type="button" class="${cls} ki-cp" ${attrs}>${KI_ICON}<span>${label}</span></button>`;
 }

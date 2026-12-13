@@ -1,4 +1,4 @@
-// PathFinder – Formeln: ein kleiner LaTeX-Teil (Schulmathematik und -physik) → MathML, ohne Bibliotheken und ohne DOM.
+// pathfinder – Formeln: ein kleiner LaTeX-Teil (Schulmathematik und -physik) → MathML, ohne Bibliotheken und ohne DOM.
 // Textformat: $\frac{\Delta s}{\Delta t}$ im Text, $$…$$ als abgesetzte Formel. Im Editor: Knopf „∑“ in der Formatleiste.
 // Gespeichert wird <span class="pf-tex" data-tex="…" contenteditable="false"><math>…</math></span>; die MathML wird beim
 // Bereinigen immer neu aus data-tex erzeugt (nie aus fremdem HTML übernommen).

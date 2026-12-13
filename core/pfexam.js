@@ -1,4 +1,4 @@
-// PathFinder – Prüfung aus dem geladenen Lernpfad: Prompt für eine fremde KI und Prüfung ihrer Antwort (Moodle-XML)
+// pathfinder – Prüfung aus dem geladenen Lernpfad: Prompt für eine fremde KI und Prüfung ihrer Antwort (Moodle-XML)
 
 export const TYPES = [
   ['gapselect', 'Lückentext mit Dropdown', 'Moodle: „Lückentext (Auswahl)“'],

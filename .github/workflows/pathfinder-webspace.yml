@@ -1,4 +1,4 @@
-name: PathFinder auf den Webspace (FTP)
+name: pathfinder auf den Webspace (FTP)
 # Ablauf wie bei FlowPad, JPad und QPad: Bauen & auf GitHub Pages testen → erst nach ausdrücklichem „Go“
 # wird genau der getestete Stand per FTP auf den Webspace übertragen.
 #

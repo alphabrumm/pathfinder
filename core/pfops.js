@@ -1,5 +1,5 @@
-/* Operatoren (Arbeitsaufträge wie „Berechne“, „Begründe“, „Ordne … zu“) – ein Katalog für PathFinder und probe.
- *  - PathFinder hebt Operatoren in Aufgabentexten und Einführungstexten für Schüler fett hervor: boldOps(root) – Titel nie
+/* Operatoren (Arbeitsaufträge wie „Berechne“, „Begründe“, „Ordne … zu“) – ein Katalog für pathfinder und probe.
+ *  - pathfinder hebt Operatoren in Aufgabentexten und Einführungstexten für Schüler fett hervor: boldOps(root) – Titel nie
  *  - probe erklärt sie in Prüfungen der Jgst. 5–7 im Baustein „Pfadi sagt“: findOps(text, fach)
  * Erkannt werden die Du-Form („Berechne“), die Sie-Form am Wortanfang groß („Berechnen Sie“) und trennbare Verben nur
  * mit ihrem Teil im selben Satz („Ordne … zu“). Plural-Formen („berechnet“) sind zu oft Partizipien und zählen nicht.

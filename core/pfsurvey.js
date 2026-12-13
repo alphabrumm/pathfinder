@@ -1,4 +1,4 @@
-// PathFinder – Befragung: aus einem Dokument der Art „Befragung“ die Vorlage machen, mit der eine Plattform (probe)
+// pathfinder – Befragung: aus einem Dokument der Art „Befragung“ die Vorlage machen, mit der eine Plattform (probe)
 // Fragebögen anzeigt, ausfüllen lässt, druckt und auswertet.
 //   surveySpec(doc) → { id, title, sub, kicker, sections:[{ title, qs:[…] }], consent, share, stats }
 // Kein DOM, keine Bibliothek: läuft im Browser und in Node (Tests).
@@ -57,7 +57,7 @@ export function surveySpec(doc) {
     stats: all.filter(q => q.stat).length + (consent ? 1 : 0), questions: all.filter(q => q.t !== 'info').length + (consent ? 1 : 0) };
 }
 
-/** Antworten aus PathFinder (Indizes, wie sie das Ausfüllen liefert) in Antworten zur Vorlage (Texte, Werte) umrechnen.
+/** Antworten aus pathfinder (Indizes, wie sie das Ausfüllen liefert) in Antworten zur Vorlage (Texte, Werte) umrechnen.
  *  Leere Antwortmöglichkeiten fallen in der Vorlage weg – die Zuordnung folgt deshalb dem Text, nicht der Position. */
 export function answersFromSvy(doc, svy = {}) {
   const out = {};

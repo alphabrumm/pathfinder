@@ -1,4 +1,4 @@
-/* PathFinder – „Rechenweg“: Werkzeug zum Dokumentieren von Rechenwegen an Rechenaufgaben.
+/* pathfinder – „Rechenweg“: Werkzeug zum Dokumentieren von Rechenwegen an Rechenaufgaben.
    Gegeben/Gesucht als Chips, Formeln (aus der Aufgabe und aus der Sammlung), darunter der Rechenweg als Zeilenfolge.
    Jede Zeile entsteht aus einer früheren: Term über das Gleichheitszeichen ziehen, Operation auf beiden Seiten,
    koppeln (Kugel auf Kugel), antippen und zusammenfassen, Werte einsetzen – oder (Führung „frei“) selbst schreiben; die App prüft dann nur.
@@ -2251,7 +2251,7 @@ function pdfBytes(pages, used, hand) {
   objs.forEach((o, i) => { off.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
   const xref = out.length;
   out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + off.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('');
-  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R /Info << /Producer (PathFinder Rechenweg) >> >>\nstartxref\n${xref}\n%%EOF`;
+  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R /Info << /Producer (pathfinder Rechenweg) >> >>\nstartxref\n${xref}\n%%EOF`;
   const u = new Uint8Array(out.length); for (let i = 0; i < out.length; i++) u[i] = out.charCodeAt(i) & 255; return u;
 }
 const pdfLatin = t => { let o = ''; for (const ch of String(t)) { const c = pdfChar(ch); if (c && c[0] === 'm') o += c[1].toString(16).padStart(2, '0'); } return '<' + o + '>'; };

@@ -17,7 +17,7 @@ Steht in der App-Datei:
   "fach": "Natur und Technik, Biologie", "jg": "5-8", "version": 1,
   "events": [ { "name": "zellkern-richtig", "text": "Zellkern richtig beschriftet" } ],
   "regeln": "Hinweise für eine KI, die einen Lernpfad zur App baut",
-  "demo": "… PFLICHT: kleiner Demo-Lernpfad im PathFinder-Textformat …" }
+  "demo": "… PFLICHT: kleiner Demo-Lernpfad im pathfinder-Textformat …" }
 </script>
 ```
 
@@ -28,7 +28,7 @@ Steht in der App-Datei:
   mit Ereignis, mit Vorlage bzw. mit Prüfung (je nachdem, was die App kann) und nennt Ereignis-Arten ohne Beispiel als Hinweis.
   Die App-Aufgaben der Demo (`appDemoTasks`, höchstens 4) stehen als **Beispiele** in jedem KI-Prompt für Lernpfade mit der App; probe zeigt ihn mit „▶ Demo“
   (links die App, rechts die Demo, nichts wird gespeichert). Der probe-Check meldet einen Fehler, wenn die Demo fehlt, sich nicht lesen
-  lässt oder Ereignisse benutzt, die nicht im Steckbrief stehen; `demoDoc(m)` liefert sie als PathFinder-Dokument.
+  lässt oder Ereignisse benutzt, die nicht im Steckbrief stehen; `demoDoc(m)` liefert sie als pathfinder-Dokument.
 
 ### Design der App für ihre Lernpfade (`theme`)
 
@@ -47,7 +47,7 @@ Lernpfade und Challenges zu einer App übernehmen ihr Design, damit Lernpfad und
 ```
 
 - Statt `farben` geht `"palette": "Meer"` (oder Hack, Lumi, Notizbuch, Zeitung, Chat, Stickeralbum, Forscherheft, Schatzkarte, Level-Auswahl …). Fehlt `dunkel`, erscheinen die Lernpfade immer hell (und umgekehrt).
-  Aus den sechs Grundfarben errechnet PathFinder alle Töne (`themeCols`).
+  Aus den sechs Grundfarben errechnet pathfinder alle Töne (`themeCols`).
 - Werte wie im Textformat: `bausteine` = Ecken (eckig | leicht rund | rund), Rahmen (ohne Rahmen | dünn | kräftig | Schatten | Pixel),
   Fläche (Fläche | durchsichtig | getönt); `knoepfe` = Form (eckig | rund | Pille), Stil (gefüllt | umrandet | Pixel).
 - **Eigene Schrift** (für Überschriften): `"schrift": "eigene"` und `"eigeneSchrift": { "name", "datei": "data:font/woff2;base64,…", "lizenz", "quelle" }` –
@@ -210,10 +210,10 @@ Korrektur-Prompt für dieselbe KI.
 
 `appBuildPrompt({name, fach, jg, beschreibung, ideen})` liefert einen vollständigen Prompt für eine externe KI.
 Die Antwort (HTML) wird in probe eingefügt, geprüft und als eigene App der Lehrkraft gespeichert.
-Im KI-Dialog von PathFinder (Schritt 2) erscheinen passende Apps (Fach/Jahrgangsstufe) als „Als …-Projekt realisieren“
+Im KI-Dialog von pathfinder (Schritt 2) erscheinen passende Apps (Fach/Jahrgangsstufe) als „Als …-Projekt realisieren“
 (`opts.kiApps`), die Regeln der App kommen über `appPromptRules` in den Lernpfad-Prompt.
 
-## Im PathFinder Play (probe, `play.html`)
+## Im pathfinder Play (probe, `play.html`)
 
 - **Lernpfad + App** (`form: 'papp'`, `{ app: {id, m, html}, lernpfad }`): links `mountApp`, rechts `startPathFinder` mit `pappPlugin`
   und `createAppHost`. Gespeichert wird `{ app: {state, summary}, sum, prog }`.
@@ -250,7 +250,7 @@ Damit eine kleine Änderung nicht zum Neubau der App führt (und KI-Kosten spart
 - Je Station im Textformat direkt unter der Stationszeile: `App: ausblenden` (Lernpfad in voller Breite, z. B. für Zuordnen oder
   Lückentexte) oder `App: einblenden`. Ohne Angabe erscheint die App von selbst, sobald eine Station mit App-Aufgabe beginnt.
   Im Editor: ⚙ der Station → „App in dieser Station“. Gespeichert als `station.appView` (`'aus'` | `'ein'`).
-- PathFinder meldet eingebettet jede neue aktuelle Station über `host.onStation({ id, app, hasApp }, { editing })`; gibt der Host `true`
+- pathfinder meldet eingebettet jede neue aktuelle Station über `host.onStation({ id, app, hasApp }, { editing })`; gibt der Host `true`
   zurück (Breite geändert), bleibt die Station an ihrer Stelle stehen.
 - probe (`app/split.js`): Trennlinie mit Griff zwischen App und Lernpfad – ziehen (App mind. 320 px, Lernpfad mind. 300 px, an den Rand
   gezogen = ausblenden), Doppeltippen = zurück auf 55 %, Pfeiltasten; Knöpfe ‹ / › blenden App bzw. Lernpfad aus, eine Lasche holt sie

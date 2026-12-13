@@ -1,4 +1,4 @@
-/* PathFinder – Lernpfade bauen, im Browser, ohne Server.
+/* pathfinder – Lernpfade bauen, im Browser, ohne Server.
  *
  * Ein Lernpfad ist ein Dokument (JSON) aus Stationen mit Bausteinen. Daraus entsteht die Seite –
  * im Bearbeiten-Modus mit Werkzeugen, in der Vorschau genau so, wie sie Schüler sehen.
@@ -388,7 +388,7 @@ class Pdf {
     objs.forEach((o, i) => { off.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
     const xref = out.length;
     out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + off.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('');
-    out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R /Info << /Producer (PathFinder) >> >>\nstartxref\n${xref}\n%%EOF`;
+    out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R /Info << /Producer (pathfinder) >> >>\nstartxref\n${xref}\n%%EOF`;
     const b = new Uint8Array(out.length); for (let i = 0; i < out.length; i++) b[i] = out.charCodeAt(i) & 255; return b;
   }
 }
@@ -487,7 +487,7 @@ export function startPathFinder(opts = {}) {
   const plugins = opts.plugins || [], host = opts.host || {};
   const P = opts.storage || 'pathfinder';
   const DOCS = P + '.docs', CUR = P + '.cur', DOCKEY = id => P + '.doc.' + id;
-  const appName = opts.appName || 'PathFinder';
+  const appName = opts.appName || 'pathfinder';
   const APP_DESIGN = opts.kiApp?.theme ? themeToDesign(opts.kiApp.theme) : opts.kiApp?.design || null; // Design der App, zu der dieser Lernpfad gehört (probe)
   if (!opts.player && !TEXM) loadTex().then(() => { if (/\$[^$\s]/.test(JSON.stringify(doc || {})) && !document.activeElement?.closest?.('[data-f]')) try { render(); } catch (e) { } }, () => { }); // Formeln im Editor; Karten mit $…$ danach als Formel zeigen
   else if (!TEXM && /\$[^$\s]/.test(JSON.stringify(opts.doc || {}))) loadTex().then(() => { try { render(); } catch (e) { } }, () => { }); // Karten (Zuordnen, Sortieren …) mit $…$: Formeln nachladen
@@ -537,8 +537,8 @@ export function startPathFinder(opts = {}) {
     d.cert = d.cert || emptyDoc().cert;
     if (d.form === 'pruefung') d.pointsOn = true;
     if (d.design) delete d.design.bgColor; // eigene Hintergrundfarbe gibt es nicht mehr – jede Palette hat einen hellen und einen dunklen Modus
-    // frühere Standard-Kopfzeile („PathFinder · Lernpfad“, „JPad · Challenge“ …) ist Werbung – weg damit
-    if (/^\s*(PathFinder|JPad|\w+Pad)\s*·\s*(Lernpfad|Challenge)\s*$/i.test(d.kicker || '')) d.kicker = '';
+    // frühere Standard-Kopfzeile („pathfinder · Lernpfad“, „JPad · Challenge“ …) ist Werbung – weg damit
+    if (/^\s*(pathfinder|JPad|\w+Pad)\s*·\s*(Lernpfad|Challenge)\s*$/i.test(d.kicker || '')) d.kicker = '';
     for (const s of d.stations) {
       s.check = !!s.check;
       for (const b of s.blocks) {
@@ -562,7 +562,7 @@ export function startPathFinder(opts = {}) {
   const PLAYER = !!opts.player; // exportierter Lernpfad: nur abspielen, kein Editor
   const RO = !PLAYER && !!opts.readOnly; // schreibgeschützt (z. B. Prüfung nach dem Start in probe): ansehen mit Lösungen, Vorschau ausprobieren, nichts ändern
   let doc = null;
-  // Erlaubte Formate (z. B. nur 'pruefung', wenn PathFinder in probe eingebettet ist)
+  // Erlaubte Formate (z. B. nur 'pruefung', wenn pathfinder in probe eingebettet ist)
   const FORMS_OK = Array.isArray(opts.forms) && opts.forms.length ? opts.forms : ['lernpfad', 'challenge', 'pruefung', 'befragung'];
   const formOk = f => FORMS_OK.includes(f || 'lernpfad');
   let startHere = false, convertNext = false; // convertNext: das nächste geöffnete Dokument wird zur Prüfung
@@ -2506,7 +2506,7 @@ export function startPathFinder(opts = {}) {
       { k: 'evalHtml', l: 'Auswertung (Lückentext mit [[Antwort]])', t: 'lines', rows: 3, show: b => b.kind === 'experiment', get: b => unLite(b.evalHtml), set: (b, v) => { b.evalHtml = mdLite(v); } },
       { k: 'extra', l: 'Ablenker für die Auswertung', t: 'list', ph: 'Begriff', show: b => b.kind === 'experiment' },
       { k: 'concl', l: 'Schlussfolgerung (erscheint am Ende als Merksatz)', t: 'lines', rows: 2, show: b => b.kind === 'experiment', get: b => unLite(b.concl), set: (b, v) => { b.concl = mdLite(v); } },
-      { k: 'code', l: 'HTML des Widgets', t: 'code', show: b => b.kind !== 'experiment', help: 'Läuft geschützt in einem eigenen Rahmen (Skripte erlaubt, kein Zugriff auf die Seite). pfDone() meldet „erledigt“. Eingaben in Feldern merkt PathFinder selbst (auch nach dem Neuladen); eigener Zustand: pfSave(x), zurück per Ereignis „pfstate“ (event.detail).' },
+      { k: 'code', l: 'HTML des Widgets', t: 'code', show: b => b.kind !== 'experiment', help: 'Läuft geschützt in einem eigenen Rahmen (Skripte erlaubt, kein Zugriff auf die Seite). pfDone() meldet „erledigt“. Eingaben in Feldern merkt pathfinder selbst (auch nach dem Neuladen); eigener Zustand: pfSave(x), zurück per Ereignis „pfstate“ (event.detail).' },
       { k: 'check', l: 'Zählt als Aufgabe (erledigt, sobald das HTML pfDone() aufruft)', t: 'check', show: b => b.kind !== 'experiment' },
       { k: 'h', l: 'Feste Höhe in Pixeln (0 = passt sich selbst an)', t: 'number', show: b => b.kind !== 'experiment' }, XP],
     lock: [{ k: 'after', l: 'Frei, sobald gelöst ist:', t: 'target' }],
@@ -3037,7 +3037,7 @@ ${SIDE_HELP[d.theme] ? `<span class="help">${SIDE_HELP[d.theme]} Ist der Lernpfa
     const s = A.settings();
     return s.key
       ? `<span class="ki-api-on">⚡ Direkt mit Claude verbunden · ${esc(A.modelInfo(s.model).name)}</span><button class="lp-btn alt sm" data-api="set">⚙ API-Einstellungen</button>`
-      : `<span class="help">Mit einem eigenen Claude-API-Key erstellt PathFinder alles direkt – ohne Kopieren und Einfügen.</span><button class="lp-btn alt sm" data-api="set">⚡ API-Key hinterlegen</button>`;
+      : `<span class="help">Mit einem eigenen Claude-API-Key erstellt pathfinder alles direkt – ohne Kopieren und Einfügen.</span><button class="lp-btn alt sm" data-api="set">⚡ API-Key hinterlegen</button>`;
   }
   /** Einstellungen für den API-Key (eigenes kleines Fenster) */
   async function apiSettings(onDone) {
@@ -3049,7 +3049,7 @@ ${SIDE_HELP[d.theme] ? `<span class="help">${SIDE_HELP[d.theme]} Ist der Lernpfa
       <label>API-Key<span class="ki-key"><input type="password" id="apKey" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" value="${esc(s.key)}"><button class="lp-btn alt sm" data-a="eye" title="Key zeigen">👁</button></span></label>
       <label>Modell<select id="apModel">${A.MODELS.map(m => `<option value="${m.id}"${m.id === s.model ? ' selected' : ''}>${esc(m.name)} – ${m.note} (${String(m.in).replace('.', ',')} $ / ${String(m.out).replace('.', ',')} $ je Mio. Token)</option>`).join('')}</select></label>
       <label class="chk"><input type="checkbox" id="apRem"${s.remember ? ' checked' : ''}>Key auf diesem Gerät merken (nicht auf geteilten Geräten)</label>
-      <div class="help">Ein neuer Lernpfad kostet mit Opus grob 30 Cent bis 1 €, mit Sonnet etwa die Hälfte. Kleine Änderungen über den KI-Assistenten kosten meist nur wenige Cent. Bisher über PathFinder ausgegeben: ca. ${A.usd(s.spent)}</div>
+      <div class="help">Ein neuer Lernpfad kostet mit Opus grob 30 Cent bis 1 €, mit Sonnet etwa die Hälfte. Kleine Änderungen über den KI-Assistenten kosten meist nur wenige Cent. Bisher über pathfinder ausgegeben: ca. ${A.usd(s.spent)}</div>
       <div id="apMsg" class="ki-res"></div>
       <div class="ki-btns" style="justify-content:center"><button class="lp-btn alt" data-a="test">Verbindung testen</button>${s.key ? '<button class="lp-btn alt" data-a="del">Key löschen</button>' : ''}<button class="lp-btn" data-a="ok">Speichern</button></div>
     </div>`;
@@ -3256,17 +3256,17 @@ ${SIDE_HELP[d.theme] ? `<span class="help">${SIDE_HELP[d.theme]} Ist der Lernpfa
     }
     const big = /```(html|svg)/.test(ctx);
     const codeOnly = items.every(x => x.b.type === 'html' || (x.b.type === 'image' && svgOf(x.b.src) != null));
-    const system = `Du hilfst einer Lehrkraft, einen Lernpfad in PathFinder zu ändern. Du bekommst nur die betroffenen Bausteine, jeweils mit Kennung (B1, B2 …).
+    const system = `Du hilfst einer Lehrkraft, einen Lernpfad in pathfinder zu ändern. Du bekommst nur die betroffenen Bausteine, jeweils mit Kennung (B1, B2 …).
 
 ANTWORTE NUR MIT ÄNDERUNGEN, nichts Unverändertes wiederholen. Mögliche Anweisungen, jede auf einer eigenen Zeile:
-=== ERSETZE B3          danach der vollständige neue Baustein im PathFinder-Textformat (bei Bildern: \`\`\`svg … \`\`\`, bei HTML: \`\`\`html … \`\`\`)
+=== ERSETZE B3          danach der vollständige neue Baustein im pathfinder-Textformat (bei Bildern: \`\`\`svg … \`\`\`, bei HTML: \`\`\`html … \`\`\`)
 === ÄNDERE B3           für HTML-, SVG- und Code-Bausteine IMMER diese Form verwenden (spart viel): eine oder mehrere Ersetzungen
 <<<SUCHE
 genau vorhandener Text (kurz, aber eindeutig)
 ===
 neuer Text
 >>>
-=== NEU NACH B3         danach ein oder mehrere neue Bausteine im PathFinder-Textformat
+=== NEU NACH B3         danach ein oder mehrere neue Bausteine im pathfinder-Textformat
 === NEU VOR B1          wie oben, vor dem Baustein
 === LÖSCHE B3
 === STATION S2          danach nur die Zeile „## Station: Titel | Untertitel“ (neuer Titel)
@@ -3276,8 +3276,8 @@ REGELN
 - Setze genau den Wunsch um und ändere sonst nichts.
 - In HTML-Experimenten und SVG-Animationen nur die nötigen Stellen per ÄNDERE ersetzen; Suchtext muss genau einmal vorkommen (Leerzeichen und Zeilenumbrüche exakt übernehmen). Physikalisch und fachlich korrekt bleiben.
 - Bilder stehen als Verweise wie „anhang:bild1“: Verweise unverändert lassen.
-- Bausteine im PathFinder-Textformat beginnen mit ### (z. B. „### Quiz“) – außer normalem Text, Kästen [Merke] … und Bildern ![…](…).
-${scope ? '' : `=== NEUE STATION NACH S2 danach eine komplette neue Station im PathFinder-Textformat („## Station: Titel | Untertitel“ und ihre Bausteine); „NACH S0“ = ganz vorne
+- Bausteine im pathfinder-Textformat beginnen mit ### (z. B. „### Quiz“) – außer normalem Text, Kästen [Merke] … und Bildern ![…](…).
+${scope ? '' : `=== NEUE STATION NACH S2 danach eine komplette neue Station im pathfinder-Textformat („## Station: Titel | Untertitel“ und ihre Bausteine); „NACH S0“ = ganz vorne
 === KOPFBILD            danach ein \`\`\`svg … \`\`\` (neues Kopfbild des Lernpfads), optional davor eine Zeile „Art: klein“ oder „Art: Hintergrund“
 `}- Keine Erklärungen außerhalb von HINWEIS. ${ext ? 'Gib alle Anweisungen zusammen in EINEM Codeblock aus (beginne mit vier Backticks, ende mit vier Backticks), damit die Lehrkraft nur einmal kopieren muss; davor höchstens ein Satz.' : 'Kein Codeblock um die ganze Antwort.'}
 ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich ÄNDERE mit möglichst kurzen, eindeutigen Suchtexten. Niemals den ganzen Code wiederholen.' : '\n' + T2.formatHelp(env)}`;
@@ -3601,7 +3601,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         [q('#kiAppFix'), q('#kiProj'), q('#kiMix'), q('#kiTypes'), Object.assign(document.createElement('p'), { className: 'ed-hint', id: 'kiWizNo2', textContent: 'Bei einem Lernpfad wählt die KI Erklärungen, Beispiele und Übungen passend zum Thema – hier gibt es nichts einzustellen. Weiter mit Schritt 3.' })]],
       ['Hinweise & Prompt', 'Was soll die KI noch wissen? Ergänze Hinweise und Material. Dann den Prompt erstellen – er wird kopiert – und in deiner KI (z. B. ByLKI oder Claude) einfügen und abschicken.' + (EX1 ? '' : ' Mit hinterlegtem API-Key geht es auch direkt.'),
         [lab('[data-k="extra"]'), q('#kiLook'), q('#kiMat'), up(q('[data-copy="prompt"]'), '.ki-btns'), q('#kiDirRow'), q('#kiLive')]],
-      ['Antwort einfügen', 'Füge hier die komplette Antwort der KI ein – oder lade ihre Datei. Fehler im Format zeigt PathFinder sofort an.',
+      ['Antwort einfügen', 'Füge hier die komplette Antwort der KI ein – oder lade ihre Datei. Fehler im Format zeigt pathfinder sofort an.',
         [q('#kiIn'), up(q('#kiFiles'), '.ki-btns'), q('#kiFileList'), q('#kiRes'), up(q('#kiOpen'), '.ki-btns')]],
     ];
     const art = lab('[data-k="art"]'); if (art && EX1) art.hidden = true; // nur „Digitale Prüfung“ möglich
@@ -3655,7 +3655,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   /**
    * „Lernpfad mit KI anpassen“: Bereich wählen (ganzer Lernpfad, eine Station, ein Baustein) und beschreiben, was sich ändern soll;
    * Hinweise und Aussehen; Prompt für eine Fremd-KI. Die KI schickt nur Änderungen (ERSETZE, NEU, LÖSCHE …) – wie der KI-Assistent mit API-Key.
-   * Vor dem Übernehmen sichert PathFinder die bisherige Fassung als Version.
+   * Vor dem Übernehmen sichert pathfinder die bisherige Fassung als Version.
    */
   async function openKIEdit() {
     if (doc.skin) { toast('Lernpfade im Originaldesign kann die KI nicht anpassen'); return; }
@@ -3750,7 +3750,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   }
   /**
    * „Fremden Lernpfad für probe importieren“: Datei (HTML, Text, Markdown, PDF …) wählen, Hinweise und Aussehen, Prompt für eine Fremd-KI,
-   * Antwort im PathFinder-Textformat einfügen → als neuer Lernpfad öffnen.
+   * Antwort im pathfinder-Textformat einfügen → als neuer Lernpfad öffnen.
    * pre (eingebettet, z. B. probe „Konvertieren“ einer HTML-Einheit): file oder src { name, text, extern }, art, fach, jg, extra,
    *   step (3 = gleich bei „Antwort einfügen“ fortsetzen), fixed (Datei steht fest: kein „Datei wählen“).
    * host.importStarted({ art, fach, jg, extra, name, prompt }) nach dem Erstellen des Prompts (probe merkt sich die offene Umwandlung an der Kachel),
@@ -3829,7 +3829,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         download(new Blob([p], { type: 'text/plain;charset=utf-8' }), 'Prompt-Umwandlung-' + (src.name || 'Datei').replace(/\.\w+$/, '').replace(/[^\wäöüÄÖÜß-]+/g, '-').slice(0, 40) + '.txt');
         toast('Prompt gespeichert – lade die Datei in deiner KI hoch und schick sie ab. Danach weiter mit „Antwort einfügen“.', 6000); return; }
       if (t.dataset.iorig && pre.file) { download(pre.file, pre.file.name || 'original.html'); return; }
-      if (t.dataset.ifix && parsed?.errors?.length) { const p = `Dein Lernpfad lässt sich noch nicht einlesen. Korrigiere GENAU diese Stellen im PathFinder-Textformat und gib den kompletten Lernpfad noch einmal in EINEM Codeblock aus (danach wieder „Nicht übernommen:“):\n${parsed.errors.map(x => `- Zeile ${x.n}: ${x.m}`).join('\n')}`;
+      if (t.dataset.ifix && parsed?.errors?.length) { const p = `Dein Lernpfad lässt sich noch nicht einlesen. Korrigiere GENAU diese Stellen im pathfinder-Textformat und gib den kompletten Lernpfad noch einmal in EINEM Codeblock aus (danach wieder „Nicht übernommen:“):\n${parsed.errors.map(x => `- Zeile ${x.n}: ${x.m}`).join('\n')}`;
         await kiDo(t, p, { wait: 'den Lernpfad korrigiert hat', hint: 'Füge ihn in <b>derselben</b> KI-Unterhaltung ein.', answer: $('#kiIn', el) }); return; }
       if (t.id === 'kiOpen' && parsed && !parsed.errors.length) {
         const d = parsed.doc; if (imp.art === 'challenge' && d.form === 'lernpfad') d.form = 'challenge';
@@ -3871,7 +3871,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
           <div class="ki-btns ki-wnav"><button type="button" class="ki-wlink" data-wgo="2">Antwort der KI schon da? Direkt zu Schritt 2 ›</button><span class="sp"></span><button type="button" class="lp-btn alt" data-wgo="2">Weiter: Antwort einfügen ›</button></div>
         </div>
         <div class="ki-wpage" data-wpage="2" hidden>
-          <p class="help ki-wintro">Füge hier die komplette Antwort der KI ein – oder lade ihre Datei befragung.txt. Fehler im Format zeigt PathFinder sofort an.</p>
+          <p class="help ki-wintro">Füge hier die komplette Antwort der KI ein – oder lade ihre Datei befragung.txt. Fehler im Format zeigt pathfinder sofort an.</p>
           <textarea id="kiIn" rows="10" spellcheck="false" placeholder="# Titel der Umfrage&#10;Art: Befragung&#10;&#10;## Station: …"></textarea>
           <div class="ki-btns"><label class="lp-btn alt" style="cursor:pointer">📎 Datei der KI laden<input type="file" id="kiFiles" multiple accept=".txt,.md,.svg,.png,.jpg,.jpeg,.webp,.zip" hidden></label></div>
           <div id="kiRes" class="ki-res"></div>
@@ -4587,7 +4587,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     if (pending) commit();
     closeDlg(false);
     const { el, bd } = dialog('ex-start'); bd.onclick = () => closeDlg(false); dlg = { el, bd, apply: () => { } };
-    const SRC = opts.lernpfadStorage || P; // eingebettet in probe: die Lernpfade aus PathFinder (gleiche Adresse)
+    const SRC = opts.lernpfadStorage || P; // eingebettet in probe: die Lernpfade aus pathfinder (gleiche Adresse)
     const list = () => { try { return (JSON.parse(LS.get(SRC + '.docs')) || []).filter(d => d.form !== 'pruefung').sort((a, b) => b.t - a.t); } catch (e) { return []; } };
     const load = id => { try { return JSON.parse(LS.get(SRC + '.doc.' + id)); } catch (e) { return null; } };
     let sel = null;
@@ -4597,7 +4597,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
           ${(opts.vorlagen || []).length ? `<button data-v="vor"><span class="ic">📋</span><span class="tx"><b>Aus einer Vorlage</b><span>${esc(opts.vorlagenText || 'Eine fertige Befragung übernehmen und anpassen.')}</span></span></button>` : ''}
           <button data-v="ki"><span class="ic">${KI_ICON}</span><span class="tx"><b>Mit KI erstellen</b><span>Zielgruppe, Anlass und Thema angeben – die KI schreibt den ganzen Fragebogen.</span></span></button>
           <button data-v="new"><span class="ic">＋</span><span class="tx"><b>Leere Befragung</b><span>Fragen selbst zusammenstellen: Skalen, Auswahl, Raster, offene Fragen.</span></span></button>
-          <button data-v="load"><span class="ic">⤒</span><span class="tx"><b>Fertige Befragung laden</b><span>Eine Befragung im PathFinder-Textformat einfügen oder als Datei öffnen – z. B. von einer anderen KI erstellt. <span class="ex-plink" data-v="prompt" role="link" tabindex="0">Prompt für externe KI anzeigen ›</span></span></span></button>
+          <button data-v="load"><span class="ic">⤒</span><span class="tx"><b>Fertige Befragung laden</b><span>Eine Befragung im pathfinder-Textformat einfügen oder als Datei öffnen – z. B. von einer anderen KI erstellt. <span class="ex-plink" data-v="prompt" role="link" tabindex="0">Prompt für externe KI anzeigen ›</span></span></span></button>
         </div></div>`; return; }
       if (view === 'vor') { el.innerHTML = `<header><button data-v="start">‹ Zurück</button><b>Aus einer Vorlage</b><button data-x="1">Abbrechen</button></header><div class="ed-form">
         <div class="ex-lplist">${opts.vorlagen.map((v, i) => `<div class="ex-lp"><button data-vor="${i}"><b>📋 ${esc(v.title)}</b><span>${esc(v.sub || '')}</span></button></div>`).join('')}</div></div>`; return; }
@@ -4605,14 +4605,14 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         <div class="ex-choices">
           <button data-v="ki"><span class="ic">${KI_ICON}</span><span class="tx"><b>Mit KI erstellen</b><span>Jahrgangsstufe, Fach und Lernbereich wählen – die KI schreibt ${CH ? 'die ganze Challenge' : 'den ganzen Lernpfad'}.</span></span></button>
           <button data-v="new"><span class="ic">＋</span><span class="tx"><b>${CH ? 'Leere Challenge' : 'Leerer Lernpfad'}</b><span>${CH ? 'Stufen und Aufgaben' : 'Stationen und Bausteine'} selbst zusammenstellen.</span></span></button>
-          <button data-v="load"><span class="ic">⤒</span><span class="tx"><b>${CH ? 'Fertige Challenge laden' : 'Fertigen Lernpfad laden'}</b><span>Einen kompatiblen Lernpfad oder einen von einer anderen KI erstellten Lernpfad laden – PathFinder-Datei, Text, HTML oder PDF. <span class="ex-plink" data-v="prompt" role="link" tabindex="0">Prompt für externe KI anzeigen ›</span></span></span></button>
+          <button data-v="load"><span class="ic">⤒</span><span class="tx"><b>${CH ? 'Fertige Challenge laden' : 'Fertigen Lernpfad laden'}</b><span>Einen kompatiblen Lernpfad oder einen von einer anderen KI erstellten Lernpfad laden – pathfinder-Datei, Text, HTML oder PDF. <span class="ex-plink" data-v="prompt" role="link" tabindex="0">Prompt für externe KI anzeigen ›</span></span></span></button>
         </div></div>`; return; }
       if (view === 'start') { el.innerHTML = `<header><b>📝 Neue Prüfung</b><button data-x="1">Abbrechen</button></header><div class="ed-form"><span class="help">Womit möchtest du beginnen? Danach kannst du alles bearbeiten, Aufgaben ergänzen und Punkte anpassen.</span>
         <div class="ex-choices">
           ${opts.examFromLernpfad === false ? '' : `<button data-v="lp"><span class="ic">📘</span><span class="tx"><b>Aus einem Lernpfad</b><span>Aufgaben eines Lernpfads übernehmen, mit dem deine Klasse gelernt hat – oder die KI neue Prüfungsaufgaben zu seinem Inhalt schreiben lassen.</span></span></button>`}
           <button data-v="ki"><span class="ic">${KI_ICON}</span><span class="tx"><b>Mit KI erstellen</b><span>Jahrgangsstufe, Fach und Lernbereich wählen – die KI schreibt die ganze Prüfung.</span></span></button>
           <button data-v="new"><span class="ic">＋</span><span class="tx"><b>Leere Prüfung</b><span>Aufgaben selbst zusammenstellen.</span></span></button>
-          <button data-v="load"><span class="ic">⤒</span><span class="tx"><b>Fertige Prüfung laden</b><span>Eine Prüfung im PathFinder-Textformat einfügen oder als Datei öffnen – z. B. von einer anderen KI erstellt. <span class="ex-plink" data-v="prompt" role="link" tabindex="0">Prompt für externe KI anzeigen ›</span></span></span></button>
+          <button data-v="load"><span class="ic">⤒</span><span class="tx"><b>Fertige Prüfung laden</b><span>Eine Prüfung im pathfinder-Textformat einfügen oder als Datei öffnen – z. B. von einer anderen KI erstellt. <span class="ex-plink" data-v="prompt" role="link" tabindex="0">Prompt für externe KI anzeigen ›</span></span></span></button>
         </div></div>`; return; }
       if (view === 'prompt') {
         el.innerHTML = `<header><button data-v="start">‹ Zurück</button><b>Prompt für externe KI</b><button data-x="1">Abbrechen</button></header><div class="ed-form">
@@ -4625,9 +4625,9 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       }
       if (view === 'load') {
         el.innerHTML = `<header><button data-v="start">‹ Zurück</button><b>${LPM ? 'Fertigen Lernpfad' : 'Fertige ' + W} laden</b><button data-x="1">Abbrechen</button></header><div class="ed-form">
-          <span class="help">Füge den Text ${LPM ? 'des Lernpfads' : 'der ' + W} ein (beginnt mit „# Titel“) oder wähle eine Datei.${LPM ? ' Ist es kein PathFinder-Lernpfad (z. B. eine HTML-Seite einer anderen Plattform oder ein PDF), hilft dir der Import mit KI weiter.' : ''} Noch ${LPM ? 'kein Lernpfad' : 'keine ' + W}? <span class="ex-plink" data-v="prompt" role="link" tabindex="0">Prompt für externe KI anzeigen ›</span></span>
+          <span class="help">Füge den Text ${LPM ? 'des Lernpfads' : 'der ' + W} ein (beginnt mit „# Titel“) oder wähle eine Datei.${LPM ? ' Ist es kein pathfinder-Lernpfad (z. B. eine HTML-Seite einer anderen Plattform oder ein PDF), hilft dir der Import mit KI weiter.' : ''} Noch ${LPM ? 'kein Lernpfad' : 'keine ' + W}? <span class="ex-plink" data-v="prompt" role="link" tabindex="0">Prompt für externe KI anzeigen ›</span></span>
           <textarea id="exIn" rows="10" spellcheck="false" placeholder="# Titel ${LPM ? 'des Lernpfads' : 'der ' + W}&#10;Art: ${W}&#10;&#10;## Station: ${SV ? 'Teil 1' : 'Teil A'} | …">${esc(pasted)}</textarea>
-          <div class="ki-btns"><label class="lp-btn alt" style="cursor:pointer">📎 Datei wählen<input type="file" id="exFiles" multiple accept="${SV ? '.txt,.md,.json' : '.txt,.md,.json,.html,.htm,.zip,.svg,.png,.gif,.jpg,.jpeg,.webp' + (LPM ? ',.pdf,.docx,.pptx,.odt' : '')}" hidden></label><span class="help" style="align-self:center">${SV ? 'befragung.txt einer KI oder eine gesicherte Befragung (.json)' : 'pruefung.txt einer KI (gern mit Bildern), eine gesicherte Prüfung (.probe.json) oder ein PathFinder-Export (.html, .zip)'}</span></div>
+          <div class="ki-btns"><label class="lp-btn alt" style="cursor:pointer">📎 Datei wählen<input type="file" id="exFiles" multiple accept="${SV ? '.txt,.md,.json' : '.txt,.md,.json,.html,.htm,.zip,.svg,.png,.gif,.jpg,.jpeg,.webp' + (LPM ? ',.pdf,.docx,.pptx,.odt' : '')}" hidden></label><span class="help" style="align-self:center">${SV ? 'befragung.txt einer KI oder eine gesicherte Befragung (.json)' : 'pruefung.txt einer KI (gern mit Bildern), eine gesicherte Prüfung (.probe.json) oder ein pathfinder-Export (.html, .zip)'}</span></div>
           <div id="exRes" class="ki-res"></div>
           <div class="ki-btns"><button class="lp-btn" id="exOpen" disabled>＋ Als ${LPM ? 'neuen' : 'neue'} ${W} öffnen</button></div></div>`;
         exCheck(); return;
@@ -4636,9 +4636,9 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       el.innerHTML = `<header><button data-v="start">‹ Zurück</button><b>Aus einem Lernpfad</b><button data-x="1">Abbrechen</button></header><div class="ed-form">
         <span class="help">Wähle den Lernpfad, mit dem deine Klasse gelernt hat. Er selbst bleibt unverändert.</span>
         <div class="ex-lplist">${L.length ? L.map(d => `<div class="ex-lp${sel === d.id ? ' on' : ''}"><button data-pick="${esc(d.id)}"><b>${d.form === 'challenge' ? '⚡' : '📘'} ${esc(d.title)}</b><span>zuletzt ${new Date(d.t).toLocaleDateString('de-DE')}</span></button>${sel === d.id ? `<div class="ex-lpact"><button class="lp-btn" data-take="${esc(d.id)}">Aufgaben übernehmen</button><button class="lp-btn alt" data-kib="${esc(d.id)}">${KI_ICON} Neue Aufgaben mit KI</button></div><span class="help"><b>Übernehmen:</b> Quiz, Lückentexte, Zuordnungen und Aufgaben werden Prüfungsaufgaben mit Punkten; Tipps, Sperren und Zertifikat fallen weg. <b>Neue Aufgaben mit KI:</b> Die KI schreibt eine neue Prüfung zu genau diesen Inhalten.</span>` : ''}</div>`).join('') : '<span class="help">In diesem Browser sind keine Lernpfade gespeichert.</span>'}</div>
-        <button class="lp-btn alt" data-file="1">⤒ Lernpfad-Datei wählen</button><span class="help">Eine aus PathFinder exportierte HTML-Datei oder ein SCORM-Paket (.zip). Ihre Aufgaben werden übernommen.</span></div>`;
+        <button class="lp-btn alt" data-file="1">⤒ Lernpfad-Datei wählen</button><span class="help">Eine aus pathfinder exportierte HTML-Datei oder ein SCORM-Paket (.zip). Ihre Aufgaben werden übernommen.</span></div>`;
     };
-    // „Fertige Prüfung laden“: eingefügter Text oder Datei im PathFinder-Textformat
+    // „Fertige Prüfung laden“: eingefügter Text oder Datei im pathfinder-Textformat
     let pasted = '', files = {}, parsed = null;
     const promptText = T => T.promptFor({ art: F, ask: true }, textEnv());
     const exCheck = async () => {
@@ -4647,7 +4647,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       const T = await loadText(); parsed = T.parseText(pasted, { ...textEnv(), attachments: {}, files });
       const { errors, warnings, stats } = parsed;
       res.innerHTML = errors.length
-        ? `<div class="bad">✗ ${errors.length} Fehler – bitte korrigieren oder die KI bitten, genau diese Stellen zu korrigieren:</div><ul>${errors.map(x => `<li>Zeile ${x.n}: ${esc(x.m)}</li>`).join('')}</ul>${LPM && !/^##\s*Station:/mi.test(pasted) ? '<div class="ki-btns"><button class="lp-btn" data-toimp="1">⤒ Kein PathFinder-Text? Mit KI umbauen lassen ›</button></div>' : ''}`
+        ? `<div class="bad">✗ ${errors.length} Fehler – bitte korrigieren oder die KI bitten, genau diese Stellen zu korrigieren:</div><ul>${errors.map(x => `<li>Zeile ${x.n}: ${esc(x.m)}</li>`).join('')}</ul>${LPM && !/^##\s*Station:/mi.test(pasted) ? '<div class="ki-btns"><button class="lp-btn" data-toimp="1">⤒ Kein pathfinder-Text? Mit KI umbauen lassen ›</button></div>' : ''}`
         : SV ? `<div class="good">✓ Erkannt: „${esc(plain(parsed.doc.title))}“ · ${stats.stations} Teil${stats.stations === 1 ? '' : 'e'} · ${svN(parsed.doc)} Frage${svN(parsed.doc) === 1 ? '' : 'n'}</div>`
         : `<div class="good">✓ Erkannt: „${esc(plain(parsed.doc.title))}“ · ${stats.stations} Station${stats.stations === 1 ? '' : 'en'} · ${stats.tasks} Aufgabe${stats.tasks === 1 ? '' : 'n'}${!LPM && parsed.doc.form !== 'pruefung' ? ' · wird zur Prüfung umgewandelt' : ''}</div>`
           + (warnings.length ? `<div class="warn">Hinweise:</div><ul>${warnings.map(x => `<li>Zeile ${x.n}: ${esc(x.m)}</li>`).join('')}</ul>` : '');
@@ -4664,10 +4664,10 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         d.id = uid(); delete d.exam; if (opts.ki?.kopf) d.kicker = esc(opts.ki.kopf); asSurvey(d);
         closeDlg(false); fitForm(d); if (!LPM && d.form !== F) convertNext = true; openDoc(d); toast(`„${esc(plain(d.title || 'ohne Titel'))}“ geladen – passe Titel, Aufgaben und Punkte für die neue Prüfung an.`, 5000); return;
       }
-      // Lernpfad: kein PathFinder-Format (fremde HTML-Seite, PDF, Word, Text ohne Stationen) → Import mit KI
+      // Lernpfad: kein pathfinder-Format (fremde HTML-Seite, PDF, Word, Text ohne Stationen) → Import mit KI
       const foreign = LPM && (await Promise.all(fs.map(async f => /\.(pdf|docx|pptx|odt)$/i.test(f.name) || (/\.html?$/i.test(f.name) && !/id="pf-doc/.test(await f.text())) || (/\.(txt|md)$/i.test(f.name) && !/^##\s*Station:/mi.test(await f.text()))))).indexOf(true);
-      if (foreign >= 0) { closeDlg(false); openKIImport({ file: fs[foreign], art: F }); toast('Das ist kein PathFinder-Lernpfad – eine KI kann ihn umbauen.', 4000); return; }
-      const whole = !SV && fs.find(f => /\.(html?|zip)$/i.test(f.name)); // PathFinder-Export: direkt öffnen
+      if (foreign >= 0) { closeDlg(false); openKIImport({ file: fs[foreign], art: F }); toast('Das ist kein pathfinder-Lernpfad – eine KI kann ihn umbauen.', 4000); return; }
+      const whole = !SV && fs.find(f => /\.(html?|zip)$/i.test(f.name)); // pathfinder-Export: direkt öffnen
       if (whole) { closeDlg(false); convertNext = !LPM; try { await openFile(whole); } finally { convertNext = false; } return; }
       const T = await loadText(), r = await T.readFiles(fs); Object.assign(files, r.att);
       if (r.text) { pasted = r.text; $('#exIn', el).value = r.text; }
@@ -4808,7 +4808,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       + (formOk('challenge') ? '<button data-new="challenge"><b>＋ Neue Challenge</b><span>leer beginnen</span></button>' : '')
       + (formOk('befragung') ? '<button data-new="befragung"><b>＋ Neue Befragung</b><span>Umfrage, Fragebogen, Gesprächsbogen – für probe</span></button>' : '')
       + (formOk('pruefung') ? '<button data-exstart="1"><b>＋ Neue digitale Prüfung</b><span>leer, aus einem Lernpfad oder mit KI – für probe</span></button>' : '')
-      + '<div class="grp">Datei</div><button data-imp="1"><b>⤒ Datei öffnen</b><span>HTML-Lernpfad, SCORM-Paket (.zip) oder Prüfungsdatei (.json) aus PathFinder · fremde Lernpfad-Seiten behalten ihr Design</span></button>';
+      + '<div class="grp">Datei</div><button data-imp="1"><b>⤒ Datei öffnen</b><span>HTML-Lernpfad, SCORM-Paket (.zip) oder Prüfungsdatei (.json) aus pathfinder · fremde Lernpfad-Seiten behalten ihr Design</span></button>';
     const more = ex.filter(e => !(e.pin && e.id));
     if (more.length) h += `<div class="grp">${esc(opts.examplesTitle || 'Beispiele')}</div>` + more.map(e => `<button data-ex="${esc(e.file)}"><b>${esc(e.title)}</b><span>${esc(e.note || '')}</span></button>`).join('');
     $('#openList', pop).innerHTML = h; placePop(anchor);
@@ -4835,18 +4835,18 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     };
   }
   /** Vorhandene HTML-Lernpfad-Seite übernehmen: Inhalte werden Bausteine, das Design bleibt */
-  /** Datei öffnen: HTML-Lernpfad (eigener Export oder fremde Seite) oder SCORM-Paket (ZIP) aus PathFinder */
+  /** Datei öffnen: HTML-Lernpfad (eigener Export oder fremde Seite) oder SCORM-Paket (ZIP) aus pathfinder */
   async function openFile(f) {
     if (/\.zip$/i.test(f.name) || f.type.includes('zip')) {
       try {
         const T = await loadText(), files = await T.unzip(await f.arrayBuffer());
         const page = files.find(x => /(^|\/)index\.html?$/i.test(x.name)) || files.find(x => /\.html?$/i.test(x.name));
-        if (!page) { toast('Im ZIP ist keine HTML-Seite – ist das ein SCORM-Paket aus PathFinder?', 4000); return; }
+        if (!page) { toast('Im ZIP ist keine HTML-Seite – ist das ein SCORM-Paket aus pathfinder?', 4000); return; }
         return importPage(new TextDecoder().decode(page.data));
       } catch (e) { toast('ZIP ließ sich nicht öffnen: ' + esc(e.message), 4000); return; }
     }
     if (/\.json$/i.test(f.name) || f.type.includes('json')) { // Prüfungsdatei oder gespeichertes Dokument
-      try { const d = JSON.parse(await f.text()); if (!Array.isArray(d?.stations)) throw new Error('kein PathFinder-Dokument'); openDoc(d); toast(`„${esc(plain(d.title || 'ohne Titel'))}“ geöffnet`); return doc; }
+      try { const d = JSON.parse(await f.text()); if (!Array.isArray(d?.stations)) throw new Error('kein pathfinder-Dokument'); openDoc(d); toast(`„${esc(plain(d.title || 'ohne Titel'))}“ geöffnet`); return doc; }
       catch (e) { toast('Datei ließ sich nicht öffnen: ' + esc(e.message), 4000); return null; }
     }
     return importPage(await f.text());
@@ -4883,7 +4883,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     tag.title = opts.readOnlyTitle || 'Schreibgeschützt: Du kannst alles ansehen und in der Vorschau ausprobieren, aber nichts ändern.';
     const sp = $('.ed-bar .sp'); if (sp) sp.after(tag); else $('.ed-bar')?.appendChild(tag);
     if (opts.roExport && !EXAMF()) { // z. B. probe „Vorlage ansehen“: Lernpfad/Challenge herunterladen (HTML, SCORM, Projektdatei) – Prüfungen nie (enthielte die Lösungen)
-      const dl = document.createElement('button'); dl.className = 'ed-btn ed-lbl'; dl.id = 'bRoDl'; dl.textContent = '⇩ Herunterladen'; dl.title = 'Als HTML-Datei, SCORM-Lernpaket oder PathFinder-Projekt herunterladen';
+      const dl = document.createElement('button'); dl.className = 'ed-btn ed-lbl'; dl.id = 'bRoDl'; dl.textContent = '⇩ Herunterladen'; dl.title = 'Als HTML-Datei, SCORM-Lernpaket oder pathfinder-Projekt herunterladen';
       dl.onclick = () => openExport(); tag.after(dl); }
     const eb = $('#modeSeg [data-mode="edit"]'); if (eb) { eb.textContent = EXAMF() ? 'Mit Lösungen' : 'Ansicht'; eb.title = 'Alles ansehen – bei Prüfungen mit Lösungen, Punkten und Erwartungen'; }
     const fix = () => { if (!E()) return; $$('[contenteditable="true"]', lp).forEach(x => x.setAttribute('contenteditable', 'false')); $$('input, select, textarea', lp).forEach(x => { x.disabled = true; }); };
@@ -5082,7 +5082,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       <div class="ed-msep" role="separator"></div>
       ${mi('reset', ICO.reset, 'Vorschau-Fortschritt zurücksetzen', 'Haken, Quiz, Sperren wieder leer')}
       ${host.done ? '' : mi('del', ICO.del, 'Diesen Lernpfad löschen …', 'nur in diesem Browser', 'danger')}</div>
-      <div class="ed-ver">PathFinder-Version ${PF_BUILD}</div>`;
+      <div class="ed-ver">pathfinder-Version ${PF_BUILD}</div>`;
     document.body.appendChild(pop); placePop(e.currentTarget);
     pop.onclick = ev => {
       const m = ev.target.closest('[data-m]')?.dataset.m; if (!m) return; closePop();
@@ -5180,7 +5180,7 @@ ${SC}`;
     let logo = ''; if (opts.logo) { try { logo = opts.logo.startsWith('data:') ? opts.logo : await fetchData(new URL(opts.logo, location.href).href, /\.svg(\?|$)/i.test(opts.logo) ? 'image/svg+xml' : 'image/png'); } catch (e) { } }
     return `<!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${esc(d.title || 'Lernpfad')}</title><meta name="generator" content="PathFinder">
+<title>${esc(d.title || 'Lernpfad')}</title><meta name="generator" content="pathfinder">
 <style>${css}</style></head>
 <body class="pf-player"><div class="app"><section class="lpwrap"><div class="lp-scroll" id="scroll"><div class="lp" id="lp"></div></div></section></div>
 <script type="application/json" id="pf-doc">${json}${SC}${texSrc ? `
@@ -5228,12 +5228,12 @@ ${SC}
         ${st.fmt === 'app' ? `<span class="help">Lernpfad für <b>${esc(bundled.name)}-Projekte</b>: In ${esc(bundled.name)} unter „Lernpfad einbetten“ öffnen – die Aufgaben prüft dann ${esc(bundled.name)} selbst. Im normalen Browser stellt sich die Datei automatisch auf Selbstkontrolle um.</span>${host.adopt ? `<button class="lp-btn" data-adopt="1">⤵ In dieses ${esc(bundled.name)}-Projekt übernehmen</button>` : ''}${host.exportProject ? `<button class="lp-btn" data-xproj="1">⇩ Als ${esc(bundled.name)}-Projekt exportieren</button><span class="help">${esc(host.exportProjectHelp || `Projektdatei mit diesem Lernpfad und allem, was gerade im ${bundled.name}-Projekt steht (z. B. Startcode).`)}</span>` : ''}` : ''}
         ${st.fmt === 'app' ? '' : `<span class="help">`}${st.fmt === 'app' ? '' : st.fmt === 'html' ? 'Eine einzige Datei mit Schriften und Bildern – läuft offline. In Moodle/ByCS als <b>Datei</b> hochladen. Der Fortschritt bleibt im Browser des Schülers.' : 'ZIP-Datei für die Aktivität <b>„Lernpaket“</b> in Moodle/ByCS. Moodle speichert den Fortschritt (auch beim Gerätewechsel) und trägt Punkte, Bestanden, Zeit und die Ergebnisse der einzelnen Aufgaben ein.'}${st.fmt === 'app' ? '' : '</span>'}
         ${st.fmt === 'scorm' ? `<label>Bestanden ab (% der Aufgaben${doc.form === 'challenge' ? ' bzw. XP' : ''})<input type="number" min="0" max="100" id="exPass" value="${st.pass}"></label>` : ''}
-        ${doc.skin ? '<span class="help">Originaldesign: Die Datei ist die ursprüngliche Seite mit deinen Änderungen. Sie lässt sich später wieder in PathFinder öffnen und bearbeiten.</span><input type="checkbox" id="exCert" hidden>' : `<label class="chk"><input type="checkbox" id="exCert"${st.cert ? ' checked' : ''}>Zertifikat am Ende anbieten</label>`}
+        ${doc.skin ? '<span class="help">Originaldesign: Die Datei ist die ursprüngliche Seite mit deinen Änderungen. Sie lässt sich später wieder in pathfinder öffnen und bearbeiten.</span><input type="checkbox" id="exCert" hidden>' : `<label class="chk"><input type="checkbox" id="exCert"${st.cert ? ' checked' : ''}>Zertifikat am Ende anbieten</label>`}
         ${appBlocks.length && st.fmt !== 'app' ? `<div class="ed-hint" style="font-size:13px">${appBlocks.length} App-Baustein${appBlocks.length > 1 ? 'e werden' : ' wird'} für den Export umgewandelt: Aufgaben werden zur <b>Selbstkontrolle</b> (Schüler tippen das Ergebnis ein, das vorher berechnet wird), Tabellen werden als Tabelle gezeigt.</div>` : ''}
         ${pappBlocks.length && st.fmt !== 'app' ? `<div class="ed-hint" style="font-size:13px">${pappBlocks.length} Aufgabe${pappBlocks.length > 1 ? 'n laufen' : ' läuft'} mit einer probe-App – die gibt es nur in probe. In der Datei steht nur die Aufgabenstellung, ohne App.</div>` : ''}
-        ${st.fmt === 'html' && !doc.skin ? '<span class="help">Die HTML-Datei lässt sich in PathFinder auch wieder öffnen und weiterbearbeiten (Dokumente → Öffnen).</span>' : ''}
+        ${st.fmt === 'html' && !doc.skin ? '<span class="help">Die HTML-Datei lässt sich in pathfinder auch wieder öffnen und weiterbearbeiten (Dokumente → Öffnen).</span>' : ''}
         <span class="help">Alles entsteht hier im Browser; nichts wird hochgeladen.</span>
-        <div style="margin-top:6px"><b>Nur die Projektdatei</b> <span class="help">– zum Öffnen in PathFinder, ohne Schriften und Player</span><br><button class="lp-btn alt" data-pjson="1">{ } PathFinder-Projekt (.json)</button></div></div>`;
+        <div style="margin-top:6px"><b>Nur die Projektdatei</b> <span class="help">– zum Öffnen in pathfinder, ohne Schriften und Player</span><br><button class="lp-btn alt" data-pjson="1">{ } pathfinder-Projekt (.json)</button></div></div>`;
     };
     draw();
     el.addEventListener('click', async e => {

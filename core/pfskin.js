@@ -1,12 +1,12 @@
-/* PathFinder · Originaldesign
+/* pathfinder · Originaldesign
  *
  * Bestehende HTML-Lernpfade (z. B. die Lernpfade zu JPad) behalten ihr Aussehen: Farben, Schriften,
  * Bilder, Animationen und eigene Skripte der Seite bleiben, wie sie sind. Die Inhalte werden zu
- * PathFinder-Bausteinen (Text, Infokasten, Aufgabe, Quiz, Code, Bild) und lassen sich bearbeiten.
+ * pathfinder-Bausteinen (Text, Infokasten, Aufgabe, Quiz, Code, Bild) und lassen sich bearbeiten.
  * Was in keinen Baustein passt (z. B. ein interaktives Labor), bleibt ein HTML-Baustein.
  *
  * Erwartet wird der Aufbau  <section class="station"> … <div class="station-head"> … <h2> …</section>.
- * Quelltexte und Quizfragen liest PathFinder aus  const SRC = {…}  und  const QUIZ = {…}  im Skript der
+ * Quelltexte und Quizfragen liest pathfinder aus  const SRC = {…}  und  const QUIZ = {…}  im Skript der
  * Seite und schreibt sie beim Export dorthin zurück.
  *
  * doc.skin = { head, htmlAttrs, bodyAttrs, before, after, src, quiz, head0, done }
@@ -42,7 +42,7 @@ const KIND_CLS = { merke: 'rule', regel: 'rule', begriff: 'rule', achtung: 'warn
 export const noteCls = b => ['note', KIND_CLS[b.kind] || '', b.extra || ''].filter(Boolean).join(' ');
 
 /**
- * HTML-Seite → PathFinder-Dokument mit Originaldesign (oder null, wenn die Seite keine Stationen hat).
+ * HTML-Seite → pathfinder-Dokument mit Originaldesign (oder null, wenn die Seite keine Stationen hat).
  * opts: { uid, appName, inline(url) → Promise<dataURL|null> } – inline bettet relative Bilder ein.
  */
 export async function importHtml(html, { uid, appName = '', inline } = {}) {
@@ -191,7 +191,7 @@ export const doneRow = (doc, n) => fillHolders(doc.skin.done, { nr: String(n) })
 const tipsHtml = b => (b.tips || []).map((t, i) => `<details class="reveal" data-pftip="${i}"><summary>Tipp${b.tips.length > 1 ? ' ' + (i + 1) : ''}<span class="pf-tipwait"></span></summary><div class="answer">${t}</div></details>`).join('') + (b.solution ? `<details class="reveal"><summary>Lösung anzeigen</summary><div class="answer">${b.solution}</div></details>` : '');
 export const keyOf = b => b.skinKey || 'pf_' + b.id;
 
-/* Tipps nacheinander, frühestens 2 Minuten nach dem vorigen (wie im PathFinder Play; Zeiten nur für diesen Seitenaufruf) */
+/* Tipps nacheinander, frühestens 2 Minuten nach dem vorigen (wie im pathfinder Play; Zeiten nur für diesen Seitenaufruf) */
 const TIP_GATE = `\n<style>.pf-tipwait:not(:empty){margin-left:10px;font-size:.85em;opacity:.75}details[data-lock]>summary{cursor:not-allowed}</style>
 <script>(function(){var G=120000,T={};function grp(d){return d.parentElement?Array.prototype.filter.call(d.parentElement.children,function(x){return x.hasAttribute('data-pftip')}):[d]}
 function upd(){var n=Date.now();document.querySelectorAll('details[data-pftip]').forEach(function(d){var g=grp(d),j=g.indexOf(d),p=j>0?g[j-1]:null,t='',l='';
@@ -246,7 +246,7 @@ export function pageHtml(doc, { json = '' } = {}) {
 /* ---------- CSS der Seite auf den Editor begrenzen ---------- */
 function splitSel(s) { const out = []; let d = 0, cur = ''; for (const c of s) { if (c === '(' || c === '[') d++; if (c === ')' || c === ']') d--; if (c === ',' && !d) { out.push(cur); cur = ''; } else cur += c; } out.push(cur); return out.map(x => x.trim()).filter(Boolean); }
 function scopeSel(sel, scope) {
-  // .blk heißt auch die Hülle der PathFinder-Bausteine (mit data-id) – die Regeln der Vorlage sollen sie nicht treffen
+  // .blk heißt auch die Hülle der pathfinder-Bausteine (mit data-id) – die Regeln der Vorlage sollen sie nicht treffen
   return splitSel(sel).map(p => p.replace(/\.blk(?![\w-])/g, '.blk:not([data-id])')).map(p => {
     const m = /^(:root|html|body)(?![\w-])\s*/.exec(p);
     if (m) { const rest = p.slice(m[0].length); return !rest ? scope : /^[.:[#]/.test(rest) && !/\s/.test(m[0]) ? scope + rest : scope + ' ' + rest.replace(/^(body)(?![\w-])\s*/, ''); }

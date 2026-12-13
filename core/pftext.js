@@ -1,5 +1,5 @@
-/* PathFinder-Text: ein einfaches, lesbares Textformat für Lernpfade.
- * Damit kann eine KI (oder ein Mensch) einen Lernpfad schreiben, ohne PathFinder intern zu kennen.
+/* pathfinder-Text: ein einfaches, lesbares Textformat für Lernpfade.
+ * Damit kann eine KI (oder ein Mensch) einen Lernpfad schreiben, ohne pathfinder intern zu kennen.
  *   parseText(text, env)  → { doc, errors, warnings, stats }
  *   docToText(doc, env)   → Text
  *   promptFor(info, env)  → fertige Anleitung für eine KI
@@ -850,7 +850,7 @@ export const EXAM_STYLES = [
   ['short', 'Rechnen / kurze Antwort', 'Ergebnis wird automatisch bewertet', '„### Aufgabe“ mit „Antwort:“ (Zahl ohne Einheit oder ein Wort; mehrere richtige mit | trennen) – die erwartete Einheit steht im Auftrag'],
   ['mark', 'Im Text markieren', 'Wörter antippen, z. B. alle Verben im simple past', '„### Markieren: Arbeitsauftrag“ mit einem kurzen Text; die richtigen Wörter stehen in {{…}} (3–6 Zielwörter; im Text auch ähnliche Wörter, die NICHT markiert werden dürfen)'],
   ['sort', 'In Gruppen sortieren', 'Begriffe in Spalten ziehen', '„### Sortieren“ mit 2–4 Gruppen und je 2–5 eindeutig zuzuordnenden Begriffen (je Zeile „Gruppe: Begriff, Begriff“)'],
-  ['puzzle', 'Satzpuzzle', 'Wörter in die richtige Reihenfolge bringen', '„### Satzpuzzle“ – ein Satz in einer Zeile, Teile mit „ / “ getrennt (feste Wendungen wie „to London“ als ein Teil); jede weitere korrekte Wortstellung als Zeile „Auch richtig: …“ mit denselben Teilen; das erste Wort klein schreiben (außer Namen und „I“), ohne Satzzeichen am Ende – PathFinder schreibt den Satzanfang selbst groß'],
+  ['puzzle', 'Satzpuzzle', 'Wörter in die richtige Reihenfolge bringen', '„### Satzpuzzle“ – ein Satz in einer Zeile, Teile mit „ / “ getrennt (feste Wendungen wie „to London“ als ein Teil); jede weitere korrekte Wortstellung als Zeile „Auch richtig: …“ mit denselben Teilen; das erste Wort klein schreiben (außer Namen und „I“), ohne Satzzeichen am Ende – pathfinder schreibt den Satzanfang selbst groß'],
   ['textorder', 'Textpuzzle (Reihenfolge)', 'Abschnitte oder Dialogzeilen ordnen', '„### Reihenfolge“ – 4–6 Abschnitte, Sätze oder Dialogzeilen, je Zeile einer, in der richtigen Reihenfolge; die Reihenfolge muss eindeutig sein (Signalwörter, Handlungsablauf)'],
   ['experiment', 'Experiment (Erkenntnisgewinnung)', 'Messreihe planen, messen und auswerten – Naturwissenschaften', '„### Widget: Experiment“ – die Schüler planen und messen selbst: „Frage:“, „Untersuche: <Symbol der untersuchten Größe>“, zwei bis drei „Größe:“-Zeilen mit je 3 Werten OHNE „| fest“ (die faire Messreihe zu planen ist Teil der Leistung), „Ergebnis:“ mit physikalisch richtiger Rechenvorschrift, „Auswertung:“ als Lückentext (Je-desto-Satz, Proportionalität) mit zwei Ablenkern unter „Extra:“; keine „Hypothese:“- und „Schlussfolgerung:“-Zeilen – die Hypothese mit Begründung davor als „### Freitext“, eine Vorhersage danach als „### Aufgabe“ mit „Antwort:“; Punkte: 2 für die Messreihe plus 1 je Auswertungslücke',
     // Lernpfad/Challenge: das Experiment führt selbst durch Hypothese (mit Vergleich nach dem Messen) und Schlussfolgerung – keinen eigenen Freitext
@@ -898,7 +898,7 @@ export function formatHelp(env, art) {
   const svHelp = !art || art === 'befragung';
   // Formate der Erweiterungen nur, wenn sie hier gebraucht werden (z. B. Programmier-Aufgaben nur für JPad, App-Aufgaben nur mit einer App)
   const extra = (env.plugins || []).flatMap(p => Object.values(p.text || {}).filter(t => !t.helpIf || t.helpIf(env)).map(t => t.help).filter(Boolean));
-  return `FORMAT (PathFinder-Text):
+  return `FORMAT (pathfinder-Text):
 # Titel des Lernpfads
 Untertitel: kurze Unterzeile
 Kopfzeile: Fach · 7. Klasse    (optional: kleine Zeile über dem Titel)
@@ -1004,7 +1004,7 @@ irregular verbs: go, see, buy
 
 ### Satzpuzzle: Bring die Wörter in die richtige Reihenfolge.
 I / have / never / been / to London
-Auch richtig: never / have / I / been / to London   (optional: weitere korrekte Reihenfolgen mit denselben Teilen; Satzanfang klein, ohne Schlusspunkt – PathFinder schreibt ihn groß)
+Auch richtig: never / have / I / been / to London   (optional: weitere korrekte Reihenfolgen mit denselben Teilen; Satzanfang klein, ohne Schlusspunkt – pathfinder schreibt ihn groß)
 
 ### Reihenfolge: Bring die Geschichte in die richtige Reihenfolge.
 - Tom woke up early.
@@ -1098,7 +1098,7 @@ XP: 30
 
 ` : ''}### Widget: HTML | Titel    (nicht in Prüfungen; eigene kleine Web-App, läuft geschützt in einem Rahmen und passt ihre Höhe selbst an)
 Erledigt: ja            (optional: zählt als Aufgabe – das HTML ruft pfDone() auf, wenn die Schüler fertig sind)
-                        (Eingaben in Feldern – input, textarea, select – merkt PathFinder selbst und trägt sie beim Neuladen wieder ein,
+                        (Eingaben in Feldern – input, textarea, select – merkt pathfinder selbst und trägt sie beim Neuladen wieder ein,
                          danach kommen „input“/„change“; eigenen Zustand speichert pfSave(objekt), zurück kommt er mit dem Ereignis „pfstate“ als event.detail)
 \`\`\`html
 <button onclick="pfDone()">Fertig</button>
@@ -1142,7 +1142,7 @@ export function promptFor(info, env) {
   const ch = info.art === 'challenge', ex = info.art === 'pruefung', mix = info.mix || [40, 40, 20];
   const sv = info.art === 'befragung';
   const appR = !sv ? (info.appRules || (!ex ? env.appRules : '') || '') : ''; // Prüfung: nur die gewählte App (Regeln für Prüfungen, siehe appExamRules) // Lernpfad/Challenge zu einer App (probe): Regeln und Ereignisse der App
-  const app = env.appName && env.appName !== 'PathFinder' ? ` (App: ${env.appName})` : '';
+  const app = env.appName && env.appName.toLowerCase() !== 'pathfinder' ? ` (App: ${env.appName})` : '';
   // App per Baustein (im KI-Dialog gewählte Apps, Zeile „App: <Kennung>“) oder App-Lernpfad (App dauerhaft neben dem Lernpfad, env.appRules)
   const appBlock = !!info.appRules && !ex && !info.appFix;
   // Prüfung mit App-Aufgaben: Anteil der Punkte (KI-Dialog) – App-Aufgaben sind dann Pflicht
@@ -1158,12 +1158,12 @@ export function promptFor(info, env) {
     : `- APP-AUFGABEN SIND PFLICHT: Fast jede ${wo} enthält mindestens eine „### App-Aufgabe“, in der die Schüler in der App neben dem Lernpfad etwas tun${wo === 'Stufe' ? '; die Challenge lebt von der App. Fragen ohne App nur ergänzend' : ''}. Eine ${wo} ganz ohne App-Aufgabe ist die Ausnahme und bekommt „App: ausblenden“ (siehe unten).
 `;
   const intro = sv
-    ? `Du erstellst eine BEFRAGUNG (Umfrage, Fragebogen oder Selbstreflexion) für die Plattform PathFinder${app}. Die Teilnehmenden füllen sie am iPad aus; es gibt kein richtig oder falsch und keine Punkte. Ausgewertet wird nach Abschluss als Statistik je Frage.`
+    ? `Du erstellst eine BEFRAGUNG (Umfrage, Fragebogen oder Selbstreflexion) für die Plattform pathfinder${app}. Die Teilnehmenden füllen sie am iPad aus; es gibt kein richtig oder falsch und keine Punkte. Ausgewertet wird nach Abschluss als Statistik je Frage.`
     : ex
-    ? `Du erstellst eine DIGITALE PRÜFUNG (Leistungsnachweis) für die Plattform PathFinder${app}. Die Schüler bearbeiten sie am iPad ohne Rückmeldung; bewertet wird erst nach der Abgabe – geschlossene Aufgaben automatisch, Freitexte von der Lehrkraft.`
+    ? `Du erstellst eine DIGITALE PRÜFUNG (Leistungsnachweis) für die Plattform pathfinder${app}. Die Schüler bearbeiten sie am iPad ohne Rückmeldung; bewertet wird erst nach der Abgabe – geschlossene Aufgaben automatisch, Freitexte von der Lehrkraft.`
     : ch
-    ? `Du erstellst eine CHALLENGE (Übungsaufgaben) für die Plattform PathFinder${app}. Eine Challenge bringt nichts Neues bei: Sie greift auf das Vorwissen der Schüler zurück und lässt sie es an abwechslungsreichen Aufgaben anwenden, üben und vertiefen.`
-    : `Du erstellst einen interaktiven LERNPFAD FÜR NEUES WISSEN für die Plattform PathFinder${app}. Der Lernpfad führt die Schüler Schritt für Schritt an ein neues Thema heran und festigt das Gelernte direkt mit Quiz, Aufgaben, Lückentexten und Zuordnungen.`;
+    ? `Du erstellst eine CHALLENGE (Übungsaufgaben) für die Plattform pathfinder${app}. Eine Challenge bringt nichts Neues bei: Sie greift auf das Vorwissen der Schüler zurück und lässt sie es an abwechslungsreichen Aufgaben anwenden, üben und vertiefen.`
+    : `Du erstellst einen interaktiven LERNPFAD FÜR NEUES WISSEN für die Plattform pathfinder${app}. Der Lernpfad führt die Schüler Schritt für Schritt an ein neues Thema heran und festigt das Gelernte direkt mit Quiz, Aufgaben, Lückentexten und Zuordnungen.`;
   const artRules = sv
     ? `- Schreibe im Kopf die Zeile „Art: Befragung“.
 - Verwende NUR die Befragungs-Bausteine Skala, Auswahl, Mehrfachauswahl, Ja/Nein, Raster, Offene Frage und Datum – KEINE Aufgaben, Quiz, Lückentexte, Punkte, Tipps oder Lösungen.
@@ -1249,7 +1249,7 @@ UMFANG: ${f('umfang', 'etwa 4 Stationen, ca. 45 Minuten')}
 REGELN
 ${info.extra?.trim() ? `- VORRANG DER LEHRKRAFT: Die „WEITEREN WÜNSCHE DER LEHRKRAFT“ gehen allen anderen Regeln und Angaben vor – auch dem Umfang, der Stationszahl und den Aufgabenstilen. Nennt die Lehrkraft für eine Station eine Anzahl, Aufgabenart, Reihenfolge oder Führung, halte sie genau ein: keine zusätzlichen Aufgaben (auch keine Quiz, Lückentexte oder Zuordnungen „zum Verständnis“) und keine zusätzlichen Stationen außer den gewünschten. Prüfe vor der Ausgabe jede Station Punkt für Punkt gegen die Wünsche.
 ` : ''}- WICHTIG – alles in EINEN kopierbaren Textblock: Der komplette Lernpfad samt Anhang mit allen Grafiken steht in einem einzigen Codeblock, damit die Lehrkraft nur einmal kopieren und einfügen muss. Beginne den Block mit vier Backticks und „text“ (\`\`\`\`text) und beende ihn mit vier Backticks (\`\`\`\`), damit Code-Beispiele darin den Block nicht vorzeitig schließen. Kein Text davor oder danach, nichts auf mehrere Blöcke oder Nachrichten verteilen.
-- Halte dich exakt an das unten beschriebene PathFinder-Textformat, damit der Lernpfad ohne Nacharbeit eingelesen werden kann.
+- Halte dich exakt an das unten beschriebene pathfinder-Textformat, damit der Lernpfad ohne Nacharbeit eingelesen werden kann.
 ${mintF ? `- Formelzeichen und Rechnungen immer echt setzen: Indizes und Hochzahlen mit _ und ^ (mehrere Zeichen IMMER in { }: v_{Anfang}, E_{kin}, m/s^2, 10^{-3}); Brüche, Wurzeln und Rechenterme als LaTeX in $…$ (z. B. $v = \\frac{\\Delta s}{\\Delta t}$, $F = m \\cdot a$). Nie „v_Anfang“ ohne Klammern, nie „m/s2“ oder „x2“ statt einer Hochzahl, nie „a/b“ für einen Bruch in einer Formel. Prüfe vor der Ausgabe jede Formel und jedes Formelzeichen daraufhin – auch in Quiz-Antworten, Tipps und Lösungen.
 ` : ''}- Wenn du Dateien zum Herunterladen erzeugen kannst, liefere denselben Inhalt zusätzlich als eine Textdatei „${sv ? 'befragung' : ex ? 'pruefung' : ch ? 'challenge' : 'lernpfad'}.txt“.
 - Sprache: Deutsch, Schüler werden mit „du“ angesprochen, kurze Sätze.${/englisch|französisch|franzoesisch|spanisch|italienisch|russisch|latein|griechisch/i.test(info.fach || '') ? ` Ausnahme Fremdsprache (${info.fach.trim()}): Texte, Beispiele, Sätze und Wörter der Aufgaben stehen in der Zielsprache (Latein/Griechisch: Originalsprache mit deutscher Übersetzung, wo nötig); Arbeitsanweisungen auf Deutsch, ab der Mittelstufe gern in der Zielsprache.` : ''}
@@ -1276,16 +1276,16 @@ export const LOOK_THEMES = [['notiz', 'Notizbuch – Punktpapier, Klebezettel, S
 export function lookRules(look = {}, env = {}, art = 'lernpfad') {
   const pal = (env.palettes || []).map(p => p.n), app = look.theme === 'app' && look.app ? look.app : null, th = look.theme === 'app' && !app ? '' : look.theme || '', fo = look.font || '';
   const was = art === 'pruefung' ? 'die Prüfung' : art === 'challenge' ? 'die Challenge' : 'der Lernpfad';
-  const thLine = app ? `Design der App „${app.name || 'App'}“ (Farben, Formen${app.font ? ', Schrift' : ''}) – stellt PathFinder selbst ein, damit Lernpfad und App einheitlich aussehen; schreibe KEINE Zeilen „Farbe:“, ${app.font ? '„Schrift:“, ' : ''}„Stationen:“, „Bausteine:“, „Knöpfe:“.${app.farben ? ` Halte Kopfbild, Bilder und Deko in den Farben der App: ${app.farben}.` : ''}`
-    : th === 'grid' ? 'Design „Hack“ (dunkel, Pixel-Stil) – stellt PathFinder selbst ein; schreibe keine Zeile „Farbe:“. Passe Bilder an: dunkler Hintergrund, Neon- und Pixel-Optik.'
-    : th === 'lumi' ? 'Design „Lumi“ (hell, freundlich, Eule) – stellt PathFinder selbst ein; schreibe keine Zeile „Farbe:“. Bilder hell und freundlich.'
-    : th === 'notiz' ? 'Design „Notizbuch“ (Punktpapier, dicke dunkle Ränder mit harten Schatten, bunte Klebezettel, leicht gekippt; hell und dunkel) – stellt PathFinder selbst ein; schreibe keine Zeile „Farbe:“. Bilder (SVG) im Comic-Stil: kräftige dunkle Konturen (3 px), flächige bunte Farben (Gelb #ffd43b, Pink #ff8fab, Cyan #4cc9f0, Mint #06d6a0, Rot #ff6b6b, Lila #9b5de5), gern mit kleinen Animationen; auf eigener weißer Fläche, damit sie auch im dunklen Modus gut aussehen. Keine Emojis als Symbole in Überschriften.'
-    : th === 'zeitung' ? 'Design „Zeitung“ (Zeitungspapier, Serifenschrift, Spalten; hell und dunkel) – stellt PathFinder selbst ein; schreibe keine Zeile „Farbe:“. Schreibe Stationstitel wie Schlagzeilen und Untertitel wie Ressorts (z. B. „Politik“, „Hintergrund“). Bilder (SVG) wie Zeitungsgrafiken: ruhig, wenige Farben (Schwarz, Grautöne, ein dunkles Rot #9b1c1c), auf eigener heller Fläche.'
-    : th === 'chat' ? 'Design „Chat“ (Messenger-Optik mit Sprechblasen; hell und dunkel) – stellt PathFinder selbst ein; schreibe keine Zeile „Farbe:“. Schreibe Texte kurz und in mehreren kleinen Absätzen (je Absatz eine Sprechblase), gern im Ton einer Nachricht; Untertitel der Stationen wie eine Statuszeile. Keine echten Marken oder App-Namen. Bilder (SVG) flach und freundlich, auf eigener heller Fläche.'
-    : th === 'forscher' ? 'Design „Forscherheft“ (Karopapier, Laborheft; hell und dunkel) – stellt PathFinder selbst ein; schreibe keine Zeile „Farbe:“. Stationen wie Versuche oder Kapitel eines Forscherhefts benennen; Bilder (SVG) wie saubere Skizzen im Heft: dunkelblaue Linien, wenige Farben, beschriftet, auf eigener weißer Fläche.'
-    : th === 'karte' ? 'Design „Schatzkarte“ (Pergament, Abenteuer; hell und dunkel) – stellt PathFinder selbst ein; schreibe keine Zeile „Farbe:“. Stationen wie Orte einer Reise oder Quest benennen (Untertitel als kurzer Auftrag); Bilder (SVG) im Stil alter Karten: Braun-, Grün- und Goldtöne, Tusche-Linien, auf eigener heller Fläche.'
-    : th === 'level' ? 'Design „Level-Auswahl“ (Spiel-Optik mit Levels und Sternen; hell und dunkel) – stellt PathFinder selbst ein; schreibe keine Zeile „Farbe:“. Stationen wie Level benennen, die schwieriger werden; Sterne gibt es für Lösen ohne Tipps und Fehlversuche – biete deshalb gestufte Tipps an. Bilder (SVG) flach, kräftig und verspielt, auf eigener heller Fläche.'
-    : th === 'album' ? 'Design „Stickeralbum“ (Sticker sammeln; hell und dunkel) – stellt PathFinder selbst ein; schreibe keine Zeile „Farbe:“. Bilder (SVG) wie Sticker: kräftige Farben, weißer Rand, runde Formen, auf eigener heller Fläche.'
+  const thLine = app ? `Design der App „${app.name || 'App'}“ (Farben, Formen${app.font ? ', Schrift' : ''}) – stellt pathfinder selbst ein, damit Lernpfad und App einheitlich aussehen; schreibe KEINE Zeilen „Farbe:“, ${app.font ? '„Schrift:“, ' : ''}„Stationen:“, „Bausteine:“, „Knöpfe:“.${app.farben ? ` Halte Kopfbild, Bilder und Deko in den Farben der App: ${app.farben}.` : ''}`
+    : th === 'grid' ? 'Design „Hack“ (dunkel, Pixel-Stil) – stellt pathfinder selbst ein; schreibe keine Zeile „Farbe:“. Passe Bilder an: dunkler Hintergrund, Neon- und Pixel-Optik.'
+    : th === 'lumi' ? 'Design „Lumi“ (hell, freundlich, Eule) – stellt pathfinder selbst ein; schreibe keine Zeile „Farbe:“. Bilder hell und freundlich.'
+    : th === 'notiz' ? 'Design „Notizbuch“ (Punktpapier, dicke dunkle Ränder mit harten Schatten, bunte Klebezettel, leicht gekippt; hell und dunkel) – stellt pathfinder selbst ein; schreibe keine Zeile „Farbe:“. Bilder (SVG) im Comic-Stil: kräftige dunkle Konturen (3 px), flächige bunte Farben (Gelb #ffd43b, Pink #ff8fab, Cyan #4cc9f0, Mint #06d6a0, Rot #ff6b6b, Lila #9b5de5), gern mit kleinen Animationen; auf eigener weißer Fläche, damit sie auch im dunklen Modus gut aussehen. Keine Emojis als Symbole in Überschriften.'
+    : th === 'zeitung' ? 'Design „Zeitung“ (Zeitungspapier, Serifenschrift, Spalten; hell und dunkel) – stellt pathfinder selbst ein; schreibe keine Zeile „Farbe:“. Schreibe Stationstitel wie Schlagzeilen und Untertitel wie Ressorts (z. B. „Politik“, „Hintergrund“). Bilder (SVG) wie Zeitungsgrafiken: ruhig, wenige Farben (Schwarz, Grautöne, ein dunkles Rot #9b1c1c), auf eigener heller Fläche.'
+    : th === 'chat' ? 'Design „Chat“ (Messenger-Optik mit Sprechblasen; hell und dunkel) – stellt pathfinder selbst ein; schreibe keine Zeile „Farbe:“. Schreibe Texte kurz und in mehreren kleinen Absätzen (je Absatz eine Sprechblase), gern im Ton einer Nachricht; Untertitel der Stationen wie eine Statuszeile. Keine echten Marken oder App-Namen. Bilder (SVG) flach und freundlich, auf eigener heller Fläche.'
+    : th === 'forscher' ? 'Design „Forscherheft“ (Karopapier, Laborheft; hell und dunkel) – stellt pathfinder selbst ein; schreibe keine Zeile „Farbe:“. Stationen wie Versuche oder Kapitel eines Forscherhefts benennen; Bilder (SVG) wie saubere Skizzen im Heft: dunkelblaue Linien, wenige Farben, beschriftet, auf eigener weißer Fläche.'
+    : th === 'karte' ? 'Design „Schatzkarte“ (Pergament, Abenteuer; hell und dunkel) – stellt pathfinder selbst ein; schreibe keine Zeile „Farbe:“. Stationen wie Orte einer Reise oder Quest benennen (Untertitel als kurzer Auftrag); Bilder (SVG) im Stil alter Karten: Braun-, Grün- und Goldtöne, Tusche-Linien, auf eigener heller Fläche.'
+    : th === 'level' ? 'Design „Level-Auswahl“ (Spiel-Optik mit Levels und Sternen; hell und dunkel) – stellt pathfinder selbst ein; schreibe keine Zeile „Farbe:“. Stationen wie Level benennen, die schwieriger werden; Sterne gibt es für Lösen ohne Tipps und Fehlversuche – biete deshalb gestufte Tipps an. Bilder (SVG) flach, kräftig und verspielt, auf eigener heller Fläche.'
+    : th === 'album' ? 'Design „Stickeralbum“ (Sticker sammeln; hell und dunkel) – stellt pathfinder selbst ein; schreibe keine Zeile „Farbe:“. Bilder (SVG) wie Sticker: kräftige Farben, weißer Rand, runde Formen, auf eigener heller Fläche.'
     : th ? `Farbe genau „${th}“: Schreibe im Kopf die Zeile „Farbe: ${th}“ und halte deine Bilder in dazu passenden Farben.`
     : `Farbe: Wähle die Farbpalette, die am besten zum Thema passt, und schreibe sie im Kopf als „Farbe: …“${pal.length ? ` (möglich: ${pal.join(', ')})` : ''}.`;
   const foLine = app?.font && !fo ? 'Schrift: kommt aus dem Design der App.' : fo ? `Schrift genau „${(LOOK_FONTS.find(x => x[0] === fo) || [fo, fo])[1]}“: Schreibe im Kopf „Schrift: ${(LOOK_FONTS.find(x => x[0] === fo) || [fo, fo])[1]}“.`
@@ -1303,18 +1303,18 @@ export function lookRules(look = {}, env = {}, art = 'lernpfad') {
 }
 
 /**
- * Prompt: einen fremden Lernpfad (HTML, Text, Markdown von einer anderen Plattform oder KI) ins PathFinder-Textformat umbauen.
+ * Prompt: einen fremden Lernpfad (HTML, Text, Markdown von einer anderen Plattform oder KI) ins pathfinder-Textformat umbauen.
  * info = { name, text (Inhalt oder ''), extern (Datei lädt die Lehrkraft in der KI hoch), art, extra, look, fach, jg }
  */
 export function promptConvert(info, env) {
   const art = ['challenge', 'pruefung'].includes(info.art) ? info.art : 'lernpfad', W = art === 'challenge' ? 'CHALLENGE' : art === 'pruefung' ? 'DIGITALE PRÜFUNG' : 'LERNPFAD';
-  const app = env.appName && env.appName !== 'PathFinder' ? ` (App: ${env.appName})` : '';
-  return `Du baust einen vorhandenen Lernpfad bzw. ein Unterrichtsmaterial (von einer anderen Plattform oder einer anderen KI) in einen ${W} für die Plattform PathFinder${app} um. Die Schüler arbeiten am iPad.
+  const app = env.appName && env.appName.toLowerCase() !== 'pathfinder' ? ` (App: ${env.appName})` : '';
+  return `Du baust einen vorhandenen Lernpfad bzw. ein Unterrichtsmaterial (von einer anderen Plattform oder einer anderen KI) in einen ${W} für die Plattform pathfinder${app} um. Die Schüler arbeiten am iPad.
 
 AUFTRAG
 - Übernimm Inhalte, Erklärungen, Aufgaben, Lösungen, Tipps und Rückmeldungen VOLLSTÄNDIG und fachlich korrekt – nichts weglassen, nichts erfinden, was dem Original widerspricht.
 - Gliedere in Stationen wie im Original (Abschnitte, Kapitel, Seiten); Überschriften werden Stationstitel.
-- Interaktive Elemente des Originals (Quiz, Lückentexte, Zuordnungen, Drag-and-Drop, Eingabefelder, aufklappbare Lösungen) werden zu den passenden PathFinder-Bausteinen (Quiz, Lückentext, Zuordnen, Sortieren, Aufgabe mit Lösung …). Wo das Original keine Übung hat, darfst du kurze passende Übungen ergänzen.
+- Interaktive Elemente des Originals (Quiz, Lückentexte, Zuordnungen, Drag-and-Drop, Eingabefelder, aufklappbare Lösungen) werden zu den passenden pathfinder-Bausteinen (Quiz, Lückentext, Zuordnen, Sortieren, Aufgabe mit Lösung …). Wo das Original keine Übung hat, darfst du kurze passende Übungen ergänzen.
 - Bilder des Originals: Zeichne sie als SVG nach, wenn sie für das Verständnis wichtig sind; sonst einen Bild-Platzhalter mit Beschreibung.
 - Skripte, Menüs, Fußzeilen, Werbung und Navigation des Originals gehören nicht in den Lernpfad.
 ${info.fach || info.jg ? `- Einordnung: ${[info.fach, info.jg ? info.jg + '. Jahrgangsstufe' : ''].filter(Boolean).join(', ')} – schreibe im Kopf „Kopfzeile: ${[info.fach, info.jg ? info.jg + '. Klasse' : ''].filter(Boolean).join(' · ')}“.
@@ -1322,8 +1322,8 @@ ${info.fach || info.jg ? `- Einordnung: ${[info.fach, info.jg ? info.jg + '. Jah
 ` : ''}
 REGELN
 - WICHTIG – alles in EINEN kopierbaren Textblock: der komplette ${art === 'pruefung' ? 'Prüfung' : 'Lernpfad'} samt Anhang mit allen Grafiken in einem einzigen Codeblock (beginne mit vier Backticks und „text“, ende mit vier Backticks), davor höchstens ein Satz.
-- NACH dem Codeblock (außerhalb!) eine kurze Liste, die mit „Nicht übernommen:“ beginnt: alles aus dem Original, das sich nicht als PathFinder-Baustein umsetzen ließ (z. B. Simulationen, Spiele, Animationen, Videos, Rechner) – je Punkt eine Zeile mit „- “ und kurzer Begründung. Gibt es nichts, schreib „Nicht übernommen: nichts“.
-- Halte dich exakt an das unten beschriebene PathFinder-Textformat, damit es ohne Nacharbeit eingelesen werden kann. Beginne mit „# Titel“ und „Art: ${art === 'challenge' ? 'Challenge' : art === 'pruefung' ? 'Prüfung' : 'Lernpfad'}“.
+- NACH dem Codeblock (außerhalb!) eine kurze Liste, die mit „Nicht übernommen:“ beginnt: alles aus dem Original, das sich nicht als pathfinder-Baustein umsetzen ließ (z. B. Simulationen, Spiele, Animationen, Videos, Rechner) – je Punkt eine Zeile mit „- “ und kurzer Begründung. Gibt es nichts, schreib „Nicht übernommen: nichts“.
+- Halte dich exakt an das unten beschriebene pathfinder-Textformat, damit es ohne Nacharbeit eingelesen werden kann. Beginne mit „# Titel“ und „Art: ${art === 'challenge' ? 'Challenge' : art === 'pruefung' ? 'Prüfung' : 'Lernpfad'}“.
 - Formelzeichen und Rechnungen echt setzen: Indizes und Hochzahlen mit _ und ^ (mehrere Zeichen in { }: v_{Anfang}, m/s^2), Brüche und Rechenterme als LaTeX in $…$.
 - Bilder als SVG im Abschnitt ## Anhang („name: <svg …>“), oben mit anhang:name einbinden; keine Bilder aus dem Internet, kein ausgedachtes Base64.
 ${art === 'pruefung' ? '' : '- KOPFBILD: ein zum Thema passendes SVG im Anhang („kopf“), im Kopf „Kopfbild: anhang:kopf“ und „Kopfbild-Art: klein“ oder „Hintergrund“.\n'}- Sprache: Deutsch (außer das Original ist fremdsprachiger Unterricht), Schüler mit „du“ ansprechen.
@@ -1399,7 +1399,7 @@ ${plenumRules({ ...o, challenge: true })}
 }
 /** Prompt nur für die Plenumstafel zu einem BESTEHENDEN Lernpfad (o: { text: Lernpfad als Text, min, vorher, challenge, fach, klasse }) */
 export function plenumPrompt(o = {}) {
-  return `Du erstellst die PLENUMSTAFEL zu einem bestehenden Lernpfad der Plattform PathFinder. Die Lehrkraft zeigt sie am Anfang der Stunde am Beamer: Wiederholung („Wo sind wir stehen geblieben?“), was heute ansteht, und der Ablauf der Stunde. Danach arbeiten die Schüler den Lernpfad am iPad durch.
+  return `Du erstellst die PLENUMSTAFEL zu einem bestehenden Lernpfad der Plattform pathfinder. Die Lehrkraft zeigt sie am Anfang der Stunde am Beamer: Wiederholung („Wo sind wir stehen geblieben?“), was heute ansteht, und der Ablauf der Stunde. Danach arbeiten die Schüler den Lernpfad am iPad durch.
 ${o.fach ? 'FACH: ' + o.fach + '\n' : ''}${o.klasse ? 'ZIELGRUPPE: ' + o.klasse + '\n' : ''}
 REGELN
 - Den Lernpfad NICHT ändern und keinen neuen erstellen – die Tafel muss genau zu ihm passen (Stationen, Begriffe).

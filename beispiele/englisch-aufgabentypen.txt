@@ -1,11 +1,11 @@
 # Demo 1: Lernpfad Englisch
-Untertitel: English Toolbox: Simple Past – alle Bausteine von PathFinder in Mini-Beispielen
+Untertitel: English Toolbox: Simple Past – alle Bausteine von pathfinder in Mini-Beispielen
 Art: Lernpfad
 Kopfzeile: Englisch · Jahrgangsstufe 6 · Beispiel
 Farbe: Meer
 Schrift: schlicht
 Ziele:
-- alle Bausteine und Aufgabentypen von PathFinder kennenlernen
+- alle Bausteine und Aufgabentypen von pathfinder kennenlernen
 - das simple past erkennen und bilden
 Zertifikat: ja
 

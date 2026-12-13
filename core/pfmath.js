@@ -1,4 +1,4 @@
-/* PathFinder – kleine LaTeX-Darstellung ohne Bibliothek (offline): Text mit Formeln in $…$, $$…$$, \(…\) oder \[…\]
+/* pathfinder – kleine LaTeX-Darstellung ohne Bibliothek (offline): Text mit Formeln in $…$, $$…$$, \(…\) oder \[…\]
    → sicheres HTML. Kann das, was Musterlösungen in der Schule brauchen: Brüche, Wurzeln, Hoch-/Tiefstellung, griechische
    Buchstaben, Operatoren, Pfeile, \text{…}, \vec{…}. Unbekanntes bleibt als Text stehen. */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

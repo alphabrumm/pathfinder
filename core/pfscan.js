@@ -1,4 +1,4 @@
-/* PathFinder – Handschrift fotografieren: Foto → verkleinertes Schwarz-Weiß-Bild (wie ein Scan), alles auf dem Gerät.
+/* pathfinder – Handschrift fotografieren: Foto → verkleinertes Schwarz-Weiß-Bild (wie ein Scan), alles auf dem Gerät.
    Kein Netz, keine Bibliothek. Durch das Neuzeichnen im Canvas fallen Ortsdaten und Gerätedaten (EXIF) weg. */
 
 /** Datei (Foto) → { img: data-URL, w, h, mode, kb } – mode 'bw' (Schwarz-Weiß, Standard) oder 'gray' (Graustufen, bei blasser Schrift) */
