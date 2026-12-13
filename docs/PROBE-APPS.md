@@ -42,7 +42,7 @@ Lernpfade und Challenges zu einer App übernehmen ihr Design, damit Lernpfad und
               "dunkel": { … } },
   "stationen": "rund", "bausteine": "leicht rund, dünn, Fläche", "knoepfe": "rund, gefüllt",
   "schrift": "schlicht", "trenner": "Punkte", "muster": "Punkte",
-  "deko": "Motiv für die Dekorationen, z. B. kleine Zellen an einem Faden, Pipette"
+  "deko": "Motiv für die Dekorationen, z. B. Papierkante, Bleistift, Textmarker-Strich"
 }
 ```
 

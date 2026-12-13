@@ -836,7 +836,7 @@ damit Lernpfad und App wie aus einem Guss aussehen (die Lehrkraft kann es danach
        },
        "stationen": "rund", "bausteine": "leicht rund, dünn, Fläche", "knoepfe": "rund, gefüllt",
        "schrift": "schlicht", "trenner": "Punkte", "muster": "Punkte",
-       "deko": "kleine Zellen an einem Faden, Pipette, Tropfen"
+       "deko": "Papierkante, Bleistift, Textmarker-Strich"
      }`;
 
 /** Das vollständige Regelwerk einer probe-App (was sie darf, was sie muss, Steckbrief, Demo, Design, Selbstprüfung) – eine Quelle
