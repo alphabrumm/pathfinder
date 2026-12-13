@@ -4244,7 +4244,8 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         const d = parsed.doc, pi = kiPromptInfo(info, L); if (!plain(d.kicker || '').trim()) d.kicker = esc(pi.kopf); applyLook(d, info.look, info);
         const app0 = asApp(true), app = app0 && info.art !== 'pruefung' ? app0 : null; if (app) { d.form = app.id !== 'jpad' && (d.form === 'challenge' || info.art === 'challenge') ? 'challenge' : 'lernpfad'; delete d.exam; } // Challenge bleibt Challenge, nur JPad braucht einen Lernpfad
         if (info.art !== 'pruefung' && !(app && app.id === 'jpad')) { const Sel = kiSel(info), one = Sel.length === 1 ? Sel[0].id : info.pick || ''; // App-Aufgaben öffnen ihre App neben dem Lernpfad
-          d.stations.forEach(s => s.blocks.forEach(b => { if (b.type !== 'apptask') return; const id = appIdOf(b.app) || one; if (id) b.app = id; else delete b.app; })); }
+          d.stations.forEach(s => s.blocks.forEach(b => { if (b.type !== 'apptask') return; const id = appIdOf(b.app) || one; if (id) b.app = id; else delete b.app;
+            if (b.app2 != null) { const id2 = appIdOf(b.app2); if (id2 && id2 !== b.app) b.app2 = id2; else { delete b.app2; delete b.vorlage2; } } })); } // zweite App daneben: nur bekannte, nicht dieselbe
         if (app0 && info.art === 'pruefung') d.stations.forEach(s => s.blocks.forEach(b => { if (b.type === 'apptask') { b.app = app0.id; delete b.event; delete b.xp; } })); // Prüfung mit App-Aufgaben
         if (d.form !== 'pruefung' && d.form !== 'befragung' && (pi.fach || info.jg)) { // Einordnung aus dem KI-Dialog übernehmen
           const lb = L.lernbereiche(info.fsel, +info.jg || 0).find(x => x.id === info.lb);
