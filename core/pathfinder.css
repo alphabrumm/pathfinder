@@ -1772,3 +1772,7 @@ html.pf-fenster .pf-pappx-bar { padding-left: 64px; }
   body:not(.pf-player) .pf-zoom { background: var(--dk-surf); color: #c4b8ff; border-color: var(--dk-line); }
   body:not(.pf-player) .ol-all { background: transparent; color: var(--dk-mute); }
 }
+/* KI-Dialog Lernpfad: „KI wählt die Aufgabentypen aus“ und „Mehr Apps …“ */
+.ed-form label.ex-ty.ki-frei { margin: 2px 0 10px; }
+.ed-form .ki-frei small { -webkit-line-clamp: 3; }
+.ed-form .ki-moreapps { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--a1, #6a4fd6); cursor: pointer; }

@@ -3516,14 +3516,17 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   function kiAppOf(info, loose = false) {
     if (info.art === 'pruefung' && info.proj) { const e = (opts.examApps || []).find(x => x.id === info.proj); return e && kiAppFits(e, info) ? e : null; } // Prüfung mit App-Aufgaben
     if (!['lernpfad', 'challenge'].includes(info.art || 'lernpfad')) return null; // Lernpfad oder Challenge mit App(s)
+    if (kiFrei(info)) return null;
     if (info.proj === 'jpad') { const a = (opts.kiApps || []).find(x => x.id === 'jpad' && x.ready !== false); return a && (kiAppFits(a, info) || loose) ? a : null; }
     return kiSel(info)[0] || null;
   }
   /** gewählte probe-Apps (Lernpfad/Challenge, mehrere möglich): App-Aufgaben öffnen ihre App neben dem Lernpfad; die Wahl gilt auch, wenn Fach/Jahrgang später anders sind */
   /** „App: …“ aus der KI-Antwort: Kennung oder Name einer App → Kennung */
   function appIdOf(v) { v = String(v || '').trim().toLowerCase(); if (!v) return ''; const a = (opts.kiApps || []).find(x => x.id.toLowerCase() === v || String(x.name || '').toLowerCase() === v); return a ? a.id : ''; }
+  /** Lernpfad: „KI wählt die Aufgabentypen aus“ (Standard) – dann ohne Pflicht-Arten und ohne Apps (außer der festen App eines App-Lernpfads) */
+  const kiFrei = info => (info.art || 'lernpfad') === 'lernpfad' && !opts.kiApp && info.kiFrei !== false;
   function kiSel(info) {
-    if (!['lernpfad', 'challenge'].includes(info.art || 'lernpfad') || info.proj === 'jpad') return [];
+    if (!['lernpfad', 'challenge'].includes(info.art || 'lernpfad') || info.proj === 'jpad' || kiFrei(info)) return [];
     const ids = [...new Set([...(info.projs || []), ...(info.proj ? [info.proj] : [])])];
     return ids.map(id => (opts.kiApps || []).find(x => x.id === id && x.ready !== false)).filter(a => a && kiAppFits(a, info)); // nur Apps, die zu Fach und Jahrgang passen (eine früher gewählte App eines anderen Fachs bleibt sonst unsichtbar im Prompt)
   }
@@ -3580,7 +3583,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       alleInhalte: lb ? lb.k : [],
       extra: info.extra || '',
       look: lookFor(info.look, info),
-      ...((info.art || 'lernpfad') === 'lernpfad' && info.lpTypes?.length ? { lpTypes: info.lpTypes.filter(k => !['essay', 'hand', 'jpad'].includes(k)) } : {}),
+      ...((info.art || 'lernpfad') === 'lernpfad' && !kiFrei(info) && info.lpTypes?.length ? { lpTypes: info.lpTypes.filter(k => !['essay', 'hand', 'jpad'].includes(k)) } : {}),
       ...(info.art === 'pruefung' || info.art === 'challenge' ? { types: (Array.isArray(info.types) ? info.types : [...(pftext?.EXAM_STYLES_DEFAULT || ['quiz', 'gapbank', 'gap', 'match', 'short', 'essay', 'hand']), ...(/mathe|physik/i.test(fach) ? ['steps'] : [])]).filter(k => info.art === 'pruefung' || (k !== 'essay' && k !== 'hand')) } : {}),
       ...(basisOf() ? { basis: basisOf().text, basisTitle: basisOf().title } : {}),
       ...(kiNach ? { nach: kiNach.text, nachTitle: kiNach.title, nachOpt: { ...kiNach.opt } } : {})
@@ -3599,7 +3602,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       [EX1 ? 'Klasse & Thema' : 'Art, Klasse & Thema', EX1 ? 'Für welche Klasse und welches Thema? Wähle Jahrgangsstufe, Fach und Lernbereich – oder beschreibe ein eigenes Thema.' : 'Was soll entstehen und für wen? Wähle die Art, Jahrgangsstufe, Fach und Lernbereich – oder beschreibe ein eigenes Thema.',
         [lab('[data-k="art"]'), q('#kiBasis'), up(q('[data-k="jg"]'), '.row'), q('#kiFrei'), lab('#kiLb'), q('#kiLpHint'), q('#kiInh'), lab('[data-k="thema"]'), up(q('[data-k="min"]'), '.row'), q('#kiPlenum')]],
       ['Aufgaben', EX1 ? 'Wie anspruchsvoll, welche Aufgaben? Lege den Anteil der Anforderungsbereiche fest und wähle die Aufgabenstile.' : 'Wie anspruchsvoll, welche Aufgaben? Lege den Anteil der Schwierigkeitsstufen fest und wähle die Aufgabenstile.',
-        [q('#kiAppFix'), q('#kiProj'), q('#kiMix'), q('#kiTypes'), Object.assign(document.createElement('p'), { className: 'ed-hint', id: 'kiWizNo2', textContent: 'Bei einem Lernpfad wählt die KI Erklärungen, Beispiele und Übungen passend zum Thema. Weiter mit Schritt 3.' })]],
+        [q('#kiAppFix'), q('#kiFreiBox'), q('#kiProj'), q('#kiMix'), q('#kiTypes'), Object.assign(document.createElement('p'), { className: 'ed-hint', id: 'kiWizNo2', textContent: 'Bei einem Lernpfad wählt die KI Erklärungen, Beispiele und Übungen passend zum Thema. Weiter mit Schritt 3.' })]],
       ['Hinweise & Prompt', 'Was soll die KI noch wissen? Ergänze Hinweise und Material. Dann den Prompt erstellen – er wird kopiert – und in deiner KI (z. B. ByLKI oder Claude) einfügen und abschicken.' + (EX1 ? '' : ' Mit hinterlegtem API-Key geht es auch direkt.'),
         [lab('[data-k="extra"]'), q('#kiLook'), q('#kiMat'), up(q('[data-copy="prompt"]'), '.ki-btns'), q('#kiDirRow'), q('#kiLive')]],
       ['Antwort einfügen', 'Füge hier die komplette Antwort der KI ein – oder lade ihre Datei. Fehler im Format zeigt pathfinder sofort an.',
@@ -3622,7 +3625,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     });
     const man = q('#kiManual'); if (man) man.hidden = true; // leer: alles ist jetzt auf den Seiten
     const go = n => {
-      const no2 = q('#kiWizNo2'), pj = q('#kiProj'); if (no2) { const vis = !q('#kiMix').hidden || !q('#kiTypes').hidden; no2.hidden = vis || (!!pj && !pj.hidden) || !!q('#kiAppFix'); pages[1].querySelector('.ki-wintro').hidden = !vis; } // Lernpfad: Schritt 2 leer (bei Informatik: Umsetzung als Java-Projekt …)
+      const no2 = q('#kiWizNo2'), pj = q('#kiProj'); if (no2) { const vis = !q('#kiMix').hidden || !q('#kiTypes').hidden; no2.hidden = vis || (!!pj && !pj.hidden) || !!q('#kiAppFix') || !q('#kiFreiBox').hidden; pages[1].querySelector('.ki-wintro').hidden = !vis || !q('#kiFreiBox').hidden; } // Lernpfad: Schritt 2 leer (bei Informatik: Umsetzung als Java-Projekt …)
       pages.forEach(p => { p.hidden = +p.dataset.wpage !== n; });
       $$('.ki-wstep', bar).forEach(b => { const k = +b.dataset.wgo; b.classList.toggle('on', k === n); b.classList.toggle('done', k < n); });
       el.scrollTop = 0; if (n === 4) setTimeout(() => q('#kiIn')?.focus(), 50);
@@ -3970,6 +3973,8 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     if (info.jg == null && info.klasse) { const m = String(info.klasse).match(/\b(5|6|7|8|9|1[0-3])\b/); if (m) info.jg = m[1]; }
     if (info.min == null) { const m = String(info.umfang || '').match(/(\d+)\s*min/i); info.min = m && L.UMFANG.includes(+m[1]) ? +m[1] : 45; }
     if (!Array.isArray(info.inh)) info.inh = [];
+    if (info.kiFrei == null) info.kiFrei = !((info.projs || []).length || info.proj || (info.lpTypes || []).length);
+    let kiMoreApps = false; // „Mehr Apps …“ aufgeklappt
     const save = () => { const p = kiPromptInfo(info, L); info.fach = p.fach; info.klasse = info.jg ? info.jg + '. Klasse' : ''; LS.set(KK, JSON.stringify(info)); tellIn(true); };
     /** Host merkt sich die Eingaben laufend (probe: Kachel „In Bearbeitung“, auch ohne Prompt) – changed: false = nur Stand/Schritt, ohne Änderung */
     const tellIn = changed => { if (!host.kiInput) return; try { const p = kiPromptInfo(info, L); host.kiInput({ changed: !!changed, art: p.art || info.art || 'lernpfad', info: JSON.parse(JSON.stringify(info)), title: String(info.titel || info.thema || '').trim(), fach: p.fach || '', jg: +info.jg || 0, step: +($('.ki-wpage:not([hidden])', el)?.dataset.wpage || 1) }); } catch (e) { } };
@@ -3990,6 +3995,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
           <div class="ex-tri"><div class="ex-bar" id="kiBar"></div><input type="range" id="kiP1" min="0" max="100" step="5" value="${info.p1 ?? 40}" aria-label="Grenze Grundlagen / Fortgeschritten"><input type="range" id="kiP2" min="0" max="100" step="5" value="${info.p2 ?? 80}" aria-label="Grenze Fortgeschritten / Experte"></div>
           <div class="ex-lv" id="kiLv"></div>
         </div>
+        <label class="ex-ty ki-frei" id="kiFreiBox" hidden><input type="checkbox" data-kfrei="1"${info.kiFrei !== false ? ' checked' : ''}><span><b>KI wählt die Aufgabentypen aus</b><small>Erklärungen, Beispiele und passende Übungen – ohne App-Aufgaben. Abhaken, um Aufgabenarten und Apps selbst festzulegen.</small></span></label>
         ${JP ? '<div id="kiProj" hidden></div>' : ''}${opts.kiApp ? `<p class="ed-hint" id="kiAppFix">🧩 Umsetzung mit der App <b>${esc(opts.kiApp.name || 'App')}</b> (links). Die KI kennt ihre Ereignisse und baut App-Aufgaben, die die App prüft.</p>` : ''}
         <div id="kiTypes" hidden><label>Aufgabenstile</label>${(() => { const MP = /mathe|physik/i.test(info.fsel === '*' ? info.ffrei || '' : info.fsel || ''), sel = info.types || [...T.EXAM_STYLES_DEFAULT, ...(MP ? ['steps'] : [])], BASIC = ['quiz', 'gapbank', 'gap', 'match', 'short', 'essay', 'hand', ...(MP ? ['steps'] : [])]; // Grundaufgaben: immer sichtbar (Handschrift in jedem Fach, Lösungsschritte in Mathematik und Physik)
           const tile = ([k, n, h]) => `<label class="ex-ty"${k === 'essay' || k === 'hand' || k === 'jpad' ? ' data-exonly="1"' : ''}${k === 'jpad' ? ' data-inf="1"' : ''}><input type="checkbox" data-kty="${k}"${sel.includes(k) ? ' checked' : ''}><span><b>${esc(n)}</b><small>${esc(h)}</small></span></label>`;
@@ -4084,12 +4090,18 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const drawMix = () => {
       const pj = $('#kiProj', el);
       if (pj) { // Umsetzung: Apps, die zu Fach (und Jahrgangsstufe) passen – höchstens eine
-        const EX = info.art === 'pruefung', A = EX ? (opts.examApps || []).filter(a => kiAppFits(a, info)) : ['lernpfad', 'challenge'].includes(info.art || 'lernpfad') ? (opts.kiApps || []).filter(a => kiAppFits(a, info)) : [];
-        pj.hidden = !A.length;
+        const EX = info.art === 'pruefung', A0 = EX ? (opts.examApps || []).filter(a => kiAppFits(a, info)) : ['lernpfad', 'challenge'].includes(info.art || 'lernpfad') && !kiFrei(info) ? (opts.kiApps || []).filter(a => kiAppFits(a, info)) : [];
+        // Lernpfad: nur die Apps aus „Deine Apps“ des Hosts (dock) und schon gewählte; die übrigen hinter „Mehr Apps …“
+        const picked = a => info.proj === a.id || (info.projs || []).includes(a.id), short = (info.art || 'lernpfad') === 'lernpfad' && A0.some(a => 'dock' in a) && !kiMoreApps;
+        const A = short ? A0.filter(a => a.dock || picked(a)) : A0, nMore = A0.length - A.length;
+        pj.hidden = !A0.length;
         pj.innerHTML = A.length ? `<label>${EX ? 'App-Aufgaben in der Prüfung <span class="help">(die Schüler arbeiten in der App, bewertet wird nach der Abgabe)</span>' : 'Mit Apps <span class="help">(eine oder mehrere – jede App-Aufgabe öffnet ihre App neben dem Lernpfad, bis „Erledigt“ getippt wird)</span>'}</label><div class="ex-tys">${A.map(a => `<label class="ex-ty"><input type="checkbox" data-kproj="${esc(a.id)}"${info.proj === a.id || (!EX && (info.projs || []).includes(a.id)) ? ' checked' : ''}${a.ready === false ? ' disabled' : ''}><span><b>${a.icon ? esc(a.icon) + ' ' : ''}${esc(EX ? a.name : a.label || `Als ${a.name}-Projekt realisieren`)}</b><small>${esc(a.ready === false ? 'in Vorbereitung' : a.hint || a.beschreibung || '')}</small></span></label>`).join('')}</div>` + (EX ? `<div class="row" id="kiAnteil"${info.proj ? '' : ' hidden'}><label>Anteil der App-Aufgaben<select data-kanteil="1">${[['drittel', 'etwa ein Drittel der Punkte'], ['haelfte', 'etwa die Hälfte der Punkte'], ['fast', 'fast alle Punkte (mind. drei Viertel)'], ['nur', 'nur App-Aufgaben']].map(([v, t]) => `<option value="${v}"${(info.appAnteil || 'haelfte') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>` : '') + (!EX && opts.appCreate && !opts.kiApp ? `<label class="ex-ty ki-fix"><input type="checkbox" data-kfix="1"${kiSel(info).length === 1 && info.appFix ? ' checked' : ''}${kiSel(info).length === 1 ? '' : ' disabled'}><span><b>App dauerhaft einblenden</b><small>Die App ist das zentrale Werkzeug und steht während der ganzen Bearbeitung neben ${info.art === 'challenge' ? 'der Challenge' : 'dem Lernpfad'} – nur möglich, wenn genau eine App gewählt ist. Ohne Haken öffnen einzelne Aufgaben ihre App, bis „Erledigt“ getippt wird.</small></span></label>` : '') : '';
+        if (nMore) pj.insertAdjacentHTML('beforeend', `<button type="button" class="linkbtn ki-moreapps" data-kmore="1">Mehr Apps … (${nMore})</button>`);
+        if (A0.length && !A.length) pj.querySelector('.ex-tys')?.insertAdjacentHTML('beforebegin', '<p class="help" style="margin:2px 0">In „Deine Apps“ ist noch keine App, die zu Fach und Jahrgangsstufe passt.</p>');
       }
+      const fb = $('#kiFreiBox', el); if (fb) fb.hidden = (info.art || 'lernpfad') !== 'lernpfad' || !!opts.kiApp;
       // Lernpfad: eigene Auswahl (info.lpTypes, Standard leer) – angekreuzte Arten sind Pflicht, daneben wählt die KI frei
-      const LPT = (info.art || 'lernpfad') === 'lernpfad', kt = $('#kiTypes', el); kt.hidden = !LPT && info.art !== 'pruefung' && info.art !== 'challenge';
+      const LPT = (info.art || 'lernpfad') === 'lernpfad', kt = $('#kiTypes', el); kt.hidden = LPT ? kiFrei(info) : info.art !== 'pruefung' && info.art !== 'challenge';
       if (kt.dataset.mode !== (LPT ? 'lp' : 'ex')) { kt.dataset.mode = LPT ? 'lp' : 'ex';
         const MP = /mathe|physik/i.test(info.fsel === '*' ? info.ffrei || '' : info.fsel || ''), cur = LPT ? (info.lpTypes || []) : (info.types || [...T.EXAM_STYLES_DEFAULT, ...(MP ? ['steps'] : [])]);
         $$('[data-kty]', kt).forEach(x => { x.checked = cur.includes(x.dataset.kty); });
@@ -4170,6 +4182,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         save();
       }
       if (t.dataset.kmat != null) { info.matExt = t.checked; save(); }
+      if (t.dataset.kfrei) { info.kiFrei = t.checked; drawMix(); const pg = t.closest('.ki-wpage'), wi = pg?.querySelector('.ki-wintro'); if (wi) wi.hidden = true; save(); } // Lernpfad: der Text über Schwierigkeitsstufen passt nicht
       if (t.dataset.look) { info.look = { ...(info.look || {}), [t.dataset.look]: t.value }; save(); }
       if (t.dataset.kproj) { const id = t.dataset.kproj, multi = info.art !== 'pruefung' && id !== 'jpad'; // probe-Apps: mehrere; JPad und Prüfung: höchstens eine
         if (multi) { const P = new Set((info.projs || []).concat(info.proj && info.proj !== 'jpad' ? [info.proj] : [])); if (t.checked) P.add(id); else P.delete(id); info.projs = [...P]; info.proj = ''; $$('[data-kproj="jpad"]', el).forEach(x => { x.checked = false; }); }
@@ -4197,6 +4210,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       const t = e.target.closest('button'); if (!t) return;
       setTimeout(() => tellIn(false), 0); // z. B. Schritt gewechselt: Host kennt den aktuellen Schritt
       if (t.dataset.x) { closeDlg(false); return; }
+      if (t.dataset.kmore) { kiMoreApps = true; drawMix(); return; }
       if (t.dataset.api) { apiSettings(refreshApi); return; }
       if (t.dataset.nobasis) { kiBasis = null; drawBasis(); return; }
       if (t.dataset.matdel != null) { matFiles.splice(+t.dataset.matdel, 1); drawMat(); return; }
