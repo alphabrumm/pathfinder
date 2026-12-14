@@ -1930,11 +1930,12 @@ export function startPathFinder(opts = {}) {
   const refreshTrail = () => $$('#stops a[data-sid]', lp).forEach(a => { const s = doc.stations.find(x => x.id === a.dataset.sid); if (!s) return; a.title = plain(s.title); const t = $('.stt', a); if (t) t.textContent = plain(s.title) || 'Station ' + (s.nr || doc.stations.indexOf(s) + 1); });
 
   /* ---------- Klicks ---------- */
-  // iPad: Hat eine App daneben (iframe) den Fokus, nimmt Safari mit dem ersten Tipp im Lernpfad nur den Fokus heraus – der Knopf reagiert erst beim
-  // zweiten Tipp. Dann lösen Knöpfe schon beim Loslassen des Fingers aus (gleicher Knopf, kaum bewegt), ein nachfolgender echter click zählt nicht doppelt.
+  // iPad: Liegt eine App (iframe) neben dem Lernpfad, verschluckt Safari oft den ersten Tipp im Lernpfad – der Knopf reagiert erst beim zweiten.
+  // Dann lösen Knöpfe schon beim Loslassen des Fingers aus (gleicher Knopf, kaum bewegt), ein nachfolgender echter click zählt nicht doppelt.
   const TAP_SEL = 'button, [data-run], [data-appopen], [data-pappopen]'; let tapDown = null, tapSkip = null;
+  const sideFrame = () => [...document.querySelectorAll('iframe')].some(f => !lp.contains(f) && f.offsetParent); // eine App liegt neben dem Lernpfad
   lp.addEventListener('pointerdown', ev => { tapSkip = null; const el = ev.pointerType === 'mouse' || !ev.isPrimary ? null : ev.target.closest?.(TAP_SEL);
-    tapDown = el && document.activeElement instanceof HTMLIFrameElement && !el.disabled ? { el, x: ev.clientX, y: ev.clientY, t: Date.now() } : null; }, { passive: true, capture: true });
+    tapDown = el && !el.disabled && sideFrame() ? { el, x: ev.clientX, y: ev.clientY, t: Date.now() } : null; }, { passive: true, capture: true });
   lp.addEventListener('pointerup', ev => { const d = tapDown; tapDown = null;
     if (!d || Date.now() - d.t > 700 || Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 12 || ev.target.closest?.(TAP_SEL) !== d.el || !d.el.isConnected) return;
     tapSkip = { el: d.el, at: Date.now() }; try { document.activeElement?.blur?.(); } catch (e) { } d.el.click(); });
@@ -4779,13 +4780,16 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     if (!prog.rw) prog.rw = {}; if (solvedView && progReal) { progReal.rw = progReal.rw || {}; if (!prog.rw[id] && progReal.rw[id]) prog.rw[id] = progReal.rw[id]; } // Vorschau „gelöst“: Rechenweg bleibt benutzbar, notiert wird im echten Vorschau-Stand
     const mark = () => { const n = $(`.blk[data-id="${id}"] [data-rwn]`, lp), k = prog.rw[id]?.lines?.length || 0; if (n) n.textContent = k ? `(${k})` : ''; };
     const pos = { was: null }; // Seite der App neben dem Lernpfad (Host: appSide()) – Rechenweg liegt dann über dem Lernpfad; geht die App zu, nimmt er ihren Platz ein
+    // Ist eine App daneben offen und kann der Host sie wegnehmen (rwTakeSide), tritt der Rechenweg an ihre Stelle – der Lernpfad bleibt stehen
+    const sd0 = opts.host?.appSide?.(); let took = false;
+    if ((sd0 === 'links' || sd0 === 'rechts') && opts.host?.rwTakeSide) { try { await opts.host.rwTakeSide(); took = true; pos.was = sd0; } catch (e) { } }
     const where = () => { const sd = opts.host?.appSide?.(); if (sd === 'links' || sd === 'rechts') { pos.was = sd; return { cover: true }; } return { side: pos.was || 'rechts' }; };
     const api = M.openRechenweg({ dock: scroller, theme: lp, where, jg: doc.meta?.jg || doc.kiInfo?.jg || 0, view: cf.view, guide: cf.guide, title: plain(b.title), text: plain(b.html), cfg: cf.cfg, state: prog.rw[id] || null, readonly: !!(PLAYER && opts.readonly),
       onChange: s => { prog.rw[id] = s; if (solvedView && progReal) progReal.rw[id] = s; mark(); clearTimeout(rwT); rwT = setTimeout(() => { if (PLAYER) progSave(); else prevSave(); }, 400); },
       onResult: v => { const inp = $(`.blk[data-id="${id}"] [data-ans]`, lp); if (!inp) return; const fr = inp.closest('[data-fracans]');
         if (fr) { const z = fr.querySelector('[data-fz]'), n = fr.querySelector('[data-fd]'); if (z.disabled) return; const s = String(v), i = s.indexOf('/'); z.value = i < 0 ? s : s.slice(0, i); n.value = i < 0 ? '' : s.slice(i + 1); inp.value = s; return; }
         if (!inp.disabled) { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); } },
-      onClose: () => { if (rwOpen && rwOpen.api === api) rwOpen = null; } });
+      onClose: () => { if (rwOpen && rwOpen.api === api) rwOpen = null; if (took) try { opts.host?.rwGiveBack?.(); } catch (e) { } } });
     rwOpen = { id, api };
   }
   function runAction(id, a) {
