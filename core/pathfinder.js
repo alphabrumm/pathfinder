@@ -1930,6 +1930,17 @@ export function startPathFinder(opts = {}) {
   const refreshTrail = () => $$('#stops a[data-sid]', lp).forEach(a => { const s = doc.stations.find(x => x.id === a.dataset.sid); if (!s) return; a.title = plain(s.title); const t = $('.stt', a); if (t) t.textContent = plain(s.title) || 'Station ' + (s.nr || doc.stations.indexOf(s) + 1); });
 
   /* ---------- Klicks ---------- */
+  // iPad: Hat eine App daneben (iframe) den Fokus, nimmt Safari mit dem ersten Tipp im Lernpfad nur den Fokus heraus – der Knopf reagiert erst beim
+  // zweiten Tipp. Dann lösen Knöpfe schon beim Loslassen des Fingers aus (gleicher Knopf, kaum bewegt), ein nachfolgender echter click zählt nicht doppelt.
+  const TAP_SEL = 'button, [data-run], [data-appopen], [data-pappopen]'; let tapDown = null, tapSkip = null;
+  lp.addEventListener('pointerdown', ev => { tapSkip = null; const el = ev.pointerType === 'mouse' || !ev.isPrimary ? null : ev.target.closest?.(TAP_SEL);
+    tapDown = el && document.activeElement instanceof HTMLIFrameElement && !el.disabled ? { el, x: ev.clientX, y: ev.clientY, t: Date.now() } : null; }, { passive: true, capture: true });
+  lp.addEventListener('pointerup', ev => { const d = tapDown; tapDown = null;
+    if (!d || Date.now() - d.t > 700 || Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 12 || ev.target.closest?.(TAP_SEL) !== d.el || !d.el.isConnected) return;
+    tapSkip = { el: d.el, at: Date.now() }; try { document.activeElement?.blur?.(); } catch (e) { } d.el.click(); });
+  lp.addEventListener('pointercancel', () => { tapDown = null; });
+  lp.addEventListener('click', ev => { const k = tapSkip; if (!k || !ev.isTrusted) return; tapSkip = null; // der echte click zum selben Tipp (falls Safari ihn doch schickt): nicht doppelt
+    if (Date.now() - k.at < 800 && ev.target.closest?.(TAP_SEL) === k.el) { ev.stopImmediatePropagation(); ev.preventDefault(); } }, true);
   lp.addEventListener('click', ev => {
     const t = ev.target;
     if (E() && doc.skin && t.closest('a[href], label') && !t.closest('[data-f], .ed-tools')) ev.preventDefault(); // Links und Haken der Vorlage nicht auslösen
