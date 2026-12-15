@@ -909,10 +909,10 @@ Schrift: Pixel | schlicht | elegant | Handwriting
 Stationen: eckig | rund | skizziert   (optional: Form der Stationsnummern)
 Bausteine: leicht rund, Schatten     (optional, kombinierbar: Ecken eckig | leicht rund | rund · Rahmen ohne Rahmen | dünn | kräftig | Schatten | Pixel · Fläche Fläche | durchsichtig | getönt)
 Knöpfe: Pille, gefüllt               (optional: Form eckig | rund | Pille · Stil gefüllt | umrandet | Pixel)
-`}Ziele:
+`}${art === 'pruefung' ? '' : `Ziele:
 - Lernziel 1
 - Lernziel 2
-Kopfbild: anhang:logo          (optional, Bild aus dem Anhang)
+`}Kopfbild: anhang:logo          (optional, Bild aus dem Anhang)
 Kopfbild-Art: klein | groß | Hintergrund | kein
 Titel-Animation: tippen | einblenden | glitch | leuchten   (optional, ebenso Untertitel-Animation)
 ${art !== 'pruefung' ? `Seiten: Stationen              (optional: jede Station auf einer eigenen Seite mit „Weiter“ und „Zurück“)
@@ -1174,7 +1174,7 @@ export function promptFor(info, env) {
 - Keine Fragen, die Gesundheit, Familie oder andere sehr persönliche Dinge direkt abfragen, außer die Lehrkraft verlangt es ausdrücklich.
 `
     : ex
-    ? `- Schreibe im Kopf die Zeile „Art: Prüfung“.
+    ? `- Schreibe im Kopf die Zeile „Art: Prüfung“ – KEINE Lernziele („Ziele:“) im Kopf.
 - KEINE Erklärungen, Merkkästen, Figuren, Tipps, Lösungen zum Aufdecken oder Sperren – nur kurze Arbeitsanweisungen, Material (Texte, Tabellen, Abbildungen) und Aufgaben.
 - Gliedere die Prüfung in Stationen als Teilaufgaben oder Themenblöcke (z. B. „## Station: Teil A | Grundwissen“).
 ${appExamPflicht}- Gib JEDER Aufgabe (Aufgabe, Quiz, Lückentext, Zuordnen, Markieren, Sortieren, Satzpuzzle, Reihenfolge, Freitext, Handschrift, JPad${AX ? ', App-Aufgabe' : ''}) eine Zeile „Punkte: n“. Die Punkte spiegeln den Aufwand; ein Quiz bekommt etwa 1 Punkt je Frage, ein Lückentext etwa 1 Punkt je Lücke oder je zwei Lücken, Markieren und Sortieren etwa 1 Punkt je zwei Wörter bzw. Begriffe, ein Satzpuzzle 1–2 Punkte.

@@ -52,7 +52,7 @@ REGELN
 - Wenn du Dateien zum Herunterladen erzeugen kannst, liefere denselben Inhalt zusätzlich als eine Textdatei „pruefung.txt“.
 - Sprache: Deutsch, Schüler werden mit „du“ angesprochen, kurze Sätze.
 - Schreibe im Kopf die Zeile „Kopfzeile: <Fach> · <Jahrgangsstufe>“ (mit den Angaben der Lehrkraft).
-- Schreibe im Kopf die Zeile „Art: Prüfung“.
+- Schreibe im Kopf die Zeile „Art: Prüfung“ – KEINE Lernziele („Ziele:“) im Kopf.
 - KEINE Erklärungen, Merkkästen, Figuren, Tipps, Lösungen zum Aufdecken oder Sperren – nur kurze Arbeitsanweisungen, Material (Texte, Tabellen, Abbildungen) und Aufgaben.
 - Gliedere die Prüfung in Stationen als Teilaufgaben oder Themenblöcke (z. B. „## Station: Teil A | Grundwissen“).
 - Gib JEDER Aufgabe (Aufgabe, Quiz, Lückentext, Zuordnen, Markieren, Sortieren, Satzpuzzle, Reihenfolge, Freitext, Handschrift, JPad) eine Zeile „Punkte: n“. Die Punkte spiegeln den Aufwand; ein Quiz bekommt etwa 1 Punkt je Frage, ein Lückentext etwa 1 Punkt je Lücke oder je zwei Lücken, Markieren und Sortieren etwa 1 Punkt je zwei Wörter bzw. Begriffe, ein Satzpuzzle 1–2 Punkte.
@@ -114,9 +114,6 @@ Schrift: Pixel | schlicht | elegant | Handwriting
 Stationen: eckig | rund | skizziert   (optional: Form der Stationsnummern)
 Bausteine: leicht rund, Schatten     (optional, kombinierbar: Ecken eckig | leicht rund | rund · Rahmen ohne Rahmen | dünn | kräftig | Schatten | Pixel · Fläche Fläche | durchsichtig | getönt)
 Knöpfe: Pille, gefüllt               (optional: Form eckig | rund | Pille · Stil gefüllt | umrandet | Pixel)
-Ziele:
-- Lernziel 1
-- Lernziel 2
 Kopfbild: anhang:logo          (optional, Bild aus dem Anhang)
 Kopfbild-Art: klein | groß | Hintergrund | kein
 Titel-Animation: tippen | einblenden | glitch | leuchten   (optional, ebenso Untertitel-Animation)
