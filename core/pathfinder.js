@@ -1850,7 +1850,10 @@ export function startPathFinder(opts = {}) {
   /** Antwortfeld als Bruch (Aufgabe mit „Eingabe: Bruch“): Zähler, Bruchstrich, Nenner; der Wert steht wie gewohnt als „z/n“ im versteckten Feld */
   function fracAns(attr, v, dis, extra = '') { const s = String(v || ''), i = s.indexOf('/'), z = i < 0 ? s : s.slice(0, i), n = i < 0 ? '' : s.slice(i + 1);
     return `<span class="lp-frac" data-fracans><input data-fz value="${esc(z)}" aria-label="Zähler" autocomplete="off" autocapitalize="off" spellcheck="false" ${extra}${dis ? ' disabled' : ''}><i aria-hidden="true"></i><input data-fd value="${esc(n)}" aria-label="Nenner" autocomplete="off" autocapitalize="off" spellcheck="false" ${extra}${dis ? ' disabled' : ''}><input type="hidden" ${attr} value="${esc(s)}"></span>`; }
+  /** Zahl mit angehängter Einheit („27 m/s“, „4,5 kg“): nur die Zahl – in Lernpfaden und Challenges, nicht in Prüfungen */
+  const unitNum = x => { const m = /^\s*([-+]?[\d\s.,]*\d)\s*([^\d\s].*)$/.exec(String(x)); return m && /[a-zA-ZäöüÄÖÜµμΩ°]/.test(m[2]) && !/\d/.test(m[2].replace(/[²³]/g, '')) ? m[1] : null; };
   function isAnswer(expected, v) {
+    if (!EXAMF()) { const u = unitNum(v); if (u != null && isAnswer(expected, u)) return true; }
     const num = x => { const t = String(x).trim().replace(/\s|€|%/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'); return /^[-+]?\d*\.?\d+$/.test(t) ? parseFloat(t) : NaN; };
     return String(expected || '').split('|').some(e => { const a = num(e), b = num(v); if (!isNaN(a) && !isNaN(b)) return Math.abs(a - b) <= Math.max(1e-9, Math.abs(a) * 1e-9, 0.005); return normAns(e) === normAns(v); });
   }
