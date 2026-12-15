@@ -84,7 +84,7 @@ export function mdToHtml(lines) {
   return out.length > 1 ? out.map(x => /^<(ul|ol)/.test(x) ? x : `<p>${x}</p>`).join('') : (out[0] || '');
 }
 export function htmlToMd(html) {
-  const d = document.createElement('div'); d.innerHTML = html || '';
+  const d0 = document.createElement('template'); d0.innerHTML = html || ''; const d = d0.content; // <template>: liest HTML, ohne es auszuführen
   const walk = (n, ctx = {}) => {
     if (n.nodeType === 3) return n.textContent.replace(/\s+/g, ' ');
     if (n.nodeType !== 1) return '';
