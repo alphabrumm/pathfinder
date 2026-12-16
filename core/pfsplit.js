@@ -26,6 +26,8 @@ export const POINTS_KEY = [20, 27, 33, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 9
 
 const GAP_RE = /\[\[(.+?)\]\]/g;
 /** Lückentext ohne Antworten (für die Schüler-Geräte): [[…]] im Text und ⟦…⟧ im Attribut data-tex einer Formel mit Lücken */
+/** Bild beschriften: nur Bild und Lage der Felder (die Begriffe stehen als Lücken in html) */
+const labOf = l => ({ img: String(l?.img || ''), z: (l?.z || []).map(z => ({ x: +z.x || 0, y: +z.y || 0, ...(z.px != null ? { px: +z.px || 0, py: +z.py || 0 } : {}) })) });
 const noAns = h => String(h || '').replace(GAP_RE, '[[…]]').replace(/\u27e6[^\u27e7]*\u27e7/g, '\u27e6…\u27e7');
 const clone = o => JSON.parse(JSON.stringify(o));
 const strip = h => String(h ?? '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
@@ -161,7 +163,7 @@ export function taskKind(b) {
 export function taskTitle(b) {
   if (b.title && strip(b.title)) return strip(b.title);
   if (b.type === 'quiz') return (b.qs || []).length > 1 ? `Quiz (${b.qs.length} Fragen)` : strip(b.qs?.[0]?.q).slice(0, 60) || 'Quiz';
-  if (b.type === 'gap') return 'Lückentext';
+  if (b.type === 'gap') return b.lab ? 'Bild beschriften' : 'Lückentext';
   if (b.type === 'match') return 'Zuordnen';
   if (b.type === 'essay') return b.hand ? 'Handschriftliche Aufgabe' : 'Freitext';
   if (b.type === 'mark') return 'Markieren';
@@ -205,11 +207,12 @@ export function splitExam(doc) {
         tasks.push({ id: b.id, type: 'quiz', pts, title, ...tpx, qs: (b.qs || []).map(q => ({ q: q.q || '', ok: (q.opts || []).filter(o => o.ok).map(o => o.k), opts: (q.opts || []).map(o => ({ k: o.k, t: o.t || '', ok: !!o.ok, fb: o.fb || '' })) })) });
         if ((b.qs || []).some(q => !(q.opts || []).some(o => o.ok))) warnings.push(`Quiz „${title}“: eine Frage hat keine richtige Antwort.`);
       } else if (b.type === 'gap') {
-        const gaps = gapAnswers(b.html), x = { id: b.id, type: 'gap', pts, title: b.title || '', sub: b.sub || '', ...(b.intro ? { intro: b.intro } : {}), heft: !!b.heft, heftBg: b.heftBg || '', heftFont: b.heftFont || '', bank: !!b.bank, html: noAns(b.html) };
+        const gaps = gapAnswers(b.html), x = { id: b.id, type: 'gap', pts, title: b.title || '', sub: b.sub || '', ...(b.intro ? { intro: b.intro } : {}), heft: !!b.heft, heftBg: b.heftBg || '', heftFont: b.heftFont || '', bank: !!b.bank, html: noAns(b.html), ...(b.lab ? { lab: labOf(b.lab) } : {}) };
         if (b.bank) x.words = shuffle(gaps.map(g => g[0]).concat(b.extra || []));
         out.blocks.push(x);
-        tasks.push({ id: b.id, type: 'gap', pts, title, ...tpx, bank: !!b.bank, html: b.html || '', gaps });
-        if (!gaps.length) warnings.push(`Lückentext „${title}“ hat keine Lücke.`);
+        tasks.push({ id: b.id, type: 'gap', pts, title, ...tpx, bank: !!b.bank, html: b.html || '', gaps, ...(b.lab ? { lab: labOf(b.lab) } : {}) });
+        if (!gaps.length) warnings.push(b.lab ? `Bild beschriften „${title}“ hat kein Feld.` : `Lückentext „${title}“ hat keine Lücke.`);
+        if (b.lab && !b.lab.img) warnings.push(`Bild beschriften „${title}“ hat kein Bild.`);
       } else if (b.type === 'match') {
         const P = b.pairs || [];
         out.blocks.push({ id: b.id, type: 'match', pts, title: b.title || '', ...(b.html ? { html: b.html } : {}), left: shuffle(P.map(p => ({ k: p.ka, t: p.a || '' }))), right: shuffle(P.map(p => ({ k: p.kb, t: p.b || '' }))) });
@@ -300,7 +303,7 @@ export function gradeExam(key, answers = {}, opt = {}) {
       });
     } else if (t.type === 'gap') {
       const oks = gapOks(t.html, t.gaps.length, a, (i, g) => { g = g ?? ''; const all = t.gaps[i].concat(acc[i] || []); return String(g).trim() !== '' && (t.bank ? all.some(x => normAns(x) === normAns(g)) : isAnswer(all.join('|'), g)); });
-      t.gaps.forEach((alts, i) => it.parts.push({ label: `Lücke ${i + 1}`, given: String(a?.[i] ?? ''), ok: oks[i], expected: alts.join(' oder ') }));
+      t.gaps.forEach((alts, i) => it.parts.push({ label: `${t.lab ? 'Feld' : 'Lücke'} ${i + 1}`, given: String(a?.[i] ?? ''), ok: oks[i], expected: alts.join(' oder ') }));
     } else if (t.type === 'match') {
       t.pairs.forEach(p => {
         const g = a?.[p.kb], got = t.pairs.find(x => x.ka === g);

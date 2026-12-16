@@ -1781,3 +1781,24 @@ html.pf-fenster .pf-pappx-bar { padding-left: 64px; }
 .pf-tex .gapslot .pf-tex { overflow: visible; } .pf-tex input[data-gap], .pf-tex input[data-xgap] { width: 5em; }
 [data-rich] mtext.pf-tgap { padding: 0 2px; border-bottom: 2px dashed var(--a3d, #c08a1a); }
 .gchip .pf-tex, .gapslot .pf-tex { overflow: visible; vertical-align: middle; pointer-events: none; }
+/* Bild beschriften: Felder auf einem Bild (Prozent), Linie zum Bildpunkt */
+.lp-lab { position: relative; display: block; width: 100%; max-width: 760px; margin: 6px auto 10px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.lp-lab > img { display: block; width: 100%; height: auto; border-radius: 8px; background: #fff; }
+.lab-ln { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+/* Linien, Punkte und Nummern liegen auf dem Bild (eigener heller Hintergrund) – in beiden Modi dunkel mit hellem Rand */
+.lab-ln line { stroke: #1d1a2e; stroke-width: 2; stroke-linecap: round; filter: drop-shadow(0 0 1.5px #fff); }
+.lab-pt { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #1d1a2e; border: 2px solid #fff; box-sizing: border-box; }
+.lab-z { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 3px; z-index: 1; }
+.lab-n { font: 700 11px/1 system-ui, sans-serif; min-width: 16px; height: 16px; display: grid; place-items: center; border-radius: 8px; background: #1d1a2e; color: #fff; padding: 0 3px; box-shadow: 0 0 0 1.5px #fff; }
+.lp-lab .gapslot { min-width: 4.6em; min-height: 1.7em; background: var(--surface); border: 2px dashed var(--a3d); border-radius: 7px; box-shadow: 0 1px 4px rgba(0,0,0,.25); display: inline-flex; align-items: center; justify-content: center; font-size: .95em; }
+.lp-lab .gapslot.filled { border-style: solid; }
+.lp-lab .gapslot.ok { background: color-mix(in srgb, var(--good) 22%, var(--surface)); } .lp-lab .gapslot.no { background: color-mix(in srgb, var(--bad) 20%, var(--surface)); }
+.lp-lab input[data-gap], .lp-lab input[data-xgap] { width: 7em; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.lab-empty { padding: 26px 12px; text-align: center; border: 2px dashed var(--line); border-radius: 10px; color: var(--ink-2); margin: 8px 0; }
+.lab-ed > img { cursor: crosshair; }
+.lab-ed .lab-z { background: var(--surface); border: 1.5px solid var(--a1); border-radius: 8px; padding: 2px 3px; box-shadow: 0 1px 5px rgba(0,0,0,.25); }
+.lab-ed .lab-z input { width: 7.5em; font: inherit; font-size: .9em; padding: 2px 4px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--ink); }
+.lab-grip { font: 700 11px/1 system-ui, sans-serif; min-width: 18px; height: 22px; display: grid; place-items: center; border-radius: 5px; background: var(--a1); color: var(--surface); cursor: grab; touch-action: none; }
+.lab-tools { display: inline-flex; gap: 2px; } .lab-tools button { border: 0; background: transparent; color: var(--ink); font-size: 14px; padding: 2px 4px; border-radius: 4px; cursor: pointer; } .lab-tools button:hover { background: var(--a1s); }
+.lab-ed .lab-pt { width: 16px; height: 16px; margin: -8px 0 0 -8px; cursor: grab; touch-action: none; z-index: 2; background: var(--a1); }
+.lab-ed .lab-z { touch-action: none; cursor: grab; }

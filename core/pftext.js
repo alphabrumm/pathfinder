@@ -360,6 +360,24 @@ const CORE_SECTIONS = {
     }
     return b;
   } },
+  // Bild beschriften: Begriffe auf Felder in einem Bild ziehen. Intern ein Lückentext (Lücken in b.html, je Feld eine) mit b.lab = { img, z: [{ x, y, px?, py? }] } (Prozent des Bildes; px/py = Punkt, auf den eine Linie zeigt)
+  beschriften: { n: 'Bild beschriften', keys: ['bild', 'einfuehrung', 'wortbank', 'extra', 'xp', 'punkte', 'mischen'], make(S, H) {
+    const img = H.img(S.one('bild'), S.line); if (!img) H.err(S.line, 'Bild beschriften ohne Bild – „Bild: anhang:name“ (SVG im Anhang) oder ein eingebettetes Bild angeben.');
+    const num = v => Math.max(0, Math.min(100, Math.round(parseFloat(String(v).replace(',', '.')) * 10) / 10));
+    const Z = [], A = [], tp = [], intro = [];
+    for (const l of S.body) {
+      const m = String(l).match(/^\s*[-•*]\s*(.+?)\s*@\s*(\d+(?:[.,]\d+)?)\s*%?\s*[\s,;|]\s*(\d+(?:[.,]\d+)?)\s*%?(?:\s*(?:->|→)\s*(\d+(?:[.,]\d+)?)\s*%?\s*[\s,;|]\s*(\d+(?:[.,]\d+)?)\s*%?)?\s*(?:\((\d+(?:[.,]\d+)?)\s*(?:P|Pkt|Punkte?)\.?\))?\s*$/i);
+      if (!m) { intro.push(l); continue; }
+      A.push(m[1].replace(/^\[\[|\]\]$/g, '').trim()); const z = { x: num(m[2]), y: num(m[3]) }; if (m[4] != null) { z.px = num(m[4]); z.py = num(m[5]); } Z.push(z);
+      tp.push(m[6] != null ? parseFloat(m[6].replace(',', '.')) : null);
+    }
+    if (!Z.length) H.err(S.line, 'Bild beschriften ohne Feld – je Feld eine Zeile „- Begriff @ x% y%“ (optional „-> x% y%“ für eine Linie zum Bildpunkt).');
+    const bank = !/^(nein|no|false|aus)$/i.test(S.one('wortbank') || '');
+    const b = { type: 'gap', title: S.title, sub: '', html: A.map(a => `[[${escH(a)}]]`).join(' '), bank, extra: splitTex(S.one('extra') || ''), heft: false, xp: S.num('xp', 10), lab: { img, z: Z } };
+    tpSet(b, tp, S, H, 'Bild beschriften');
+    const it = [...S.all('einfuehrung'), ...intro].filter(x => String(x).trim()); if (it.length) b.intro = H.md(it);
+    return b;
+  } },
   zuordnen: { n: 'Zuordnen', keys: ['xp', 'punkte', 'mischen'], make(S, H) {
     const pairs = [], intro = []; // Zeilen ohne Pfeil vor dem ersten Paar: Arbeitsauftrag (mit Formatierung)
     for (const [l, n] of S.bodyN) { const m = l.replace(/^\s*[-•]\s*/, '').split(/\s*(?:->|→|=>)\s*/); if (m.length === 2) { const [r, w] = tpCut(m[1].trim()); pairs.push({ a: m[0].trim(), b: r, ...(w != null ? { p: w } : {}) }); continue; } if (!pairs.length) { intro.push(l); continue; } if (!l.trim()) continue; H.warn(n, `Zuordnen: „${l.trim().slice(0, 40)}“ – schreibe Paare als „links -> rechts“.`); }
@@ -506,7 +524,7 @@ function svChoice(S, H, multi, def) {
   if (opts.length < 2 && !def) H.err(S.line, 'Auswahl braucht mindestens zwei Antworten als Zeilen „- Antwort“.');
   return { type: 'choice', q: svQ(S), opts: opts.length >= 2 ? opts : def || opts, multi, ...(text ? { text } : {}), ...svFlags(S) };
 }
-const SEC_ALIAS = { aufgabe: 'aufgabe', auftrag: 'aufgabe', quiz: 'quiz', test: 'quiz', lueckentext: 'lueckentext', luecken: 'lueckentext', zuordnen: 'zuordnen', zuordnung: 'zuordnen', aufdecken: 'aufdecken', aufklappen: 'aufdecken', 'mehr erfahren': 'aufdecken', uml: 'uml', 'uml-klasse': 'uml', klasse: 'uml', html: 'html', freitext: 'freitext', 'offene aufgabe': 'freitext', essay: 'freitext', handschrift: 'handschrift', 'handschriftliche aufgabe': 'handschrift', foto: 'handschrift',
+const SEC_ALIAS = { beschriften: 'beschriften', 'bild beschriften': 'beschriften', beschriftung: 'beschriften', 'bild beschriftung': 'beschriften', aufgabe: 'aufgabe', auftrag: 'aufgabe', quiz: 'quiz', test: 'quiz', lueckentext: 'lueckentext', luecken: 'lueckentext', zuordnen: 'zuordnen', zuordnung: 'zuordnen', aufdecken: 'aufdecken', aufklappen: 'aufdecken', 'mehr erfahren': 'aufdecken', uml: 'uml', 'uml-klasse': 'uml', klasse: 'uml', html: 'html', freitext: 'freitext', 'offene aufgabe': 'freitext', essay: 'freitext', handschrift: 'handschrift', 'handschriftliche aufgabe': 'handschrift', foto: 'handschrift',
   markieren: 'markieren', markiere: 'markieren', 'im text markieren': 'markieren', sortieren: 'sortieren', sortiere: 'sortieren', gruppen: 'sortieren', kategorisieren: 'sortieren',
   satzpuzzle: 'satzpuzzle', wortpuzzle: 'satzpuzzle', satzbau: 'satzpuzzle', reihenfolge: 'reihenfolge', textpuzzle: 'reihenfolge', ordnen: 'reihenfolge',
   jpad: 'jpad', 'jpad-aufgabe': 'jpad', qpad: 'qpad', 'qpad-aufgabe': 'qpad', flowpad: 'flowpad', 'flowpad-aufgabe': 'flowpad',
@@ -775,7 +793,11 @@ export function docToText(doc, env, out = {}) {
         case 'task': L.push(`### Aufgabe: ${md(b.title)}`, md(b.html)); if (b.answer) L.push(`Antwort: ${b.answer}`); if (b.answer && b.ansForm === 'bruch') L.push('Eingabe: Bruch'); L.push(...rwLines(b.rw)); if (b.img) L.push(`Bild: ${ref(b.img, 'bild')}${b.imgSize === 'gross' ? ' | groß' : ''}`); (b.tips || []).forEach((t, i) => L.push(`Tipp${b.tipsHide?.[i] ? ' (verborgen)' : ''}: ${md(t)}`)); if (b.solution) L.push(`Lösung${b.solHide ? ' (verborgen)' : ''}: ${md(b.solution).replace(/\n+/g, ' ')}`); if (doc.form !== 'pruefung') L.push(`XP: ${b.xp}`); break;
         case 'essay': L.push(`### ${b.hand ? 'Handschrift' : 'Freitext'}: ${md(b.title)}`, md(b.html)); if (b.img) L.push(`Bild: ${ref(b.img, 'bild')}${b.imgSize === 'gross' ? ' | groß' : ''}`); (b.rubric || []).forEach(r => L.push(`Erwartung: ${r.t} (${String(r.p).replace('.', ',')})`)); if (!b.hand && (b.lines || 6) !== 6) L.push(`Zeilen: ${b.lines}`); if (b.hand && b.solution) String(b.solution).split('\n').forEach(z => L.push(`Lösung: ${z}`)); break;
         case 'quiz': L.push('### Quiz'); if (String(b.html || '').replace(/<[^>]+>/g, '').trim()) L.push(md(b.html)); b.qs.forEach((q, qi) => { L.push(`? ${md(q.q)}${tpFmt(b.tp?.[qi])}`); q.opts.forEach(o => L.push(`[${o.ok ? 'x' : ' '}] ${md(o.t)}${o.fb ? ' // ' + md(o.fb) : ''}`)); }); break;
-        case 'gap': L.push(`### Lückentext${b.title ? ': ' + md(b.title) : ''}`); if (String(b.intro || '').replace(/<[^>]+>/g, '').trim()) L.push(`Einführung: ${md(b.intro).replace(/\n+/g, ' ')}`); { let i = 0; L.push(md(b.html).replace(/\[\[[^\]]+\]\]/g, m => m + tpFmt(b.tp?.[i++]))); } if (b.free) L.push('Frei: ja'); else if (b.bank) L.push('Wortbank: ja'); if (b.heft) L.push('Hefteintrag: ' + ([{ kariert: 'kariert', blanko: 'ohne Linien' }[b.heftBg], { pixel: 'Pixel', schlicht: 'Standard', elegant: 'Elegant', hand: 'Handschrift' }[b.heftFont]].filter(Boolean).join(', ') || 'ja')); if (b.extra?.length) L.push(`Extra: ${b.extra.join(', ')}`); break;
+        case 'gap': if (b.lab) { L.push(`### Beschriften${b.title ? ': ' + md(b.title) : ''}`); if (String(b.intro || '').replace(/<[^>]+>/g, '').trim()) L.push(`Einführung: ${md(b.intro).replace(/\n+/g, ' ')}`);
+          L.push(`Bild: ${ref(b.lab.img, 'bild')}`); const pc = v => String(v).replace('.', ',') + '%', A = [...String(b.html || '').matchAll(/\[\[(.+?)\]\]/g)].map(m => md(m[1]));
+          (b.lab.z || []).forEach((z, i) => L.push(`- ${A[i] ?? '?'} @ ${pc(z.x)} ${pc(z.y)}${z.px != null ? ` -> ${pc(z.px)} ${pc(z.py)}` : ''}${tpFmt(b.tp?.[i])}`));
+          if (!b.bank) L.push('Wortbank: nein'); if (b.extra?.length) L.push(`Extra: ${b.extra.join(', ')}`); break; }
+          L.push(`### Lückentext${b.title ? ': ' + md(b.title) : ''}`); if (String(b.intro || '').replace(/<[^>]+>/g, '').trim()) L.push(`Einführung: ${md(b.intro).replace(/\n+/g, ' ')}`); { let i = 0; L.push(md(b.html).replace(/\[\[[^\]]+\]\]/g, m => m + tpFmt(b.tp?.[i++]))); } if (b.free) L.push('Frei: ja'); else if (b.bank) L.push('Wortbank: ja'); if (b.heft) L.push('Hefteintrag: ' + ([{ kariert: 'kariert', blanko: 'ohne Linien' }[b.heftBg], { pixel: 'Pixel', schlicht: 'Standard', elegant: 'Elegant', hand: 'Handschrift' }[b.heftFont]].filter(Boolean).join(', ') || 'ja')); if (b.extra?.length) L.push(`Extra: ${b.extra.join(', ')}`); break;
         case 'match': L.push(`### Zuordnen: ${md(b.title)}`); if (String(b.html || '').replace(/<[^>]+>/g, '').trim()) L.push(md(b.html)); L.push(...b.pairs.map((p, i) => `${p.a} -> ${p.b}${tpFmt(b.tp?.[i])}`)); break;
         case 'mark': { let i = 0; L.push(`### Markieren: ${md(b.title)}`, md(b.html).replace(/\{\{[^}]+\}\}/g, m => m + tpFmt(b.tp?.[i++]))); if (b.abzug != null) L.push(`Abzug: ${String(b.abzug).replace('.', ',')}`); break; }
         case 'scale': L.push(`### Skala: ${b.q || ''}`, `Von: ${b.min ?? 1}${b.lo ? ' = ' + b.lo : ''}`, `Bis: ${b.max ?? 10}${b.hi ? ' = ' + b.hi : ''}`, ...svOut(b)); break;
@@ -847,6 +869,7 @@ function widgetToText(b, md, exam) {
 export const EXAM_STYLES = [
   ['quiz', 'Multiple Choice', 'Quiz mit einer richtigen Antwort', '„### Quiz“ – Fragen mit genau einer richtigen Antwort und plausiblen falschen Antworten'],
   ['gapbank', 'Lückentext mit Begriffen', 'Begriffe in Lücken ziehen', '„### Lückentext“ mit „Wortbank: ja“ und zwei bis drei Ablenkern unter „Extra:“; Formeln mit Lücken als $…[[…]]…$, Formel-Begriffe als [[$…$]]'],
+  ['label', 'Bild beschriften', 'Begriffe auf Felder in einem Bild ziehen', '„### Beschriften“: ein selbst gezeichnetes SVG (Schaubild, Gerät, Aufbau, Diagramm – ohne die gesuchten Beschriftungen) im Anhang als „Bild: anhang:name“, darunter je Feld eine Zeile „- Begriff @ x% y%“ (Mittelpunkt des Feldes in Prozent von Breite und Höhe des Bildes; Felder nicht übereinander, mindestens 12 % Abstand); zeigt das Feld mit einer Linie auf eine Stelle, „- Begriff @ x% y% -> x% y%“ (Feld auf freier Fläche, Pfeilspitze an der Stelle); 3 bis 8 Felder, unter „Extra:“ zwei bis drei Ablenker; Begriffe auch als Formel $…$'],
   ['gap', 'Lückentext zum Eintippen', 'Schüler tippen die Wörter selbst', '„### Lückentext“ ohne Wortbank (Schüler tippen; eindeutige Fachbegriffe, alle richtigen Schreibweisen mit | angeben)'],
   ['match', 'Zuordnen', 'Paare per Drag & Drop', '„### Zuordnen“ mit vier bis sechs Paaren'],
   ['steps', 'Lösungsschritte mit Drag & Drop', 'z. B. Gleichungssystem: Terme in den Rechenweg ziehen', '„### Lückentext“ mit „Wortbank: ja“: ein Rechenweg (z. B. ein Gleichungssystem mit I und II) Schritt für Schritt, jeder Schritt in einer eigenen Zeile; Terme, Zahlen und Rechenzeichen sind Lücken [[…]], unter „Extra:“ zwei bis drei falsche Bausteine als Ablenker; in Mathe/Physik mit Brüchen, Wurzeln, Ableitungen o. Ä. die Gleichungen als Formel $…$ mit Lücken darin ($\\frac{[[2x]]}{3} = [[4]]$) bzw. Begriffe als Formel [[$\\frac{1}{2}$]] und Ablenker als $…$; Malpunkt · statt *, Hochzahlen als ² und ³, negative Zahlen ohne Leerzeichen nach dem Minus; möglichst nur eine Seite einer Gleichung als Lücke (z. B. „3x = [[9]]“) – stehen beide Seiten ganz als Lücken da („[[3x]] = [[9]]“), wird auch die vertauschte Reihenfolge als richtig gewertet'],
@@ -992,6 +1015,15 @@ Extra: Ablenker, $x^{3}$   (optional: falsche Begriffe in der Wortbank, auch als
 Hefteintrag: ja         (optional: gestaltet wie eine Heftseite mit dem Titel als Überschrift – gut für einen Screenshot ins Heft;
                          statt „ja“ auch Hintergrund und Schrift, z. B. „kariert, Handschrift“: liniert | kariert | ohne Linien, Pixel | Standard | Elegant | Handschrift)
 Frei: ja                (optional, z. B. für eine Hypothese: jede Wahl zählt; die Wortbank zeigt alle Möglichkeiten aus [[a|b|c]])
+
+### Beschriften: Titel     (Bild beschriften: Begriffe auf Felder in einem Bild ziehen)
+Bild: anhang:name       (Pflicht: SVG im Anhang oder eingebettetes Bild – ohne die gesuchten Beschriftungen)
+Ziehe die Begriffe an die richtige Stelle.   (optional: Arbeitsauftrag)
+- Begriff @ 30% 20%                 (je Feld eine Zeile: Mittelpunkt des Feldes in Prozent von Breite und Höhe des Bildes)
+- Begriff|andere Schreibweise @ 70% 15% -> 55% 40%   (optional „-> x% y%“: das Feld zeigt mit einer Linie auf diese Stelle)
+- $F_G$ @ 50% 85%                   (Begriffe auch als Formel)
+Extra: Ablenker, Ablenker   (optional: falsche Begriffe)
+Wortbank: nein          (optional: Schüler tippen die Begriffe selbst ein, statt sie zu ziehen)
 
 ### Zuordnen: Ordne zu
 Ordne jeder **Größe** ihre Einheit zu.   (optional: Text vor den Paaren = Arbeitsauftrag, mit Formatierung und $Formeln$)

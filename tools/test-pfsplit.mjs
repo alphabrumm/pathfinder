@@ -297,4 +297,13 @@ test('Lückentext mit Formeln: Lücken in $…$ und Formel-Begriffe – keine An
   R = gradeExam(ky, { x1: { 0: '$v$', 1: '$\\Delta s$', 2: '$0,25$', 3: '$x^{3}$' } });
   assert.equal(R.items[0].parts.filter(p => p.ok).length, 1);
 });
+test('Bild beschriften: Bild und Felder in der Schülerfassung, Begriffe nur im Schlüssel, Teile heißen „Feld n“', () => {
+  const d = { v: 2, id: 'dl', form: 'pruefung', title: 'Bio', design: {}, stations: [{ id: 's', title: 'A', blocks: [
+    { id: 'b1', type: 'gap', pts: 3, html: '[[Vorhof]] [[Kammer|Ventrikel]] [[$F_G$]]', bank: true, extra: ['Lunge'], lab: { img: 'data:image/png;base64,AAAA', z: [{ x: 30, y: 20 }, { x: 60, y: 50, px: 50, py: 55 }, { x: 10, y: 90 }] } }] }] };
+  const { student: st, key: ky } = splitExam(d), b = st.stations[0].blocks[0], js = JSON.stringify(b);
+  assert.ok(!js.includes('Ventrikel') && b.html === '[[…]] [[…]] [[…]]');
+  assert.deepEqual(b.lab.z[1], { x: 60, y: 50, px: 50, py: 55 }); assert.equal(b.lab.img, 'data:image/png;base64,AAAA');
+  const R = gradeExam(ky, { b1: { 0: 'Vorhof', 1: 'Kammer', 2: 'Lunge' } });
+  assert.equal(R.items[0].pts, 2); assert.deepEqual(R.items[0].parts.map(p => p.label), ['Feld 1', 'Feld 2', 'Feld 3']);
+});
 console.log(`\n${n} Tests bestanden.`);

@@ -23,6 +23,7 @@ Unter „Prompt für externe KI anzeigen“ zeigt probe genau die Spezifikation 
 | --- | --- |
 | Multiple Choice | „### Quiz“ – Fragen mit genau einer richtigen Antwort und plausiblen falschen Antworten |
 | Lückentext mit Begriffen | „### Lückentext“ mit „Wortbank: ja“ und zwei bis drei Ablenkern unter „Extra:“; Formeln mit Lücken als $…[[…]]…$, Formel-Begriffe als [[$…$]] |
+| Bild beschriften | „### Beschriften“: ein selbst gezeichnetes SVG (Schaubild, Gerät, Aufbau, Diagramm – ohne die gesuchten Beschriftungen) im Anhang als „Bild: anhang:name“, darunter je Feld eine Zeile „- Begriff @ x% y%“ (Mittelpunkt des Feldes in Prozent von Breite und Höhe des Bildes; Felder nicht übereinander, mindestens 12 % Abstand); zeigt das Feld mit einer Linie auf eine Stelle, „- Begriff @ x% y% -> x% y%“ (Feld auf freier Fläche, Pfeilspitze an der Stelle); 3 bis 8 Felder, unter „Extra:“ zwei bis drei Ablenker; Begriffe auch als Formel $…$ |
 | Lückentext zum Eintippen | „### Lückentext“ ohne Wortbank (Schüler tippen; eindeutige Fachbegriffe, alle richtigen Schreibweisen mit \| angeben) |
 | Zuordnen | „### Zuordnen“ mit vier bis sechs Paaren |
 | Lösungsschritte mit Drag & Drop | „### Lückentext“ mit „Wortbank: ja“: ein Rechenweg (z. B. ein Gleichungssystem mit I und II) Schritt für Schritt, jeder Schritt in einer eigenen Zeile; Terme, Zahlen und Rechenzeichen sind Lücken [[…]], unter „Extra:“ zwei bis drei falsche Bausteine als Ablenker; in Mathe/Physik mit Brüchen, Wurzeln, Ableitungen o. Ä. die Gleichungen als Formel $…$ mit Lücken darin ($\frac{[[2x]]}{3} = [[4]]$) bzw. Begriffe als Formel [[$\frac{1}{2}$]] und Ablenker als $…$; Malpunkt · statt *, Hochzahlen als ² und ³, negative Zahlen ohne Leerzeichen nach dem Minus; möglichst nur eine Seite einer Gleichung als Lücke (z. B. „3x = [[9]]“) – stehen beide Seiten ganz als Lücken da („[[3x]] = [[9]]“), wird auch die vertauschte Reihenfolge als richtig gewertet |
@@ -62,6 +63,7 @@ REGELN
 - AUFGABENARTEN – verwende die Arten, die die Lehrkraft gewählt hat, und zwar JEDE mindestens einmal; ohne Vorgabe eine abwechslungsreiche, zum Thema passende Auswahl (Lösungsschritte nur bei Rechenwegen):
   • Multiple Choice: „### Quiz“ – Fragen mit genau einer richtigen Antwort und plausiblen falschen Antworten
   • Lückentext mit Begriffen: „### Lückentext“ mit „Wortbank: ja“ und zwei bis drei Ablenkern unter „Extra:“; Formeln mit Lücken als $…[[…]]…$, Formel-Begriffe als [[$…$]]
+  • Bild beschriften: „### Beschriften“: ein selbst gezeichnetes SVG (Schaubild, Gerät, Aufbau, Diagramm – ohne die gesuchten Beschriftungen) im Anhang als „Bild: anhang:name“, darunter je Feld eine Zeile „- Begriff @ x% y%“ (Mittelpunkt des Feldes in Prozent von Breite und Höhe des Bildes; Felder nicht übereinander, mindestens 12 % Abstand); zeigt das Feld mit einer Linie auf eine Stelle, „- Begriff @ x% y% -> x% y%“ (Feld auf freier Fläche, Pfeilspitze an der Stelle); 3 bis 8 Felder, unter „Extra:“ zwei bis drei Ablenker; Begriffe auch als Formel $…$
   • Lückentext zum Eintippen: „### Lückentext“ ohne Wortbank (Schüler tippen; eindeutige Fachbegriffe, alle richtigen Schreibweisen mit | angeben)
   • Zuordnen: „### Zuordnen“ mit vier bis sechs Paaren
   • Lösungsschritte mit Drag & Drop: „### Lückentext“ mit „Wortbank: ja“: ein Rechenweg (z. B. ein Gleichungssystem mit I und II) Schritt für Schritt, jeder Schritt in einer eigenen Zeile; Terme, Zahlen und Rechenzeichen sind Lücken [[…]], unter „Extra:“ zwei bis drei falsche Bausteine als Ablenker; in Mathe/Physik mit Brüchen, Wurzeln, Ableitungen o. Ä. die Gleichungen als Formel $…$ mit Lücken darin ($\frac{[[2x]]}{3} = [[4]]$) bzw. Begriffe als Formel [[$\frac{1}{2}$]] und Ablenker als $…$; Malpunkt · statt *, Hochzahlen als ² und ³, negative Zahlen ohne Leerzeichen nach dem Minus; möglichst nur eine Seite einer Gleichung als Lücke (z. B. „3x = [[9]]“) – stehen beide Seiten ganz als Lücken da („[[3x]] = [[9]]“), wird auch die vertauschte Reihenfolge als richtig gewertet
@@ -172,6 +174,15 @@ Extra: Ablenker, $x^{3}$   (optional: falsche Begriffe in der Wortbank, auch als
 Hefteintrag: ja         (optional: gestaltet wie eine Heftseite mit dem Titel als Überschrift – gut für einen Screenshot ins Heft;
                          statt „ja“ auch Hintergrund und Schrift, z. B. „kariert, Handschrift“: liniert | kariert | ohne Linien, Pixel | Standard | Elegant | Handschrift)
 Frei: ja                (optional, z. B. für eine Hypothese: jede Wahl zählt; die Wortbank zeigt alle Möglichkeiten aus [[a|b|c]])
+
+### Beschriften: Titel     (Bild beschriften: Begriffe auf Felder in einem Bild ziehen)
+Bild: anhang:name       (Pflicht: SVG im Anhang oder eingebettetes Bild – ohne die gesuchten Beschriftungen)
+Ziehe die Begriffe an die richtige Stelle.   (optional: Arbeitsauftrag)
+- Begriff @ 30% 20%                 (je Feld eine Zeile: Mittelpunkt des Feldes in Prozent von Breite und Höhe des Bildes)
+- Begriff|andere Schreibweise @ 70% 15% -> 55% 40%   (optional „-> x% y%“: das Feld zeigt mit einer Linie auf diese Stelle)
+- $F_G$ @ 50% 85%                   (Begriffe auch als Formel)
+Extra: Ablenker, Ablenker   (optional: falsche Begriffe)
+Wortbank: nein          (optional: Schüler tippen die Begriffe selbst ein, statt sie zu ziehen)
 
 ### Zuordnen: Ordne zu
 Ordne jeder **Größe** ihre Einheit zu.   (optional: Text vor den Paaren = Arbeitsauftrag, mit Formatierung und $Formeln$)

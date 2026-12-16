@@ -247,6 +247,7 @@ const CORE = {
   match: { n: 'Zuordnen', ic: '⇄', g: 'Aufgaben', h: 'Paare per Drag & Drop', make: () => ({ title: 'Ordne zu', pairs: [{ a: '', b: '' }, { a: '', b: '' }], xp: 10 }) },
   mark: { n: 'Markieren', ic: '🖍', g: 'Aufgaben', h: 'passende Wörter im Text antippen', make: () => ({ title: 'Markiere alle Verben im simple past', html: 'Yesterday I {{went}} to the park and {{played}} football.', xp: 10 }) },
   sort: { n: 'Sortieren', ic: '▥', g: 'Aufgaben', h: 'Begriffe in Gruppen ordnen', make: () => ({ title: 'Sortiere in die Gruppen', groups: [{ name: 'Gruppe 1', items: ['Begriff', 'Begriff'] }, { name: 'Gruppe 2', items: ['Begriff', 'Begriff'] }], xp: 10 }) },
+  label: { n: 'Bild beschriften', ic: '🏷', g: 'Aufgaben', h: 'Begriffe auf Felder in einem Bild ziehen – z. B. Schaubild, Gerät, Diagramm (auch als Formel)', alias: 'gap', make: () => ({ title: 'Beschrifte das Bild', sub: '', html: '', bank: true, extra: [], heft: false, xp: 10, lab: { img: '', z: [] } }) },
   puzzle: { n: 'Satzpuzzle', ic: '⇢', g: 'Aufgaben', h: 'Wörter in die richtige Reihenfolge bringen', alias: 'order', make: () => ({ words: true, title: 'Bring die Wörter in die richtige Reihenfolge', items: ['I', 'have', 'never', 'been', 'to London'], alts: [], xp: 10 }) },
   order: { n: 'Reihenfolge', ic: '↕', g: 'Aufgaben', h: 'Abschnitte ordnen (Textpuzzle)', make: () => ({ words: false, title: 'Bring die Abschnitte in die richtige Reihenfolge', items: ['Erster Abschnitt', 'Zweiter Abschnitt', 'Dritter Abschnitt'], alts: [], xp: 10 }) },
   essay: { n: 'Freitext', ic: '✍', g: 'Aufgaben', h: 'offene Antwort mit Erwartungshorizont – im Lernpfad und in der Challenge ohne XP, die Lehrkraft sieht sie an', make: () => ({ title: '', html: '', img: '', lines: 6, rubric: [], pts: 4 }) },
@@ -1286,15 +1287,16 @@ export function startPathFinder(opts = {}) {
       }
       case 'gap': {
         const head0 = b.heft ? `<div class="heft-title">${ce('title', b.title, 'Titel des Hefteintrags', { tag: 'span' })}</div><div class="heft-sub">${ce('sub', b.sub, 'Unterzeile', { tag: 'span' })}</div>` : `<b class="lp-ctitle">${b.title ? esc(plain(b.title)) : 'Lückentext'}</b>`;
+        if (E() && b.lab) { const A = labAns(b); return wrap(b, `<div class="lp-card lp-gap lp-labcard">${head0}${xpTag(b)}${ce('intro', b.intro, 'Arbeitsauftrag (optional) – z. B. „Ziehe die Begriffe an die richtige Stelle.“', { rich: true, cls: 'lp-mtext' })}${labHtml(b, A.map((a, i) => `<input data-labans="${i}" value="${esc(a)}" aria-label="Begriff für Feld ${i + 1}" autocomplete="off" spellcheck="false"><span class="lab-tools"><button type="button" data-labline="${i}" title="${b.lab.z[i]?.px != null ? 'Linie entfernen (Feld liegt auf der Stelle)' : 'Linie zu einem Bildpunkt'}" aria-label="Linie">${b.lab.z[i]?.px != null ? '⟋̸' : '⟋'}</button><button type="button" data-labdel="${i}" title="Feld löschen" aria-label="Feld löschen">✕</button></span>`), true)}<div class="ed-hint">Aufs Bild tippen = neues Feld · Feld am Rand ziehen = verschieben · ⟋ = Linie zu einem Bildpunkt (Punkt ziehen) · mehrere richtige mit | trennen, Formeln als $…$${b.bank ? ` · Begriffe zum Ziehen${b.extra.length ? ` + ${b.extra.length} Ablenker` : ''}` : ' · Schüler tippen die Begriffe'} · ⚙ für Bild und Ablenker</div></div>`); }
         if (E()) return wrap(b, `<div class="lp-card lp-gap${heftCls(b)}">${head0}${xpTag(b)}${ce('intro', b.intro, 'Einführungstext (optional) – z. B. Arbeitsauftrag mit Operator; mit Formatierung, Farben, Listen und Formeln', { rich: true, cls: 'lp-mtext' })}${ce('html', b.html, 'Text mit [[Lücke]] …', { rich: true })}<div class="ed-hint">Lücken als <b>[[Antwort]]</b>, mehrere richtige mit | trennen: [[mal|*]] · auch in Formeln (∑): <b>\\frac{[[\\Delta s]]}{v}</b>, Begriff als Formel: <b>[[$x^{2}$]]</b>${b.bank ? ` · Begriffe zum Ziehen${b.extra.length ? ` + ${b.extra.length} Ablenker` : ''}` : ''} · ⚙ für Begriffe und Hefteintrag</div></div>`);
         const head = head0 + (b.intro ? `<div class="lp-mtext">${b.intro}</div>` : ''); // Einführungstext über dem Lückentext
         const got = prog.quiz[b.id] || {}; let n = 0;
         if (b.bank) {
           const words = bankWords(b), used = Object.values(got), seen = {};
-          const html = (b.html || '').replace(/\[\[(.+?)\]\]/g, () => { const i = n++; const v = got[i]; const st = prog.quiz[b.id + ':chk'] ? (v != null && isGapOk(b, i, v, got) ? ' ok' : ' no') : ''; return `<span class="gapslot${v != null ? ' filled' : ''}${st}" data-gslot="${i}" role="button" tabindex="0">${v != null ? txH(v) : ''}</span>`; });
+          const html = gapBody(b, () => { const i = n++; const v = got[i]; const st = prog.quiz[b.id + ':chk'] ? (v != null && isGapOk(b, i, v, got) ? ' ok' : ' no') : ''; return `<span class="gapslot${v != null ? ' filled' : ''}${st}" data-gslot="${i}" role="button" tabindex="0">${v != null ? txH(v) : ''}</span>`; });
           return wrap(b, `<div class="lp-card lp-gap${heftCls(b)}">${head}${xpTag(b)}<div>${html}</div><div class="bank"><span class="bl">Begriffe · ziehen oder erst Begriff, dann Lücke antippen</span>${words.map(w => { const k = seen[w] = (seen[w] || 0) + 1; return `<span class="gchip${used.filter(x => x === w).length >= k ? ' used' : ''}" data-gchip="${esc(w)}">${txH(w)}</span>`; }).join('')}</div><div><button class="lp-btn" data-run="gapcheck">${b.free ? 'Festhalten' : 'Prüfen'}</button><span class="lp-state" style="margin-left:8px">${ok ? (b.free ? '✓ notiert' : '✓ alles richtig') : ''}</span></div></div>`);
         }
-        const html = (b.html || '').replace(/\[\[(.+?)\]\]/g, () => `<input data-gap="${n}" value="${esc(got[n] || '')}" autocomplete="off" autocapitalize="off" spellcheck="false" data-n="${n++}">`);
+        const html = gapBody(b, () => `<input data-gap="${n}" value="${esc(got[n] || '')}" autocomplete="off" autocapitalize="off" spellcheck="false" data-n="${n++}"${b.lab ? ` aria-label="Feld ${n}"` : ''}>`);
         return wrap(b, `<div class="lp-card lp-gap${heftCls(b)}">${head}${xpTag(b)}<div>${html}</div><div class="lp-state" style="margin-top:6px">${ok ? '✓ alles richtig' : ''}</div></div>`);
       }
       case 'match': {
@@ -1625,6 +1627,21 @@ export function startPathFinder(opts = {}) {
   const qOrder = b => mixA((b.qs || []).map((_, i) => i), b, '.q');
   const gapCount = b => (String(b.html || '').match(/\[\[(.+?)\]\]/g) || []).length;
   /** Begriffe der Wortbank: in der Schülerfassung vorgegeben, sonst aus den Lücken und Ablenkern */
+  /** Text des Lückentexts mit den Lücken aus slot() – bei „Bild beschriften“ (b.lab) das Bild mit den Feldern an ihren Stellen */
+  const unEsc = s => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  /** Begriffe der Felder (Bild beschriften) als Klartext; labSet schreibt sie zurück als Lücken */
+  const labAns = b => [...String(b.html || '').matchAll(/\[\[(.+?)\]\]/g)].map(m => unEsc(m[1]));
+  const labSet = (b, A) => { b.html = A.map(a => `[[${esc(String(a).replace(/\]\]/g, '] ]')) || '?'}]]`).join(' '); };
+  const gapBody = (b, slot) => b.lab ? labHtml(b, [...String(b.html || '').matchAll(/\[\[(.+?)\]\]/g)].map(() => slot())) : String(b.html || '').replace(/\[\[(.+?)\]\]/g, slot);
+  /** Bild mit Feldern (Prozent des Bildes); ein Feld mit px/py zeigt mit einer Linie auf diesen Punkt. ed = Bearbeiten (Felder verschiebbar) */
+  function labHtml(b, slots, ed = false) {
+    const Z = b.lab?.z || [], src = safeSrc(b.lab?.img || '');
+    if (!src) return `<div class="lab-empty">${ed ? '🖼 Erst ein Bild wählen (⚙) – dann aufs Bild tippen, um Felder zu setzen.' : 'Bild fehlt.'}</div>`;
+    const ln = Z.map((z, i) => z.px != null ? `<line x1="${+z.x}" y1="${+z.y}" x2="${+z.px}" y2="${+z.py}" vector-effect="non-scaling-stroke" data-li="${i}"/>` : '').join('');
+    return `<div class="lp-lab${ed ? ' lab-ed' : ''}"><img src="${src}" alt="${esc(plain(b.title || 'Bild'))}" draggable="false"><svg class="lab-ln" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${ln}</svg>`
+      + Z.map((z, i) => (z.px != null ? `<i class="lab-pt" style="left:${+z.px}%;top:${+z.py}%"${ed ? ` data-labp="${i}"` : ''}></i>` : '')
+        + `<div class="lab-z${z.px != null ? ' ln' : ''}" style="left:${+z.x}%;top:${+z.y}%"${ed ? ` data-labz="${i}"` : ''}>${ed ? `<b class="lab-grip" title="Feld verschieben" aria-hidden="true">${i + 1}</b>` : `<b class="lab-n" aria-hidden="true">${i + 1}</b>`}${slots[i] ?? ''}</div>`).join('') + '</div>';
+  }
   const bankWords = b => b.words ? mixA(b.words, b, 'w') : shuffled(gapWords(b), b.id + MX(b));
   /** Begriffe der Wortbank: die erste Antwort jeder Lücke und die Ablenker – bei „Frei: ja“ alle Möglichkeiten */
   const gapWords = b => (b.free ? [...new Set([...String(b.html || '').matchAll(/\[\[(.+?)\]\]/g)].flatMap(m => m[1].split('|')))] : [...String(b.html || '').matchAll(/\[\[(.+?)\]\]/g)].map(m => m[1].split('|')[0])).concat(b.extra || []);
@@ -1742,10 +1759,10 @@ export function startPathFinder(opts = {}) {
       let n = 0;
       if (b.bank) {
         const words = bankWords(b), used = Object.values(a || {}), seen = {};
-        const html = String(b.html || '').replace(/\[\[(.+?)\]\]/g, () => { const i = n++, v = a?.[i]; return `<span class="gapslot${v != null ? ' filled' : ''}" data-gslot="${i}" role="button" tabindex="0">${v != null ? txH(v) : ''}</span>`; });
+        const html = gapBody(b, () => { const i = n++, v = a?.[i]; return `<span class="gapslot${v != null ? ' filled' : ''}" data-gslot="${i}" role="button" tabindex="0">${v != null ? txH(v) : ''}</span>`; });
         return wrap(b, `<div class="lp-card lp-gap lp-exam${heftCls(b)}">${head}<div>${html}</div><div class="bank"><span class="bl">Begriffe · ziehen oder erst Begriff, dann Lücke antippen · Lücke antippen zum Leeren</span>${words.map(w => { const k = seen[w] = (seen[w] || 0) + 1; return `<span class="gchip${used.filter(x => x === w).length >= k ? ' used' : ''}" data-gchip="${esc(w)}">${txH(w)}</span>`; }).join('')}</div>${examState(b)}</div>`);
       }
-      const html = String(b.html || '').replace(/\[\[(.+?)\]\]/g, () => { const i = n++; return `<input data-xgap="${i}" value="${esc(a?.[i] ?? '')}" ${NOCORR} aria-label="Lücke ${i + 1}">`; });
+      const html = gapBody(b, () => { const i = n++; return `<input data-xgap="${i}" value="${esc(a?.[i] ?? '')}" ${NOCORR} aria-label="${b.lab ? 'Feld' : 'Lücke'} ${i + 1}">`; });
       return wrap(b, `<div class="lp-card lp-gap lp-exam${heftCls(b)}">${head}<div>${html}</div>${examState(b)}</div>`);
     }
     if (b.type === 'app') {
@@ -1984,6 +2001,24 @@ export function startPathFinder(opts = {}) {
   });
   lp.addEventListener('focusout', ev => { if (ev.target.closest('[data-f]')) commit();
     const t = ev.target.closest?.('[data-f][data-tex]'); if (t) { t.dataset.raw = t.textContent.replace(/\s+/g, ' ').trim(); t.innerHTML = txH(t.dataset.raw); } }); // wieder als Formel
+  /* Bild beschriften im Editor: aufs Bild tippen = Feld, Feld/Punkt ziehen, Begriff tippen, Linie an/aus, löschen */
+  const labPct = (ev, box) => { const r = box.getBoundingClientRect(); const c = v => Math.max(0, Math.min(100, Math.round(v * 10) / 10)); return [c((ev.clientX - r.left) / r.width * 100), c((ev.clientY - r.top) / r.height * 100)]; };
+  lp.addEventListener('input', ev => { const t = ev.target.closest?.('[data-labans]'); if (!t || !E()) return; const r = findBlock(t.closest('.blk')?.dataset.id); if (!r?.b.lab) return; const A = labAns(r.b); A[+t.dataset.labans] = t.value; labSet(r.b, A); softCommit(); });
+  lp.addEventListener('click', ev => { if (!E()) return; const t = ev.target.closest?.('[data-labline], [data-labdel]'); if (!t) return; const r = findBlock(t.closest('.blk')?.dataset.id); if (!r?.b.lab) return; ev.preventDefault(); ev.stopPropagation();
+    const b = r.b, Z = b.lab.z;
+    if (t.dataset.labdel != null) { const i = +t.dataset.labdel, A = labAns(b); A.splice(i, 1); Z.splice(i, 1); if (b.tp) { b.tp.splice(i, 1); if (!b.tp.some(v => v != null)) delete b.tp; } labSet(b, A); if (!A.length) b.html = ''; }
+    else { const z = Z[+t.dataset.labline]; if (z.px != null) { delete z.px; delete z.py; } else { z.px = z.x; z.py = Math.min(100, z.y + (z.y > 70 ? -15 : 15)); } }
+    commit(); render(); }, true);
+  lp.addEventListener('pointerdown', ev => { if (!E() || ev.button > 0) return; const box = ev.target.closest?.('.lab-ed'); if (!box || ev.target.closest('input, button')) return;
+    const r = findBlock(box.closest('.blk')?.dataset.id); if (!r?.b.lab) return; const b = r.b, zEl = ev.target.closest('[data-labz]'), pEl = ev.target.closest('[data-labp]');
+    ev.preventDefault(); ev.stopPropagation();
+    if (!zEl && !pEl) { const [x, y] = labPct(ev, box), A = labAns(b); A.push('Begriff ' + (A.length + 1)); b.lab.z.push({ x, y }); if (b.tp) b.tp.push(null); labSet(b, A); commit(); render();
+      setTimeout(() => { const inp = $$(`.blk[data-id="${b.id}"] [data-labans]`, lp).pop(); inp?.focus(); inp?.select(); }, 30); return; }
+    const el = zEl || pEl, i = +(zEl ? zEl.dataset.labz : pEl.dataset.labp), z = b.lab.z[i], line = $(`line[data-li="${i}"]`, box); let moved = false;
+    try { el.setPointerCapture(ev.pointerId); } catch (e) { }
+    const mv = e => { const [x, y] = labPct(e, box); moved = true; el.style.left = x + '%'; el.style.top = y + '%'; if (zEl) { z.x = x; z.y = y; line?.setAttribute('x1', x); line?.setAttribute('y1', y); } else { z.px = x; z.py = y; line?.setAttribute('x2', x); line?.setAttribute('y2', y); } };
+    const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); if (moved) { commit(); render(); } };
+    el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); }, true);
   lp.addEventListener('focusin', ev => { const t = ev.target.closest?.('[data-f][data-tex]'); if (!t || !t.querySelector('.pf-tex')) return; // zum Bearbeiten: Text mit $…$
     t.textContent = t.dataset.raw || ''; const r = document.createRange(); r.selectNodeContents(t); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); });
   const refreshTrail = () => $$('#stops a[data-sid]', lp).forEach(a => { const s = doc.stations.find(x => x.id === a.dataset.sid); if (!s) return; a.title = plain(s.title); const t = $('.stt', a); if (t) t.textContent = plain(s.title) || 'Station ' + (s.nr || doc.stations.indexOf(s) + 1); });
@@ -2530,7 +2565,7 @@ export function startPathFinder(opts = {}) {
       { k: 'rw.nur', l: 'Nur diese Formeln anbieten (ohne Formelsammlung)', t: 'check', show: b => !!b.answer && !EXAMF() && !NOLEARN() && !doc.skin && b.rw?.view !== 'aus' && !!b.rw?.formeln?.length },
       { k: 'tips', l: 'Tipps (werden nacheinander aufgedeckt)', t: 'list', ph: 'Tipp', vis: 'tipsHide', show: () => !EXAMF() }, { k: 'solution', l: 'Lösung zum Aufdecken (leer = keine)', t: 'text', show: () => !EXAMF() }, { k: 'solution', l: 'Musterlösung (nur für dich bei der Korrektur)', t: 'text', show: () => EXAMF() }, { k: 'solHide', l: 'Lösung für Schüler sichtbar', t: 'shown', show: b => !!b.solution && !EXAMF() }, { k: 'img', l: 'Bild oder GIF zur Aufgabe', t: 'image' }, { k: 'imgSize', l: 'Größe des Bildes', t: 'select', o: [['', 'klein'], ['gross', 'groß – ganze Breite des Bausteins']], show: b => !!b.img }, XP],
     quiz: [{ k: 'qs', l: 'Fragen', t: 'qs' }, MIXF(true), XP],
-    gap: [{ k: 'title', l: 'Überschrift / Arbeitsauftrag (optional)', t: 'text' }, { k: 'bank', l: 'Begriffe zum Ziehen anbieten (statt Tippen)', t: 'check' }, { k: 'free', l: 'Frei (z. B. Hypothese): jede Wahl zählt, die Wortbank zeigt alle Möglichkeiten aus [[a|b|c]]', t: 'check' }, { k: 'extra', l: 'Zusätzliche falsche Begriffe (Ablenker)', t: 'list', ph: 'Begriff', show: b => b.bank }, { k: 'heft', l: 'Als Hefteintrag gestalten (mit Titel)', t: 'check' },
+    gap: [{ k: 'title', l: 'Überschrift / Arbeitsauftrag (optional)', t: 'text' }, { k: 'lab.img', l: 'Bild zum Beschriften (Schaubild, Foto, Zeichnung)', t: 'image', show: b => !!b.lab }, { k: 'bank', l: 'Begriffe zum Ziehen anbieten (statt Tippen)', t: 'check' }, { k: 'free', l: 'Frei (z. B. Hypothese): jede Wahl zählt, die Wortbank zeigt alle Möglichkeiten aus [[a|b|c]]', t: 'check', show: b => !b.lab }, { k: 'extra', l: 'Zusätzliche falsche Begriffe (Ablenker)', t: 'list', ph: 'Begriff', show: b => b.bank }, { k: 'heft', l: 'Als Hefteintrag gestalten (mit Titel)', t: 'check', show: b => !b.lab },
       { k: 'heftBg', l: 'Hintergrund des Hefteintrags', t: 'select', o: HEFT_BG, show: b => b.heft }, { k: 'heftFont', l: 'Schrift des Hefteintrags', t: 'select', o: HEFT_FONT, show: b => b.heft }, { ...MIXF(), show: b => !!b.bank && doc?.form !== 'befragung' }, XP],
     match: [{ k: 'title', l: 'Überschrift', t: 'text' }, { k: 'pairs', l: 'Paare', t: 'pairs' }, MIXF(), XP],
     mark: [{ k: 'title', l: 'Arbeitsauftrag', t: 'text' }, XP],
