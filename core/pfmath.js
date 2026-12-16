@@ -64,3 +64,16 @@ export const MATH_CSS = `.pfm{font-family:'Cambria Math','STIX Two Math','Times 
 .pfm-sqrt{border-top:1px solid currentColor;padding:0 .1em}.pfm-sqrt:has(.pfm-frac){display:inline-block;vertical-align:middle;padding-top:.12em;margin:.25em 0 .1em}.pfm-up{font-style:normal}.pfm i{font-style:italic}
 .pfm-vec{display:inline-block;position:relative}.pfm-vec::before{content:'→';position:absolute;left:0;right:0;top:-.85em;font-size:.7em;text-align:center}
 .pfm-bar{text-decoration:overline}.pfm sup,.pfm sub{font-size:.72em}`;
+/** Text mit Formeln → reiner Text für PDFs ohne Formelsatz (z. B. die Mappe): F \cdot \Delta t → F · Δt, \frac{a}{b} → a/b, x^2 → x² */
+export function mathText(text) {
+  const SUP = { 1: '¹', 2: '²', 3: '³' }, par = x => /[\s+−\-=·/]/.test(x.trim()) ? `(${x.trim()})` : x.trim();
+  const plain = h => {
+    const st = x => x.replace(/<[^>]+>/g, '');
+    h = h.replace(/<sup>((?:(?!<sup>).)*?)<\/sup>/g, (m, a) => { a = st(a); return SUP[a] || '^' + par(a); })
+      .replace(/<sub>((?:(?!<sub>).)*?)<\/sub>/g, (m, a) => '_' + par(st(a)));
+    let p; do { p = h; h = h.replace(/<span class="pfm-frac"><span>((?:(?!pfm-frac).)*?)<\/span><span>((?:(?!pfm-frac).)*?)<\/span><\/span>/, (m, a, b) => `${par(st(a))}/${par(st(b))}`); } while (h !== p);
+    h = h.replace(/√<span class="pfm-sqrt">(.*?)<\/span>/g, (m, a) => '√' + par(st(a))).replace(/<[^>]+>/g, '').replace(/\s*·\s*/g, ' · ');
+    return h.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/−/g, '-').replace(/ {2,}/g, ' ').trim();
+  };
+  return String(text || '').replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$([^$\n]+?)\$/g, (m, a, b, c, d) => plain(tex(a ?? b ?? c ?? d)));
+}
