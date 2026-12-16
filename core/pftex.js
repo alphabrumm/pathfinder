@@ -63,6 +63,11 @@ export function tex2mml(src, display = false) {
     }
     if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(s[i + 1] || ''))) { let n = ''; while (i < s.length && (/[0-9.]/.test(s[i]) || (s[i] === ',' && /[0-9]/.test(s[i + 1] || '') && /[0-9]/.test(n.slice(-1))))) n += s[i++]; return `<mn>${esc(n)}</mn>`; }
     if (/\p{L}/u.test(c)) { if (idx && /\p{L}/u.test(s[i + 1] || '')) { let w = ''; while (i < s.length && /\p{L}/u.test(s[i])) w += s[i++]; return `<mi mathvariant="normal">${esc(w)}</mi>`; } i++; return `<mi>${esc(c)}</mi>`; }
+    if ((c === '[' && s[i + 1] === '[') || c === '\u27e6') { // Lücke in der Formel: [[…]] (gespeichert als ⟦…⟧) – jede Möglichkeit wird zur Formel $…$
+      const op = c === '[' ? 2 : 1, cl = c === '[' ? ']]' : '\u27e7', e = s.indexOf(cl, i + op);
+      if (e > 0) { const alts = s.slice(i + op, e).split('|').map(x => x.trim()).filter(Boolean).map(x => /^\$.*\$$/.test(x) ? x : `$${x}$`); i = e + cl.length;
+        return `<mtext class="pf-tgap">${esc(`[[${alts.join('|')}]]`)}</mtext>`; }
+    }
     i++;
     if (c === "'") return '<mo>′</mo>';
     if (c === '~') return '<mspace width="0.25em"></mspace>';
@@ -97,8 +102,11 @@ export function tex2mml(src, display = false) {
 }
 
 /** gespeicherte Form einer Formel (im Text, im Editor, im Player) */
+/** Lücken in Formeln: im Attribut data-tex als ⟦…⟧ (dort darf kein „[[“ stehen – sonst zählte die Lücke doppelt), im Textformat als [[…]] */
+export const texGapIn = t => String(t).replace(/\[\[/g, '\u27e6').replace(/\]\]/g, '\u27e7');
+export const texGapOut = t => String(t).replace(/\u27e6/g, '[[').replace(/\u27e7/g, ']]');
 export function texSpan(tex, display = false) {
-  return `<span class="pf-tex${display ? ' pf-texb' : ''}" data-tex="${esc(tex)}"${display ? ' data-display="1"' : ''} contenteditable="false">${tex2mml(tex, display)}</span>`;
+  return `<span class="pf-tex${display ? ' pf-texb' : ''}" data-tex="${esc(texGapIn(tex))}"${display ? ' data-display="1"' : ''} contenteditable="false">${tex2mml(tex, display)}</span>`;
 }
 
 /** $…$ und $$…$$ in einem Text finden: ersetzt durch Platzhalter-Funktion f(tex, display) */

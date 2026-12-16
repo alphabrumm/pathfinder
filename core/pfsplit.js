@@ -25,6 +25,8 @@ export const GRADE_KEY = [20, 40, 55, 70, 85];
 export const POINTS_KEY = [20, 27, 33, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95];
 
 const GAP_RE = /\[\[(.+?)\]\]/g;
+/** Lückentext ohne Antworten (für die Schüler-Geräte): [[…]] im Text und ⟦…⟧ im Attribut data-tex einer Formel mit Lücken */
+const noAns = h => String(h || '').replace(GAP_RE, '[[…]]').replace(/\u27e6[^\u27e7]*\u27e7/g, '\u27e6…\u27e7');
 const clone = o => JSON.parse(JSON.stringify(o));
 const strip = h => String(h ?? '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
@@ -58,12 +60,15 @@ export function gapOks(html, n, given, ok) {
   for (const [i, j] of gapSwaps(html)) if (!(r[i] && r[j]) && ok(i, given?.[j]) && ok(j, given?.[i])) r[i] = r[j] = true;
   return r;
 }
-export const normAns = s => String(s ?? '').trim().toLowerCase().replace(/\s+/g, '').replace(',', '.');
+/** Formel-Begriffe ($\Delta s$, $3x^{2}$) für den Vergleich mit Getipptem flach machen: „Δs“, „3x^2“ (wie texFlat in pathfinder.js) */
+const TEXF = { Delta: 'Δ', delta: 'δ', alpha: 'α', beta: 'β', gamma: 'γ', lambda: 'λ', mu: 'μ', pi: 'π', rho: 'ρ', sigma: 'σ', omega: 'ω', Omega: 'Ω', varphi: 'φ', phi: 'φ', theta: 'θ', eta: 'η', cdot: '·', times: '×', pm: '±', infty: '∞', le: '≤', leq: '≤', ge: '≥', geq: '≥', to: '→', sqrt: '√' };
+export const texFlat = s => { s = String(s ?? ''); return s.includes('$') ? s.replace(/\$/g, '').replace(/\\(left|right|displaystyle|,|;|:|!| )/g, '').replace(/\\([a-zA-Z]+)/g, (m, c) => TEXF[c] ?? c).replace(/[{}]/g, '') : s; };
+export const normAns = s => texFlat(s).trim().toLowerCase().replace(/\s+/g, '').replace(',', '.');
 /** Antwort prüfen: Text ohne Groß/Klein und Leerzeichen, Zahlen auch mit Komma und kleinen Rundungsunterschieden (wie im Lernpfad) */
 export function isAnswer(expected, v) {
   if (String(v ?? '').trim() === '') return false;
   const num = x => { const t = String(x).trim().replace(/\s|€|%/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'); return /^[-+]?\d*\.?\d+$/.test(t) ? parseFloat(t) : NaN; };
-  return String(expected || '').split('|').some(e => { const a = num(e), b = num(v); if (!isNaN(a) && !isNaN(b)) return Math.abs(a - b) <= Math.max(1e-9, Math.abs(a) * 1e-9, 0.005); return normAns(e) === normAns(v); });
+  return String(expected || '').split('|').some(e => { e = texFlat(e); v = texFlat(v); const a = num(e), b = num(v); if (!isNaN(a) && !isNaN(b)) return Math.abs(a - b) <= Math.max(1e-9, Math.abs(a) * 1e-9, 0.005); return normAns(e) === normAns(v); });
 }
 /** Markieren: Wörter des Textes (wie markParse in pathfinder.js) und die Indizes der Zielwörter in {{…}} */
 export function markWords(html) {
@@ -200,7 +205,7 @@ export function splitExam(doc) {
         tasks.push({ id: b.id, type: 'quiz', pts, title, ...tpx, qs: (b.qs || []).map(q => ({ q: q.q || '', ok: (q.opts || []).filter(o => o.ok).map(o => o.k), opts: (q.opts || []).map(o => ({ k: o.k, t: o.t || '', ok: !!o.ok, fb: o.fb || '' })) })) });
         if ((b.qs || []).some(q => !(q.opts || []).some(o => o.ok))) warnings.push(`Quiz „${title}“: eine Frage hat keine richtige Antwort.`);
       } else if (b.type === 'gap') {
-        const gaps = gapAnswers(b.html), x = { id: b.id, type: 'gap', pts, title: b.title || '', sub: b.sub || '', ...(b.intro ? { intro: b.intro } : {}), heft: !!b.heft, heftBg: b.heftBg || '', heftFont: b.heftFont || '', bank: !!b.bank, html: String(b.html || '').replace(GAP_RE, '[[…]]') };
+        const gaps = gapAnswers(b.html), x = { id: b.id, type: 'gap', pts, title: b.title || '', sub: b.sub || '', ...(b.intro ? { intro: b.intro } : {}), heft: !!b.heft, heftBg: b.heftBg || '', heftFont: b.heftFont || '', bank: !!b.bank, html: noAns(b.html) };
         if (b.bank) x.words = shuffle(gaps.map(g => g[0]).concat(b.extra || []));
         out.blocks.push(x);
         tasks.push({ id: b.id, type: 'gap', pts, title, ...tpx, bank: !!b.bank, html: b.html || '', gaps });
@@ -252,7 +257,7 @@ export function splitExam(doc) {
         const V = (b.vars || []).map(v => ({ name: v.name || '', sym: v.sym || '', unit: v.unit || '', opts: (v.opts || []).map(o => ({ l: o.l || '', v: +o.v })), fixed: !!v.fixed, ...(v.fix ? { fix: v.fix } : {}) }));
         const main = b.main != null && V[b.main] ? b.main : Math.max(0, V.findIndex(v => !v.fixed)), egaps = gapAnswers(b.evalHtml);
         out.blocks.push({ id: b.id, type: 'widget', kind: 'experiment', pts, title: b.title || '', intro: b.intro || '', hyp: b.hyp || '', vars: V, res: { name: b.res?.name || '', sym: b.res?.sym || '', unit: b.res?.unit || '', f: b.res?.f || '' }, anim: b.anim || '', main,
-          evalHtml: String(b.evalHtml || '').replace(GAP_RE, '[[…]]'), ewords: shuffle(egaps.map(g => g[0]).concat(b.extra || [])) });
+          evalHtml: noAns(b.evalHtml), ewords: shuffle(egaps.map(g => g[0]).concat(b.extra || [])) });
         tasks.push({ id: b.id, type: 'experiment', pts, title: b.title ? strip(b.title) : 'Experiment', vars: V, main, need: Math.min(3, V[main]?.opts.length || 0), res: { name: b.res?.name || '', sym: b.res?.sym || '', unit: b.res?.unit || '' }, egaps, hyp: b.hyp || '', evalHtml: b.evalHtml || '' });
         if (!V.length) warnings.push(`Experiment „${title}“ hat keine Größen.`);
         if (V[main]?.fixed) warnings.push(`Experiment „${title}“: Die untersuchte Größe ist „fest“ – die Schüler können sie nicht verändern.`);

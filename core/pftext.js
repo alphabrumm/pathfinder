@@ -6,7 +6,7 @@
  * env: { emptyDoc, palettes, figures, uid, plugins }
  * Läuft komplett im Browser, schickt nichts weg. */
 
-import { texSpan, texReplace, TEX_RE } from './pftex.js';
+import { texSpan, texReplace, TEX_RE, texGapOut } from './pftex.js';
 
 const INFO = { merke: 'merke', tipp: 'tipp', achtung: 'achtung', begriff: 'begriff', regel: 'regel', abschluss: 'abschluss', hinweis: 'tipp', wichtig: 'achtung', definition: 'begriff' };
 // Figuren: ohne Zusatz das Kugelwesen Pfadi (Standard), mit „Smiley …“ bzw. „Pixel …“ die anderen Stile
@@ -60,8 +60,9 @@ const fmtSpan = (txt, toks) => {
 };
 export function inline(s) {
   const codes = []; s = String(s).replace(/`([^`]+)`/g, (m, c) => `\u0000${codes.push(c) - 1}\u0000`);
-  const texs = []; s = texReplace(s, (t, d) => `\u0003${texs.push([t, d]) - 1}\u0003`); // Formeln $…$ / $$…$$
-  const gaps = []; s = s.replace(/\[\[[^\]]*\]\]/g, m => `\u0001${gaps.push(m) - 1}\u0001`);
+  const gaps = []; s = s.replace(/\[\[[^\]]*\$[^\]]*\]\]/g, m => `\u0001${gaps.push(m) - 1}\u0001`); // Lücke mit Formel-Begriffen [[$3x^2$]]: bleibt wie geschrieben
+  const texs = []; s = texReplace(s, (t, d) => `\u0003${texs.push([t, d]) - 1}\u0003`); // Formeln $…$ / $$…$$ (eine Lücke [[…]] darin wird zur Lücke in der Formel)
+  s = s.replace(/\[\[[^\]]*\]\]/g, m => `\u0001${gaps.push(m) - 1}\u0001`);
   const links = []; s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (m, t, u) => `\u0002${links.push([t, u]) - 1}\u0002`);
   s = subSup(escH(s)
     .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
@@ -92,7 +93,7 @@ export function htmlToMd(html) {
     if (t === 'b' || t === 'strong') return `**${inner().trim()}**`;
     if (t === 'i' || t === 'em') return `*${inner().trim()}*`;
     if (t === 'code') return '`' + n.textContent + '`';
-    if (t === 'span' && n.classList.contains('pf-tex')) { const x = n.getAttribute('data-tex') || ''; return n.hasAttribute('data-display') ? `$$${x}$$` : `$${x}$`; }
+    if (t === 'span' && n.classList.contains('pf-tex')) { const x = texGapOut(n.getAttribute('data-tex') || ''); return n.hasAttribute('data-display') ? `$$${x}$$` : `$${x}$`; }
     if (t === 'u' || t === 'span') {
       const ks = t === 'u' ? ['unterstrichen'] : [...n.classList].map(c => FMT_NAME[c.replace(/^pf-/, '')]).filter(Boolean);
       let x = inner(); if (!ks.length || !x.trim()) return x;
@@ -302,6 +303,8 @@ const TP_RE = /\s*\((\d+(?:[.,]\d+)?)\s*(?:P|Pkt|Punkte?)\.?\)\s*$/i;
 const tpCut = t => { const m = String(t ?? '').match(TP_RE); return m ? [String(t).slice(0, m.index).trimEnd(), parseFloat(m[1].replace(',', '.'))] : [String(t ?? ''), null]; };
 const tpFmt = w => w == null ? '' : ` (${String(+(+w).toFixed(2)).replace('.', ',')} P)`;
 /** Teilpunkte hinter [[Lücke]] bzw. {{Markierung}} aus den Zeilen holen: „[[Antwort]] (1 P)“ → Liste in der Reihenfolge der Lücken */
+/** Liste mit , oder ; trennen – Kommas in Formeln $…$ (z. B. $0,5$) bleiben stehen */
+const splitTex = s => (String(s).match(/(?:\$[^$]*\$|[^,;$]|\$)+/g) || []).map(x => x.trim()).filter(Boolean);
 function tpInline(lines, re) {
   const tp = []; const out = lines.map(l => String(l).replace(new RegExp(re.source + '(\\s*\\((\\d+(?:[.,]\\d+)?)\\s*(?:P|Pkt|Punkte?)\\.?\\))?', 'gi'), (m, ...g) => { const w = g[g.length - 3]; tp.push(w != null ? parseFloat(w.replace(',', '.')) : null); return m.replace(/\s*\([^)]*\)$/, w != null ? '' : '$&'); }));
   return { lines: out, tp };
@@ -344,7 +347,7 @@ const CORE_SECTIONS = {
     // Frei: ja → jede Wahl zählt (z. B. Hypothese); die Wortbank zeigt alle Möglichkeiten aus [[a|b|c]]
     const free = /^(ja|yes|true|an)$/i.test(S.one('frei') || '');
     const bank = free || /^(ja|yes|true|an)$/i.test(S.one('wortbank') || '') || !!S.one('extra');
-    const b = { type: 'gap', title: S.title, sub: '', html, bank, extra: (S.one('extra') || '').split(/\s*[,;]\s*/).filter(Boolean), heft: false, xp: S.num('xp', 10) };
+    const b = { type: 'gap', title: S.title, sub: '', html, bank, extra: splitTex(S.one('extra') || ''), heft: false, xp: S.num('xp', 10) };
     if (free) b.free = true;
     tpSet(b, T.tp, S, H, 'Lückentext');
     if (S.all('einfuehrung').join('').trim()) b.intro = H.md(S.all('einfuehrung')); // Einführungstext über dem Lückentext (z. B. Arbeitsauftrag)
@@ -843,10 +846,10 @@ function widgetToText(b, md, exam) {
 // [Schlüssel, Name, Hinweis im Dialog, Anweisung für die KI]
 export const EXAM_STYLES = [
   ['quiz', 'Multiple Choice', 'Quiz mit einer richtigen Antwort', '„### Quiz“ – Fragen mit genau einer richtigen Antwort und plausiblen falschen Antworten'],
-  ['gapbank', 'Lückentext mit Begriffen', 'Begriffe in Lücken ziehen', '„### Lückentext“ mit „Wortbank: ja“ und zwei bis drei Ablenkern unter „Extra:“'],
+  ['gapbank', 'Lückentext mit Begriffen', 'Begriffe in Lücken ziehen', '„### Lückentext“ mit „Wortbank: ja“ und zwei bis drei Ablenkern unter „Extra:“; Formeln mit Lücken als $…[[…]]…$, Formel-Begriffe als [[$…$]]'],
   ['gap', 'Lückentext zum Eintippen', 'Schüler tippen die Wörter selbst', '„### Lückentext“ ohne Wortbank (Schüler tippen; eindeutige Fachbegriffe, alle richtigen Schreibweisen mit | angeben)'],
   ['match', 'Zuordnen', 'Paare per Drag & Drop', '„### Zuordnen“ mit vier bis sechs Paaren'],
-  ['steps', 'Lösungsschritte mit Drag & Drop', 'z. B. Gleichungssystem: Terme in den Rechenweg ziehen', '„### Lückentext“ mit „Wortbank: ja“: ein Rechenweg (z. B. ein Gleichungssystem mit I und II) Schritt für Schritt, jeder Schritt in einer eigenen Zeile; Terme, Zahlen und Rechenzeichen sind Lücken [[…]], unter „Extra:“ zwei bis drei falsche Bausteine als Ablenker; Malpunkt · statt *, Hochzahlen als ² und ³, negative Zahlen ohne Leerzeichen nach dem Minus; möglichst nur eine Seite einer Gleichung als Lücke (z. B. „3x = [[9]]“) – stehen beide Seiten ganz als Lücken da („[[3x]] = [[9]]“), wird auch die vertauschte Reihenfolge als richtig gewertet'],
+  ['steps', 'Lösungsschritte mit Drag & Drop', 'z. B. Gleichungssystem: Terme in den Rechenweg ziehen', '„### Lückentext“ mit „Wortbank: ja“: ein Rechenweg (z. B. ein Gleichungssystem mit I und II) Schritt für Schritt, jeder Schritt in einer eigenen Zeile; Terme, Zahlen und Rechenzeichen sind Lücken [[…]], unter „Extra:“ zwei bis drei falsche Bausteine als Ablenker; in Mathe/Physik mit Brüchen, Wurzeln, Ableitungen o. Ä. die Gleichungen als Formel $…$ mit Lücken darin ($\\frac{[[2x]]}{3} = [[4]]$) bzw. Begriffe als Formel [[$\\frac{1}{2}$]] und Ablenker als $…$; Malpunkt · statt *, Hochzahlen als ² und ³, negative Zahlen ohne Leerzeichen nach dem Minus; möglichst nur eine Seite einer Gleichung als Lücke (z. B. „3x = [[9]]“) – stehen beide Seiten ganz als Lücken da („[[3x]] = [[9]]“), wird auch die vertauschte Reihenfolge als richtig gewertet'],
   ['short', 'Rechnen / kurze Antwort', 'Ergebnis wird automatisch bewertet', '„### Aufgabe“ mit „Antwort:“ (Zahl ohne Einheit oder ein Wort; mehrere richtige mit | trennen) – die erwartete Einheit steht im Auftrag'],
   ['mark', 'Im Text markieren', 'Wörter antippen, z. B. alle Verben im simple past', '„### Markieren: Arbeitsauftrag“ mit einem kurzen Text; die richtigen Wörter stehen in {{…}} (3–6 Zielwörter; im Text auch ähnliche Wörter, die NICHT markiert werden dürfen)'],
   ['sort', 'In Gruppen sortieren', 'Begriffe in Spalten ziehen', '„### Sortieren“ mit 2–4 Gruppen und je 2–5 eindeutig zuzuordnenden Begriffen (je Zeile „Gruppe: Begriff, Begriff“)'],
@@ -982,8 +985,10 @@ Mischen: nein           (optional, bei Quiz, Lückentext mit Wortbank, Zuordnen,
 ### Lückentext: Titel
 Einführung: **Ergänze** die Lücken.   (optional: Einführungstext über dem Lückentext, z. B. der Arbeitsauftrag)
 Satz mit [[Lücke]] und [[Antwort|andere erlaubte Antwort]].
-Wortbank: ja            (optional: Begriffe zum Ziehen)
-Extra: Ablenker, Ablenker   (optional: falsche Begriffe in der Wortbank)
+$\\Delta t = \\frac{[[\\Delta s]]}{[[v]]}$   (optional: Lücken mitten in einer Formel – die Antwort ist dann selbst LaTeX)
+Ableitung: $f'(x) =$ [[$3x^{2}$]]   (optional: Begriff als Formel – $…$ innerhalb der Lücke)
+Wortbank: ja            (optional: Begriffe zum Ziehen; Formel-Begriffe erscheinen als Formel)
+Extra: Ablenker, $x^{3}$   (optional: falsche Begriffe in der Wortbank, auch als Formel $…$)
 Hefteintrag: ja         (optional: gestaltet wie eine Heftseite mit dem Titel als Überschrift – gut für einen Screenshot ins Heft;
                          statt „ja“ auch Hintergrund und Schrift, z. B. „kariert, Handschrift“: liniert | kariert | ohne Linien, Pixel | Standard | Elegant | Handschrift)
 Frei: ja                (optional, z. B. für eine Hypothese: jede Wahl zählt; die Wortbank zeigt alle Möglichkeiten aus [[a|b|c]])

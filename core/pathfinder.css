@@ -1776,3 +1776,8 @@ html.pf-fenster .pf-pappx-bar { padding-left: 64px; }
 .ed-form label.ex-ty.ki-frei { margin: 2px 0 10px; }
 .ed-form .ki-frei small { -webkit-line-clamp: 3; }
 .ed-form .ki-moreapps { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--a1, #6a4fd6); cursor: pointer; }
+/* Lücken in Formeln ($\frac{[[\Delta s]]}{v}$): Lücke und Begriff als Formel */
+.pf-tex .gapslot, .pf-tex input[data-gap], .pf-tex input[data-xgap] { min-width: 2.6em; min-height: 1.3em; vertical-align: middle; font-size: .92em; font-family: system-ui, sans-serif; }
+.pf-tex .gapslot .pf-tex { overflow: visible; } .pf-tex input[data-gap], .pf-tex input[data-xgap] { width: 5em; }
+[data-rich] mtext.pf-tgap { padding: 0 2px; border-bottom: 2px dashed var(--a3d, #c08a1a); }
+.gchip .pf-tex, .gapslot .pf-tex { overflow: visible; vertical-align: middle; pointer-events: none; }

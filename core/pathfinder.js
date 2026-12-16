@@ -78,7 +78,7 @@ const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return
 
 /* ---------- Design ---------- */
 /** Stand der Zusatzmodule: bei jeder Änderung an pftext/pfskin/pfexam erhöhen – sonst lädt der Browser evtl. eine alte Fassung aus dem Zwischenspeicher */
-const PF_BUILD = '2026-12-12b';
+const PF_BUILD = '2026-12-16a';
 const modUrl = f => new URL(f + (new URL(import.meta.url).search || '?v=' + PF_BUILD), import.meta.url).href;
 
 /** Farbpaletten: l = heller, d = dunkler Modus (der Lernpfad folgt dem Gerät oder dem Modus, den die Lehrkraft festlegt) */
@@ -341,7 +341,7 @@ const txS = t => { t = String(t ?? ''); if (!TEXM || !t.includes('$')) return su
   while ((m = re.exec(t))) { out += subSupT(esc(t.slice(last, m.index))) + TEXM.texSpan(m[1] != null ? m[1].trim() : m[2], m[1] != null); last = re.lastIndex; }
   return out + subSupT(esc(t.slice(last))); };
 const mdLite = t => { if (!TEXM) return mdLite0(t); const tx = []; return mdLite0(TEXM.texReplace(String(t || ''), (x, d) => `\u0003${tx.push([x, d]) - 1}\u0003`)).replace(/\u0003(\d+)\u0003/g, (m, i) => TEXM.texSpan(tx[i][0], tx[i][1])); };
-const unLite = h => String(h || '').replace(/<span class="pf-tex[^"]*" data-tex="([^"]*)"( data-display="1")?[^>]*>[\s\S]*?<\/math><\/span>/g, (m, x, d) => d ? `$$${x}$$` : `$${x}$`).replace(/<br\s*\/?>|<\/p>\s*<p>/gi, '\n').replace(/<sub>([^<]*)<\/sub>/gi, (m, x) => x.length === 1 ? '_' + x : `_{${x}}`).replace(/<sup>([^<]*)<\/sup>/gi, (m, x) => x.length === 1 || /^-?\d+$/.test(x) ? '^' + x : `^{${x}}`)
+const unLite = h => String(h || '').replace(/<span class="pf-tex[^"]*" data-tex="([^"]*)"( data-display="1")?[^>]*>[\s\S]*?<\/math><\/span>/g, (m, x, d) => (x = x.replace(/\u27e6/g, '[[').replace(/\u27e7/g, ']]'), d ? `$$${x}$$` : `$${x}$`)).replace(/<br\s*\/?>|<\/p>\s*<p>/gi, '\n').replace(/<sub>([^<]*)<\/sub>/gi, (m, x) => x.length === 1 ? '_' + x : `_{${x}}`).replace(/<sup>([^<]*)<\/sup>/gi, (m, x) => x.length === 1 || /^-?\d+$/.test(x) ? '^' + x : `^{${x}}`)
   .replace(/<span class="([^"]*)">(?:<u>)?([^<]*)(<\/u>)?<\/span>/gi, (m, c, x, u) => { const ks = c.split(/\s+/).map(k => LITE_NAME[k.replace(/^pf-/, '')]).filter(Boolean); if (u) ks.push('unterstrichen'); return ks.length ? `[${x}]{${ks.join(' ')}}` : x; }).replace(/<u>([^<]*)<\/u>/gi, '[$1]{unterstrichen}')
   .replace(/<\/?b>/gi, '**').replace(/<\/?i>/gi, '*').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 const APP_INFO = { jpad: ['JPad', '☕', 'java'], qpad: ['QPad', '🗄', 'sql'], flowpad: ['FlowPad', '🔀', 'text'] };
@@ -1286,13 +1286,13 @@ export function startPathFinder(opts = {}) {
       }
       case 'gap': {
         const head0 = b.heft ? `<div class="heft-title">${ce('title', b.title, 'Titel des Hefteintrags', { tag: 'span' })}</div><div class="heft-sub">${ce('sub', b.sub, 'Unterzeile', { tag: 'span' })}</div>` : `<b class="lp-ctitle">${b.title ? esc(plain(b.title)) : 'Lückentext'}</b>`;
-        if (E()) return wrap(b, `<div class="lp-card lp-gap${heftCls(b)}">${head0}${xpTag(b)}${ce('intro', b.intro, 'Einführungstext (optional) – z. B. Arbeitsauftrag mit Operator; mit Formatierung, Farben, Listen und Formeln', { rich: true, cls: 'lp-mtext' })}${ce('html', b.html, 'Text mit [[Lücke]] …', { rich: true })}<div class="ed-hint">Lücken als <b>[[Antwort]]</b>, mehrere richtige mit | trennen: [[mal|*]]${b.bank ? ` · Begriffe zum Ziehen${b.extra.length ? ` + ${b.extra.length} Ablenker` : ''}` : ''} · ⚙ für Begriffe und Hefteintrag</div></div>`);
+        if (E()) return wrap(b, `<div class="lp-card lp-gap${heftCls(b)}">${head0}${xpTag(b)}${ce('intro', b.intro, 'Einführungstext (optional) – z. B. Arbeitsauftrag mit Operator; mit Formatierung, Farben, Listen und Formeln', { rich: true, cls: 'lp-mtext' })}${ce('html', b.html, 'Text mit [[Lücke]] …', { rich: true })}<div class="ed-hint">Lücken als <b>[[Antwort]]</b>, mehrere richtige mit | trennen: [[mal|*]] · auch in Formeln (∑): <b>\\frac{[[\\Delta s]]}{v}</b>, Begriff als Formel: <b>[[$x^{2}$]]</b>${b.bank ? ` · Begriffe zum Ziehen${b.extra.length ? ` + ${b.extra.length} Ablenker` : ''}` : ''} · ⚙ für Begriffe und Hefteintrag</div></div>`);
         const head = head0 + (b.intro ? `<div class="lp-mtext">${b.intro}</div>` : ''); // Einführungstext über dem Lückentext
         const got = prog.quiz[b.id] || {}; let n = 0;
         if (b.bank) {
           const words = bankWords(b), used = Object.values(got), seen = {};
-          const html = (b.html || '').replace(/\[\[(.+?)\]\]/g, () => { const i = n++; const v = got[i]; const st = prog.quiz[b.id + ':chk'] ? (v != null && isGapOk(b, i, v, got) ? ' ok' : ' no') : ''; return `<span class="gapslot${v != null ? ' filled' : ''}${st}" data-gslot="${i}" role="button" tabindex="0">${v != null ? esc(v) : ''}</span>`; });
-          return wrap(b, `<div class="lp-card lp-gap${heftCls(b)}">${head}${xpTag(b)}<div>${html}</div><div class="bank"><span class="bl">Begriffe · ziehen oder erst Begriff, dann Lücke antippen</span>${words.map(w => { const k = seen[w] = (seen[w] || 0) + 1; return `<span class="gchip${used.filter(x => x === w).length >= k ? ' used' : ''}" data-gchip="${esc(w)}">${esc(w)}</span>`; }).join('')}</div><div><button class="lp-btn" data-run="gapcheck">${b.free ? 'Festhalten' : 'Prüfen'}</button><span class="lp-state" style="margin-left:8px">${ok ? (b.free ? '✓ notiert' : '✓ alles richtig') : ''}</span></div></div>`);
+          const html = (b.html || '').replace(/\[\[(.+?)\]\]/g, () => { const i = n++; const v = got[i]; const st = prog.quiz[b.id + ':chk'] ? (v != null && isGapOk(b, i, v, got) ? ' ok' : ' no') : ''; return `<span class="gapslot${v != null ? ' filled' : ''}${st}" data-gslot="${i}" role="button" tabindex="0">${v != null ? txH(v) : ''}</span>`; });
+          return wrap(b, `<div class="lp-card lp-gap${heftCls(b)}">${head}${xpTag(b)}<div>${html}</div><div class="bank"><span class="bl">Begriffe · ziehen oder erst Begriff, dann Lücke antippen</span>${words.map(w => { const k = seen[w] = (seen[w] || 0) + 1; return `<span class="gchip${used.filter(x => x === w).length >= k ? ' used' : ''}" data-gchip="${esc(w)}">${txH(w)}</span>`; }).join('')}</div><div><button class="lp-btn" data-run="gapcheck">${b.free ? 'Festhalten' : 'Prüfen'}</button><span class="lp-state" style="margin-left:8px">${ok ? (b.free ? '✓ notiert' : '✓ alles richtig') : ''}</span></div></div>`);
         }
         const html = (b.html || '').replace(/\[\[(.+?)\]\]/g, () => `<input data-gap="${n}" value="${esc(got[n] || '')}" autocomplete="off" autocapitalize="off" spellcheck="false" data-n="${n++}">`);
         return wrap(b, `<div class="lp-card lp-gap${heftCls(b)}">${head}${xpTag(b)}<div>${html}</div><div class="lp-state" style="margin-top:6px">${ok ? '✓ alles richtig' : ''}</div></div>`);
@@ -1373,8 +1373,8 @@ export function startPathFinder(opts = {}) {
     if (b.title) h += `<div class="xq">❓ ${safeHtml(b.title)}</div>`;
     if (b.intro) h += `<div>${b.intro}</div>`;
     h += `<ol class="xsteps">${XSTEPS.map((n, i) => (i === 0 && !hasH) || (i === 2 && !hasE) || (i === 3 && !b.concl) ? '' : `<li class="${i < phase || ok ? 'ok' : i === phase ? 'on' : ''}">${n}</li>`).join('')}</ol>`;
-    const slots = (html, ph, got, chk, alts) => { let n = 0; return html.replace(/\[\[(.+?)\]\]/g, () => { const k = ph + n, v = got[k], i = n++; const c = chk && v != null ? (alts[i].some(a => normAns(a) === normAns(v)) ? ' ok' : ' no') : ''; return `<span class="gapslot${v != null ? ' filled' : ''}${c}" data-gslot="${k}" role="button" tabindex="0">${v != null ? esc(v) : ''}</span>`; }); };
-    const bank = (ph, got) => { const W = xBank(b, ph), used = Object.values(got || {}), seen = {}; return `<div class="bank"><span class="bl">Ziehen oder erst antippen, dann die Lücke antippen</span>${W.map(w => { const k = seen[w] = (seen[w] || 0) + 1; return `<span class="gchip${used.filter(x => x === w).length >= k ? ' used' : ''}" data-gchip="${esc(w)}">${esc(w)}</span>`; }).join('')}</div>`; };
+    const slots = (html, ph, got, chk, alts) => { let n = 0; return html.replace(/\[\[(.+?)\]\]/g, () => { const k = ph + n, v = got[k], i = n++; const c = chk && v != null ? (alts[i].some(a => normAns(a) === normAns(v)) ? ' ok' : ' no') : ''; return `<span class="gapslot${v != null ? ' filled' : ''}${c}" data-gslot="${k}" role="button" tabindex="0">${v != null ? txH(v) : ''}</span>`; }); };
+    const bank = (ph, got) => { const W = xBank(b, ph), used = Object.values(got || {}), seen = {}; return `<div class="bank"><span class="bl">Ziehen oder erst antippen, dann die Lücke antippen</span>${W.map(w => { const k = seen[w] = (seen[w] || 0) + 1; return `<span class="gchip${used.filter(x => x === w).length >= k ? ' used' : ''}" data-gchip="${esc(w)}">${txH(w)}</span>`; }).join('')}</div>`; };
     // 1 · Hypothese
     if (hasH) {
       h += `<section class="xph${hok ? ' done' : ''}${xIn(b.id, 1)}"><h4><span>1</span> Hypothese – was vermutest du?</h4><div>${slots(b.hyp, 'h', st.h || {}, false, [])}</div>`;
@@ -1421,8 +1421,8 @@ export function startPathFinder(opts = {}) {
   function xExamHtml(b, st) {
     const done = EXAM_DONE(), hasH = /\[\[/.test(b.hyp || ''), hasE = /\[\[/.test(b.evalHtml || ''), mv = xMain(b), sel = xSel(b, st), rows = st.rows || [];
     let n0 = 0;
-    const slots = (html, ph, got) => { let n = 0; return html.replace(/\[\[(.+?)\]\]/g, () => { const k = ph + n++, v = got[k]; return `<span class="gapslot${v != null ? ' filled' : ''}" data-gslot="${k}" role="button" tabindex="0">${v != null ? esc(v) : ''}</span>`; }); };
-    const bank = (ph, got) => { const W = xBank(b, ph), used = Object.values(got || {}), seen = {}; return done ? '' : `<div class="bank"><span class="bl">Ziehen oder erst antippen, dann die Lücke antippen · Lücke antippen zum Leeren</span>${W.map(w => { const k = seen[w] = (seen[w] || 0) + 1; return `<span class="gchip${used.filter(x => x === w).length >= k ? ' used' : ''}" data-gchip="${esc(w)}">${esc(w)}</span>`; }).join('')}</div>`; };
+    const slots = (html, ph, got) => { let n = 0; return html.replace(/\[\[(.+?)\]\]/g, () => { const k = ph + n++, v = got[k]; return `<span class="gapslot${v != null ? ' filled' : ''}" data-gslot="${k}" role="button" tabindex="0">${v != null ? txH(v) : ''}</span>`; }); };
+    const bank = (ph, got) => { const W = xBank(b, ph), used = Object.values(got || {}), seen = {}; return done ? '' : `<div class="bank"><span class="bl">Ziehen oder erst antippen, dann die Lücke antippen · Lücke antippen zum Leeren</span>${W.map(w => { const k = seen[w] = (seen[w] || 0) + 1; return `<span class="gchip${used.filter(x => x === w).length >= k ? ' used' : ''}" data-gchip="${esc(w)}">${txH(w)}</span>`; }).join('')}</div>`; };
     let h = `<div class="lp-card lp-gap lp-exp lp-exam"><div class="hd"><b class="lp-ctitle">🔬 Experiment</b>${examState(b)}</div>`;
     if (b.title) h += `<div class="xq">❓ ${safeHtml(b.title)}</div>`;
     if (b.intro) h += `<div>${b.intro}</div>`;
@@ -1742,8 +1742,8 @@ export function startPathFinder(opts = {}) {
       let n = 0;
       if (b.bank) {
         const words = bankWords(b), used = Object.values(a || {}), seen = {};
-        const html = String(b.html || '').replace(/\[\[(.+?)\]\]/g, () => { const i = n++, v = a?.[i]; return `<span class="gapslot${v != null ? ' filled' : ''}" data-gslot="${i}" role="button" tabindex="0">${v != null ? esc(v) : ''}</span>`; });
-        return wrap(b, `<div class="lp-card lp-gap lp-exam${heftCls(b)}">${head}<div>${html}</div><div class="bank"><span class="bl">Begriffe · ziehen oder erst Begriff, dann Lücke antippen · Lücke antippen zum Leeren</span>${words.map(w => { const k = seen[w] = (seen[w] || 0) + 1; return `<span class="gchip${used.filter(x => x === w).length >= k ? ' used' : ''}" data-gchip="${esc(w)}">${esc(w)}</span>`; }).join('')}</div>${examState(b)}</div>`);
+        const html = String(b.html || '').replace(/\[\[(.+?)\]\]/g, () => { const i = n++, v = a?.[i]; return `<span class="gapslot${v != null ? ' filled' : ''}" data-gslot="${i}" role="button" tabindex="0">${v != null ? txH(v) : ''}</span>`; });
+        return wrap(b, `<div class="lp-card lp-gap lp-exam${heftCls(b)}">${head}<div>${html}</div><div class="bank"><span class="bl">Begriffe · ziehen oder erst Begriff, dann Lücke antippen · Lücke antippen zum Leeren</span>${words.map(w => { const k = seen[w] = (seen[w] || 0) + 1; return `<span class="gchip${used.filter(x => x === w).length >= k ? ' used' : ''}" data-gchip="${esc(w)}">${txH(w)}</span>`; }).join('')}</div>${examState(b)}</div>`);
       }
       const html = String(b.html || '').replace(/\[\[(.+?)\]\]/g, () => { const i = n++; return `<input data-xgap="${i}" value="${esc(a?.[i] ?? '')}" ${NOCORR} aria-label="Lücke ${i + 1}">`; });
       return wrap(b, `<div class="lp-card lp-gap lp-exam${heftCls(b)}">${head}<div>${html}</div>${examState(b)}</div>`);
@@ -1898,7 +1898,10 @@ export function startPathFinder(opts = {}) {
   /** falscher Versuch (nur solange die Aufgabe nicht gelöst ist) */
   const miss = id => { if (!prog.solved[id] && !E()) prog.tries[id] = (prog.tries[id] || 0) + 1; };
   const markSel = () => { $$('.blk', lp).forEach(e => e.classList.toggle('sel', e.dataset.id === selId)); aiPick(); olMark?.(); };
-  const normAns = s => String(s).trim().toLowerCase().replace(/\s+/g, '').replace(',', '.');
+  /** Formel-Begriffe ($\Delta s$, $3x^{2}$) für den Vergleich mit Getipptem flach machen: „Δs“, „3x^2“ (wie texFlat in pfsplit.js) */
+  const TEXF = { Delta: 'Δ', delta: 'δ', alpha: 'α', beta: 'β', gamma: 'γ', lambda: 'λ', mu: 'μ', pi: 'π', rho: 'ρ', sigma: 'σ', omega: 'ω', Omega: 'Ω', varphi: 'φ', phi: 'φ', theta: 'θ', eta: 'η', cdot: '·', times: '×', pm: '±', infty: '∞', le: '≤', leq: '≤', ge: '≥', geq: '≥', to: '→', sqrt: '√' };
+  const texFlat = s => { s = String(s ?? ''); return s.includes('$') ? s.replace(/\$/g, '').replace(/\\(left|right|displaystyle|,|;|:|!| )/g, '').replace(/\\([a-zA-Z]+)/g, (m, c) => TEXF[c] ?? c).replace(/[{}]/g, '') : s; };
+  const normAns = s => texFlat(s).trim().toLowerCase().replace(/\s+/g, '').replace(',', '.');
   /** Antwort prüfen: Text ohne Groß/Klein und Leerzeichen, Zahlen auch mit Komma und kleinen Rundungsunterschieden */
   /** Antwortfeld als Bruch (Aufgabe mit „Eingabe: Bruch“): Zähler, Bruchstrich, Nenner; der Wert steht wie gewohnt als „z/n“ im versteckten Feld */
   function fracAns(attr, v, dis, extra = '') { const s = String(v || ''), i = s.indexOf('/'), z = i < 0 ? s : s.slice(0, i), n = i < 0 ? '' : s.slice(i + 1);
@@ -1908,7 +1911,7 @@ export function startPathFinder(opts = {}) {
   function isAnswer(expected, v) {
     if (!EXAMF()) { const u = unitNum(v); if (u != null && isAnswer(expected, u)) return true; }
     const num = x => { const t = String(x).trim().replace(/\s|€|%/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'); return /^[-+]?\d*\.?\d+$/.test(t) ? parseFloat(t) : NaN; };
-    return String(expected || '').split('|').some(e => { const a = num(e), b = num(v); if (!isNaN(a) && !isNaN(b)) return Math.abs(a - b) <= Math.max(1e-9, Math.abs(a) * 1e-9, 0.005); return normAns(e) === normAns(v); });
+    return String(expected || '').split('|').some(e => { e = texFlat(e); v = texFlat(v); const a = num(e), b = num(v); if (!isNaN(a) && !isNaN(b)) return Math.abs(a - b) <= Math.max(1e-9, Math.abs(a) * 1e-9, 0.005); return normAns(e) === normAns(v); });
   }
   /** Lücke i richtig? got = alle Eingaben des Lückentexts: bei „[[a]] = [[b]]“ zählt auch die vertauschte Reihenfolge (wie gapSwaps in pfsplit.js) */
   function isGapOk(b, i, v, got) {
@@ -1980,8 +1983,8 @@ export function startPathFinder(opts = {}) {
     document.execCommand('insertText', false, t);
   });
   lp.addEventListener('focusout', ev => { if (ev.target.closest('[data-f]')) commit();
-    const t = ev.target.closest?.('[data-tex]'); if (t) { t.dataset.raw = t.textContent.replace(/\s+/g, ' ').trim(); t.innerHTML = txH(t.dataset.raw); } }); // wieder als Formel
-  lp.addEventListener('focusin', ev => { const t = ev.target.closest?.('[data-tex]'); if (!t || !t.querySelector('.pf-tex')) return; // zum Bearbeiten: Text mit $…$
+    const t = ev.target.closest?.('[data-f][data-tex]'); if (t) { t.dataset.raw = t.textContent.replace(/\s+/g, ' ').trim(); t.innerHTML = txH(t.dataset.raw); } }); // wieder als Formel
+  lp.addEventListener('focusin', ev => { const t = ev.target.closest?.('[data-f][data-tex]'); if (!t || !t.querySelector('.pf-tex')) return; // zum Bearbeiten: Text mit $…$
     t.textContent = t.dataset.raw || ''; const r = document.createRange(); r.selectNodeContents(t); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); });
   const refreshTrail = () => $$('#stops a[data-sid]', lp).forEach(a => { const s = doc.stations.find(x => x.id === a.dataset.sid); if (!s) return; a.title = plain(s.title); const t = $('.stt', a); if (t) t.textContent = plain(s.title) || 'Station ' + (s.nr || doc.stations.indexOf(s) + 1); });
 
@@ -2322,7 +2325,7 @@ export function startPathFinder(opts = {}) {
       <aside class="pf-texsheet" aria-label="LaTeX-Spickzettel"><b>LaTeX-Spickzettel</b><span class="pf-texph">antippen zum Einfügen</span>${TEXM.TEX_SHEET.map(([g, L, k]) => `<h4>${esc(g)}</h4><div class="${k ? 'pf-texgrid' : 'pf-texlist'}">${L.map(([t, x, ins]) => `<button type="button" data-s="${esc(ins || t)}" title="${esc((x ? x + ': ' : '') + (ins || t).trim())} – antippen zum Einfügen"><span class="r">${TEXM.tex2mml(t)}</span>${k ? '' : `<code>${esc((ins || t).trim())}</code>${x ? `<small>${esc(x)}</small>` : ''}`}</button>`).join('')}</div>`).join('')}</aside></div>`;
     document.body.appendChild(bd);
     const ta = $('.pf-texin', bd), pv = $('.pf-texprev', bd), blk = $('.pf-texblk', bd);
-    ta.value = span?.getAttribute('data-tex') || (range && !range.collapsed ? range.toString() : ''); blk.checked = !!span?.hasAttribute('data-display');
+    ta.value = TEXM.texGapOut(span?.getAttribute('data-tex') || '') || (range && !range.collapsed ? range.toString() : ''); blk.checked = !!span?.hasAttribute('data-display');
     const prev = () => { pv.innerHTML = ta.value.trim() ? TEXM.tex2mml(ta.value, blk.checked) : '<span class="pf-texph">Vorschau</span>'; };
     prev(); ta.addEventListener('input', prev); blk.addEventListener('change', prev); setTimeout(() => ta.focus(), 30);
     const close = () => { bd.remove(); field.focus(); };

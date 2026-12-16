@@ -1,5 +1,6 @@
 // Tests für core/pfsplit.js (Digitale Prüfung: Zerlegen und Bewerten). Aufruf: node tools/test-pfsplit.mjs
 import assert from 'node:assert/strict';
+import { mdToHtml } from '../core/pftext.js';
 import { splitExam, gradeExam, gapSwaps, gradeFor, pointsFor, halfFloor, isAnswer, tpCut, tpResolve, tpHalves } from '../core/pfsplit.js';
 
 let n = 0;
@@ -282,4 +283,18 @@ test('Papierlösung (answers.__paper): Aufgabe zählt wie eine handschriftliche 
   assert.equal(gradeExam(key, { a: '5', __paper: { a: 'javascript:alert(1)' } }).items[0].paper, undefined, 'nur echte Bilder');
 });
 
+test('Lückentext mit Formeln: Lücken in $…$ und Formel-Begriffe – keine Antworten auf dem Schüler-Gerät, Bewertung wie getippt', () => {
+  const html = mdToHtml(['$\\Delta t = \\frac{[[\\Delta s]]}{[[v]]} = [[0,25]]\\,\\text{h}$', "Ableitung: $f'(x) =$ [[$3x^{2}$]]"]);
+  assert.ok(!/data-tex="[^"]*\[\[/.test(html), 'kein [[ im Attribut');
+  const d = { v: 2, id: 'dt', form: 'pruefung', title: 'Mathe', design: {}, stations: [{ id: 's', title: 'A', blocks: [
+    { id: 'x1', type: 'gap', pts: 4, html, bank: true, extra: ['$x^{3}$'] }, { id: 'x2', type: 'gap', pts: 3, html, bank: false, extra: [] }] }] };
+  const { student: st, key: ky } = splitExam(d), b = st.stations[0].blocks[0], h = b.html;
+  assert.ok(!h.includes('Delta s') && !h.includes('3x^{2}') && !h.includes('0,25'), 'keine Antwort im Text: ' + h);
+  assert.equal((h.match(/\[\[…\]\]/g) || []).length, 4);
+  assert.deepEqual([...b.words].sort(), ['$0,25$', '$3x^{2}$', '$\\Delta s$', '$v$', '$x^{3}$'].sort());
+  let R = gradeExam(ky, { x1: { 0: '$\\Delta s$', 1: '$v$', 2: '$0,25$', 3: '$3x^{2}$' }, x2: { 0: 'Δs', 1: 'v', 2: '0,25', 3: '3x^2' } });
+  assert.equal(R.items[0].pts, 4); assert.equal(R.items[1].pts, 3);
+  R = gradeExam(ky, { x1: { 0: '$v$', 1: '$\\Delta s$', 2: '$0,25$', 3: '$x^{3}$' } });
+  assert.equal(R.items[0].parts.filter(p => p.ok).length, 1);
+});
 console.log(`\n${n} Tests bestanden.`);

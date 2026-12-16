@@ -1,6 +1,6 @@
 # Prüfungsformat für probe
 
-> Automatisch erzeugt mit `node tools/doku.mjs` aus `core/pftext.js` (pathfinder 2026-12-12b). Nicht von Hand ändern.
+> Automatisch erzeugt mit `node tools/doku.mjs` aus `core/pftext.js` (pathfinder 2026-12-16a). Nicht von Hand ändern.
 
 Prüfungen für [probe](https://github.com/alphabrumm/probe) sind Texte im **pathfinder-Textformat** mit `Art: Prüfung`.
 Jede KI kann sie schreiben; probe liest sie ohne Nacharbeit ein. Der Claude-Skill „probe-pruefung“
@@ -22,10 +22,10 @@ Unter „Prompt für externe KI anzeigen“ zeigt probe genau die Spezifikation 
 | Aufgabenart | so im Text |
 | --- | --- |
 | Multiple Choice | „### Quiz“ – Fragen mit genau einer richtigen Antwort und plausiblen falschen Antworten |
-| Lückentext mit Begriffen | „### Lückentext“ mit „Wortbank: ja“ und zwei bis drei Ablenkern unter „Extra:“ |
+| Lückentext mit Begriffen | „### Lückentext“ mit „Wortbank: ja“ und zwei bis drei Ablenkern unter „Extra:“; Formeln mit Lücken als $…[[…]]…$, Formel-Begriffe als [[$…$]] |
 | Lückentext zum Eintippen | „### Lückentext“ ohne Wortbank (Schüler tippen; eindeutige Fachbegriffe, alle richtigen Schreibweisen mit \| angeben) |
 | Zuordnen | „### Zuordnen“ mit vier bis sechs Paaren |
-| Lösungsschritte mit Drag & Drop | „### Lückentext“ mit „Wortbank: ja“: ein Rechenweg (z. B. ein Gleichungssystem mit I und II) Schritt für Schritt, jeder Schritt in einer eigenen Zeile; Terme, Zahlen und Rechenzeichen sind Lücken [[…]], unter „Extra:“ zwei bis drei falsche Bausteine als Ablenker; Malpunkt · statt *, Hochzahlen als ² und ³, negative Zahlen ohne Leerzeichen nach dem Minus; möglichst nur eine Seite einer Gleichung als Lücke (z. B. „3x = [[9]]“) – stehen beide Seiten ganz als Lücken da („[[3x]] = [[9]]“), wird auch die vertauschte Reihenfolge als richtig gewertet |
+| Lösungsschritte mit Drag & Drop | „### Lückentext“ mit „Wortbank: ja“: ein Rechenweg (z. B. ein Gleichungssystem mit I und II) Schritt für Schritt, jeder Schritt in einer eigenen Zeile; Terme, Zahlen und Rechenzeichen sind Lücken [[…]], unter „Extra:“ zwei bis drei falsche Bausteine als Ablenker; in Mathe/Physik mit Brüchen, Wurzeln, Ableitungen o. Ä. die Gleichungen als Formel $…$ mit Lücken darin ($\frac{[[2x]]}{3} = [[4]]$) bzw. Begriffe als Formel [[$\frac{1}{2}$]] und Ablenker als $…$; Malpunkt · statt *, Hochzahlen als ² und ³, negative Zahlen ohne Leerzeichen nach dem Minus; möglichst nur eine Seite einer Gleichung als Lücke (z. B. „3x = [[9]]“) – stehen beide Seiten ganz als Lücken da („[[3x]] = [[9]]“), wird auch die vertauschte Reihenfolge als richtig gewertet |
 | Rechnen / kurze Antwort | „### Aufgabe“ mit „Antwort:“ (Zahl ohne Einheit oder ein Wort; mehrere richtige mit \| trennen) – die erwartete Einheit steht im Auftrag |
 | Im Text markieren | „### Markieren: Arbeitsauftrag“ mit einem kurzen Text; die richtigen Wörter stehen in {{…}} (3–6 Zielwörter; im Text auch ähnliche Wörter, die NICHT markiert werden dürfen) |
 | In Gruppen sortieren | „### Sortieren“ mit 2–4 Gruppen und je 2–5 eindeutig zuzuordnenden Begriffen (je Zeile „Gruppe: Begriff, Begriff“) |
@@ -61,10 +61,10 @@ REGELN
 - Offene Aufgaben (erklären, begründen, beschreiben, beurteilen) als „### Freitext“ mit Erwartungshorizont: mehrere Zeilen „Erwartung: … (Punkte)“; die Summe ergibt die Punkte der Aufgabe.
 - AUFGABENARTEN – verwende die Arten, die die Lehrkraft gewählt hat, und zwar JEDE mindestens einmal; ohne Vorgabe eine abwechslungsreiche, zum Thema passende Auswahl (Lösungsschritte nur bei Rechenwegen):
   • Multiple Choice: „### Quiz“ – Fragen mit genau einer richtigen Antwort und plausiblen falschen Antworten
-  • Lückentext mit Begriffen: „### Lückentext“ mit „Wortbank: ja“ und zwei bis drei Ablenkern unter „Extra:“
+  • Lückentext mit Begriffen: „### Lückentext“ mit „Wortbank: ja“ und zwei bis drei Ablenkern unter „Extra:“; Formeln mit Lücken als $…[[…]]…$, Formel-Begriffe als [[$…$]]
   • Lückentext zum Eintippen: „### Lückentext“ ohne Wortbank (Schüler tippen; eindeutige Fachbegriffe, alle richtigen Schreibweisen mit | angeben)
   • Zuordnen: „### Zuordnen“ mit vier bis sechs Paaren
-  • Lösungsschritte mit Drag & Drop: „### Lückentext“ mit „Wortbank: ja“: ein Rechenweg (z. B. ein Gleichungssystem mit I und II) Schritt für Schritt, jeder Schritt in einer eigenen Zeile; Terme, Zahlen und Rechenzeichen sind Lücken [[…]], unter „Extra:“ zwei bis drei falsche Bausteine als Ablenker; Malpunkt · statt *, Hochzahlen als ² und ³, negative Zahlen ohne Leerzeichen nach dem Minus; möglichst nur eine Seite einer Gleichung als Lücke (z. B. „3x = [[9]]“) – stehen beide Seiten ganz als Lücken da („[[3x]] = [[9]]“), wird auch die vertauschte Reihenfolge als richtig gewertet
+  • Lösungsschritte mit Drag & Drop: „### Lückentext“ mit „Wortbank: ja“: ein Rechenweg (z. B. ein Gleichungssystem mit I und II) Schritt für Schritt, jeder Schritt in einer eigenen Zeile; Terme, Zahlen und Rechenzeichen sind Lücken [[…]], unter „Extra:“ zwei bis drei falsche Bausteine als Ablenker; in Mathe/Physik mit Brüchen, Wurzeln, Ableitungen o. Ä. die Gleichungen als Formel $…$ mit Lücken darin ($\frac{[[2x]]}{3} = [[4]]$) bzw. Begriffe als Formel [[$\frac{1}{2}$]] und Ablenker als $…$; Malpunkt · statt *, Hochzahlen als ² und ³, negative Zahlen ohne Leerzeichen nach dem Minus; möglichst nur eine Seite einer Gleichung als Lücke (z. B. „3x = [[9]]“) – stehen beide Seiten ganz als Lücken da („[[3x]] = [[9]]“), wird auch die vertauschte Reihenfolge als richtig gewertet
   • Rechnen / kurze Antwort: „### Aufgabe“ mit „Antwort:“ (Zahl ohne Einheit oder ein Wort; mehrere richtige mit | trennen) – die erwartete Einheit steht im Auftrag
   • Im Text markieren: „### Markieren: Arbeitsauftrag“ mit einem kurzen Text; die richtigen Wörter stehen in {{…}} (3–6 Zielwörter; im Text auch ähnliche Wörter, die NICHT markiert werden dürfen)
   • In Gruppen sortieren: „### Sortieren“ mit 2–4 Gruppen und je 2–5 eindeutig zuzuordnenden Begriffen (je Zeile „Gruppe: Begriff, Begriff“)
@@ -165,8 +165,10 @@ Mischen: nein           (optional, bei Quiz, Lückentext mit Wortbank, Zuordnen,
 ### Lückentext: Titel
 Einführung: **Ergänze** die Lücken.   (optional: Einführungstext über dem Lückentext, z. B. der Arbeitsauftrag)
 Satz mit [[Lücke]] und [[Antwort|andere erlaubte Antwort]].
-Wortbank: ja            (optional: Begriffe zum Ziehen)
-Extra: Ablenker, Ablenker   (optional: falsche Begriffe in der Wortbank)
+$\Delta t = \frac{[[\Delta s]]}{[[v]]}$   (optional: Lücken mitten in einer Formel – die Antwort ist dann selbst LaTeX)
+Ableitung: $f'(x) =$ [[$3x^{2}$]]   (optional: Begriff als Formel – $…$ innerhalb der Lücke)
+Wortbank: ja            (optional: Begriffe zum Ziehen; Formel-Begriffe erscheinen als Formel)
+Extra: Ablenker, $x^{3}$   (optional: falsche Begriffe in der Wortbank, auch als Formel $…$)
 Hefteintrag: ja         (optional: gestaltet wie eine Heftseite mit dem Titel als Überschrift – gut für einen Screenshot ins Heft;
                          statt „ja“ auch Hintergrund und Schrift, z. B. „kariert, Handschrift“: liniert | kariert | ohne Linien, Pixel | Standard | Elegant | Handschrift)
 Frei: ja                (optional, z. B. für eine Hypothese: jede Wahl zählt; die Wortbank zeigt alle Möglichkeiten aus [[a|b|c]])
