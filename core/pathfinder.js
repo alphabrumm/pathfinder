@@ -3701,7 +3701,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       kopf: [fach, jg ? jg + '. Klasse' : ''].filter(Boolean).join(' · '),
       umfang: `ca. ${min} Minuten Bearbeitungszeit für Schüler – ${ST[min] || 'passend viele Stationen'}`, min,
       // probe: Präsentation fürs Plenum und Challenge für Schnellere (nur Lernpfade für neuen Stoff)
-      ...(opts.plenum && info.plenum !== false && !['challenge', 'pruefung', 'befragung'].includes(info.art) ? { plenum: true, vorher: info.vorher || '', ...(opts.plenum.presi ? { presi: true } : {}) } : {}),
+      ...(opts.plenum && info.plenum !== false && !['challenge', 'pruefung', 'befragung'].includes(info.art) ? { plenum: true, vorher: info.vorher || '', ...(opts.plenum.presi ? { presi: true, presiFmt: info.presiFmt || opts.plenum.presiFmt || '16:9' } : {}) } : {}),
       lehrplan: lb ? `${L.SOURCE}, ${fach} Jahrgangsstufe ${jg}, Lernbereich ${lb.nr !== '–' ? lb.nr + ' ' : ''}„${lb.t}“${lb.g ? ` (${lb.g})` : ''}` : '',
       inhalte: lb ? (info.inh || []).filter(k => lb.k.includes(k)) : [],
       alleInhalte: lb ? lb.k : [],
@@ -4153,6 +4153,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         <div id="kiMat" class="ki-mat"></div>
         <div class="row"><label>Umfang<select data-k="min">${[...new Set([...L.UMFANG, +info.min || 0])].filter(m => m > 0).sort((a, b) => a - b).map(m => opt(m, m + ' Minuten', info.min)).join('')}</select></label><span></span></div>
         ${opts.plenum ? `<div id="kiPlenum" class="ki-pl"${info.art && info.art !== 'lernpfad' ? ' hidden' : ''}><label class="ex-ty"><input type="checkbox" data-kpl="1"${info.plenum !== false ? ' checked' : ''}><span><b>${opts.plenum.presi ? 'Presi, Fahrplan und Challenge für Schnellere' : 'Plenumstafel und Challenge für Schnellere'}</b><small>${opts.plenum.presi ? 'Die KI schreibt zum Lernpfad eine Presi für Eröffnung und Abschluss der Stunde (Einstieg, Rückblick, „Heute“, Sicherung – Folien bauen sich per Tippen auf), den Fahrplan für die Kinder („Wo sind wir stehen geblieben?“, „Das erwartet dich heute“, Ablauf) und eine Challenge für alle, die früher fertig sind.' : 'Die KI schreibt zum Lernpfad eine Tafel für den Einstieg („Wo sind wir stehen geblieben?“, „Das erwartet dich heute“, Ablauf im Umfang oben) und eine Challenge für alle, die früher fertig sind.'}</small></span></label>
+          ${opts.plenum.presi ? `<label>Format der Presi<select data-kpfmt="1">${opt('16:9', '16:9 – Breitbild', info.presiFmt || opts.plenum.presiFmt || '16:9')}${opt('4:3', '4:3 – Beamer im alten Format', info.presiFmt || opts.plenum.presiFmt || '16:9')}</select></label>` : ''}
           ${PLP ? `<label>Vorstunde <span class="help">(der Rückblick knüpft daran an – nur Titel, Stationen und Merksätze gehen an die KI)</span><select data-kplp="1" id="kiPlLp"></select></label><span class="help" id="kiPlVh"></span>` : opts.plenum.kurse?.length ? `<label>Wiederholung aus dem Kurs <span class="help">(optional – die letzte Unterrichtseinheit dort)</span><select data-kplk="1">${opt('', '– kein Kurs: Vorwissen zum Thema –', info.plKurs || '')}${opts.plenum.kurse.map(k => opt(k.id, k.name, info.plKurs)).join('')}</select></label>` : ''}</div>` : ''}
         <div class="ki-btns" id="kiDirRow" hidden><button class="lp-btn" data-direct="ki">⚡ ${W.a} direkt erstellen</button></div>
         <div id="kiLive" class="ki-res"></div>
@@ -4333,6 +4334,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (t.dataset.kanteil) { info.appAnteil = t.value; save(); }
       if (t.dataset.kfix) { info.appFix = t.checked && kiSel(info).length === 1; save(); }
       if (t.dataset.kpl) { info.plenum = t.checked; save(); }
+      if (t.dataset.kpfmt) { info.presiFmt = t.value; try { opts.plenum?.setFmt?.(t.value); } catch (e) { } save(); }
       if (t.dataset.kplp) { info.plLpHand = true; info.plLp = t.value; plRecap(t.value); }
       if (t.dataset.kplk) { info.plKurs = t.value; info.vorher = ''; save(); if (t.value && opts.plenum?.vorher) { const k = t.value; Promise.resolve(opts.plenum.vorher(k)).then(v => { if (info.plKurs === k) { info.vorher = v || ''; save(); } }).catch(() => { }); } }
       if (t.dataset.kty != null) { const L = $$('[data-kty]', el).filter(x => x.checked).map(x => x.dataset.kty); if ((info.art || 'lernpfad') === 'lernpfad') info.lpTypes = L; else info.types = L; kiMoreN(); save(); }

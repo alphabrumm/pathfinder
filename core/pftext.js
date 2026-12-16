@@ -1313,7 +1313,7 @@ ${info.ask ? '- Schreibe im Kopf die Zeile „Kopfzeile: <Fach> · <Jahrgangsstu
 ${ex || sv ? '' : `- KOPFBILD (Pflicht): Zeichne ein zum Thema passendes Titelbild als SVG und setze es im Kopf ein – im Anhang als „kopf: <svg …>“, im Kopf „Kopfbild: anhang:kopf“ und dazu entweder „Kopfbild-Art: klein“ (ein klares, quadratisches Motiv, viewBox="0 0 200 200", ohne Text) oder „Kopfbild-Art: Hintergrund“ (eine breite, ruhige Szene, viewBox="0 0 1200 400", gedeckte Farben und wenig Details, damit Titel und Untertitel darauf gut lesbar bleiben). Kein Logo, keine Schrift im Bild.
 `}- Innerhalb eines ###-Abschnitts (Aufgabe, Quiz, Lückentext, Zuordnen …) keine Bild-Zeilen und keine Infokästen: Sie beenden den Abschnitt. Bilder und Kästen gehören davor oder dahinter (bei Aufgaben stattdessen „Bild: anhang:name“). Normaler Text nach einem Abschnitt steht nach einer Leerzeile.
 - Im Lückentext ist JEDE [[Lücke]] eine Antwort, die Schüler einsetzen müssen – Arbeitsanweisungen ohne Lücken als normalen Text vor den Abschnitt schreiben.
-${info.plenum && !ch && !ex && !sv ? plenumExtraRules({ min: info.min, vorher: info.vorher, presi: !!info.presi, klasse: info.klasse }) : ''}${sv ? '' : '\n' + lookRules(info.look, env, info.art)}
+${info.plenum && !ch && !ex && !sv ? plenumExtraRules({ min: info.min, vorher: info.vorher, presi: !!info.presi, fmt: info.presiFmt, klasse: info.klasse }) : ''}${sv ? '' : '\n' + lookRules(info.look, env, info.art)}
 ${formatHelp({ ...env, appRules: '', withApp: !!appR, withJpad: !!info.jpad, fach: info.fach || '', appLook: info.look?.theme === 'app' && !!info.look?.app }, info.art || 'lernpfad')}`;
 }
 
@@ -1442,15 +1442,15 @@ export function plenumRules(o = {}) {
 - „Schneller fertig?“: ${ch ? `eine Zeile mit ${ch}` : 'weglassen, wenn es keine Challenge gibt'}.
 - Kurze Stichpunkte (höchstens etwa 7 Wörter), keine ganzen Sätze, keine Bilder. Formeln wie im Lernpfad (Indizes mit _, Hochzahlen mit ^).`;
 }
-/** Regeln für die Presi: HTML-Präsentation, die probe in der Lernzeit zeigt (o: { min, vorher, klasse, challenge: true | Titel }) */
+/** Regeln für die Presi: HTML-Präsentation, die probe in der Lernzeit zeigt (o: { min, vorher, klasse, challenge: true | Titel, fmt: '16:9' | '4:3' }) */
 export function presiRules(o = {}) {
-  const min = +o.min || 45, op = min >= 60 ? '7–10' : '5–7';
+  const min = +o.min || 45, op = min >= 60 ? '7–10' : '5–7', f43 = o.fmt === '4:3', fmt = f43 ? '4:3' : '16:9';
   return `PRESI (Präsentation für Eröffnung und Abschluss der Stunde – die Lehrkraft zeigt sie am Beamer, die Schüler bekommen sie nicht):
 - EINE vollständige HTML-Datei von <!DOCTYPE html> bis </html>, die NICHTS nachlädt: keine Schriften, Bilder, Skripte oder Bibliotheken von außen. Bilder nur als eingebettetes SVG oder mit CSS gezeichnet. Kein Speichern im Browser, keine Formulare.
-- Im <head>: <meta name="probe-presi" content="1"> und <title>Thema der Stunde</title>.
+- Format ${fmt}${f43 ? ' (Beamer im 4:3-Format)' : ' (Breitbild)'}: probe zeigt die Presi in einem Rahmen mit genau diesem Seitenverhältnis. Im <head>: <meta name="probe-presi" content="${fmt}"> und <title>Thema der Stunde</title>.
 - Jede Folie ist ein <section class="folie">. probe zeigt immer genau EINE Folie und blättert selbst (Leiste, Pfeiltasten, Tippen auf die Folie). Schreibe KEINE eigene Navigation, keine Knöpfe, keine Foliennummern und kein JavaScript zum Blättern.
 - Schrittweiser Aufbau: Was die Lehrkraft nacheinander per Tippen einblendet, bekommt class="schritt" (Reihenfolge wie im HTML). probe blendet einen Schritt ein, indem es die Klasse „sichtbar“ ergänzt; gestalte den Übergang mit .schritt { … } und .schritt.sichtbar { … }. Nutze das für Fragen und ihre Antworten, Merksätze, Teile einer Skizze – nicht für jede Zeile.
-- Gestaltung: Jede Folie füllt den Bildschirm (width: 100vw; height: 100vh; box-sizing: border-box), Inhalt mittig in einem 16:9-Rahmen. Sehr große Schrift (Überschriften mindestens 6vh, Text mindestens 3.5vh), wenig Text je Folie (höchstens etwa 25 Wörter), ein durchgehender, frischer Stil mit kräftigen Farben – modern, für ${o.klasse || 'Schüler'} passend, nicht kindisch. Schrift: system-ui. Gut lesbar am Beamer (starker Kontrast).
+- Gestaltung: Jede Folie füllt den Rahmen (width: 100vw; height: 100vh; box-sizing: border-box; Maße nur in vw/vh, damit alles mitwächst)${f43 ? ' – im 4:3-Format ist wenig Platz in der Breite: eher untereinander als nebeneinander anordnen' : ''}. Sehr große Schrift (Überschriften mindestens 6vh, Text mindestens 3.5vh), wenig Text je Folie (höchstens etwa 25 Wörter), ein durchgehender, frischer Stil mit kräftigen Farben – modern, für ${o.klasse || 'Schüler'} passend, nicht kindisch. Schrift: system-ui. Gut lesbar am Beamer (starker Kontrast).
 - Animationen nur, wo sie etwas zeigen (z. B. ein Wagen rollt los, ein Pfeil wächst, ein Diagramm baut sich auf, ein Zeiger schlägt aus) – mit CSS (@keyframes, transition) und SVG, ausgelöst beim Einblenden der Folie bzw. eines Schritts (.folie.probe-an bzw. .schritt.sichtbar). Keine endlosen Schleifen, die ablenken. In @media (prefers-reduced-motion: reduce) alle Animationen und Übergänge abschalten.
 - Formeln als HTML (<sub>, <sup>, ·) oder SVG – so wie im Lernpfad. Keine Namen von Schülern, keine Lösungen von Aufgaben des Lernpfads.
 - ERÖFFNUNG (3–5 Folien, zusammen etwa ${op} Minuten):
