@@ -1313,7 +1313,7 @@ ${info.ask ? '- Schreibe im Kopf die Zeile „Kopfzeile: <Fach> · <Jahrgangsstu
 ${ex || sv ? '' : `- KOPFBILD (Pflicht): Zeichne ein zum Thema passendes Titelbild als SVG und setze es im Kopf ein – im Anhang als „kopf: <svg …>“, im Kopf „Kopfbild: anhang:kopf“ und dazu entweder „Kopfbild-Art: klein“ (ein klares, quadratisches Motiv, viewBox="0 0 200 200", ohne Text) oder „Kopfbild-Art: Hintergrund“ (eine breite, ruhige Szene, viewBox="0 0 1200 400", gedeckte Farben und wenig Details, damit Titel und Untertitel darauf gut lesbar bleiben). Kein Logo, keine Schrift im Bild.
 `}- Innerhalb eines ###-Abschnitts (Aufgabe, Quiz, Lückentext, Zuordnen …) keine Bild-Zeilen und keine Infokästen: Sie beenden den Abschnitt. Bilder und Kästen gehören davor oder dahinter (bei Aufgaben stattdessen „Bild: anhang:name“). Normaler Text nach einem Abschnitt steht nach einer Leerzeile.
 - Im Lückentext ist JEDE [[Lücke]] eine Antwort, die Schüler einsetzen müssen – Arbeitsanweisungen ohne Lücken als normalen Text vor den Abschnitt schreiben.
-${info.plenum && !ch && !ex && !sv ? plenumExtraRules({ min: info.min, vorher: info.vorher }) : ''}${sv ? '' : '\n' + lookRules(info.look, env, info.art)}
+${info.plenum && !ch && !ex && !sv ? plenumExtraRules({ min: info.min, vorher: info.vorher, presi: !!info.presi, klasse: info.klasse }) : ''}${sv ? '' : '\n' + lookRules(info.look, env, info.art)}
 ${formatHelp({ ...env, appRules: '', withApp: !!appR, withJpad: !!info.jpad, fach: info.fach || '', appLook: info.look?.theme === 'app' && !!info.look?.app }, info.art || 'lernpfad')}`;
 }
 
@@ -1392,15 +1392,22 @@ DAS ORIGINAL: Die Datei „${info.name || 'Datei'}“ lade ich hier im Chat mit 
 /* ================= Plenum: Plenumstafel für den Einstieg und Challenge für Schnellere =================
    Ein Lernpfad (neuer Stoff) kann eine Plenumstafel mitbringen (Wiederholung, Ausblick, Ablauf; Vorlage „art: tafel“ der probe-App „Texte & Folien“) –
    und eine kurze Challenge für alle, die früher fertig sind. Die KI schreibt beides im selben Codeblock hinter den Lernpfad,
-   getrennt durch die Zeilen „=== CHALLENGE ===“ und „=== PLENUM ===“. */
-const EXTRA_LINE = /^\s*={3,}\s*(CHALLENGE|PLENUM)\s*={3,}\s*$/i;
+   getrennt durch die Zeilen „=== CHALLENGE ===“ und „=== PLENUM ===“. In probe kommt die Presi dazu (HTML-Präsentation für Eröffnung
+   und Abschluss der Stunde, Zeile „=== PRESI ===“). */
+const EXTRA_LINE = /^\s*={3,}\s*(CHALLENGE|PLENUM|PRESI)\s*={3,}\s*$/i;
 const unfence = s => String(s || '').replace(/^\s*`{3,}[\w-]*\s*\n/, '').replace(/\n\s*`{3,}\s*$/, '').trim();
-/** Antwort der KI zerlegen: { main: Lernpfad, challenge: Text | '', plenum: Vorlage | '' } */
+/** Antwort der KI zerlegen: { main: Lernpfad, challenge: Text | '', plenum: Vorlage | '', presi: HTML | '' } */
 export function splitExtras(src) {
-  const L = String(src || '').replace(/\r/g, '').split('\n'), out = { main: [], challenge: [], plenum: [] }; let cur = 'main';
+  const L = String(src || '').replace(/\r/g, '').split('\n'), out = { main: [], challenge: [], plenum: [], presi: [] }; let cur = 'main';
   for (const l of L) { const m = l.match(EXTRA_LINE); if (m) { cur = m[1].toLowerCase(); continue; } out[cur].push(l); }
-  const main = out.main.join('\n'), has = out.challenge.length || out.plenum.length;
-  return { main: has ? main.replace(/\n\s*`{3,}\s*$/, '') : main, challenge: unfence(out.challenge.join('\n')), plenum: unfence(out.plenum.join('\n')) };
+  const main = out.main.join('\n'), has = out.challenge.length || out.plenum.length || out.presi.length;
+  return { main: has ? main.replace(/\n\s*`{3,}\s*$/, '') : main, challenge: unfence(out.challenge.join('\n')), plenum: unfence(out.plenum.join('\n')), presi: presiOf(out.presi.join('\n')) };
+}
+/** HTML der Presi aus einer Antwort: vom ersten <!DOCTYPE bzw. <html bis </html> (Zäune und Text drumherum fallen weg) */
+export function presiOf(src) {
+  const s = String(src || ''), a = s.search(/<!doctype html|<html[\s>]/i); if (a < 0) return '';
+  const e = s.search(/<\/html>\s*(`{3,}\s*)?$/i), b = e >= 0 ? s.indexOf('</html>', e) : s.lastIndexOf('</html>');
+  return b > a ? s.slice(a, b + 7).trim() : '';
 }
 /** Kurzfassung einer Einheit für die Wiederholung („Das hatten wir letztes Mal“): Titel, Stationen, Merksätze */
 export function recapOf(doc) {
@@ -1435,7 +1442,30 @@ export function plenumRules(o = {}) {
 - „Schneller fertig?“: ${ch ? `eine Zeile mit ${ch}` : 'weglassen, wenn es keine Challenge gibt'}.
 - Kurze Stichpunkte (höchstens etwa 7 Wörter), keine ganzen Sätze, keine Bilder. Formeln wie im Lernpfad (Indizes mit _, Hochzahlen mit ^).`;
 }
-/** Zusatz zum Lernpfad-Prompt: Challenge für Schnellere und Plenumstafel im selben Codeblock (o: { min, vorher }) */
+/** Regeln für die Presi: HTML-Präsentation, die probe in der Lernzeit zeigt (o: { min, vorher, klasse, challenge: true | Titel }) */
+export function presiRules(o = {}) {
+  const min = +o.min || 45, op = min >= 60 ? '7–10' : '5–7';
+  return `PRESI (Präsentation für Eröffnung und Abschluss der Stunde – die Lehrkraft zeigt sie am Beamer, die Schüler bekommen sie nicht):
+- EINE vollständige HTML-Datei von <!DOCTYPE html> bis </html>, die NICHTS nachlädt: keine Schriften, Bilder, Skripte oder Bibliotheken von außen. Bilder nur als eingebettetes SVG oder mit CSS gezeichnet. Kein Speichern im Browser, keine Formulare.
+- Im <head>: <meta name="probe-presi" content="1"> und <title>Thema der Stunde</title>.
+- Jede Folie ist ein <section class="folie">. probe zeigt immer genau EINE Folie und blättert selbst (Leiste, Pfeiltasten, Tippen auf die Folie). Schreibe KEINE eigene Navigation, keine Knöpfe, keine Foliennummern und kein JavaScript zum Blättern.
+- Schrittweiser Aufbau: Was die Lehrkraft nacheinander per Tippen einblendet, bekommt class="schritt" (Reihenfolge wie im HTML). probe blendet einen Schritt ein, indem es die Klasse „sichtbar“ ergänzt; gestalte den Übergang mit .schritt { … } und .schritt.sichtbar { … }. Nutze das für Fragen und ihre Antworten, Merksätze, Teile einer Skizze – nicht für jede Zeile.
+- Gestaltung: Jede Folie füllt den Bildschirm (width: 100vw; height: 100vh; box-sizing: border-box), Inhalt mittig in einem 16:9-Rahmen. Sehr große Schrift (Überschriften mindestens 6vh, Text mindestens 3.5vh), wenig Text je Folie (höchstens etwa 25 Wörter), ein durchgehender, frischer Stil mit kräftigen Farben – modern, für ${o.klasse || 'Schüler'} passend, nicht kindisch. Schrift: system-ui. Gut lesbar am Beamer (starker Kontrast).
+- Animationen nur, wo sie etwas zeigen (z. B. ein Wagen rollt los, ein Pfeil wächst, ein Diagramm baut sich auf, ein Zeiger schlägt aus) – mit CSS (@keyframes, transition) und SVG, ausgelöst beim Einblenden der Folie bzw. eines Schritts (.folie.probe-an bzw. .schritt.sichtbar). Keine endlosen Schleifen, die ablenken. In @media (prefers-reduced-motion: reduce) alle Animationen und Übergänge abschalten.
+- Formeln als HTML (<sub>, <sup>, ·) oder SVG – so wie im Lernpfad. Keine Namen von Schülern, keine Lösungen von Aufgaben des Lernpfads.
+- ERÖFFNUNG (3–5 Folien, zusammen etwa ${op} Minuten):
+  1. Einstieg, der neugierig macht: ein Phänomen aus dem Alltag, eine überraschende Frage oder ein kleines Rätsel zum Thema – mit SVG-Bild oder Animation, die Auflösung als Schritt.
+  2. Rückblick: ${o.vorher ? `knüpfe an die letzte Stunde an:
+     ${String(o.vorher).replace(/\n/g, '\n     ')}
+     2–3 Kernpunkte daraus (als Schritte), dann ein Satz als Brücke zum heutigen Thema.` : 'das Vorwissen, auf dem die Stunde aufbaut (2–3 Punkte als Schritte), dann ein Satz als Brücke zum heutigen Thema.'}
+  3. „Heute“: 2–4 Punkte in Worten, was die Schüler heute herausfinden und danach können (NICHT die Stationen aufzählen).
+  4. Arbeitsauftrag: Lernpfad am iPad – zuerst Eigenarbeit, bei Fragen hilft erst einmal der Nachbar${o.challenge ? '; wer früher fertig ist, macht die Challenge für Schnellere' : ''}.
+- ABSCHLUSS (2–3 Folien, die erste trägt zusätzlich data-teil="abschluss"):
+  1. Sicherung: die wichtigsten Merksätze des Lernpfads, nacheinander als Schritte.
+  2. 1–2 Fragen zum gemeinsamen Besprechen, die Antwort jeweils als eigener Schritt.
+  3. (optional) Ausblick auf die nächste Stunde in einem Satz.`;
+}
+/** Zusatz zum Lernpfad-Prompt: Challenge für Schnellere und Plenumstafel (und in probe die Presi) im selben Codeblock (o: { min, vorher, presi, klasse }) */
 export function plenumExtraRules(o = {}) {
   return `
 ZUSÄTZLICH ZUM LERNPFAD – im SELBEN Codeblock direkt hinter dem Lernpfad (nach seinem Anhang), jeweils eingeleitet durch eine eigene Zeile:
@@ -1446,7 +1476,27 @@ Eine kurze CHALLENGE für alle, die mit dem Lernpfad früher fertig sind (ihr Ti
 === PLENUM ===
 Die Plenumstafel nach diesen Regeln:
 ${plenumRules({ ...o, challenge: true })}
-`;
+${o.presi ? `
+=== PRESI ===
+Die Presi nach diesen Regeln – das ganze HTML direkt nach dieser Zeile, ohne eigenen Codeblock, bis zum Ende des gemeinsamen Codeblocks:
+${presiRules({ ...o, challenge: true })}
+` : ''}`;
+}
+/** Prompt nur für die Presi zu einem BESTEHENDEN Lernpfad bzw. einer Challenge (o: { text, min, vorher, challenge, fach, klasse }) */
+export function presiPrompt(o = {}) {
+  return `Du erstellst die PRESI zu einem bestehenden ${o.art === 'challenge' ? 'Übungs-Lernpfad (Challenge)' : 'Lernpfad'} der Plattform pathfinder: eine HTML-Präsentation, die die Lehrkraft am Beamer zeigt – am Anfang der Stunde (Eröffnung) und am Ende (Abschluss). Dazwischen arbeiten die Schüler den ${o.art === 'challenge' ? 'Übungs-Lernpfad' : 'Lernpfad'} am iPad durch.
+${o.fach ? 'FACH: ' + o.fach + '\n' : ''}${o.klasse ? 'ZIELGRUPPE: ' + o.klasse + '\n' : ''}
+REGELN
+- Den Lernpfad NICHT ändern und keinen neuen erstellen – die Presi muss genau zu ihm passen (Thema, Begriffe, Merksätze).
+- Antworte nur mit dem HTML in EINEM Codeblock: beginne mit vier Backticks und „html“ (\`\`\`\`html), ende mit vier Backticks. Kein Text davor oder danach.
+- Sprache: Deutsch, Schüler werden mit „du“ angesprochen.
+
+${presiRules({ ...o, challenge: o.challenge })}
+
+DER LERNPFAD:
+\`\`\`\`
+${o.text || ''}
+\`\`\`\``;
 }
 /** Prompt nur für die Plenumstafel zu einem BESTEHENDEN Lernpfad (o: { text: Lernpfad als Text, min, vorher, challenge, fach, klasse }) */
 export function plenumPrompt(o = {}) {
