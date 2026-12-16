@@ -51,19 +51,25 @@ export function safeHtml(h, frei = false) {
 }
 /** Bildadresse für src="…": nur eingebettete Bilder, https und Dateien neben der Seite – nie Anführungszeichen (Ausbruch aus dem Attribut) */
 export const safeSrc = u => { u = u == null ? '' : String(u).trim(); return !u || u.includes('"') || !/^(data:image\/|https?:\/\/|blob:|\.{0,2}\/|[\w-][\w.\-\/%]*$)/i.test(u) ? '' : u; };
+/** Baustein „Website“: nur vollständige Adressen; http wird zu https, alles andere ist leer (nie javascript: o. Ä.) */
+export const webUrl = u => { u = String(u ?? '').trim(); if (!u) return ''; if (!/^[a-z][a-z\d+.-]*:/i.test(u)) u = 'https://' + u;
+  try { const x = new URL(u); if (!/^https?:$/.test(x.protocol) || !x.hostname.includes('.') || x.username || x.password) return ''; x.protocol = 'https:'; return x.href; } catch (e) { return ''; } };
+const webHost = u => { try { return new URL(webUrl(u)).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+/** „Ganze Website“ wäre hier fast das offene Internet (Suchmaschinen, Videoportale, soziale Netzwerke) */
+const webWide = u => /(^|\.)(google|bing|duckduckgo|ecosia|yahoo|startpage|qwant|youtube|vimeo|tiktok|instagram|facebook|reddit|twitter|x|pinterest|twitch|discord)\.[a-z.]{2,6}$/i.test(webHost(u));
 // Felder, deren Inhalt als HTML angezeigt wird (mit tools/test-xss.mjs ermittelt): beim Laden gefiltert – so ist auch gespeichert und weitergegeben nur Sauberes
 const RICH_KEYS = new Set(['html', 't', 'fb', 'q', 'tips', 'solution', 'intro', 'items', 'goals', 'subtitle', 'rank', 'hyp', 'concl', 'evalHtml', 'rows', 'summary', 'alts']);
 const SRC_KEYS = new Set(['img', 'src', 'heroImg']);
 const FREI_TYPES = new Set(['html']); // HTML-Baustein: freies HTML ist gewollt
 // Kennungen und Einstellungen (Art, Größe, Seite …) stehen in Attributen: nur Buchstaben, Ziffern und _ . : - (Ausbruch aus dem Attribut unmöglich)
-const WORT_KEYS = new Set(['id', 'kind', 'size', 'side', 'ps', 'anim', 'font', 'shape', 'theme', 'hero', 'corner', 'frame', 'btn', 'btnStyle', 'pages', 'appSide', 'view', 'guide', 'need', 'k', 'ka', 'kb', 'after', 'lang', 'app', 'event', 'form', 'heftBg', 'heftFont', 'pattern', 'divider', 'fill', 'layout', 'ansForm', 'type']);
+const WORT_KEYS = new Set(['id', 'kind', 'size', 'side', 'ps', 'anim', 'font', 'shape', 'theme', 'hero', 'corner', 'frame', 'btn', 'btnStyle', 'pages', 'appSide', 'view', 'guide', 'need', 'k', 'ka', 'kb', 'after', 'lang', 'app', 'event', 'form', 'heftBg', 'heftFont', 'pattern', 'divider', 'fill', 'layout', 'ansForm', 'scope', 'type']);
 const wort = v => /^[\p{L}\p{N}_.:\-]*$/u.test(v) ? v : v.replace(/[^\p{L}\p{N}_.:\-]/gu, '').slice(0, 80);
 export function safeDoc(d) {
   const skin = !!(d && d.skin); // Originaldesign: Auszeichnung der Vorlage bleibt (freier Filter)
   const walk = (o, frei) => { if (!o || typeof o !== 'object') return;
     const t = !Array.isArray(o) && typeof o.type === 'string' ? o.type : null; if (t) frei = skin || FREI_TYPES.has(t);
     for (const k of Object.keys(o)) { const v = o[k];
-      if (typeof v === 'string') { if (RICH_KEYS.has(k) || (t === 'widget' && k === 'title')) o[k] = safeHtml(v, frei); else if (SRC_KEYS.has(k)) o[k] = safeSrc(v); else if (WORT_KEYS.has(k)) o[k] = wort(v); }
+      if (typeof v === 'string') { if (t === 'web' && k === 'url') o[k] = webUrl(v); else if (RICH_KEYS.has(k) || (t === 'widget' && k === 'title')) o[k] = safeHtml(v, frei); else if (SRC_KEYS.has(k)) o[k] = safeSrc(v); else if (WORT_KEYS.has(k)) o[k] = wort(v); }
       else if (Array.isArray(v) && (RICH_KEYS.has(k) || SRC_KEYS.has(k))) { const f = x => typeof x === 'string' ? (RICH_KEYS.has(k) ? safeHtml(x, frei) : safeSrc(x)) : Array.isArray(x) ? x.map(f) : (walk(x, frei), x); o[k] = v.map(f); }
       else if (v && typeof v === 'object' && k !== 'skin') walk(v, frei); } };
   if (d && typeof d === 'object') { for (const k of ['subtitle', 'rank', 'kicker']) if (typeof d[k] === 'string') d[k] = safeHtml(d[k], skin); if (Array.isArray(d.goals)) d.goals = d.goals.map(x => typeof x === 'string' ? safeHtml(x, skin) : x);
@@ -78,7 +84,7 @@ const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return
 
 /* ---------- Design ---------- */
 /** Stand der Zusatzmodule: bei jeder Änderung an pftext/pfskin/pfexam erhöhen – sonst lädt der Browser evtl. eine alte Fassung aus dem Zwischenspeicher */
-const PF_BUILD = '2026-12-16a';
+const PF_BUILD = '2026-12-16b';
 const modUrl = f => new URL(f + (new URL(import.meta.url).search || '?v=' + PF_BUILD), import.meta.url).href;
 
 /** Farbpaletten: l = heller, d = dunkler Modus (der Lernpfad folgt dem Gerät oder dem Modus, den die Lehrkraft festlegt) */
@@ -240,6 +246,7 @@ const CORE = {
   file: { n: 'Datei', ic: '📎', g: 'Grundbausteine', h: 'zum Herunterladen, z. B. Vorlage', make: () => ({ name: '', data: '', html: '' }) },
   code: { n: 'Code', ic: '{ }', g: 'Grundbausteine', h: 'Programmcode mit Kopierknopf', make: () => ({ lang: 'java', code: '' }) },
   uml: { n: 'UML-Klasse', ic: '▭', g: 'Grundbausteine', h: 'Klassenkarte mit Attributen und Methoden', make: () => ({ name: 'Hund', attrs: ['name: String'], methods: ['bellen()'] }) },
+  web: { n: 'Website', ic: '🌐', g: 'Grundbausteine', h: 'Internetseite zum Recherchieren – öffnet sich in der iPad-App neben dem Lernpfad', noExam: true, make: () => ({ title: '', url: '', scope: 'seite', html: '' }) },
   html: { n: 'HTML', ic: '</>', g: 'Grundbausteine', h: 'freies HTML, z. B. GeoGebra', make: () => ({ html: '' }) },
   task: { n: 'Aufgabe', ic: '✎', g: 'Aufgaben', h: 'Auftrag mit Tipps, Lösung, Haken', make: () => ({ title: '', html: '', xp: 20, tips: [], solution: '', solHide: true, img: '' }) },
   quiz: { n: 'Quiz', ic: '?', g: 'Aufgaben', h: 'eine oder mehrere Fragen mit Rückmeldung', make: () => ({ qs: [{ q: '', opts: [{ t: '', ok: true, fb: '' }, { t: '', ok: false, fb: '' }, { t: '', ok: false, fb: '' }] }], xp: 10 }) },
@@ -524,6 +531,7 @@ const BLK_IC = {
   gap: '<path d="M3 7h18M3 17h4M10 17h4M17 17h4"/>', match: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>', mark: '<path d="m9 11-5 5v4h4l5-5"/><path d="m14 6 4 4-5 5-4-4z"/><path d="M15 21h6"/>',
   sort: '<rect x="3" y="4" width="7" height="16" rx="1"/><rect x="14" y="4" width="7" height="16" rx="1"/>', puzzle: '<path d="M4 7h7M4 12h11M4 17h5"/><path d="m17 14 3 3-3 3"/>',
   order: '<path d="M8 4v16m0 0-3-3m3 3 3-3M14 6h6M14 12h6M14 18h6"/>', essay: '<path d="M4 6h16M4 10h16M4 14h10M4 18h7"/>', open: '<path d="M4 6h16M4 10h16M4 14h10M4 18h7"/>',
+  web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
   hand: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', app: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m8 10 2 2-2 2M12 15h4"/>',
   scale: '<path d="M4 19h16M6 19v-3M10 19v-6M14 19v-9M18 19v-12"/>', choice: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/>',
   multi: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/>', yesno: '<path d="m5 12 3 3 5-6M15 15l4-4M19 15l-4-4"/>',
@@ -704,7 +712,7 @@ export function startPathFinder(opts = {}) {
   // Operatoren („Berechne“, „Ordne … zu“) im Aufgaben- und Einführungstext fett – für Schüler und in der Vorschau, nie beim
   // Bearbeiten und nie in Titeln/Überschriften (dort stehen keine Operatoren).
   // Nur Darstellung: das Dokument bleibt unverändert. Katalog und Erkennung: core/pfops.js (auch für probe „Pfadi sagt“).
-  const NOOPS = new Set(['text', 'info', 'image', 'table', 'reveal', 'file', 'code', 'uml', 'html']), OPS_SKIP = '.lp-ctitle, .task-head, .hd, h1, h2, h3, h4, .opt, .chip, .slot, .lp-tagrow, .lp-state, .fb, .ed-hint, .xp, .lp-bank, .q-opt, .pf-eye';
+  const NOOPS = new Set(['text', 'info', 'image', 'table', 'reveal', 'file', 'code', 'uml', 'html', 'web']), OPS_SKIP = '.lp-ctitle, .task-head, .hd, h1, h2, h3, h4, .opt, .chip, .slot, .lp-tagrow, .lp-state, .fb, .ed-hint, .xp, .lp-bank, .q-opt, .pf-eye';
   const opsMark = n => { if (mode === 'edit') return; const B = new Set(); const c = n.closest?.('.blk[data-id]'); if (c) B.add(c); n.querySelectorAll?.('.blk[data-id]').forEach(x => B.add(x)); if (!B.size) return;
     loadOps().then(M => { if (mode === 'edit') return; for (const el of B) { const f = el.isConnected && findBlock(el.dataset.id); if (f && !NOOPS.has(f.b.type)) M.boldOps(el, OPS_SKIP); } }).catch(() => { }); };
   const opsObs = new MutationObserver(R => { if (mode === 'edit') return; for (const r of R) for (const n of r.addedNodes) if (n.nodeType === 1 && !n.matches('.pf-op')) opsMark(n); });
@@ -1257,6 +1265,13 @@ export function startPathFinder(opts = {}) {
       case 'file': {
         const extra = host.fileButton?.(b) || '';
         return wrap(b, `<div class="lp-card lp-file"><div class="hd"><span class="fic">${/\.xlsx?$/i.test(b.name || '') ? '📊' : '📎'}</span><b>${esc(b.name || (E() ? '(noch keine Datei – ⚙)' : ''))}</b>${b.data ? `<span class="sz">${Math.round(b.data.length * .75 / 1024)} KB</span>` : ''}</div>${ce('html', b.html, 'Beschreibung (optional)', { rich: true })}<div><button class="lp-btn" data-run="download">⇩ Herunterladen</button>${extra}</div></div>`);
+      }
+      case 'web': {
+        const u = webUrl(b.url), site = b.scope === 'website';
+        return wrap(b, `<div class="lp-card lp-web"><div class="hd"><span class="wic">${LI(BLK_IC.web, 24)}</span>${E() ? ce('title', b.title, 'Titel der Website', { tag: 'b', cls: 'lp-ctitle' }) : `<b class="lp-ctitle">${esc(plain(b.title || '')) || esc(webHost(u)) || 'Website'}</b>`}</div>`
+          + (E() ? ce('html', b.html, 'Auftrag (optional), z. B. Wonach sollst du suchen?', { rich: true }) : b.html ? `<div class="lp-mtext">${safeHtml(b.html)}</div>` : '')
+          + `<div class="wrow"><button class="lp-btn"${E() ? ' data-bact="cfg"' : ` data-run="web"${u ? '' : ' disabled'}`}>${E() ? (u ? 'Adresse ändern' : 'Adresse eintragen') : 'Website öffnen'}</button><span class="wsrc">${u ? `${esc(webHost(u))}${E() ? ` · ${site ? 'ganze Website frei' : 'nur diese Seite frei'}` : ''}` : E() ? 'noch keine gültige Adresse' : 'Adresse fehlt'}</span></div>`
+          + (E() && site && webWide(u) ? '<div class="ed-hint"><b>Achtung:</b> „Ganze Website“ ist hier fast das offene Internet. Besser eine einzelne Seite freigeben.</div>' : '') + '</div>');
       }
       case 'html': return wrap(b, E() ? `<div class="lp-htmlblk"><div class="lab">HTML-Baustein <button class="lp-btn alt" data-bact="cfg" style="min-height:32px;margin:0 0 0 8px;font-size:13px">HTML bearbeiten</button></div><div class="inner">${safeHtml(b.html, b.type === 'html' || !!doc?.skin) || '<i>leer</i>'}</div></div>` : `<div class="lp-html">${safeHtml(b.html, b.type === 'html' || !!doc?.skin)}</div>`);
       case 'task': {
@@ -2190,7 +2205,7 @@ export function startPathFinder(opts = {}) {
     selId = b.id; curSid = sid; commit(); render();
     const el = $(`.blk[data-id="${b.id}"]`, lp);
     el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    if (['image', 'lock', 'file', 'html'].includes(type) || t.openForm) openForm(b.id);
+    if (['image', 'lock', 'file', 'html', 'web'].includes(type) || t.openForm) openForm(b.id);
     else setTimeout(() => $('[data-f]', el)?.focus(), 60);
   }
 
@@ -2548,6 +2563,9 @@ export function startPathFinder(opts = {}) {
     table: [{ k: 'head', l: 'Erste Zeile ist Kopfzeile', t: 'check' }, { k: 'rows', l: 'Größe', t: 'grid' }],
     reveal: [{ k: 'summary', l: 'Überschrift der Klappbox', t: 'text' }],
     file: [{ k: 'data', l: 'Datei', t: 'file' }, { k: 'name', l: 'Dateiname', t: 'text' }],
+    web: [{ k: 'url', l: 'Adresse', t: 'text', help: 'Vollständige Adresse der Seite, z. B. https://de.wikipedia.org/wiki/Mars_(Planet). Öffne sie vorher einmal selbst.' }, { k: 'title', l: 'Titel', t: 'text' },
+      { k: 'scope', l: 'Freigegeben ist', t: 'select', o: [['seite', 'nur diese Seite'], ['website', 'die ganze Website (alle Seiten dieser Domain)']], help: 'Gilt in der iPad-App pathfinder: Dort liegt die Website neben dem Lernpfad, alles andere ist gesperrt. In Safari und anderen Browsern öffnet sich ein neuer Tab – ohne Sperre.' },
+      { k: 'html', l: 'Auftrag (optional) – auch direkt im Baustein änderbar', t: 'lines', rows: 3, get: b => unLite(b.html), set: (b, v) => { b.html = mdLite(v); } }],
     html: [{ k: 'html', l: 'HTML', t: 'code', help: 'Wird für Schüler so angezeigt. Skripte laufen erst im exportierten Lernpfad.' }],
     task: [{ k: 'title', l: 'Titel', t: 'text' }, { k: 'ansForm', l: 'Antwortfeld', t: 'select', o: [['', 'eine Zeile'], ['bruch', 'Bruch: Zähler über Nenner']], help: 'Beim Bruch tippen die Schüler Zähler und Nenner in zwei Felder übereinander. Geprüft wird genau die Form im Ergebnis – „2/3“ nimmt 4/6 nicht an (mehrere richtige mit | trennen).', show: b => !!b.answer }, { k: 'answer', l: 'Ergebnis zur Selbstkontrolle (optional)', t: 'text', help: 'Leer = Schüler hakt „Erledigt“ ab. Sonst tippen sie das Ergebnis ein; mehrere richtige mit | trennen. Zahlen werden mit Komma oder Punkt erkannt.', show: () => !doc.skin && !EXAMF() }, { k: 'answer', l: 'Ergebnis (wird automatisch bewertet)', t: 'text', help: 'Leer = Schüler schreiben eine freie Antwort, die du bewertest. Mehrere richtige mit | trennen; Zahlen werden mit Komma oder Punkt erkannt.', show: () => EXAMF() },
       { k: 'rw.view', l: 'Rechenweg-Werkzeug an dieser Aufgabe', t: 'select', o: [['', 'wie im Lernpfad eingestellt'], ['geteilt', 'geteilte Ansicht neben der Aufgabe'], ['aus', 'aus']], help: 'Schüler notieren ihren Rechenweg (Gegeben, Gesucht, Formeln, Umformungen). Die Lehrkraft sieht ihn mit dem Arbeitsstand.', show: b => !!b.answer && !EXAMF() && !NOLEARN() && !doc.skin },
@@ -4886,12 +4904,20 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       onClose: () => { if (rwOpen && rwOpen.api === api) rwOpen = null; if (took) try { opts.host?.rwGiveBack?.(); } catch (e) { } } });
     rwOpen = { id, api };
   }
+  /** Website: in der iPad-App neben dem Lernpfad und nur mit dem Freigegebenen, sonst ein neuer Tab */
+  function openWeb(b) {
+    const u = webUrl(b.url); if (!u || doc.form === 'pruefung' || doc.form === 'befragung') return;
+    const tab = () => { document.documentElement.setAttribute('data-pf-web', String(Date.now())); window.open(u, '_blank', 'noopener,noreferrer'); }; // Marke: dieser Wechsel ist gewollt (probe zählt ihn nicht als „Lernpfad verlassen“)
+    if (!window.pfNative?.call) { tab(); return; }
+    window.pfNative.call('web.open', { url: u, title: plain(b.title || '') || webHost(u), scope: b.scope === 'website' ? 'website' : 'seite', side: doc.appSide === 'links' ? 'links' : 'rechts', group: String(doc.id || '') }).catch(tab); // ältere App ohne Browserfenster: Safari
+  }
   function runAction(id, a) {
     const r = findBlock(id); if (!r) return;
     const b = r.b, t = def(b);
     if (t?.run) { t.run(a, b, ctx); return; }
     if (E() && a !== 'download') { toast('In der <b>Vorschau</b> (⌘P) ausprobieren'); return; }
     if (b.type === 'widget') { expRun(a, b); return; }
+    if (a === 'web') { openWeb(b); return; }
     if (a === 'rw') { openRw(id); return; }
     if (a === 'done') { prog.solved[id] = !prog.solved[id]; render(); }
     if (a === 'answer') {

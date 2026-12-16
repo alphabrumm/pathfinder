@@ -459,6 +459,12 @@ const CORE_SECTIONS = {
     const L = S.body.map(l => l.replace(/^\s*[-+#~•]\s*/, '').trim()).filter(Boolean);
     return { type: 'uml', name: S.title || 'Klasse', attrs: L.filter(l => !l.includes('(')), methods: L.filter(l => l.includes('(')) };
   } },
+  // Website zum Recherchieren: die iPad-App zeigt sie neben dem Lernpfad und lässt nur das Freigegebene zu
+  website: { n: 'Website', keys: ['adresse', 'freigabe'], make(S, H) {
+    let u = (S.one('adresse') || '').trim().replace(/^<|>$/g, ''); const md = u.match(/\]\((\S+)\)/); if (md) u = md[1]; // KI schreibt gern [Titel](Adresse)
+    if (!/^https?:\/\/[^\s/]+\.[^\s]+$/i.test(u)) { H.err(S.line, 'Website ohne gültige „Adresse: https://…“.'); u = ''; }
+    return { type: 'web', title: S.title || '', url: u.replace(/^http:/i, 'https:'), scope: /ganz|website|domain|alles/i.test(S.one('freigabe') || '') ? 'website' : 'seite', html: H.md(S.body) };
+  } },
   html: { n: 'HTML', make: S => ({ type: 'html', html: S.raw.join('\n') }) },
   // Widget „Experiment“: Hypothese → Experiment (Größen wählen, messen) → Auswertung → Schlussfolgerung
   experiment: { n: 'Experiment', keys: ['frage', 'hypothese', 'groesse', 'ergebnis', 'animation', 'untersuche', 'auswertung', 'extra', 'schlussfolgerung', 'xp', 'punkte'], make: (S, H) => parseExperiment(S, H, S.title) },
@@ -524,7 +530,7 @@ function svChoice(S, H, multi, def) {
   if (opts.length < 2 && !def) H.err(S.line, 'Auswahl braucht mindestens zwei Antworten als Zeilen „- Antwort“.');
   return { type: 'choice', q: svQ(S), opts: opts.length >= 2 ? opts : def || opts, multi, ...(text ? { text } : {}), ...svFlags(S) };
 }
-const SEC_ALIAS = { beschriften: 'beschriften', 'bild beschriften': 'beschriften', beschriftung: 'beschriften', 'bild beschriftung': 'beschriften', aufgabe: 'aufgabe', auftrag: 'aufgabe', quiz: 'quiz', test: 'quiz', lueckentext: 'lueckentext', luecken: 'lueckentext', zuordnen: 'zuordnen', zuordnung: 'zuordnen', aufdecken: 'aufdecken', aufklappen: 'aufdecken', 'mehr erfahren': 'aufdecken', uml: 'uml', 'uml-klasse': 'uml', klasse: 'uml', html: 'html', freitext: 'freitext', 'offene aufgabe': 'freitext', essay: 'freitext', handschrift: 'handschrift', 'handschriftliche aufgabe': 'handschrift', foto: 'handschrift',
+const SEC_ALIAS = { beschriften: 'beschriften', 'bild beschriften': 'beschriften', beschriftung: 'beschriften', 'bild beschriftung': 'beschriften', aufgabe: 'aufgabe', auftrag: 'aufgabe', quiz: 'quiz', test: 'quiz', lueckentext: 'lueckentext', luecken: 'lueckentext', zuordnen: 'zuordnen', zuordnung: 'zuordnen', aufdecken: 'aufdecken', aufklappen: 'aufdecken', 'mehr erfahren': 'aufdecken', uml: 'uml', 'uml-klasse': 'uml', klasse: 'uml', html: 'html', website: 'website', webseite: 'website', internetseite: 'website', recherche: 'website', freitext: 'freitext', 'offene aufgabe': 'freitext', essay: 'freitext', handschrift: 'handschrift', 'handschriftliche aufgabe': 'handschrift', foto: 'handschrift',
   markieren: 'markieren', markiere: 'markieren', 'im text markieren': 'markieren', sortieren: 'sortieren', sortiere: 'sortieren', gruppen: 'sortieren', kategorisieren: 'sortieren',
   satzpuzzle: 'satzpuzzle', wortpuzzle: 'satzpuzzle', satzbau: 'satzpuzzle', reihenfolge: 'reihenfolge', textpuzzle: 'reihenfolge', ordnen: 'reihenfolge',
   jpad: 'jpad', 'jpad-aufgabe': 'jpad', qpad: 'qpad', 'qpad-aufgabe': 'qpad', flowpad: 'flowpad', 'flowpad-aufgabe': 'flowpad',
@@ -590,7 +596,7 @@ export function parseText(src, env) {
     for (const [l, n] of S.lines) { const m = l.match(/^\s*([A-Za-zÄÖÜäöüß -]{2,24}?)\s*(\((?:verborgen|versteckt)\))?:\s*(.*)$/i); const k = m && norm(m[1]); if (m && keys.has(k)) { (kv[k] = kv[k] || []).push(m[3].trim()); (kh[k] = kh[k] || []).push(!!m[2]); } else { body.push(l); bodyN.push([l, n]); } }
     while (body.length && !body[body.length - 1].trim()) { body.pop(); bodyN.pop(); }
     const Sx = { title: S.title, line: S.line, body, bodyN, raw: S.lines.map(x => x[0]), table: S.table, code: S.code || [], kv, one: k => (kv[k] || [])[0], all: k => kv[k] || [], hid: k => kh[k] || [], num: (k, d) => { const v = (kv[k] || kv.punkte || [])[0]; return v != null && !isNaN(parseInt(v)) ? parseInt(v) : d; } };
-    try { const b = def.make(Sx, H, env); if (b && b.type === 'widget' && doc.form === 'pruefung') { if (b.kind !== 'experiment') { H.warn(S.line, 'Eigene Widgets (HTML) gibt es nur in Lernpfaden und Challenges – in der Prüfung weggelassen.'); return; } if (!kv.punkte) b.pts = 2 + (String(b.evalHtml || '').match(/\[\[(.+?)\]\]/g) || []).length; } if (b) { if (kv.punkte) b.pts = parseFloat(String(kv.punkte[0]).replace(',', '.')) || undefined; if (kv.mischen && /^(nein|aus|no|false|gleich)/i.test(kv.mischen[0])) b.nomix = true; push(b, S.line); } } catch (e) { H.err(S.line, `Abschnitt „${S.head}“: ${e.message}`); }
+    try { const b = def.make(Sx, H, env); if (b && b.type === 'web' && (doc.form === 'pruefung' || doc.form === 'befragung')) { H.warn(S.line, 'Websites gibt es nur in Lernpfaden und Challenges – weggelassen.'); return; } if (b && b.type === 'widget' && doc.form === 'pruefung') { if (b.kind !== 'experiment') { H.warn(S.line, 'Eigene Widgets (HTML) gibt es nur in Lernpfaden und Challenges – in der Prüfung weggelassen.'); return; } if (!kv.punkte) b.pts = 2 + (String(b.evalHtml || '').match(/\[\[(.+?)\]\]/g) || []).length; } if (b) { if (kv.punkte) b.pts = parseFloat(String(kv.punkte[0]).replace(',', '.')) || undefined; if (kv.mischen && /^(nein|aus|no|false|gleich)/i.test(kv.mischen[0])) b.nomix = true; push(b, S.line); } } catch (e) { H.err(S.line, `Abschnitt „${S.head}“: ${e.message}`); }
   };
   const KEYRE = /^\s*([A-Za-zÄÖÜäöüß -]{2,24}?)\s*(\((?:verborgen|versteckt)\))?:\s*(.*)$/i;
   const isKeyLine = (S, l) => { const m = l.match(KEYRE); return !!m && (SECS[S.kind].keys || []).includes(norm(m[1])); };
@@ -789,6 +795,7 @@ export function docToText(doc, env, out = {}) {
         case 'reveal': L.push(`### Aufdecken: ${md(b.summary)}`, md(b.html)); break;
         case 'code': L.push('```' + (b.lang || '') + (b.nocopy ? ' ohne-knopf' : ''), b.code, '```'); break;
         case 'uml': L.push(`### UML: ${b.name}`, ...b.attrs.map(a => '- ' + a), ...b.methods.map(a => '+ ' + a)); break;
+        case 'web': L.push(`### Website: ${md(b.title)}`, `Adresse: ${b.url || ''}`, `Freigabe: ${b.scope === 'website' ? 'ganze Website' : 'nur diese Seite'}`); if (String(b.html || '').replace(/<[^>]+>/g, '').trim()) L.push(md(b.html)); break;
         case 'html': L.push('### HTML', '```html', b.html, '```'); break;
         case 'task': L.push(`### Aufgabe: ${md(b.title)}`, md(b.html)); if (b.answer) L.push(`Antwort: ${b.answer}`); if (b.answer && b.ansForm === 'bruch') L.push('Eingabe: Bruch'); L.push(...rwLines(b.rw)); if (b.img) L.push(`Bild: ${ref(b.img, 'bild')}${b.imgSize === 'gross' ? ' | groß' : ''}`); (b.tips || []).forEach((t, i) => L.push(`Tipp${b.tipsHide?.[i] ? ' (verborgen)' : ''}: ${md(t)}`)); if (b.solution) L.push(`Lösung${b.solHide ? ' (verborgen)' : ''}: ${md(b.solution).replace(/\n+/g, ' ')}`); if (doc.form !== 'pruefung') L.push(`XP: ${b.xp}`); break;
         case 'essay': L.push(`### ${b.hand ? 'Handschrift' : 'Freitext'}: ${md(b.title)}`, md(b.html)); if (b.img) L.push(`Bild: ${ref(b.img, 'bild')}${b.imgSize === 'gross' ? ' | groß' : ''}`); (b.rubric || []).forEach(r => L.push(`Erwartung: ${r.t} (${String(r.p).replace('.', ',')})`)); if (!b.hand && (b.lines || 6) !== 6) L.push(`Zeilen: ${b.lines}`); if (b.hand && b.solution) String(b.solution).split('\n').forEach(z => L.push(`Lösung: ${z}`)); break;
@@ -1117,7 +1124,12 @@ Abzug: 0,5              (Markieren mit Teilpunkten: Punkte je falscher Markierun
 `}### Aufdecken: Mehr erfahren
 Text, der erst nach Antippen erscheint.
 
-${mint ? `### Widget: Experiment     (Lernpfad: Schritt für Schritt Hypothese → Experiment → Auswertung → Schlussfolgerung mit Rückmeldung;
+${pfOnly ? `### Website: Titel        (Internetseite zum Recherchieren; NUR Adressen verwenden, die die Lehrkraft dir genannt hat – niemals selbst eine Adresse ausdenken)
+Adresse: https://…
+Freigabe: nur diese Seite   (oder: ganze Website)
+Auftrag, wonach die Schüler dort suchen sollen (die Aufgabe dazu steht als eigener Abschnitt dahinter).
+
+` : ''}${mint ? `### Widget: Experiment     (Lernpfad: Schritt für Schritt Hypothese → Experiment → Auswertung → Schlussfolgerung mit Rückmeldung;
                           Prüfung: alles auf einmal ohne Rückmeldung – bewertet werden die Messreihe und die Auswertung, keine Schlussfolgerung)
 Frage: Wie hängt Δv von der Kraft ab?
 Hypothese: Wenn stärker geschoben wird, dann [[wird Δv größer|wird Δv kleiner|bleibt Δv gleich]].

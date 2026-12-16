@@ -1,6 +1,6 @@
 # Prüfungsformat für probe
 
-> Automatisch erzeugt mit `node tools/doku.mjs` aus `core/pftext.js` (pathfinder 2026-12-16a). Nicht von Hand ändern.
+> Automatisch erzeugt mit `node tools/doku.mjs` aus `core/pftext.js` (pathfinder 2026-12-16b). Nicht von Hand ändern.
 
 Prüfungen für [probe](https://github.com/alphabrumm/probe) sind Texte im **pathfinder-Textformat** mit `Art: Prüfung`.
 Jede KI kann sie schreiben; probe liest sie ohne Nacharbeit ein. Der Claude-Skill „probe-pruefung“
