@@ -1313,7 +1313,7 @@ ${info.ask ? '- Schreibe im Kopf die Zeile „Kopfzeile: <Fach> · <Jahrgangsstu
 ${ex || sv ? '' : `- KOPFBILD (Pflicht): Zeichne ein zum Thema passendes Titelbild als SVG und setze es im Kopf ein – im Anhang als „kopf: <svg …>“, im Kopf „Kopfbild: anhang:kopf“ und dazu entweder „Kopfbild-Art: klein“ (ein klares, quadratisches Motiv, viewBox="0 0 200 200", ohne Text) oder „Kopfbild-Art: Hintergrund“ (eine breite, ruhige Szene, viewBox="0 0 1200 400", gedeckte Farben und wenig Details, damit Titel und Untertitel darauf gut lesbar bleiben). Kein Logo, keine Schrift im Bild.
 `}- Innerhalb eines ###-Abschnitts (Aufgabe, Quiz, Lückentext, Zuordnen …) keine Bild-Zeilen und keine Infokästen: Sie beenden den Abschnitt. Bilder und Kästen gehören davor oder dahinter (bei Aufgaben stattdessen „Bild: anhang:name“). Normaler Text nach einem Abschnitt steht nach einer Leerzeile.
 - Im Lückentext ist JEDE [[Lücke]] eine Antwort, die Schüler einsetzen müssen – Arbeitsanweisungen ohne Lücken als normalen Text vor den Abschnitt schreiben.
-${info.plenum && !ch && !ex && !sv ? plenumExtraRules({ min: info.min, vorher: info.vorher, presi: !!info.presi, fmt: info.presiFmt, klasse: info.klasse }) : ''}${sv ? '' : '\n' + lookRules(info.look, env, info.art)}
+${info.plenum && !ch && !ex && !sv ? plenumExtraRules({ min: info.min, vorher: info.vorher, presi: !!info.presi, fmt: info.presiFmt, gebiet: info.gebiet, klasse: info.klasse }) : ''}${sv ? '' : '\n' + lookRules(info.look, env, info.art)}
 ${formatHelp({ ...env, appRules: '', withApp: !!appR, withJpad: !!info.jpad, fach: info.fach || '', appLook: info.look?.theme === 'app' && !!info.look?.app }, info.art || 'lernpfad')}`;
 }
 
@@ -1442,7 +1442,7 @@ export function plenumRules(o = {}) {
 - „Schneller fertig?“: ${ch ? `eine Zeile mit ${ch}` : 'weglassen, wenn es keine Challenge gibt'}.
 - Kurze Stichpunkte (höchstens etwa 7 Wörter), keine ganzen Sätze, keine Bilder. Formeln wie im Lernpfad (Indizes mit _, Hochzahlen mit ^).`;
 }
-/** Regeln für die Presi: HTML-Präsentation, die probe in der Lernzeit zeigt (o: { min, vorher, klasse, challenge: true | Titel, fmt: '16:9' | '4:3' }) */
+/** Regeln für die Presi: HTML-Präsentation, die probe in der Lernzeit zeigt (o: { min, vorher, klasse, challenge: true | Titel, fmt: '16:9' | '4:3', gebiet: übergeordnetes Themengebiet }) */
 export function presiRules(o = {}) {
   const min = +o.min || 45, op = min >= 60 ? '7–10' : '5–7', f43 = o.fmt === '4:3', fmt = f43 ? '4:3' : '16:9';
   return `PRESI (Präsentation für Eröffnung und Abschluss der Stunde – die Lehrkraft zeigt sie am Beamer, die Schüler bekommen sie nicht):
@@ -1453,13 +1453,11 @@ export function presiRules(o = {}) {
 - Gestaltung: Jede Folie füllt den Rahmen (width: 100vw; height: 100vh; box-sizing: border-box; Maße nur in vw/vh, damit alles mitwächst)${f43 ? ' – im 4:3-Format ist wenig Platz in der Breite: eher untereinander als nebeneinander anordnen' : ''}. Sehr große Schrift (Überschriften mindestens 6vh, Text mindestens 3.5vh), wenig Text je Folie (höchstens etwa 25 Wörter), ein durchgehender, frischer Stil mit kräftigen Farben – modern, für ${o.klasse || 'Schüler'} passend, nicht kindisch. Schrift: system-ui. Gut lesbar am Beamer (starker Kontrast).
 - Animationen nur, wo sie etwas zeigen (z. B. ein Wagen rollt los, ein Pfeil wächst, ein Diagramm baut sich auf, ein Zeiger schlägt aus) – mit CSS (@keyframes, transition) und SVG, ausgelöst beim Einblenden der Folie bzw. eines Schritts (.folie.probe-an bzw. .schritt.sichtbar). Keine endlosen Schleifen, die ablenken. In @media (prefers-reduced-motion: reduce) alle Animationen und Übergänge abschalten.
 - Formeln als HTML (<sub>, <sup>, ·) oder SVG – so wie im Lernpfad. Keine Namen von Schülern, keine Lösungen von Aufgaben des Lernpfads.
-- ERÖFFNUNG (3–5 Folien, zusammen etwa ${op} Minuten):
-  1. Einstieg, der neugierig macht: ein Phänomen aus dem Alltag, eine überraschende Frage oder ein kleines Rätsel zum Thema – mit SVG-Bild oder Animation, die Auflösung als Schritt.
-  2. Rückblick: ${o.vorher ? `knüpfe an die letzte Stunde an:
-     ${String(o.vorher).replace(/\n/g, '\n     ')}
-     2–3 Kernpunkte daraus (als Schritte), dann ein Satz als Brücke zum heutigen Thema.` : 'das Vorwissen, auf dem die Stunde aufbaut (2–3 Punkte als Schritte), dann ein Satz als Brücke zum heutigen Thema.'}
-  3. „Heute“: 2–4 Punkte in Worten, was die Schüler heute herausfinden und danach können (NICHT die Stationen aufzählen).
-  4. Arbeitsauftrag: Lernpfad am iPad – zuerst Eigenarbeit, bei Fragen hilft erst einmal der Nachbar${o.challenge ? '; wer früher fertig ist, macht die Challenge für Schnellere' : ''}.
+- ERÖFFNUNG (genau 3 Folien, zusammen etwa ${op} Minuten). WICHTIG: nichts vom Inhalt der heutigen Stunde vorwegnehmen – keine Erklärungen, keine Antworten, keine Lernziele, kein „Heute lernst du …“. Die Schüler sollen das Thema im Lernpfad Schritt für Schritt selbst erarbeiten; die Lehrkraft entscheidet, wie viel sie am Bild erzählt.
+  1. Überschrift = das übergeordnete Themengebiet${o.gebiet ? `: „${o.gebiet}“` : ' (z. B. der Lernbereich bzw. die Unterrichtsreihe, zu der die Stunde gehört – NICHT das Thema der heutigen Stunde)'}. Darunter „Wo sind wir stehen geblieben?“ mit ${o.vorher ? `3–5 Schlagworten aus der letzten Stunde:
+     ${String(o.vorher).replace(/\n/g, '\n     ')}` : '3–5 Schlagworten zum Vorwissen, auf dem die Stunde aufbaut'} – nur Schlagworte (ein bis drei Wörter, keine Sätze), jedes als eigener Schritt.
+  2. Ein großes, aussagekräftiges Bild zum Thema der Stunde – OHNE jeden Text (keine Überschrift, keine Beschriftung, keine Frage, keine Formel). Ein Phänomen, eine Alltagsszene oder ein Gegenstand als SVG, das neugierig macht und zum Erzählen einlädt, aber nichts verrät. Es füllt die Folie; eine dezente Animation beim Einblenden ist erlaubt.
+  3. Arbeitsauftrag (nur Organisatorisches, kein Inhalt): Lernpfad am iPad – zuerst Eigenarbeit, bei Fragen hilft erst einmal der Nachbar${o.challenge ? '; wer früher fertig ist, macht die Challenge für Schnellere' : ''}.
 - ABSCHLUSS (2–3 Folien, die erste trägt zusätzlich data-teil="abschluss"):
   1. Sicherung: die wichtigsten Merksätze des Lernpfads, nacheinander als Schritte.
   2. 1–2 Fragen zum gemeinsamen Besprechen, die Antwort jeweils als eigener Schritt.
