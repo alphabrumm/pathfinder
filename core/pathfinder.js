@@ -4063,6 +4063,9 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     });
     refreshApi();
   }
+  /** Inhaltliche Eingaben des KI-Dialogs, die zu einer bestimmten Prüfung bzw. einem Lernpfad gehören (Vorlieben wie Aufgabenstile, Design, Umfang bleiben) */
+  const KI_CTX_KEYS = ['lb', 'inh', 'thema', 'titel', 'extra', 'vorher', 'plLp', 'plLpHand', 'plKurs', 'matExt', 'proj', 'projs', 'appFix', 'pick', 'appAnteil'];
+  let kiCtxLeft = opts.kiCtx && typeof opts.kiCtx === 'object' ? opts.kiCtx : null;
   async function openKI(preset = {}) {
     if (preset.art === 'befragung' || (FORMS_OK.length === 1 && FORMS_OK[0] === 'befragung')) return openSurveyKI(preset); // Umfragen haben einen eigenen Dialog
     const [T, L, A] = await Promise.all([loadText(), loadLp(), loadApi()]); const env = textEnv();
@@ -4070,8 +4073,11 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const KK = (opts.storage || 'pathfinder') + '.ki';
     let info = {}; try { info = JSON.parse(LS.get(KK)) || {}; } catch (e) { }
     // Vorgaben von außen (probe bzw. URL ?fach=…&jg=…&min=…): Art, Fach, Jahrgangsstufe und Umfang schon ausgefüllt
-    const pre = { ...(opts.ki || {}), ...preset };
-    if (pre.info && typeof pre.info === 'object') info = { ...info, ...pre.info }; // Host setzt einen gemerkten KI-Auftrag fort (probe: Kachel „wartet auf die KI-Antwort“)
+    // opts.kiCtx (probe, nur beim ersten Öffnen im Editor): { info } = die Eingaben dieser Prüfung von damals, sonst { fresh, lb, inh, thema, von } = leer beginnen, vorbelegt aus dem zuletzt gelaufenen Lernpaket
+    const ctx = kiCtxLeft; kiCtxLeft = null;
+    const pre = { ...(opts.ki || {}), ...(ctx || {}), ...preset };
+    if (pre.info && typeof pre.info === 'object') info = { ...pre.info }; // Host setzt einen gemerkten KI-Auftrag fort (probe: Kachel „wartet auf die KI-Antwort“, Nachholprüfung) – genau diese Eingaben, nichts Altes dazu
+    else if (pre.fresh) KI_CTX_KEYS.forEach(k => delete info[k]); // neue Prüfung in einem anderen Zusammenhang: Thema, Lernbereich, Bemerkungen usw. nicht vom letzten Mal
     if (pre.art) info.art = pre.art;
     if (info.art === 'befragung') info.art = 'lernpfad'; // Befragungen: eigener Dialog „Umfrage erstellen“
     const JP = !!(opts.kiApps || []).length || !!(opts.examApps || []).length; // Host bietet Apps als Umsetzung an (probe, Modul Unterricht): JPad, probe-Apps …
@@ -4088,6 +4094,8 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     if (pre.proj !== undefined) info.proj = pre.proj; // probe: „＋ Neuer Unterricht → JPad-Challenge“ usw.: App schon gewählt
     info.look = lookPre(info.look, info); if (pre.proj && appLook(info) && !info.look.theme) info.look = { ...info.look, theme: 'app' }; // Lernpfad zu einer App: Design der App vorgewählt
     if (+pre.jg >= 5 && +pre.jg <= 13) { if (String(info.jg) !== String(+pre.jg)) { info.lb = ''; info.inh = []; } info.jg = String(+pre.jg); }
+    if (pre.lb) { info.lb = String(pre.lb); info.inh = Array.isArray(pre.inh) ? pre.inh.map(String) : []; } // Lernbereich und Inhalte aus dem zuletzt gelaufenen Lernpaket (drawLb prüft sie gegen den Lehrplan)
+    const kiVon = pre.von ? String(pre.von) : '';
     if (+pre.min > 0) info.min = Math.round(+pre.min); // genau übernehmen (z. B. 15 Minuten Bearbeitungszeit aus probe) – die Auswahl bekommt den Wert dazu
     if (pre.thema) info.thema = pre.thema;
     kiBasis = preset.basis || null; // Lernpfad als Grundlage für eine Prüfung (nicht gespeichert)
@@ -4145,6 +4153,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         <div class="row"><label>Jahrgangsstufe<select data-k="jg">${opt('', '– wählen –', info.jg || '')}${[5, 6, 7, 8, 9, 10, 11, 12, 13].map(j => opt(j, j + '. Jahrgangsstufe', info.jg)).join('')}</select></label>
           <label>Fach<select data-k="fsel">${opt('', '– wählen –', info.fsel || '')}${L.FAECHER.map(f => opt(f, f, info.fsel)).join('')}${opt('*', 'anderes Fach …', info.fsel)}</select></label></div>
         <label id="kiFrei" hidden>Fach<input type="text" data-k="ffrei" value="${esc(info.ffrei || '')}" placeholder="z. B. Chemie"></label>
+        ${kiVon ? `<div class="ed-hint ki-von">📚 Vorbelegt aus dem zuletzt gelaufenen Lernpaket ${esc(kiVon)} – Lernbereich und Thema bitte prüfen.</div>` : ''}
         <label>Lernbereich im LehrplanPLUS<select data-k="lb" id="kiLb"></select></label>
         <div id="kiLpHint" class="help"></div>
         <div id="kiInh" class="ki-inh"></div>
@@ -4393,6 +4402,8 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         if (d.form !== 'pruefung' && d.form !== 'befragung' && (pi.fach || info.jg)) { // Einordnung aus dem KI-Dialog übernehmen
           const lb = L.lernbereiche(info.fsel, +info.jg || 0).find(x => x.id === info.lb);
           d.meta = { ...(pi.fach ? { fach: pi.fach } : {}), ...(info.jg ? { jg: +info.jg } : {}), ...(lb ? { lb: lb.id, lbt: (lb.nr !== '–' ? lb.nr + ' ' : '') + lb.t } : {}) };
+          // Inhalte und Thema aus dem KI-Dialog im (verschlüsselten) Dokument – damit kann probe eine spätere Prüfung des Kurses vorbelegen
+          const kc = { ...(lb && info.inh?.length ? { inh: info.inh.slice() } : {}), ...(String(info.thema || '').trim() ? { thema: String(info.thema).trim().slice(0, 300) } : {}) }; if (Object.keys(kc).length) d.kiCtx = kc;
         }
         if (d.form !== 'pruefung' && d.form !== 'befragung' && +info.min > 0) d.meta = { ...(d.meta || {}), min: +info.min }; // geplante Dauer = Umfang aus dem KI-Dialog
         if (info.appFix && info.art !== 'pruefung' && kiSel(info).length === 1 && opts.appCreate) { // App dauerhaft einblenden: der Host baut daraus einen Lernpfad mit fester App
