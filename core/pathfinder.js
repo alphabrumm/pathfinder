@@ -4427,14 +4427,14 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
           const kc = { ...(lb && info.inh?.length ? { inh: info.inh.slice() } : {}), ...(String(info.thema || '').trim() ? { thema: String(info.thema).trim().slice(0, 300) } : {}) }; if (Object.keys(kc).length) d.kiCtx = kc;
         }
         if (d.form !== 'pruefung' && d.form !== 'befragung' && +info.min > 0) d.meta = { ...(d.meta || {}), min: +info.min }; // geplante Dauer = Umfang aus dem KI-Dialog
-        if (info.appFix && info.art !== 'pruefung' && kiSel(info).length === 1 && opts.appCreate) { // App dauerhaft einblenden: der Host baut daraus einen Lernpfad mit fester App
-          d.stations.forEach(s => s.blocks.forEach(b => { if (b.type === 'apptask') delete b.app; })); delete d.apps; closeDlg(false); opts.appCreate(kiSel(info)[0].id, d); return; }
-        if (app && app.id === 'jpad' && opts.jpad?.create) { closeDlg(false); opts.jpad.create(d); return; } // JPad: weiter in JPad (Startcode und Lernpfad nebeneinander); probe-Apps: normaler Lernpfad, die App öffnet sich an ihren Aufgaben
-        if (kiCh || kiX.plenum || kiX.presi) { // probe: Challenge für Schnellere, Plenumstafel und Presi an den Host (er legt sie zum Lernpfad)
+        if (kiCh || kiX.plenum || kiX.presi) { // probe: Challenge für Schnellere, Plenumstafel und Presi an den Host (er legt sie zum Lernpfad) – vor JPad und fester App, sonst gingen sie dort verloren
           if (kiCh) { kiCh.form = 'challenge'; if (!plain(kiCh.kicker || '').trim()) kiCh.kicker = esc(pi.kopf); applyLook(kiCh, info.look, info); if (d.meta) { kiCh.meta = { ...d.meta }; delete kiCh.meta.min; } } // Dauer gilt für den Lernpfad, nicht für die Challenge dazu
           let bilder = []; try { const A = { ...fileAtt, ...T.readAttachments(kiX.main) }, want = new Set([...String(kiX.plenum || '').matchAll(/^\s*bild\s*:\s*anhang:\s*(\S+)/gim)].map(m => m[1].toLowerCase()));
             bilder = Object.entries(A).filter(([n, src]) => want.has(String(n).toLowerCase()) && typeof src === 'string' && /^data:image\//.test(src)).map(([name, src]) => ({ name: String(name).toLowerCase(), src })); } catch (e) { }
           try { host.kiExtras?.({ challenge: kiCh, plenum: kiX.plenum || '', presi: kiX.presi || '', min: pi.min || 45, bilder }); } catch (e) { } }
+        if (info.appFix && info.art !== 'pruefung' && kiSel(info).length === 1 && opts.appCreate) { // App dauerhaft einblenden: der Host baut daraus einen Lernpfad mit fester App
+          d.stations.forEach(s => s.blocks.forEach(b => { if (b.type === 'apptask') delete b.app; })); delete d.apps; closeDlg(false); opts.appCreate(kiSel(info)[0].id, d); return; }
+        if (app && app.id === 'jpad' && opts.jpad?.create) { closeDlg(false); opts.jpad.create(d); return; } // JPad: weiter in JPad (Startcode und Lernpfad nebeneinander); probe-Apps: normaler Lernpfad, die App öffnet sich an ihren Aufgaben
         closeDlg(false); openDoc(d); toast(`„${esc(d.title)}“ angelegt – jetzt kannst du alles im Editor anpassen.`);
       }
     });
