@@ -3649,6 +3649,14 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   function appIdOf(v) { v = String(v || '').trim().toLowerCase(); if (!v) return ''; const a = (opts.kiApps || []).find(x => x.id.toLowerCase() === v || String(x.name || '').toLowerCase() === v); return a ? a.id : ''; }
   /** Lernpfad: „KI wählt die Aufgabentypen aus“ (Standard) – dann ohne Pflicht-Arten und ohne Apps (außer der festen App eines App-Lernpfads) */
   const kiFrei = info => (info.art || 'lernpfad') === 'lernpfad' && !opts.kiApp && info.kiFrei !== false;
+  /** „App dauerhaft einblenden“: nur bei genau einer App (nicht JPad – dort stehen Lernpfad und Code ohnehin nebeneinander); sonst sichtbar gesperrt */
+  function fixUiIn(el, info) {
+    const fx = el.querySelector('[data-kfix]'); if (!fx) return;
+    const lab = fx.closest('.ki-fix'), jp = info.proj === 'jpad', one = kiSel(info).length === 1, hint = lab.parentElement?.querySelector('.ki-fixjp');
+    lab.hidden = jp; if (hint) hint.hidden = !jp;
+    fx.disabled = !one; fx.checked = one && !!info.appFix; lab.classList.toggle('off', !one);
+    lab.title = one ? '' : 'Erst genau eine App wählen (JPad ausgenommen)';
+  }
   function kiSel(info) {
     if (!['lernpfad', 'challenge'].includes(info.art || 'lernpfad') || info.proj === 'jpad' || kiFrei(info)) return [];
     const ids = [...new Set([...(info.projs || []), ...(info.proj ? [info.proj] : [])])];
@@ -4123,6 +4131,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const vlApply = () => { if (!VL) return; const on = VL.items.filter(x => !(info.vlOff || []).includes(String(x.id)));
       info.verlauf = on.slice().reverse().map(x => x.text).join('\n'); info.vorher = on[0]?.text || ''; };
     vlApply();
+    const fixUi = () => fixUiIn(el, info);
     let vorherP = null; const PLP = VL ? null : opts.plenum?.pakete || null;
     const plFach = () => info.fsel === '*' ? (info.ffrei || '') : (info.fsel || ''), same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
     const plRecap = id => { info.vorher = ''; const h = $('#kiPlVh', el); if (h) h.textContent = id ? 'Vorstunde wird gelesen …' : '';
@@ -4254,7 +4263,8 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         const picked = a => info.proj === a.id || (info.projs || []).includes(a.id), short = (info.art || 'lernpfad') === 'lernpfad' && A0.some(a => 'dock' in a) && !kiMoreApps;
         const A = short ? A0.filter(a => a.dock || picked(a)) : A0, nMore = A0.length - A.length;
         pj.hidden = !A0.length;
-        pj.innerHTML = A.length ? `<label>${EX ? 'App-Aufgaben in der Prüfung <span class="help">(die Schüler arbeiten in der App, bewertet wird nach der Abgabe)</span>' : 'Mit Apps <span class="help">(eine oder mehrere – jede App-Aufgabe öffnet ihre App neben dem Lernpfad, bis „Erledigt“ getippt wird)</span>'}</label><div class="ex-tys">${A.map(a => `<label class="ex-ty"><input type="checkbox" data-kproj="${esc(a.id)}"${info.proj === a.id || (!EX && (info.projs || []).includes(a.id)) ? ' checked' : ''}${a.ready === false ? ' disabled' : ''}><span><b>${a.icon ? esc(a.icon) + ' ' : ''}${esc(EX ? a.name : a.label || `Als ${a.name}-Projekt realisieren`)}</b><small>${esc(a.ready === false ? 'in Vorbereitung' : a.hint || a.beschreibung || '')}</small></span></label>`).join('')}</div>` + (EX ? `<div class="row" id="kiAnteil"${info.proj ? '' : ' hidden'}><label>Anteil der App-Aufgaben<select data-kanteil="1">${[['drittel', 'etwa ein Drittel der Punkte'], ['haelfte', 'etwa die Hälfte der Punkte'], ['fast', 'fast alle Punkte (mind. drei Viertel)'], ['nur', 'nur App-Aufgaben']].map(([v, t]) => `<option value="${v}"${(info.appAnteil || 'haelfte') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>` : '') + (!EX && opts.appCreate && !opts.kiApp ? `<label class="ex-ty ki-fix"><input type="checkbox" data-kfix="1"${kiSel(info).length === 1 && info.appFix ? ' checked' : ''}${kiSel(info).length === 1 ? '' : ' disabled'}><span><b>App dauerhaft einblenden</b><small>Die App ist das zentrale Werkzeug und steht während der ganzen Bearbeitung neben ${info.art === 'challenge' ? 'der Challenge' : 'dem Lernpfad'} – nur möglich, wenn genau eine App gewählt ist. Ohne Haken öffnen einzelne Aufgaben ihre App, bis „Erledigt“ getippt wird.</small></span></label>` : '') : '';
+        pj.innerHTML = A.length ? `<label>${EX ? 'App-Aufgaben in der Prüfung <span class="help">(die Schüler arbeiten in der App, bewertet wird nach der Abgabe)</span>' : 'Mit Apps <span class="help">(eine oder mehrere – jede App-Aufgabe öffnet ihre App neben dem Lernpfad, bis „Erledigt“ getippt wird)</span>'}</label><div class="ex-tys">${A.map(a => `<label class="ex-ty"><input type="checkbox" data-kproj="${esc(a.id)}"${info.proj === a.id || (!EX && (info.projs || []).includes(a.id)) ? ' checked' : ''}${a.ready === false ? ' disabled' : ''}><span><b>${a.icon ? esc(a.icon) + ' ' : ''}${esc(EX ? a.name : a.label || `Als ${a.name}-Projekt realisieren`)}</b><small>${esc(a.ready === false ? 'in Vorbereitung' : a.hint || a.beschreibung || '')}</small></span></label>`).join('')}</div>` + (EX ? `<div class="row" id="kiAnteil"${info.proj ? '' : ' hidden'}><label>Anteil der App-Aufgaben<select data-kanteil="1">${[['drittel', 'etwa ein Drittel der Punkte'], ['haelfte', 'etwa die Hälfte der Punkte'], ['fast', 'fast alle Punkte (mind. drei Viertel)'], ['nur', 'nur App-Aufgaben']].map(([v, t]) => `<option value="${v}"${(info.appAnteil || 'haelfte') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>` : '') + (!EX && opts.appCreate && !opts.kiApp ? `<label class="ex-ty ki-fix"><input type="checkbox" data-kfix="1"${kiSel(info).length === 1 && info.appFix ? ' checked' : ''}${kiSel(info).length === 1 ? '' : ' disabled'}><span><b>App dauerhaft einblenden</b><small>Die App ist das zentrale Werkzeug und steht während der ganzen Bearbeitung neben ${info.art === 'challenge' ? 'der Challenge' : 'dem Lernpfad'} – nur möglich, wenn genau eine App gewählt ist. Ohne Haken öffnen einzelne Aufgaben ihre App, bis „Erledigt“ getippt wird.</small></span></label><p class="help ki-fixjp" hidden>Bei JPad stehen Lernpfad und Code ohnehin die ganze Zeit nebeneinander – „App dauerhaft einblenden“ braucht es dort nicht.</p>` : '') : '';
+        fixUi();
         if (nMore) pj.insertAdjacentHTML('beforeend', `<button type="button" class="linkbtn ki-moreapps" data-kmore="1">Mehr Apps … (${nMore})</button>`);
         if (A0.length && !A.length) pj.querySelector('.ex-tys')?.insertAdjacentHTML('beforebegin', '<p class="help" style="margin:2px 0">In „Deine Apps“ ist noch keine App, die zu Fach und Jahrgangsstufe passt.</p>');
       }
@@ -4349,7 +4359,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         else { info.proj = t.checked ? id : ''; info.projs = []; $$('[data-kproj]', el).forEach(x => { if (x !== t) x.checked = false; }); }
         { const an = $('#kiAnteil', el); if (an) an.hidden = !info.proj; }
         const ls = $('#kiLook [data-look="theme"]', el), A = appLook(info); if (ls) { if (A && !info.look?.theme) { info.look = { ...(info.look || {}), theme: 'app' }; ls.value = 'app'; } else if (!A && info.look?.theme === 'app') { info.look = { ...info.look, theme: '' }; ls.value = ''; } } // App mit eigenem Design gewählt: vorwählen
-        const fx = $('[data-kfix]', el); if (fx) { const one = kiSel(info).length === 1; fx.disabled = !one; if (!one) { fx.checked = false; info.appFix = false; } }
+        if (kiSel(info).length !== 1) info.appFix = false; fixUi();
         save(); } // höchstens eine Umsetzung
       if (t.dataset.kanteil) { info.appAnteil = t.value; save(); }
       if (t.dataset.kfix) { info.appFix = t.checked && kiSel(info).length === 1; save(); }
