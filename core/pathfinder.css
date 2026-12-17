@@ -215,6 +215,8 @@ b.pf-op { font-weight: 700; }
 .ed-hint.ki-nach { font-size: .9em; padding: 10px 12px; border-left: 4px solid var(--accent, #6d5bd0); line-height: 1.45; color: inherit; background: color-mix(in srgb, currentColor 8%, transparent); } /* Farben vom Dialog übernehmen: lesbar in hell und dunkel */
 .ed-hint.ki-von { font-size: .88em; padding: 6px 10px; margin: 2px 0 4px; border-left: 4px solid var(--accent, #6d5bd0); color: inherit; background: color-mix(in srgb, currentColor 7%, transparent); }
 .ed-hint.ki-nach :is(b, label, .ck) { color: inherit; }
+.ki-vl { display: grid; gap: 4px; margin: 4px 0 8px; padding: 10px 12px; border-left: 4px solid var(--accent, #6d5bd0); background: color-mix(in srgb, currentColor 6%, transparent); border-radius: 0; }
+.ki-vl .ck { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; } .ki-vl .ck input { margin-top: 3px; }
 .ki-nopt { display: grid; gap: 2px; margin-top: 8px; } .ki-nopt .ck { display: flex; gap: 8px; align-items: center; font-weight: 500; }
 .ed-hint b { color: var(--ink); }
 .single-station .lp-station:not(.cur) { display: none; }

@@ -3697,6 +3697,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       mix: [p1, p2 - p1, 100 - p2],
       thema: (info.thema || '').trim() || (lb ? lb.t : ''),
       gebiet: lb ? lb.t : '', // probe: übergeordnetes Themengebiet (Lernbereich) als Überschrift der ersten Presi-Folie
+      ...(info.verlauf ? { verlauf: String(info.verlauf) } : {}), // probe: „Bisher in diesem Kurs“ (Lernzeiten des Kurses) bzw. Prüfungsstoff
       themaEigen: !!(info.thema || '').trim() && !!lb && (info.thema || '').trim() !== lb.t,
       fach, jg, klasse: jg ? `Gymnasium in Bayern, Jahrgangsstufe ${jg}` : '',
       kopf: [fach, jg ? jg + '. Klasse' : ''].filter(Boolean).join(' · '),
@@ -4115,7 +4116,14 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     let kiX = { challenge: '', plenum: '', presi: '' }, kiCh = null; // probe: Challenge für Schnellere, Plenumstafel und Presi hinter dem Lernpfad
     /* probe: Vorstunde für den Rückblick (Plenumstafel, Presi) – ein Lernpaket wählen; vorausgewählt das zuletzt in einem Kurs mit gleichem Fach
        und gleicher Jahrgangsstufe gelaufene (Host: plenum.pakete, plenum.zuletzt({ fach, jg }), plenum.vorherLp(id) → Titel, Stationen, Merksätze) */
-    let vorherP = null; const PLP = opts.plenum?.pakete || null;
+    /* probe: „Bisher in diesem Kurs“ – die letzten Lernzeiten des Kurses (Host: plenum.verlauf = { kurs, items: [{ id, d, title, text }] }, neueste zuerst).
+       Angehakte gehen chronologisch in den Prompt (info.verlauf), die jüngste zusätzlich als Rückblick für Presi und Fahrplan (info.vorher). Ersetzt die Wahl der Vorstunde. */
+    const VL0 = opts.plenum?.verlauf || opts.verlauf || null, VL = VL0?.items?.length ? VL0 : null; // opts.verlauf: dasselbe für Prüfungen (Prüfungsstoff)
+    if (VL) info.vlOff = []; else { info.verlauf = ''; delete info.vlOff; }
+    const vlApply = () => { if (!VL) return; const on = VL.items.filter(x => !(info.vlOff || []).includes(String(x.id)));
+      info.verlauf = on.slice().reverse().map(x => x.text).join('\n'); info.vorher = on[0]?.text || ''; };
+    vlApply();
+    let vorherP = null; const PLP = VL ? null : opts.plenum?.pakete || null;
     const plFach = () => info.fsel === '*' ? (info.ffrei || '') : (info.fsel || ''), same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
     const plRecap = id => { info.vorher = ''; const h = $('#kiPlVh', el); if (h) h.textContent = id ? 'Vorstunde wird gelesen …' : '';
       if (!id || !opts.plenum?.vorherLp) { save(); return; }
@@ -4162,6 +4170,8 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         ${lookHtml(info.look, T)}
         <div id="kiMat" class="ki-mat"></div>
         <div class="row"><label>Umfang<select data-k="min">${[...new Set([...L.UMFANG, +info.min || 0])].filter(m => m > 0).sort((a, b) => a - b).map(m => opt(m, m + ' Minuten', info.min)).join('')}</select></label><span></span></div>
+        ${VL ? `<div class="ki-vl"><b>Bisher in ${esc(VL.kurs || 'diesem Kurs')}</b> <span class="help">(die KI knüpft daran an – nur Titel, Themengebiet, Stationen, Merksätze und Aufgaben deiner Lernpakete, nichts von den Kindern)</span>
+          ${VL.items.map(x => `<label class="ck"><input type="checkbox" data-kvl="${esc(x.id)}"${(info.vlOff || []).includes(String(x.id)) ? '' : ' checked'}> <span><b>${esc(x.d)}</b> · ${esc(x.title)}</span></label>`).join('')}</div>` : ''}
         ${opts.plenum ? `<div id="kiPlenum" class="ki-pl"${info.art && info.art !== 'lernpfad' ? ' hidden' : ''}><label class="ex-ty"><input type="checkbox" data-kpl="1"${info.plenum !== false ? ' checked' : ''}><span><b>${opts.plenum.presi ? 'Presi, Fahrplan und Challenge für Schnellere' : 'Plenumstafel und Challenge für Schnellere'}</b><small>${opts.plenum.presi ? 'Die KI schreibt zum Lernpfad eine Presi für Eröffnung und Abschluss der Stunde (Themengebiet mit Rückblick in Schlagworten, ein Bild ohne Text zum Thema – nichts wird vorweggenommen –, Arbeitsauftrag; zum Schluss Sicherung und Fragen; Folien bauen sich per Tippen auf), den Fahrplan für die Kinder („Wo sind wir stehen geblieben?“, „Das erwartet dich heute“, Ablauf) und eine Challenge für alle, die früher fertig sind.' : 'Die KI schreibt zum Lernpfad eine Tafel für den Einstieg („Wo sind wir stehen geblieben?“, „Das erwartet dich heute“, Ablauf im Umfang oben) und eine Challenge für alle, die früher fertig sind.'}</small></span></label>
           ${opts.plenum.presi ? `<label>Format der Presi<select data-kpfmt="1">${opt('16:9', '16:9 – Breitbild', info.presiFmt || opts.plenum.presiFmt || '16:9')}${opt('4:3', '4:3 – Beamer im alten Format', info.presiFmt || opts.plenum.presiFmt || '16:9')}</select></label>` : ''}
           ${PLP ? `<label>Vorstunde <span class="help">(der Rückblick knüpft daran an – nur Titel, Stationen und Merksätze gehen an die KI)</span><select data-kplp="1" id="kiPlLp"></select></label><span class="help" id="kiPlVh"></span>` : opts.plenum.kurse?.length ? `<label>Wiederholung aus dem Kurs <span class="help">(optional – die letzte Unterrichtseinheit dort)</span><select data-kplk="1">${opt('', '– kein Kurs: Vorwissen zum Thema –', info.plKurs || '')}${opts.plenum.kurse.map(k => opt(k.id, k.name, info.plKurs)).join('')}</select></label>` : ''}</div>` : ''}
@@ -4346,6 +4356,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (t.dataset.kpl) { info.plenum = t.checked; save(); }
       if (t.dataset.kpfmt) { info.presiFmt = t.value; try { opts.plenum?.setFmt?.(t.value); } catch (e) { } save(); }
       if (t.dataset.kplp) { info.plLpHand = true; info.plLp = t.value; plRecap(t.value); }
+      if (t.dataset.kvl !== undefined) { const id = String(t.dataset.kvl), off = new Set(info.vlOff || []); if (t.checked) off.delete(id); else off.add(id); info.vlOff = [...off]; vlApply(); save(); }
       if (t.dataset.kplk) { info.plKurs = t.value; info.vorher = ''; save(); if (t.value && opts.plenum?.vorher) { const k = t.value; Promise.resolve(opts.plenum.vorher(k)).then(v => { if (info.plKurs === k) { info.vorher = v || ''; save(); } }).catch(() => { }); } }
       if (t.dataset.kty != null) { const L = $$('[data-kty]', el).filter(x => x.checked).map(x => x.dataset.kty); if ((info.art || 'lernpfad') === 'lernpfad') info.lpTypes = L; else info.types = L; kiMoreN(); save(); }
       if (t.id === 'kiP1' || t.id === 'kiP2') {
