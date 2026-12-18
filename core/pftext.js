@@ -223,11 +223,11 @@ function appSection(app, name) {
   return { n: name, fences: true, keys: ['ausgabe', 'vergleich', 'muss', 'erwartung', 'punkte', 'bild', 'loesung', 'projekt'], make(S, H) {
     const isSol = c => /^(loesung|losung|solution|muster|musterloesung)\b/.test(c.tag), isOut = c => /^(ausgabe|output)\b/.test(c.tag);
     const used = new Set(), files = S.code.filter(c => !isSol(c) && !isOut(c)).map(c => ({ name: appFileName(app, (c.raw || '').replace(/^start\b\s*/i, ''), c.code, used), text: c.code }));
-    const outFence = S.code.find(isOut), sols = S.code.filter(isSol);
-    const expect = outFence ? outFence.code : (S.one('ausgabe') || '').replace(/\\n/g, '\n');
+    const sols = S.code.filter(isSol);
+    const outs = [...S.code.filter(isOut).map(c => c.code), ...S.all('ausgabe').map(x => x.replace(/\\n/g, '\n'))].filter(x => x.trim()), expect = outs[0] || '';
     const rubric = S.all('erwartung').map(x => { const m = x.match(/^(.*?)\s*\((\d+(?:[.,]\d+)?)\s*(?:P\.?|Punkte?)?\)\s*$/i); return m ? { t: m[1].trim(), p: parseFloat(m[2].replace(',', '.')) } : { t: x.trim(), p: 1 }; }).filter(r => r.t);
-    const b = { type: 'app', app, title: S.title, html: H.md(S.body), ...bildOf(S, H), files, expect,
-      compare: /gleich|genau/i.test(S.one('vergleich') || '') ? 'gleich' : 'enthaelt', needs: S.all('muss').map(x => x.trim()).filter(Boolean), rubric,
+    const b = { type: 'app', app, title: S.title, html: H.md(S.body), ...bildOf(S, H), files, expect, ...(outs.length > 1 ? { expectAlt: outs.slice(1) } : {}),
+      compare: /gleich|genau/i.test(S.one('vergleich') || '') ? 'gleich' : /toleran/i.test(S.one('vergleich') || '') ? 'tolerant' : 'enthaelt', needs: S.all('muss').map(x => x.trim()).filter(Boolean), rubric,
       solution: sols.map(c => c.code).join('\n\n') || S.one('loesung') || '' };
     if (S.one('projekt')) b.project = S.one('projekt').trim().slice(0, 40);
     if (rubric.length) b.pts = rubric.reduce((a, r) => a + r.p, 0);
@@ -822,11 +822,12 @@ export function docToText(doc, env, out = {}) {
           L.push(`### ${N}: ${md(b.title || '')}`, md(b.html || ''));
           if (b.img) L.push(`Bild: ${ref(b.img, 'bild')}${b.imgSize === 'gross' ? ' | groß' : ''}`);
           if (b.project) L.push(`Projekt: ${b.project}`);
-          if (b.expect && !b.expect.includes('\n')) L.push(`Ausgabe: ${b.expect}`);
-          if (b.compare === 'gleich') L.push('Vergleich: gleich');
+          const outs = [b.expect || '', ...(b.expectAlt || [])].map(String).filter(w => w.trim());
+          outs.filter(w => !w.includes('\n')).forEach(w => L.push(`Ausgabe: ${w}`));
+          if (b.compare === 'gleich' || b.compare === 'tolerant') L.push(`Vergleich: ${b.compare}`);
           (b.needs || []).filter(Boolean).forEach(n => L.push(`Muss: ${n}`));
           (b.rubric || []).forEach(r => L.push(`Erwartung: ${r.t} (${String(r.p).replace('.', ',')})`));
-          if (b.expect && b.expect.includes('\n')) L.push('```text ausgabe', b.expect, '```');
+          outs.filter(w => w.includes('\n')).forEach(w => L.push('```text ausgabe', w, '```'));
           (b.files || []).forEach(f => L.push('```' + lang + ' start ' + f.name, f.text, '```'));
           if (b.solution) L.push('```' + lang + ' lösung', b.solution, '```');
           break;
@@ -1105,8 +1106,8 @@ Weitergabe: ja          (bei jeder Frage im Gesprächsbogen: diese Antwort darf 
 
 ` : ''}${pfOnly ? '' : `### JPad: Titel         (nur in Prüfungen: Programmieraufgabe, die Schüler in JPad bearbeiten)
 Arbeitsauftrag.
-Ausgabe: Start in 3 2 1  (optional: was das Programm ausgeben soll; mehrzeilig als \`\`\`text ausgabe … \`\`\`)
-Vergleich: enthält | gleich   (Standard: enthält – Leerzeichen und Zeilenumbrüche zählen nicht)
+Ausgabe: Start in 3 2 1  (optional: was das Programm ausgeben soll; mehrzeilig als \`\`\`text ausgabe … \`\`\`; mehrere Ausgabe-Zeilen = Lösungsalternativen, jede zählt als richtig)
+Vergleich: enthält | tolerant | gleich   (Standard: enthält – wörtlich, nur Leerzeichen und Zeilenumbrüche zählen nicht; tolerant: auch Groß/Klein und Satzzeichen egal, Zahlen gerundet auf die Nachkommastellen der Ausgabe)
 Muss: while              (optional, mehrfach: muss im Code vorkommen)
 Erwartung: Teilaspekt (2)   (optional: Erwartungshorizont – dann bewertet die Lehrkraft, die Prüfungen oben sind nur Hinweise)
 Projekt: Rakete          (optional: JPad-Aufgaben mit demselben Projekt bauen aufeinander auf – jede startet mit einer Kopie des Codes der Aufgabe davor und wird mit ihrem eigenen Stand bewertet; Startcode nur bei der ersten)

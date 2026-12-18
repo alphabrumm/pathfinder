@@ -1619,7 +1619,8 @@ export function startPathFinder(opts = {}) {
   /** App-Aufgabe im Editor (und außerhalb von Prüfungen): Auftrag, Startcode, was geprüft wird */
   function appEdit(b) {
     const N = appN(b.app), mode = (b.rubric || []).length ? 'rubric' : (b.expect || (b.needs || []).some(Boolean)) ? 'auto' : 'free';
-    const checks = [b.expect ? `Ausgabe ${b.compare === 'gleich' ? 'genau' : 'enthält'} <code>${esc(b.expect.length > 60 ? b.expect.slice(0, 60) + '…' : b.expect)}</code>` : '', ...(b.needs || []).filter(Boolean).map(n => `im Code: <code>${esc(n)}</code>`)].filter(Boolean);
+    const nAlt = (b.expectAlt || []).filter(w => String(w).trim()).length;
+    const checks = [b.expect ? `Ausgabe ${{ gleich: 'genau', tolerant: 'enthält (tolerant)' }[b.compare] || 'enthält'} <code>${esc(b.expect.length > 60 ? b.expect.slice(0, 60) + '…' : b.expect)}</code>${nAlt ? ` oder ${nAlt} weitere` : ''}` : '', ...(b.needs || []).filter(Boolean).map(n => `im Code: <code>${esc(n)}</code>`)].filter(Boolean);
     const hint = mode === 'auto' ? `Wird automatisch bewertet: ${checks.join(' · ')} (Punkte × Anteil erfüllter Prüfungen).`
       : mode === 'rubric' ? `Du bewertest mit dem Erwartungshorizont${checks.length ? '; als Hilfe prüft probe: ' + checks.join(' · ') : ''}.` : '⚙ → erwartete Ausgabe, Pflicht-Code oder Erwartungshorizont eintragen – sonst bewertest du ganz von Hand.';
     const files = (b.files || []).filter(f => (f.text || '').trim());
@@ -2616,7 +2617,8 @@ export function startPathFinder(opts = {}) {
       { k: 'project', l: 'Projekt (optional)', t: 'text', help: 'Aufgaben mit demselben Projektnamen (z. B. Rakete) bauen aufeinander auf: Beim ersten Öffnen bekommt eine Aufgabe eine Kopie des Codes der Aufgabe davor; danach hat sie ihren eigenen Stand und wird damit bewertet. Startcode meist nur bei der ersten Aufgabe – eigener Startcode beginnt neu.' },
       { k: 'files', l: 'Startcode (je Datei; leer = Schüler beginnen mit einem leeren Hauptprogramm)', t: 'appfiles' },
       { k: 'expect', l: 'Erwartete Ausgabe (leer = Ausgabe wird nicht geprüft)', t: 'lines', rows: 3, get: b => b.expect || '', set: (b, v) => { b.expect = v; } },
-      { k: 'compare', l: 'Vergleich der Ausgabe', t: 'select', o: [['enthaelt', 'Ausgabe enthält diesen Text (Leerzeichen und Zeilenumbrüche egal)'], ['gleich', 'Ausgabe genau gleich (bis auf Leerzeichen am Zeilenende)']], show: b => !!b.expect },
+      { k: 'expectAlt', l: 'Weitere richtige Ausgaben (optional, je Zeile eine Lösungsalternative)', t: 'lines', rows: 2, show: b => !!b.expect, get: b => (b.expectAlt || []).join('\n'), set: (b, v) => { b.expectAlt = v.split('\n').map(x => x.replace(/\s+$/, '')).filter(x => x.trim()); } },
+      { k: 'compare', l: 'Vergleich der Ausgabe', t: 'select', o: [['enthaelt', 'Ausgabe enthält diesen Text wörtlich (Leerzeichen und Zeilenumbrüche egal)'], ['tolerant', 'Tolerant: enthält diesen Text – auch Groß/Klein und Satzzeichen egal, Zahlen gerundet'], ['gleich', 'Ausgabe genau gleich (bis auf Leerzeichen am Zeilenende)']], show: b => !!b.expect },
       { k: 'needs', l: 'Muss im Code vorkommen (je Zeile eins, z. B. while)', t: 'lines', rows: 3, get: b => (b.needs || []).join('\n'), set: (b, v) => { b.needs = v.split('\n').map(x => x.trim()).filter(Boolean); } },
       { k: 'rubric', l: 'Erwartungshorizont (optional – dann bewertest du, die Prüfungen oben sind nur Hinweise)', t: 'rubric' },
       { k: 'solution', l: 'Musterlösung (nur für dich bei der Korrektur)', t: 'code' }, { k: 'img', l: 'Bild oder GIF zur Aufgabe', t: 'image' }, { k: 'imgSize', l: 'Größe des Bildes', t: 'select', o: [['', 'klein'], ['gross', 'groß – ganze Breite des Bausteins']], show: b => !!b.img }],

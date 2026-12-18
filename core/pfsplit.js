@@ -125,14 +125,34 @@ const normOut = s => String(s ?? '').replace(/\r\n?/g, '\n').split('\n').map(l =
 const squash = s => normOut(s).replace(/\s+/g, ' ');
 /** Kommentare weglassen, damit „Muss: while“ nicht schon in einem Kommentar erfüllt ist */
 const noComments = (s, sql) => { s = String(s ?? '').replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:"'\\])\/\/[^\n]*/g, '$1'); return sql ? s.replace(/--[^\n]*/g, ' ') : s; };
-/** Teilprüfungen einer App-Aufgabe: Ausgabe (enthält / genau gleich) und Pflicht-Code */
+/* Vergleich „tolerant“ (wie in pfjpad.js): Groß/Klein, Leerzeichen, Zeilenumbrüche und Satzzeichen zählen nicht; Zahlen gelten als
+ * gleich, wenn sie auf die Nachkommastellen der Musterausgabe gerundet übereinstimmen (3.3333 ≈ 3.33, 4.0 = 4, aber 5.4 ≠ 5). */
+const outTok = s => String(s ?? '').toLowerCase().match(/-?\d+(?:\.\d+)?|[\p{L}\p{N}_]+|[^\s\p{L}\p{N}.,;:!?'"„“”‚‘’«»()\[\]\-–—…]/gu) || [];
+const isNumTok = t => /^-?\d+(?:\.\d+)?$/.test(t);
+const tokEq = (w, g) => {
+  if (!isNumTok(w) || !isNumTok(g)) return w === g;
+  const d = (w.split('.')[1] || '').length;
+  return Math.abs(+g - +w) <= (d ? 0.5 * 10 ** -d : 0) + 1e-9;
+};
+const tolerantHas = (out, want) => {
+  const W = outTok(want), O = outTok(out);
+  if (!W.length) return true;
+  for (let i = 0; i + W.length <= O.length; i++) if (W.every((w, j) => tokEq(w, O[i + j]))) return true;
+  return false;
+};
+/** Vergleichsart einer App-Aufgabe in Prüfungen: 'enthaelt' (Standard, wörtlich), 'tolerant' oder 'gleich' – die Lehrkraft wählt sie je Aufgabe */
+export const appCmp = c => c === 'gleich' || c === 'tolerant' ? c : 'enthaelt';
+const outOk = (out, want, mode) => mode === 'gleich' ? normOut(out) === normOut(want) : mode === 'tolerant' ? tolerantHas(out, want) : squash(out).includes(squash(want));
+const CMP_LABEL = { gleich: 'Ausgabe (genau)', enthaelt: 'Ausgabe enthält', tolerant: 'Ausgabe enthält (tolerant)' };
+/** Teilprüfungen einer App-Aufgabe: Ausgabe (enthält / tolerant / genau gleich, mit Lösungsalternativen) und Pflicht-Code */
 export function appParts(t, a) {
   const parts = [], run = a?.run, code = noComments((a?.files || []).map(f => f.text).join('\n'), t.app === 'qpad');
-  if (t.expect) {
-    const want = t.expect, out = run?.output ?? '';
-    const ok = !!run && !run.error && (t.compare === 'gleich' ? normOut(out) === normOut(want) : squash(out).includes(squash(want)));
+  const wants = [t.expect || '', ...(t.expectAlt || [])].map(String).filter(w => w.trim());
+  if (wants.length) {
+    const mode = appCmp(t.compare), out = run?.output ?? '';
+    const ok = !!run && !run.error && wants.some(w => outOk(out, w, mode));
     const given = !run ? 'Programm nie ausgeführt' : run.error ? 'mit Fehler abgebrochen' : (squash(out).slice(0, 80) + (squash(out).length > 80 ? '…' : '')) || '(keine Ausgabe)';
-    parts.push({ label: t.compare === 'gleich' ? 'Ausgabe (genau)' : 'Ausgabe enthält', given, ok, expected: squash(want) });
+    parts.push({ label: CMP_LABEL[mode], given, ok, expected: wants.map(squash).join(' oder ') });
   }
   for (const n of (t.needs || []).filter(Boolean)) { const ok = code.includes(n); parts.push({ label: `Code enthält „${n}“`, given: ok ? 'ja' : 'nein', ok, expected: 'ja' }); }
   return parts;
@@ -149,7 +169,7 @@ export function appText(a) {
   return s;
 }
 /** Wie wird eine App-Aufgabe bewertet? 'rubric' (Lehrkraft mit Erwartungshorizont), 'auto' (Ausgabe/Pflicht-Code), 'free' (Lehrkraft) */
-export const appMode = t => (t.rubric || []).length ? 'rubric' : (t.expect || (t.needs || []).some(Boolean)) ? 'auto' : 'free';
+export const appMode = t => (t.rubric || []).length ? 'rubric' : (t.expect || (t.expectAlt || []).some(w => String(w).trim()) || (t.needs || []).some(Boolean)) ? 'auto' : 'free';
 
 /** Art der Bewertung eines Prüfungsbausteins */
 export function taskKind(b) {
@@ -245,7 +265,7 @@ export function splitExam(doc) {
         // Startcode gehört zur Aufgabe; erwartete Ausgabe, Pflicht-Code, Erwartungshorizont und Musterlösung nicht
         const files = (b.files || []).filter(f => f && (f.text || '').trim()).map(f => ({ name: String(f.name || ''), text: String(f.text) }));
         out.blocks.push({ id: b.id, type: 'app', pts, app: b.app || 'jpad', title: b.title || '', html: b.html || '', img: b.img || '', ...(b.imgSize === 'gross' ? { imgSize: 'gross' } : {}), files, ...(b.project ? { project: String(b.project) } : {}) });
-        const t = { id: b.id, type: 'app', pts, title, app: b.app || 'jpad', expect: b.expect || '', compare: b.compare === 'gleich' ? 'gleich' : 'enthaelt', needs: (b.needs || []).filter(Boolean), rubric: (b.rubric || []).map(r => ({ t: r.t || '', p: +r.p || 0 })), solution: b.solution || '', files };
+        const t = { id: b.id, type: 'app', pts, title, app: b.app || 'jpad', expect: b.expect || '', expectAlt: (b.expectAlt || []).map(String).filter(w => w.trim()), compare: appCmp(b.compare), needs: (b.needs || []).filter(Boolean), rubric: (b.rubric || []).map(r => ({ t: r.t || '', p: +r.p || 0 })), solution: b.solution || '', files };
         tasks.push(t);
         if (appMode(t) === 'free') warnings.push(`${title}: ohne erwartete Ausgabe, Pflicht-Code oder Erwartungshorizont – du bewertest sie nach der Abgabe von Hand.`);
       } else if (b.type === 'apptask') {

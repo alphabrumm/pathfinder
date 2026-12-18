@@ -222,8 +222,8 @@ Lösung: $F = m \cdot a = 2\,\text{kg} \cdot 3\,\text{m/s}^2 = 6\,\text{N}$   (M
 
 ### JPad: Titel         (nur in Prüfungen: Programmieraufgabe, die Schüler in JPad bearbeiten)
 Arbeitsauftrag.
-Ausgabe: Start in 3 2 1  (optional: was das Programm ausgeben soll; mehrzeilig als ```text ausgabe … ```)
-Vergleich: enthält | gleich   (Standard: enthält – Leerzeichen und Zeilenumbrüche zählen nicht)
+Ausgabe: Start in 3 2 1  (optional: was das Programm ausgeben soll; mehrzeilig als ```text ausgabe … ```; mehrere Ausgabe-Zeilen = Lösungsalternativen, jede zählt als richtig)
+Vergleich: enthält | tolerant | gleich   (Standard: enthält – wörtlich, nur Leerzeichen und Zeilenumbrüche zählen nicht; tolerant: auch Groß/Klein und Satzzeichen egal, Zahlen gerundet auf die Nachkommastellen der Ausgabe)
 Muss: while              (optional, mehrfach: muss im Code vorkommen)
 Erwartung: Teilaspekt (2)   (optional: Erwartungshorizont – dann bewertet die Lehrkraft, die Prüfungen oben sind nur Hinweise)
 Projekt: Rakete          (optional: JPad-Aufgaben mit demselben Projekt bauen aufeinander auf – jede startet mit einer Kopie des Codes der Aufgabe davor und wird mit ihrem eigenen Stand bewertet; Startcode nur bei der ersten)
