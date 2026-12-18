@@ -645,7 +645,7 @@ export function startPathFinder(opts = {}) {
     if (E() || doc.skin || EXAMF()) return null; // Prüfung: immer alle Aufgaben untereinander auf einer Seite – kein „Weiter“, das man vergessen kann
     const byS = doc.pages === 'stationen', pages = [[]]; let brk = false, cur = null;
     const newPage = () => { if (pages[pages.length - 1].length) pages.push([]); };
-    doc.stations.forEach((s, si) => {
+    VS().forEach((s, si) => {
       if (si > 0 && (byS || brk)) newPage(); brk = false;
       cur = { s, blocks: [], first: true, last: true }; pages[pages.length - 1].push(cur);
       for (const b of s.blocks) {
@@ -700,7 +700,7 @@ export function startPathFinder(opts = {}) {
   }
   /** Bearbeitungsstand in Kurzform (für Dashboards): je Station gelöst/gesamt, Tipps, Lösungen; insgesamt Prozent und aktive Zeit */
   function progSummary() {
-    const st = doc.stations.map(s => { const ch = checksOf(s), n = ch.filter(id => prog.solved[id]).length;
+    const st = SV().map(s => { const ch = checksOf(s), n = ch.filter(id => prog.solved[id]).length;
       return { id: s.id, t: plain(s.title) || 'Station', n, of: ch.length, v: !!prog.visited[s.id], tips: Object.keys(prog.tips).filter(k => s.blocks.some(b => k.startsWith(b.id + ':'))).length, sols: s.blocks.filter(b => prog.sol[b.id]).length }; });
     const total = st.reduce((a, s) => a + s.of, 0), solved = st.reduce((a, s) => a + s.n, 0);
     return { pct: total ? Math.round(100 * solved / total) : Math.round(100 * st.filter(s => s.v).length / (st.length || 1)), solved, total, mins: Math.round((prog.active || 0) / 60000),
@@ -801,6 +801,10 @@ export function startPathFinder(opts = {}) {
 
   /* ---------- Rendern ---------- */
   const E = () => mode === 'edit';
+  /** Ausgeblendete Stationen: Schüler und Vorschau sehen sie gar nicht, sie zählen nirgends mit (wie ausgeblendete Bausteine). SV: sichtbare Stationen,
+   *  VS: was gezeichnet wird (im Bearbeiten alle, blass), stNr: Nummer – zählt nur sichtbare Stationen (eigenes Zeichen bleibt) */
+  const SV = () => doc.stations.filter(s => !s.hide), VS = () => E() ? doc.stations : SV();
+  const stNr = s => s.nr || (s.hide ? '' : SV().indexOf(s) + 1);
   /** tex: Feld mit reinem Text, in dem Formeln $…$ stehen dürfen – zeigt sie als Formel, beim Antippen den Text zum Bearbeiten */
   function ce(path, val, ph, { rich = false, tag = 'div', cls = '', anim = '', key = '', tex = !rich } = {}) { // einzeilige Felder zeigen Formeln ($…$) immer gesetzt
     if (!E()) { const T = /(^|\.)(title|sub|subtitle)$/.test(path), pl = tex ? (T ? txS(val) : txH(val)) : T ? subSupT(esc(val)) : esc(val); return `<${tag}${cls ? ` class="${cls}"` : ''}${anim ? ` data-anim="${esc(anim)}" data-ak="${esc(key || path)}"` : ''}>${rich ? safeHtml(val, !!doc?.skin) : pl}</${tag}>`; }
@@ -856,7 +860,7 @@ export function startPathFinder(opts = {}) {
     level: '„Level-Auswahl“: Stationen als Level-Kacheln mit bis zu drei Sternen (drei ohne Tipps, Lösungen und Fehlversuche), schrittweise freigeschaltete Level tragen ein Schloss.' };
   /** Level-Auswahl: Sterne einer geschafften Station – 3 ohne Hilfe, Abzug für Tipps, Lösungen und Fehlversuche */
   const starsOf = s => { if (!stationDone(s)) return 0; const ids = s.blocks.map(b => b.id), tips = Object.keys(prog.tips || {}).filter(k => ids.some(id => k.startsWith(id + ':'))).length, sols = ids.filter(id => prog.sol?.[id]).length, tries = ids.reduce((a, id) => a + (prog.tries?.[id] || 0), 0), pen = tips + 2 * sols + tries / 2; return pen === 0 ? 3 : pen <= 2 ? 2 : 1; };
-  const stepLocked = (s, i) => { const pv = i > 0 ? doc.stations[i - 1] : null; return !!(s.step && pv?.step && !E() && !NOLEARN() && !stationDone(pv)); };
+  const stepLocked = (s, i) => { const pv = i > 0 ? VS()[i - 1] : null; return !!(s.step && pv?.step && !E() && !NOLEARN() && !stationDone(pv)); };
   const NB_SIDE_W = 860, nbSide = () => !!SIDE_THEMES[lp.dataset.theme] && !doc?.skin && lp.clientWidth >= NB_SIDE_W;
   const trailEl = () => lp.classList.contains('nb-side') ? null : $('.lp-trail, .pf-skin.editing .trail', lp); // Leiste oben (verdeckt den Anfang einer Station); seitlich: keine
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => { const off = lp.clientWidth > 0 && lp.clientWidth < 560; if (off !== lp.classList.contains('deko-off')) lp.classList.toggle('deko-off', off);
@@ -925,7 +929,7 @@ export function startPathFinder(opts = {}) {
     lp.classList.toggle('editing', E());
     lp.classList.toggle('exam-done', EXAM_DONE() && !E());
     lp.classList.toggle('single-station', single);
-    if (!curSid || !doc.stations.some(s => s.id === curSid)) curSid = doc.stations[0]?.id;
+    if (!curSid || !VS().some(s => s.id === curSid)) curSid = VS()[0]?.id;
     const PG = pagesNow();
     if (PG) { const k = pageOfSid(PG, curSid); if (pageNo == null || pageNo >= PG.length || (k >= 0 && !PG[pageNo].some(sg => sg.s.id === curSid))) pageNo = Math.max(0, k); }
     const lastPage = !PG || pageNo === PG.length - 1;
@@ -944,24 +948,24 @@ export function startPathFinder(opts = {}) {
       + (doc.rank ? `<div class="lp-rank">${ce('$rank', doc.rank, 'Rang', { tag: 'span', rich: true })}</div>` : '')
       + (E() && !SURVEYF() && (!goals.length || !doc.rank) ? `<div class="ed-hint" style="display:inline-block">Lernziele und Rang: ⚙ Einstellungen → Gestaltung → Kopf</div>` : '')
       + `</div></header><div class="lp-divider" aria-hidden="true"></div>`;
-    { const nDone = doc.stations.filter(stationDone).length, nAll = doc.stations.length;
-      h += `<nav class="lp-trail"><div class="lp-trail-in">${SIDE_THEMES[d.theme] && !SURVEYF() ? `<div class="lp-prog" aria-hidden="true"><span>${SIDE_THEMES[d.theme].prog}</span><span class="bar"><i style="width:${nAll ? Math.round(100 * nDone / nAll) : 0}%"></i></span></div>` : ''}<div class="lp-stops" id="stops">${doc.stations.map((s, i) => `<a data-sid="${s.id}" class="${!SURVEYF() && stationDone(s) ? 'done' : ''}${s.id === curSid ? ' cur' : ''}${stepLocked(s, i) ? ' lock' : ''}"${d.theme === 'level' && !SURVEYF() ? ` data-stars="${starsOf(s)}"` : ''} title="${esc(plain(s.title))}"><b class="sn">${!SURVEYF() && stationDone(s) ? '✓' : esc(s.nr || i + 1)}</b><span class="stt">${esc(plain(s.title)) || 'Station ' + esc(s.nr || i + 1)}</span>${s.sub ? `<small class="sts">${esc(plain(s.sub))}</small>` : ''}</a>`).join('')}${doc.cert.on || EXAMF() || LPSUB() ? `<a data-sid="cert" title="${EXAMF() ? 'Abgabe' : 'Abschluss'}" aria-label="${EXAMF() ? 'Abgabe' : 'Abschluss'}"><b class="sn">${FLAG_SVG}</b><span class="stt">${EXAMF() ? 'Abgabe' : 'Abschluss'}</span></a>` : ''}</div>${SURVEYF() ? '' : `<span class="lp-count">${nDone} / ${nAll}</span>`}</div></nav>`; }
-    { const on = (x, side) => x?.src && (x.side === 'links') === (side === 'l'), dk = side => !NOLEARN() && doc.stations.some(s => on(s.deko, side) || s.blocks.some(b => on(b.deko, side) && (E() || !b.hide)));
+    { const nDone = SV().filter(stationDone).length, nAll = SV().length;
+      h += `<nav class="lp-trail"><div class="lp-trail-in">${SIDE_THEMES[d.theme] && !SURVEYF() ? `<div class="lp-prog" aria-hidden="true"><span>${SIDE_THEMES[d.theme].prog}</span><span class="bar"><i style="width:${nAll ? Math.round(100 * nDone / nAll) : 0}%"></i></span></div>` : ''}<div class="lp-stops" id="stops">${VS().map((s, i) => `<a data-sid="${s.id}" class="${!SURVEYF() && stationDone(s) ? 'done' : ''}${s.id === curSid ? ' cur' : ''}${stepLocked(s, i) ? ' lock' : ''}${s.hide ? ' st-off' : ''}"${d.theme === 'level' && !SURVEYF() ? ` data-stars="${starsOf(s)}"` : ''} title="${esc(plain(s.title))}${s.hide ? ' (ausgeblendet)' : ''}"><b class="sn">${s.hide && !s.nr ? EYE_OFF : !SURVEYF() && stationDone(s) ? '✓' : esc(stNr(s))}</b><span class="stt">${esc(plain(s.title)) || 'Station ' + esc(stNr(s))}</span>${s.sub ? `<small class="sts">${esc(plain(s.sub))}</small>` : ''}</a>`).join('')}${doc.cert.on || EXAMF() || LPSUB() ? `<a data-sid="cert" title="${EXAMF() ? 'Abgabe' : 'Abschluss'}" aria-label="${EXAMF() ? 'Abgabe' : 'Abschluss'}"><b class="sn">${FLAG_SVG}</b><span class="stt">${EXAMF() ? 'Abgabe' : 'Abschluss'}</span></a>` : ''}</div>${SURVEYF() ? '' : `<span class="lp-count">${nDone} / ${nAll}</span>`}</div></nav>`; }
+    { const on = (x, side) => x?.src && (x.side === 'links') === (side === 'l'), dk = side => !NOLEARN() && VS().some(s => on(s.deko, side) || s.blocks.some(b => on(b.deko, side) && (E() || !b.hide)));
       lp.classList.toggle('deko-r', dk('r')); lp.classList.toggle('deko-l', dk('l')); lp.classList.toggle('deko-off', lp.clientWidth > 0 && lp.clientWidth < 560); } // Deko-Streifen neben dem Inhalt; zu schmal → ausblenden
-    gridNo = null; if (d.theme === 'grid') { gridNo = new Map(); let n = 0; for (const st of doc.stations) for (const b of st.blocks) if (isCheck(b)) gridNo.set(b.id, ++n); }
+    gridNo = null; if (d.theme === 'grid') { gridNo = new Map(); let n = 0; for (const st of SV()) for (const b of st.blocks) if (isCheck(b)) gridNo.set(b.id, ++n); }
     h += `<main class="lp-main">`;
     if (doc.form === 'challenge') { const x = xpNow(), mx = xpMax() || 1; h += `<div class="lp-hud" title="Volle XP für den ersten richtigen Versuch ohne Tipp. Falsche Versuche (−15 %, −15 %, −20 %) und Tipps (je −5 %) kosten etwas – die Hälfte bleibt immer, wenn du die Aufgabe löst."><span>⚡ ${x} XP</span><span class="bar"><i style="width:${Math.round(100 * x / mx)}%"></i></span><span>von ${mx}</span></div>`; }
-    (PG ? PG[pageNo] : doc.stations.map(s => ({ s, blocks: s.blocks, first: true, last: true }))).forEach(sg => {
-      const s = sg.s, si = doc.stations.indexOf(s);
+    (PG ? PG[pageNo] : VS().map(s => ({ s, blocks: s.blocks, first: true, last: true }))).forEach(sg => {
+      const s = sg.s, si = VS().indexOf(s);
       const dkS = side => !NOLEARN() && ((sg.first && s.deko?.src && (s.deko.side === 'links') === (side === 'l')) || (sg.blocks || []).some(b => b.deko?.src && (b.deko.side === 'links') === (side === 'l') && (E() || !b.hide))); // Deko-Streifen dieser Station (seitliche Themes: Platz nur hier)
-      h += `<section class="lp-station${s.id === curSid ? ' cur' : ''}${sg.first ? '' : ' lp-cont'}${dkS('l') ? ' dk-l' : ''}${dkS('r') ? ' dk-r' : ''}" id="st-${s.id}" data-sid="${s.id}">` + (sg.first ? dekoImg(s.deko, ' st') : '');
-      h += `<div class="lp-sh"><span class="lp-nr">${esc(s.nr || si + 1)}</span><div style="flex:1;min-width:0">${ce('$st.sub', s.sub, 'Untertitel der Station', { tag: 'small' })}${ce('$st.title', s.title, 'Titel der Station', { tag: 'h2', anim: s.anim, key: 'st:' + s.id })}</div>`
+      h += `<section class="lp-station${s.id === curSid ? ' cur' : ''}${s.hide ? ' st-off' : ''}${sg.first ? '' : ' lp-cont'}${dkS('l') ? ' dk-l' : ''}${dkS('r') ? ' dk-r' : ''}" id="st-${s.id}" data-sid="${s.id}">` + (sg.first ? dekoImg(s.deko, ' st') : '');
+      h += `<div class="lp-sh"><span class="lp-nr"${s.hide ? ' title="Ausgeblendet – Schüler sehen diese Station nicht"' : ''}>${s.hide && !s.nr ? EYE_OFF : esc(stNr(s))}</span><div style="flex:1;min-width:0">${ce('$st.sub', s.sub, 'Untertitel der Station', { tag: 'small' })}${ce('$st.title', s.title, 'Titel der Station', { tag: 'h2', anim: s.anim, key: 'st:' + s.id })}</div>`
         + `<span class="ed-station-tools"><button data-sact="cfg" title="Station einstellen" aria-label="Station einstellen">${ICO.cfg}</button><button data-sact="up" title="Station nach oben" aria-label="Station nach oben">${ICO.up}</button><button data-sact="down" title="Station nach unten" aria-label="Station nach unten">${ICO.down}</button><button data-sact="del" title="Station löschen" aria-label="Station löschen">${ICO.del}</button></span></div>`;
       let open = false, stepHidden = false;
       // Schrittweise aufdecken: eine Station wird erst frei, wenn die Station davor geschafft ist
-      const prevSt = si > 0 ? doc.stations[si - 1] : null;
+      const prevSt = si > 0 ? VS()[si - 1] : null;
       if (s.step && prevSt?.step && !E() && !NOLEARN() && !stationDone(prevSt)) {
-        h += `<div class="lp-lock step locked"><div class="lp-lock-note">🔒 Diese Station wird frei, sobald du Station ${esc(prevSt.nr || si)} geschafft hast.</div></div></section>`;
+        h += `<div class="lp-lock step locked"><div class="lp-lock-note">🔒 Diese Station wird frei, sobald du Station ${esc(stNr(prevSt))} geschafft hast.</div></div></section>`;
         return;
       }
       if (!sg.first && !NOLEARN()) { // Fortsetzung auf neuer Seite: liegt eine Sperre davor, gilt sie hier weiter
@@ -1884,12 +1888,12 @@ export function startPathFinder(opts = {}) {
     host.onAnswer?.(id, prog.ans[id], prog.ans);
     const r = findBlock(id), el = $(`.blk[data-id="${id}"] [data-xstate]`, lp);
     if (r && el) el.textContent = answered(r.b) ? '✓ beantwortet' : '';
-    $$('#stops a[data-sid]', lp).forEach((a, i) => { const s = doc.stations.find(x => x.id === a.dataset.sid); if (!s) return; const d = stationDone(s); if (d && !a.classList.contains('done')) a.classList.add('pop'); a.classList.toggle('done', d); a.classList.toggle('lock', stepLocked(s, i)); if (a.hasAttribute('data-stars')) a.dataset.stars = starsOf(s); ($('.sn', a) || a).textContent = d ? '✓' : (s.nr || i + 1); });
-    const c = $('.lp-count', lp); if (c) c.textContent = `${doc.stations.filter(stationDone).length} / ${doc.stations.length}`;
-    const pb = $('.lp-prog i', lp); if (pb) pb.style.width = (doc.stations.length ? Math.round(100 * doc.stations.filter(stationDone).length / doc.stations.length) : 0) + '%';
+    $$('#stops a[data-sid]', lp).forEach((a, i) => { const s = VS().find(x => x.id === a.dataset.sid); if (!s) return; const d = stationDone(s); if (d && !a.classList.contains('done')) a.classList.add('pop'); a.classList.toggle('done', d); a.classList.toggle('lock', stepLocked(s, i)); if (a.hasAttribute('data-stars')) a.dataset.stars = starsOf(s); ($('.sn', a) || a).textContent = d ? '✓' : (s.nr || i + 1); });
+    const c = $('.lp-count', lp); if (c) c.textContent = `${SV().filter(stationDone).length} / ${SV().length}`;
+    const pb = $('.lp-prog i', lp); if (pb) pb.style.width = (SV().length ? Math.round(100 * SV().filter(stationDone).length / SV().length) : 0) + '%';
     const f = $('#examFootCount', lp); if (f) f.textContent = examCount();
   }
-  const examTasks = () => doc.stations.flatMap(s => s.blocks.filter(isCheck));
+  const examTasks = () => SV().flatMap(s => s.blocks.filter(isCheck));
   const examCount = () => { const t = examTasks(); return `${t.filter(answered).length} von ${t.length} Aufgaben beantwortet`; };
   function examFootHtml() {
     const max = examTasks().reduce((s, b) => s + ptsOf(b), 0);
@@ -1917,9 +1921,9 @@ export function startPathFinder(opts = {}) {
   const checksOf = s => { const c = s.blocks.filter(isCheck).map(b => b.id); if (s.check) c.push('st:' + s.id); return c; };
   const LPSUB = () => PLAYER && !E() && !EXAMF() && !SURVEYF() && typeof host.lpSubmit === 'function' && !opts.readonly;
   const stationDone = s => { if (EXAM()) { const c = s.blocks.filter(isCheck); return c.length ? c.every(answered) : !!prog.visited[s.id]; } const c = checksOf(s); return c.length ? c.every(id => prog.solved[id]) : !!prog.visited[s.id] && mode === 'preview'; };
-  const allChecks = () => doc.stations.flatMap(checksOf);
+  const allChecks = () => SV().flatMap(checksOf);
   function certReady() { const all = allChecks(), n = all.filter(id => prog.solved[id]).length; if (doc.cert.need === 'immer') return true; if (doc.cert.need === 'pct') return n >= Math.ceil(all.length * doc.cert.pct / 100); return n === all.length; }
-  const xpBlocks = () => doc.stations.flatMap(s => s.blocks.filter(isCheck));
+  const xpBlocks = () => SV().flatMap(s => s.blocks.filter(isCheck));
   const xpMax = () => xpBlocks().reduce((a, b) => a + (+b.xp || 0), 0);
   /* XP in Challenges: je falschem Versuch −15 %, −15 %, −20 % (danach nichts mehr), je geöffnetem Tipp −5 %; wer sich mit der Aufgabe beschäftigt und sie löst, bekommt mindestens 50 %. Ungelöst: 0 */
   const XP_TRY = [0, .15, .3, .5];
@@ -1978,7 +1982,7 @@ export function startPathFinder(opts = {}) {
   lp.addEventListener('input', ev => { const t = ev.target.closest?.('textarea[data-lpess]'); if (!t || E() || EXAM() || (PLAYER && !LPESS())) return; const id = t.closest('.blk')?.dataset.id; if (!id) return;
     (prog.ans || (prog.ans = {}))[id] = { t: t.value.slice(0, 20000), at: Date.now() }; clearTimeout(essT); essT = setTimeout(progSave, 800); });
   lp.addEventListener('input', ev => { const x = ev.target.closest?.('textarea[data-svy], input.sv-line[data-svy]'); if (x && !E()) { svy[x.dataset.svy] = x.value; svyChanged(x.dataset.svy); } });
-  const svyBlocks = () => doc.stations.flatMap(s => s.blocks.filter(b => !b.hide && def(b)?.survey));
+  const svyBlocks = () => SV().flatMap(s => s.blocks.filter(b => !b.hide && def(b)?.survey));
   const svyDone = b => { const v = svy[b.id]; return v != null && v !== '' && !(Array.isArray(v) && !v.length) && !(typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length); };
   const svyCount = () => { const B = svyBlocks(); return `${B.filter(svyDone).length} von ${B.length} Fragen beantwortet`; };
   function svyChanged(id) { host.onAnswer?.(id, svy[id], clone(svy)); const f = $('#svFootCount', lp); if (f) f.textContent = svyCount(); }
@@ -2036,7 +2040,7 @@ export function startPathFinder(opts = {}) {
     el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); }, true);
   lp.addEventListener('focusin', ev => { const t = ev.target.closest?.('[data-f][data-tex]'); if (!t || !t.querySelector('.pf-tex')) return; // zum Bearbeiten: Text mit $…$
     t.textContent = t.dataset.raw || ''; const r = document.createRange(); r.selectNodeContents(t); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); });
-  const refreshTrail = () => $$('#stops a[data-sid]', lp).forEach(a => { const s = doc.stations.find(x => x.id === a.dataset.sid); if (!s) return; a.title = plain(s.title); const t = $('.stt', a); if (t) t.textContent = plain(s.title) || 'Station ' + (s.nr || doc.stations.indexOf(s) + 1); });
+  const refreshTrail = () => $$('#stops a[data-sid]', lp).forEach(a => { const s = doc.stations.find(x => x.id === a.dataset.sid); if (!s) return; a.title = plain(s.title); const t = $('.stt', a); if (t) t.textContent = plain(s.title) || 'Station ' + stNr(s); });
 
   /* ---------- Klicks ---------- */
   // iPad: Liegt eine App (iframe) neben dem Lernpfad, verschluckt Safari oft den ersten Tipp im Lernpfad – der Knopf reagiert erst beim zweiten.
@@ -2255,7 +2259,7 @@ export function startPathFinder(opts = {}) {
     const all = palItems(), st = doc.stations.find(s => s.id === c.sid);
     if (!st) return;
     const prev = c.at > 0 ? st.blocks[c.at - 1] : null, sti = doc.stations.indexOf(st);
-    const stName = st.title ? `„${esc(st.title)}“` : EXAMF() ? `Teil ${sti + 1}` : `Station ${sti + 1}`;
+    const stName = st.title ? `„${esc(st.title)}“` : EXAMF() ? `Teil ${stNr(st) || '–'}` : `Station ${stNr(st) || '–'}`;
     const where = prev ? `Einfügen unter <b>${esc(blockLabel(prev))}</b>${doc.stations.length > 1 ? ` in ${stName}` : ''}` : `Einfügen am Anfang von <b>${stName}</b>`;
     const ORD = EXAMF() || doc.form === 'challenge' ? ['Aufgaben', 'Text und Medien'] : ['Text und Medien', 'Aufgaben']; // in Prüfungen und Challenges zuerst die Aufgaben
     const groups = []; all.forEach(([, t]) => { const g = insGroup(t); if (!groups.includes(g)) groups.push(g); });
@@ -2548,7 +2552,7 @@ export function startPathFinder(opts = {}) {
     if (single) return;
     const top = scroller.getBoundingClientRect().top + (trailEl()?.offsetHeight || 0) + 40;
     let cur = null; for (const s of $$('.lp-station', lp)) { if (s.getBoundingClientRect().top <= top) cur = s.dataset.sid; }
-    cur = cur || $('.lp-station', lp)?.dataset.sid || doc.stations[0]?.id; // ganz oben: erste Station dieser Seite
+    cur = cur || $('.lp-station', lp)?.dataset.sid || VS()[0]?.id; // ganz oben: erste Station dieser Seite
     if (Date.now() < jumpUntil) return; // während eines Sprungs nicht dazwischenfunken
     if (cur && cur !== curSid) { curSid = cur; announce(cur); if (mode === 'preview') prog.visited[cur] = 1; if (PLAYER && host.onProgress) { clearTimeout(hereT); hereT = setTimeout(progSave, 1500); } /* eingebettet: Station melden (Live-Ansicht der Lehrkraft) */ $$('.lp-station', lp).forEach(s => s.classList.toggle('cur', s.dataset.sid === cur)); $$('#stops a', lp).forEach(a => a.classList.toggle('cur', a.dataset.sid === cur)); stopIntoView($('#stops a.cur', lp)); }
   }, { passive: true });
@@ -2669,14 +2673,15 @@ export function startPathFinder(opts = {}) {
         { k: 'show.quiz', l: 'Ergebnis je Station zeigen', t: 'check' }, { k: 'show.xp', l: 'XP zeigen (Challenge)', t: 'check' }];
       apply = () => { doc.cert = b; commit(); render(); };
     } else if (id.startsWith('st:')) {
-      const s = doc.stations.find(x => x.id === id.slice(3)); b = live ? s : { title: s.title, sub: s.sub, nr: s.nr || '', check: s.check, step: !!s.step, anim: s.anim || '' }; title = '⚙ Station';
-      fields = [{ k: 'title', l: 'Titel', t: 'text' }, { k: 'sub', l: 'Untertitel', t: 'text' }, { k: 'nr', l: 'Eigenes Zeichen statt Nummer (z. B. ✂)', t: 'text', help: 'leer = automatische Nummer' }, { k: 'check', l: 'Haken „Station erledigt“ am Ende', t: 'check' }, { k: 'step', l: 'Schrittweise aufdecken: nach jeder Aufgabe geht es erst weiter, wenn sie gelöst ist', t: 'check', show: () => !EXAMF() }, { k: 'anim', l: 'Animation des Stationstitels', t: 'select', o: ANIM_OPTS },
+      const s = doc.stations.find(x => x.id === id.slice(3)); b = live ? s : { hide: !!s.hide, title: s.title, sub: s.sub, nr: s.nr || '', check: s.check, step: !!s.step, anim: s.anim || '' }; title = '⚙ Station';
+      fields = [...(doc.skin ? [] : [{ k: 'hide', l: 'Ausblenden', t: 'switch', help: EXAMF() ? 'Schüler sehen diesen Teil nicht, er zählt nicht in die Bewertung – die übrigen werden neu durchnummeriert' : 'Schüler sehen die Station nicht, ihre Aufgaben zählen nicht – die übrigen werden neu durchnummeriert' }]), { k: 'title', l: 'Titel', t: 'text' }, { k: 'sub', l: 'Untertitel', t: 'text' }, { k: 'nr', l: 'Eigenes Zeichen statt Nummer (z. B. ✂)', t: 'text', help: 'leer = automatische Nummer' }, { k: 'check', l: 'Haken „Station erledigt“ am Ende', t: 'check' }, { k: 'step', l: 'Schrittweise aufdecken: nach jeder Aufgabe geht es erst weiter, wenn sie gelöst ist', t: 'check', show: () => !EXAMF() }, { k: 'anim', l: 'Animation des Stationstitels', t: 'select', o: ANIM_OPTS },
         { k: 'appView', l: 'App in dieser Station', t: 'select', show: () => plugins.some(p => p.id === 'papp'), o: [['', 'automatisch – erscheint, sobald eine App-Aufgabe kommt'], ['aus', 'ausblenden – Lernpfad in voller Breite'], ['ein', 'einblenden']] }, ...DEKO_FIELDS('neben der Station')];
       if (!live) b.deko = s.deko ? clone(s.deko) : undefined;
-      apply = () => { Object.assign(s, b); if (!s.appView) delete s.appView; dekoTidy(s); commit(); render(); };
+      apply = () => { Object.assign(s, b); if (s.hide && !doc.stations.some(x => !x.hide)) { s.hide = b.hide = false; toast(EXAMF() ? 'Der letzte sichtbare Teil bleibt sichtbar.' : 'Die letzte sichtbare Station bleibt sichtbar.'); }
+        if (!s.appView) delete s.appView; if (!s.hide) delete s.hide; dekoTidy(s); commit(); render(); };
     } else {
       const r = findBlock(id); b = live ? r.b : clone(r.b); const t = def(b);
-      fields = [...((EXAMF() && t?.examForm) || t?.form || FORMS[b.type] || []), ...(doc.skin ? [] : [{ k: 'hide', l: 'Ausblenden', t: 'switch', help: 'Für Schüler nicht sichtbar' }]), ...DEKO_FIELDS('neben dem Baustein')];
+      fields = [...(doc.skin ? [] : [{ k: 'hide', l: 'Ausblenden', t: 'switch', help: 'Für Schüler nicht sichtbar' }]), ...((EXAMF() && t?.examForm) || t?.form || FORMS[b.type] || []), ...DEKO_FIELDS('neben dem Baustein')];
       title = b.type === 'info' ? (INFO_KINDS[b.kind]?.[0] + ' ' + INFO_KINDS[b.kind]?.[1]) : b.type === 'widget' && b.kind !== 'experiment' ? '🧩 Eigenes Widget' : (t?.ic || '') + ' ' + (t?.n || b.type);
       apply = () => { dekoTidy(b); const rr = findBlock(id); if (rr) rr.st.blocks[rr.i] = b; commit(); render(); };
     }
@@ -2965,7 +2970,7 @@ ${SIDE_HELP[d.theme] ? `<span class="help">${SIDE_HELP[d.theme]} Ist der Lernpfa
      breit (≥ 1100 px): fest neben der Seite (abschaltbar über den Knopf), schmal: als Schublade über der Seite */
   const olWide = () => wrapEl.clientWidth >= 1100;
   const olDocked = () => !!olEl && E() && olWide() && LS.get(OL_KEY) !== 'aus';
-  const olStName = (st, i) => st.title ? plain(st.title) : (EXAMF() || SURVEYF() ? 'Teil ' : 'Station ') + (st.nr || i + 1);
+  const olStName = (st, i) => st.title ? plain(st.title) : (EXAMF() || SURVEYF() ? 'Teil ' : 'Station ') + (stNr(st) || '–');
   const olWord = () => EXAMF() || SURVEYF() ? 'Teil' : 'Station';
   const olShown = b => !['text', 'heading', 'page', 'lock'].includes(b.type);
   function olLabel(b) {
@@ -2995,23 +3000,23 @@ ${SIDE_HELP[d.theme] ? `<span class="help">${SIDE_HELP[d.theme]} Ist der Lernpfa
     let h = `<div class="ol-head"><b>Gliederung</b><span class="sp"></span>${doc.stations.length > 1 ? (() => { const allC = doc.stations.every(x => olClosed.has(x.id)); return `<button type="button" class="ol-x ol-all" data-ol="all" aria-label="${allC ? 'Alle aufklappen' : 'Alle zuklappen'}" title="${allC ? 'Alle aufklappen' : 'Alle zuklappen'}">${LI(allC ? '<path d="m7 8 5 5 5-5M7 14l5 5 5-5"/>' : '<path d="m7 16 5-5 5 5M7 10l5-5 5 5"/>', 16)}</button>`; })() : ''}<button type="button" class="ol-add" data-ol="addst" title="${word} am Ende anlegen">+ ${word}</button><button type="button" class="ol-x" data-ol="close" aria-label="Gliederung schließen" title="Gliederung schließen">${LI('<path d="M6 6l12 12M18 6 6 18"/>', 16)}</button></div><div class="ol-list" role="tree" aria-label="Gliederung">`;
     if (!doc.skin) h += `<button type="button" class="ol-top" data-ol="top">${LI('<path d="M4 6h16M4 12h10M4 18h7"/>', 16)}<span>Kopf${doc.goals?.length || doc.design?.goals ? ' und Lernziele' : ''}</span></button>`;
     doc.stations.forEach((st, si) => {
-      const items = st.blocks.filter(olShown), sp = st.blocks.filter(isCheck).reduce((a, b) => a + ptsOf(b), 0), closed = olClosed.has(st.id);
+      const off = !!st.hide, items = st.blocks.filter(olShown), sp = off ? 0 : st.blocks.filter(isCheck).reduce((a, b) => a + ptsOf(b), 0), closed = olClosed.has(st.id);
       const sub = st.sub ? plain(st.sub) : '';
-      h += `<div class="ol-st${st.id === curSid ? ' cur' : ''}" data-sid="${st.id}" role="treeitem" aria-expanded="${!closed}">
-        <div class="ol-sth" data-drop="${st.id}"><button type="button" class="ol-tg" data-ol="tog" data-sid="${st.id}" aria-label="${closed ? 'Aufklappen' : 'Zuklappen'}">${LI(closed ? '<path d="m9 6 6 6-6 6"/>' : '<path d="m6 9 6 6 6-6"/>', 15)}</button><button type="button" class="ol-stn" data-ol="st" data-sid="${st.id}"><b>${esc(olStName(st, si))}</b>${sub ? `<span> · ${esc(sub)}</span>` : ''}</button>${PTS && sp ? `<span class="ol-p">${fmtP(sp)} P.</span>` : ''}</div>`;
+      h += `<div class="ol-st${st.id === curSid ? ' cur' : ''}${off ? ' off' : ''}" data-sid="${st.id}" role="treeitem" aria-expanded="${!closed}">
+        <div class="ol-sth" data-drop="${st.id}"><button type="button" class="ol-tg" data-ol="tog" data-sid="${st.id}" aria-label="${closed ? 'Aufklappen' : 'Zuklappen'}">${LI(closed ? '<path d="m9 6 6 6-6 6"/>' : '<path d="m6 9 6 6 6-6"/>', 15)}</button><button type="button" class="ol-stn" data-ol="st" data-sid="${st.id}"><b>${esc(olStName(st, si))}</b>${sub ? `<span> · ${esc(sub)}</span>` : ''}</button>${PTS && sp ? `<span class="ol-p">${fmtP(sp)} P.</span>` : ''}${doc.skin ? '' : `<button type="button" class="ol-x ol-eye" data-ol="hide" data-sid="${st.id}" aria-pressed="${off}" title="${off ? 'Ausgeblendet – antippen zum Einblenden' : 'Ausblenden: Schüler sehen sie nicht'}" aria-label="${off ? 'Einblenden' : 'Ausblenden'}">${off ? EYE_OFF : LI('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 15)}</button>`}</div>`;
       if (!closed) {
         h += '<div class="ol-items" role="group">';
         items.forEach(b => {
-          const chk = isCheck(b), w = chk ? olWarn(b) : '', t = def(b);
-          if (chk) { n++; tasks++; tot += ptsOf(b); }
-          h += `<div class="ol-it${b.id === selId ? ' sel' : ''}${b.hide ? ' off' : ''}" data-bid="${b.id}" role="treeitem"><span class="ol-grip" data-grip="${b.id}" title="Ziehen zum Verschieben" aria-hidden="true">${ICO.grip}</span><button type="button" data-ol="blk" data-bid="${b.id}" title="${esc((t?.n || b.type) + (w ? ' – ' + w : '') + (b.hide ? ' – ausgeblendet' : ''))}"><span class="ol-n${w ? ' warn' : ''}${chk ? '' : ' i'}">${chk ? n : blkIcon(b.type, t || {})}</span><span class="ol-t">${esc(olLabel(b))}</span></button>${PTS && chk ? `<span class="ol-p">${fmtP(ptsOf(b))} P.</span>` : ''}</div>`;
+          const chk = isCheck(b), cnt = chk && !off, w = chk ? olWarn(b) : '', t = def(b);
+          if (cnt) { n++; tasks++; tot += ptsOf(b); }
+          h += `<div class="ol-it${b.id === selId ? ' sel' : ''}${b.hide ? ' off' : ''}" data-bid="${b.id}" role="treeitem"><span class="ol-grip" data-grip="${b.id}" title="Ziehen zum Verschieben" aria-hidden="true">${ICO.grip}</span><button type="button" data-ol="blk" data-bid="${b.id}" title="${esc((t?.n || b.type) + (w ? ' – ' + w : '') + (b.hide ? ' – ausgeblendet' : ''))}"><span class="ol-n${w ? ' warn' : ''}${cnt ? '' : ' i'}">${cnt ? n : chk ? '–' : blkIcon(b.type, t || {})}</span><span class="ol-t">${esc(olLabel(b))}</span></button>${PTS && chk ? `<span class="ol-p">${fmtP(ptsOf(b))} P.</span>` : ''}</div>`;
         });
         if (!items.length) h += `<p class="ol-empty">noch keine Aufgabe</p>`;
         h += '</div>';
-      } else st.blocks.filter(isCheck).forEach(b => { n++; tasks++; tot += ptsOf(b); });
+      } else if (!off) st.blocks.filter(isCheck).forEach(b => { n++; tasks++; tot += ptsOf(b); });
       h += '</div>';
     });
-    h += `</div><div class="ol-sum"><b>${tasks} Aufgabe${tasks === 1 ? '' : 'n'}${PTS ? ` · ${fmtP(tot)} Punkte` : ''}</b>${doc.stations.length > 1 ? `<span>${doc.stations.length} ${word === 'Teil' ? 'Teile' : 'Stationen'} · Ziehen am Griff verschiebt eine Aufgabe</span>` : ''}</div>`;
+    h += `</div><div class="ol-sum"><b>${tasks} Aufgabe${tasks === 1 ? '' : 'n'}${PTS ? ` · ${fmtP(tot)} Punkte` : ''}</b>${doc.stations.length > 1 ? `<span>${SV().length} ${word === 'Teil' ? 'Teile' : 'Stationen'}${SV().length < doc.stations.length ? ` (+ ${doc.stations.length - SV().length} ausgeblendet)` : ''} · Ziehen am Griff verschiebt eine Aufgabe</span>` : ''}</div>`;
     const keep = $('.ol-list', olEl)?.scrollTop || 0;
     olEl.innerHTML = h; if (keep) $('.ol-list', olEl).scrollTop = keep;
   }
@@ -3055,6 +3060,9 @@ ${SIDE_HELP[d.theme] ? `<span class="help">${SIDE_HELP[d.theme]} Ist der Lernpfa
       const a = t.dataset.ol;
       if (a === 'close') { if (olWide()) { LS.set(OL_KEY, 'aus'); } olOpen = false; drawOutline(); return; }
       if (a === 'all') { const allC = doc.stations.every(x => olClosed.has(x.id)); doc.stations.forEach(x => allC ? olClosed.delete(x.id) : olClosed.add(x.id)); drawOutline(); return; }
+      if (a === 'hide') { const st = doc.stations.find(x => x.id === t.dataset.sid); if (!st) return;
+        if (!st.hide && !doc.stations.some(x => x !== st && !x.hide)) { toast(EXAMF() ? 'Der letzte sichtbare Teil bleibt sichtbar.' : 'Die letzte sichtbare Station bleibt sichtbar.'); return; }
+        if (st.hide) delete st.hide; else st.hide = true; commit(); render(); drawOutline(); if (panelOpen) drawPanel(); return; }
       if (a === 'tog') { const id = t.dataset.sid; olClosed.has(id) ? olClosed.delete(id) : olClosed.add(id); drawOutline(); return; }
       if (a === 'top') { scroller.scrollTo({ top: 0, behavior: 'smooth' }); if (!olDocked()) { olOpen = false; drawOutline(); } return; }
       if (a === 'st') { goStation(t.dataset.sid, true); if (!olDocked()) { olOpen = false; } drawOutline(); return; }
@@ -3259,7 +3267,7 @@ ${SIDE_HELP[d.theme] ? `<span class="help">${SIDE_HELP[d.theme]} Ist der Lernpfa
   }
   const opt2 = (v, t, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${t}</option>`;
   const aiStOpts = () => opt2('', '–', aiSt) + opt2('*', 'Ganzer Lernpfad (teuer!)', aiSt)
-    + doc.stations.map((st, i) => opt2(st.id, `Station ${i + 1}: ${esc(plain(st.title).slice(0, 40))}`, aiSt)).join('');
+    + doc.stations.map((st, i) => opt2(st.id, `Station ${stNr(st) || '–'}: ${esc(plain(st.title).slice(0, 40))}`, aiSt)).join('');
   const blkLabel = b => { const t = plain(b.type === 'quiz' ? b.qs?.[0]?.q || '' : ['match', 'task', 'mark', 'sort', 'order'].includes(b.type) || b.type === 'gap' && b.title ? b.title || '' : b.html || b.caption || b.summary || '').replace(/\s+/g, ' ').trim(); return blkName(b) + (t && !blkName(b).includes(t.slice(0, 10)) ? ': ' + t.slice(0, 34) + (t.length > 34 ? '…' : '') : ''); };
   const aiBkOpts = () => { const st = doc.stations.find(x => x.id === aiSt); return opt2('', '–', aiBk) + opt2('*', 'Ganze Station', aiBk) + (st ? st.blocks.filter(b => b.type !== 'lock' && b.type !== 'page').map((b, i) => opt2(b.id, `${i + 1}. ${esc(blkLabel(b))}`, aiBk)).join('') : ''); };
   /** Auswahl prüfen und Fenster auffrischen (nach Änderungen am Lernpfad) */
@@ -3804,7 +3812,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const scope = () => st === '*' ? '' : bk === '*' || !bk ? st : 'b:' + bk;
     const { bar, go, nav } = wizNav(el, ['Was ändern?', 'Bereich & Wunsch', 'Hinweise & Prompt', 'Antwort einfügen']);
     const o = (v, t, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`;
-    const stOpts = () => o('*', `Ganze${doc.form === 'challenge' || EXAMF() ? '' : 'r'} ${Wn}`, st) + doc.stations.map((s, i) => o(s.id, `Station ${i + 1}: ${plain(s.title).slice(0, 50) || 'ohne Titel'}`, st)).join('');
+    const stOpts = () => o('*', `Ganze${doc.form === 'challenge' || EXAMF() ? '' : 'r'} ${Wn}`, st) + doc.stations.map((s, i) => o(s.id, `Station ${stNr(s) || '–'}: ${plain(s.title).slice(0, 50) || 'ohne Titel'}`, st)).join('');
     const bkOpts = () => { const s = doc.stations.find(x => x.id === st); return o('*', 'Ganze Station', bk || '*') + (s ? s.blocks.filter(b => b.type !== 'lock' && b.type !== 'page').map((b, i) => o(b.id, `${i + 1}. ${blkLabel(b)}`, bk)).join('') : ''); };
     el.innerHTML = `<header><b>${KI_ICON} ${Wn} mit KI anpassen</b><button class="ok" data-x="1">Schließen</button></header><div class="ed-form">${bar}
       <div class="ki-wpage" data-wpage="1"><p class="help ki-wintro">Was möchtest du mit einer KI (z. B. ByLKI oder Claude) ändern lassen?</p>
@@ -4444,7 +4452,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   /* ---------- Zertifikat: Daten, Vorschau, PDF ---------- */
   function certData(name) {
     const c = doc.cert, mins = Math.max(1, Math.round((prog.active || 0) / 60000));
-    const rows = doc.stations.map(s => { const ch = checksOf(s), n = ch.filter(id => prog.solved[id]).length; const tips = s.blocks.reduce((a, b) => a + Object.keys(prog.tips).filter(k => k.startsWith(b.id + ':')).length, 0); const sols = s.blocks.filter(b => prog.sol[b.id]).length;
+    const rows = SV().map(s => { const ch = checksOf(s), n = ch.filter(id => prog.solved[id]).length; const tips = s.blocks.reduce((a, b) => a + Object.keys(prog.tips).filter(k => k.startsWith(b.id + ':')).length, 0); const sols = s.blocks.filter(b => prog.sol[b.id]).length;
       return { title: plain(s.title) || 'Station', done: ch.length ? `${n} / ${ch.length}` : '–', help: tips || sols ? `${tips} Tipp${tips === 1 ? '' : 's'}${sols ? `, ${sols} Lösung${sols === 1 ? '' : 'en'}` : ''}` : (n ? 'ohne Hilfe' : '–') }; });
     const all = allChecks(), solved = all.filter(id => prog.solved[id]).length;
     const pct = all.length ? Math.round(100 * solved / all.length) : 100;
@@ -4681,7 +4689,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       .forEach(([k, v]) => { pdf.text(k, M, y, 10, { col: '#666666' }); pdf.text(fitText(v, 10, true, W - 2 * M - 80), M + 80, y, 10, { bold: true }); y += 15; });
     y += 4; pdf.line(M, y, W - M, y, '#cccccc', 1); y += 24;
     let n = 0;
-    for (const s of doc.stations) {
+    for (const s of SV()) {
       const tasks = s.blocks.filter(isCheck); if (!tasks.length) continue;
       if (plain(s.title).trim()) { need(48); pdf.text(fitText(plain(s.title), 13, true, W - 2 * M), M, y, 13, { bold: true, col: P.a1 }); y += 20; }
       for (const b of tasks) {
@@ -4701,7 +4709,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const NK = `${opts.storage || 'pathfinder'}.examname`, fixed = host.studentName?.() || '';
     let name = fixed || (PLAYER ? (LS.get(NK) || '') : 'Max Muster');
     el.classList.add('cert-dlg');
-    const draw = () => { $('#exProt', el).innerHTML = doc.stations.map(s => { const t = s.blocks.filter(isCheck); return t.length ? `<h4>${esc(plain(s.title))}</h4>` + t.map(b => `<div class="ex-a"><b>${esc(examTitle(b))}</b> <span class="help">${fmtPts(ptsOf(b))} P.</span>${answerLines(b).map(l => `<div>${esc(l)}</div>`).join('')}</div>`).join('') : ''; }).join(''); };
+    const draw = () => { $('#exProt', el).innerHTML = SV().map(s => { const t = s.blocks.filter(isCheck); return t.length ? `<h4>${esc(plain(s.title))}</h4>` + t.map(b => `<div class="ex-a"><b>${esc(examTitle(b))}</b> <span class="help">${fmtPts(ptsOf(b))} P.</span>${answerLines(b).map(l => `<div>${esc(l)}</div>`).join('')}</div>`).join('') : ''; }).join(''); };
     el.innerHTML = `<header><b>📄 ${PLAYER ? 'Protokoll deiner Antworten' : 'Protokoll – Muster'}</b><button data-pdf="1">⬇︎ PDF speichern</button><button class="ok" data-x="1">Schließen</button></header>
       <div class="ed-form">${fixed ? `<div>Name: <b>${esc(fixed)}</b></div>` : `<label>Vor- und Nachname<input type="text" id="exName" value="${esc(name)}" placeholder="Vor- und Nachname" autocomplete="name"></label>`}
       <span class="help">Das Protokoll enthält alle ${PLAYER ? 'deine' : ''} Antworten mit Datum, Uhrzeit und Prüfcode. Es entsteht direkt hier auf dem Gerät – auch ohne Internet. ${PLAYER ? 'Speichere es, wenn deine Lehrkraft dich darum bittet, z. B. wenn das Internet ausfällt.' : 'Hier mit deinen Antworten aus der Vorschau.'} Es enthält keine Punkte und keine Lösungen.</span>
@@ -4912,7 +4920,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   /** Aufgaben mit Rechenweg in Reihenfolge: [{ b, st, state }] – das Werkzeug an Rechenaufgaben und App-Aufgaben der probe-App „Rechenweg“
    *  (deren Blätter hält die Plattform: host.rwState(b) liefert das Blatt, null = noch leer, undefined = keine Rechenweg-App) */
   function rwTasks() {
-    const out = []; for (const st of doc.stations) for (const b of st.blocks) {
+    const out = []; for (const st of SV()) for (const b of st.blocks) {
       if (b.hide || b.type === 'page') continue;
       if (b.type === 'apptask') { let x; try { x = host.rwState?.(b); } catch (e) { } if (x !== undefined) out.push({ b, st, state: x || null }); continue; }
       if (rwSetup(b)) out.push({ b, st, state: prog.rw?.[b.id] || null });
@@ -5106,8 +5114,8 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   /* ---------- Gelöste Vorschau: alle Aufgaben richtig gelöst, Sperren offen – zum schnellen Durchsehen ---------- */
   let solvedView = false, progReal = null;
   function solvedProg(upto) {
-    const P = freshProg(), ui = doc.stations.findIndex(x => x.id === upto);
-    for (const st of ui < 0 ? doc.stations : doc.stations.slice(0, ui + 1)) {
+    const P = freshProg(), V = SV(), ui = V.findIndex(x => x.id === upto);
+    for (const st of ui < 0 ? V : V.slice(0, ui + 1)) {
       P.visited[st.id] = 1; if (st.check) P.solved['st:' + st.id] = true;
       for (const b of st.blocks) solveInto(P, b);
     }
@@ -5187,13 +5195,13 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     scroller.scrollTop += el.getBoundingClientRect().top - scroller.getBoundingClientRect().top - (trailEl()?.offsetHeight || 0) - 14;
   }
   const SOLVEDKEY = () => 'pathfinder.geloestBis.' + doc.id;
-  const solvedTo = upto => { const i = doc.stations.findIndex(x => x.id === upto); return i < 0 || i === doc.stations.length - 1 ? '✓ Alles gelöst' : `✓ Gelöst bis Station ${doc.stations[i].nr || i + 1}`; };
+  const solvedTo = upto => { const V = SV(), i = V.findIndex(x => x.id === upto); return i < 0 || i === V.length - 1 ? '✓ Alles gelöst' : `✓ Gelöst bis Station ${stNr(V[i])}`; };
   /** „Gelöst“ antippen: kurz fragen, bis zu welcher Station – die letzte Wahl ist vorausgewählt */
   function askSolved(anchor) {
     if (pending) commit();
     closePop(); pop = document.createElement('div'); pop.className = 'ed-pop';
-    const last = LS.get(SOLVEDKEY()) || '*', n = doc.stations.length;
-    pop.innerHTML = `<h3>Gelöst bis …</h3><div style="font-size:12px;color:#776d88;margin:-4px 0 8px">Spätere Stationen sind wie neu – zum Ausprobieren.</div><div class="ed-pal">${doc.stations.map((st, i) => i === n - 1 ? '' : `<button data-upto="${st.id}"${st.id === last ? ' class="hi"' : ''}><b>bis Station ${esc(st.nr || i + 1)}</b><span>${esc(plain(st.title || '').slice(0, 60))}</span></button>`).join('')}<button data-upto="*"${last === '*' || !doc.stations.some(st => st.id === last) ? ' class="hi"' : ''}><b>Alles</b><span>alle ${n} Stationen gelöst</span></button></div>`;
+    const last = LS.get(SOLVEDKEY()) || '*', V = SV(), n = V.length;
+    pop.innerHTML = `<h3>Gelöst bis …</h3><div style="font-size:12px;color:#776d88;margin:-4px 0 8px">Spätere Stationen sind wie neu – zum Ausprobieren.</div><div class="ed-pal">${V.map((st, i) => i === n - 1 ? '' : `<button data-upto="${st.id}"${st.id === last ? ' class="hi"' : ''}><b>bis Station ${esc(stNr(st))}</b><span>${esc(plain(st.title || '').slice(0, 60))}</span></button>`).join('')}<button data-upto="*"${last === '*' || !doc.stations.some(st => st.id === last) ? ' class="hi"' : ''}><b>Alles</b><span>alle ${n} Stationen gelöst</span></button></div>`;
     document.body.appendChild(pop); placePop(anchor);
     $('button.hi', pop)?.focus();
     pop.onclick = ev => { const u = ev.target.closest('[data-upto]')?.dataset.upto; if (!u) return; closePop(); LS.set(SOLVEDKEY(), u); setMode('solved', u === '*' ? null : u); };
@@ -5318,6 +5326,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   }
   // was die Lehrkraft verborgen hat, kommt gar nicht erst in die Datei
   function stripHidden(d) {
+    d.stations = d.stations.filter(st => !st.hide); // ausgeblendete Stationen gar nicht mitliefern
     for (const st of d.stations) st.blocks = st.blocks.filter(b => !b.hide); // ausgeblendete Bausteine gar nicht mitliefern
     for (const st of d.stations) for (const b of st.blocks) {
       if (b.tipsHide && b.tips) { b.tips = b.tips.filter((t, i) => !b.tipsHide[i]); delete b.tipsHide; }
@@ -5491,7 +5500,7 @@ ${SC}
       ok: true,
       get: k => API.LMSGetValue(k),
       report(txt) {
-        const checks = doc.stations.flatMap(s => { const c = s.blocks.filter(isCheck); return c.map(b => ({ id: b.id, w: doc.pointsOn ? ptsOf(b) : doc.form === 'challenge' ? (+b.xp || 1) : 1 })).concat(s.check ? [{ id: 'st:' + s.id, w: doc.form === 'challenge' || doc.pointsOn ? 0 : 1 }] : []); });
+        const checks = SV().flatMap(s => { const c = s.blocks.filter(isCheck); return c.map(b => ({ id: b.id, w: doc.pointsOn ? ptsOf(b) : doc.form === 'challenge' ? (+b.xp || 1) : 1 })).concat(s.check ? [{ id: 'st:' + s.id, w: doc.form === 'challenge' || doc.pointsOn ? 0 : 1 }] : []); });
         const max = checks.reduce((a, c) => a + c.w, 0) || 1, got = checks.filter(c => prog.solved[c.id]).reduce((a, c) => a + c.w, 0);
         const pct = Math.round(100 * got / max);
         API.LMSSetValue('cmi.core.score.min', '0'); API.LMSSetValue('cmi.core.score.max', '100'); API.LMSSetValue('cmi.core.score.raw', String(pct));

@@ -306,4 +306,11 @@ test('Bild beschriften: Bild und Felder in der Schülerfassung, Begriffe nur im 
   const R = gradeExam(ky, { b1: { 0: 'Vorhof', 1: 'Kammer', 2: 'Lunge' } });
   assert.equal(R.items[0].pts, 2); assert.deepEqual(R.items[0].parts.map(p => p.label), ['Feld 1', 'Feld 2', 'Feld 3']);
 });
+test('Ausgeblendeter Teil: fehlt in der Schülerfassung und im Schlüssel, zählt nicht in die Bewertung', () => {
+  const q = (id, pts) => ({ id, type: 'quiz', pts, qs: [{ q: 'F', opts: [{ k: 'a', t: 'ja', ok: true }, { k: 'b', t: 'nein' }] }] });
+  const d = { v: 2, id: 'hs', form: 'pruefung', title: 'T', design: {}, stations: [{ id: 's1', title: 'A', blocks: [q('a1', 2)] }, { id: 's2', title: 'B', hide: true, blocks: [q('b1', 5)] }, { id: 's3', title: 'C', blocks: [q('c1', 3)] }] };
+  const { student: st, key: ky } = splitExam(d);
+  assert.deepEqual(st.stations.map(s => s.id), ['s1', 's3']); assert.ok(!JSON.stringify(st).includes('b1') && !JSON.stringify(ky).includes('b1'));
+  const R = gradeExam(ky, { a1: { 0: 'a' }, c1: { 0: 'a' } }); assert.equal(R.max, 5); assert.equal(R.total, 5);
+});
 console.log(`\n${n} Tests bestanden.`);

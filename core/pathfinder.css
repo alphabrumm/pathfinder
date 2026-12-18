@@ -1742,6 +1742,16 @@ html.pf-fenster .pf-pappx-bar { padding-left: 64px; }
 .ol-it.sel { background: #e7e1fb; }
 .ol-it.sel .ol-t { font-weight: 700; color: #3f2fa6; }
 .ol-it.off { opacity: .55; }
+/* ausgeblendete Station: im Editor blass, Auge statt Nummer; das Auge in der Gliederung blendet ein und aus */
+.ol-eye.ol-x { flex: none; width: 34px; height: 34px; background: transparent; color: #8a80a0; }
+.ol-eye svg { width: 15px; height: 15px; }
+.ol-st.off > .ol-sth > .ol-stn, .ol-st.off > .ol-items { opacity: .5; }
+.ol-st.off .ol-eye { color: inherit; opacity: 1; }
+.lp-station.st-off > :not(.lp-sh), .lp-station.st-off > .lp-sh > div { opacity: .45; }
+.lp-station.st-off .lp-nr { opacity: .7; }
+.lp-station.st-off .lp-nr svg { width: 55%; height: 55%; }
+#stops a.st-off { opacity: .45; }
+#stops a.st-off .sn svg { width: 1em; height: 1em; }
 .ol-it.drag { opacity: .4; }
 .ol-grip { flex: none; width: 22px; height: 36px; display: grid; place-items: center; color: #b0a8c2; cursor: grab; touch-action: none; }
 .ol-grip svg { width: 14px; height: 14px; }
@@ -1761,6 +1771,7 @@ html.pf-fenster .pf-pappx-bar { padding-left: 64px; }
   body:not(.pf-player) :is(.ol-head b, .ol-top svg, .ol-tg, .ol-stn span, .ol-p, .ol-empty, .ol-sum span, .ol-dock .ol-x) { color: var(--dk-mute); }
   body:not(.pf-player) .ol-add { border-color: var(--dk-line); color: #c4b8ff; }
   body:not(.pf-player) .ol-x { background: var(--dk-surf2); }
+  body:not(.pf-player) .ol-eye.ol-x { background: transparent; color: var(--dk-mute); }
   body:not(.pf-player) :is(.ol-top:hover, .ol-stn:hover, .ol-it > button:hover) { background: var(--dk-surf2); }
   body:not(.pf-player) .ol-it.sel { background: #3a2f6b; } body:not(.pf-player) .ol-it.sel .ol-t { color: #e2d9ff; }
   body:not(.pf-player) .ol-n { background: var(--dk-surf2); color: var(--dk-ink); }

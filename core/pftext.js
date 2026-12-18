@@ -630,12 +630,13 @@ export function parseText(src, env) {
     if ((m = l.match(/^#\s+(?!#)(.+)$/))) { doc.title = plainOf(m[1].replace(/^titel\s*:\s*/i, '')); inHead = true; continue; }
     if ((m = l.match(/^##\s+(?!#)(.+)$/))) {
       closeSec(); flushPara(); inHead = false; goalsMode = false;
-      const t = m[1].replace(/^station\s*\d*\s*[:.–-]?\s*/i, '').trim();
+      let t = m[1].replace(/^station\s*\d*\s*[:.–-]?\s*/i, '').trim();
+      const off = /\s*\{\s*(ausgeblendet|verborgen|versteckt)\s*\}\s*$/i; const hide = off.test(t); t = t.replace(off, '').trim(); // ganze Station ausgeblendet
       const [title, sub] = t.split(/\s+\|\s+/);
       if (preSt && st === preSt && doc.stations.length === 1) { // Begrüßung o. Ä. vor der ersten Station: gehört an den Anfang dieser Station (keine eigene Station „Start“)
-        st.title = plainOf(title || 'Station'); st.sub = sub ? sub.trim() : ''; hdN = st.blocks.length; preSt = null; continue; }
+        st.title = plainOf(title || 'Station'); st.sub = sub ? sub.trim() : ''; if (hide) st.hide = true; hdN = st.blocks.length; preSt = null; continue; }
       preSt = null; hdN = 0;
-      st = { id: uid(), title: plainOf(title || 'Station'), sub: sub ? sub.trim() : '', check: false, blocks: [] }; doc.stations.push(st); continue;
+      st = { id: uid(), title: plainOf(title || 'Station'), sub: sub ? sub.trim() : '', check: false, blocks: [] }; if (hide) st.hide = true; doc.stations.push(st); continue;
     }
     if (inHead && (m = l.match(/^([A-Za-zÄÖÜäöüß -]{3,24}):\s*(.*)$/))) {
       const k = norm(m[1]), v = m[2].trim();
@@ -775,7 +776,7 @@ export function docToText(doc, env, out = {}) {
   if (doc.pointsOn && doc.form !== 'pruefung' && doc.form !== 'befragung') L.push('Punkte: ja');
   if (doc.form !== 'pruefung' && doc.form !== 'befragung') L.push(`Zertifikat: ${doc.cert?.on ? 'ja' : 'nein'}`);
   for (const s of doc.stations) {
-    L.push('', `## Station: ${md(s.title)}${s.sub ? ' | ' + md(s.sub) : ''}`);
+    L.push('', `## Station: ${md(s.title)}${s.sub ? ' | ' + md(s.sub) : ''}${s.hide ? ' {ausgeblendet}' : ''}`);
     if (s.anim) L.push(`Animation: ${s.anim}`);
     if (s.deko?.src) L.push(`Stations-Deko: ${ref(s.deko.src, 'deko')} | ${s.deko.side || 'rechts'}`);
     if (s.appView) L.push(`App: ${s.appView === 'aus' ? 'ausblenden' : 'einblenden'}`);
@@ -955,6 +956,7 @@ ${art !== 'pruefung' ? `Seiten: Stationen              (optional: jede Station a
 Aufdecken: schrittweise        (optional, nicht in Prüfungen: in allen Stationen erscheint der nächste Baustein erst, wenn die Aufgabe davor gelöst ist)
 
 ## Station: Titel der Station | kurze Unterzeile
+## Station: Titel | Unterzeile {ausgeblendet}   (ganze Station ausgeblendet: Schüler sehen sie nicht, sie zählt nicht – die übrigen werden neu durchnummeriert)
 Animation: einblenden          (optional, direkt nach der Stationszeile: Animation des Stationstitels)
 Aufdecken: schrittweise        (optional, direkt nach der Stationszeile: nur in dieser Station Schritt für Schritt aufdecken)
 Stations-Deko: anhang:ranke | rechts   (optional, nicht in Prüfungen und Befragungen: Schmuck im schmalen Streifen neben der Station – rechts oder links)
@@ -1413,8 +1415,8 @@ export function presiOf(src) {
 export function recapOf(doc) {
   if (!doc) return '';
   const strip = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
-  const st = (doc.stations || []).map(s => strip(s.title)).filter(Boolean);
-  const merk = (doc.stations || []).flatMap(s => (s.blocks || []).filter(b => b.type === 'info' && ['merke', 'regel', 'begriff'].includes(b.kind)).map(b => (b.title ? strip(b.title) + ': ' : '') + strip(b.html))).filter(Boolean);
+  const V = (doc.stations || []).filter(s => !s.hide), st = V.map(s => strip(s.title)).filter(Boolean); // ausgeblendete Stationen wurden nicht behandelt
+  const merk = V.flatMap(s => (s.blocks || []).filter(b => !b.hide && b.type === 'info' && ['merke', 'regel', 'begriff'].includes(b.kind)).map(b => (b.title ? strip(b.title) + ': ' : '') + strip(b.html))).filter(Boolean);
   let t = `„${strip(doc.title) || 'ohne Titel'}“${st.length ? ` – Stationen: ${st.join('; ')}` : ''}`;
   if (merk.length) t += `\nMerksätze daraus: ${merk.join(' | ')}`;
   return t.slice(0, 1800);

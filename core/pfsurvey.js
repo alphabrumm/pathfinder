@@ -35,6 +35,7 @@ function infoHtml(b) {
 export function surveySpec(doc) {
   const sections = []; let consent = null, share = false;
   for (const s of doc.stations || []) {
+    if (s.hide) continue; // ausgeblendete Station
     const qs = [];
     for (const b of s.blocks || []) {
       if (b.hide) continue;
@@ -62,7 +63,7 @@ export function surveySpec(doc) {
 export function answersFromSvy(doc, svy = {}) {
   const out = {};
   for (const s of doc.stations || []) for (const b of s.blocks || []) {
-    if (b.hide || !(b.id in svy)) continue; const v = svy[b.id];
+    if (b.hide || s.hide || !(b.id in svy)) continue; const v = svy[b.id];
     if (b.type === 'scale') { if (Number.isFinite(+v) && v !== '') out[b.id] = +v; }
     else if (b.type === 'choice') {
       const T = i => plain((b.opts || [])[i]); const key = b.consent ? 'weitergabe' : b.id;

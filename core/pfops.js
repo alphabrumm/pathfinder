@@ -123,7 +123,7 @@ const isOpsBlock = b => b?.auto === 'operatoren';
 /** Text aller Aufgaben, jedes Textfeld als eigene Zeile (ohne Pfadi-Baustein, Figuren und ausgeblendete Bausteine) */
 export function taskText(doc) {
   const out = [], walk = v => { if (typeof v === 'string') { if (!/^(data:|https?:|blob:)/.test(v)) out.push(plainText(v)); } else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (!/^(id|img|src|type|kind|k|ka|kb|app|autoHtml)$/.test(k)) walk(x); };
-  for (const s of doc.stations || []) for (const b of s.blocks || []) if (!b.hide && !isOpsBlock(b) && !(b.type === 'info' && b.kind === 'figur')) walk(b);
+  for (const s of doc.stations || []) for (const b of s.blocks || []) if (!b.hide && !s.hide && !isOpsBlock(b) && !(b.type === 'info' && b.kind === 'figur')) walk(b);
   return out.join('\n');
 }
 const escH = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

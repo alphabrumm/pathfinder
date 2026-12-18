@@ -123,6 +123,7 @@ Titel-Animation: tippen | einblenden | glitch | leuchten   (optional, ebenso Unt
 Aufdecken: schrittweise        (optional, nicht in Prüfungen: in allen Stationen erscheint der nächste Baustein erst, wenn die Aufgabe davor gelöst ist)
 
 ## Station: Titel der Station | kurze Unterzeile
+## Station: Titel | Unterzeile {ausgeblendet}   (ganze Station ausgeblendet: Schüler sehen sie nicht, sie zählt nicht – die übrigen werden neu durchnummeriert)
 Animation: einblenden          (optional, direkt nach der Stationszeile: Animation des Stationstitels)
 Aufdecken: schrittweise        (optional, direkt nach der Stationszeile: nur in dieser Station Schritt für Schritt aufdecken)
 Stations-Deko: anhang:ranke | rechts   (optional, nicht in Prüfungen und Befragungen: Schmuck im schmalen Streifen neben der Station – rechts oder links)

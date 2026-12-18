@@ -197,6 +197,7 @@ export function splitExam(doc) {
     cert: { ...(d.cert || {}), on: false }, exam: { student: true }, stations: []
   };
   for (const s of d.stations || []) {
+    if (s.hide) continue; // ausgeblendeter Teil: weder für Schüler noch in der Bewertung (die übrigen werden neu durchnummeriert)
     const out = { id: s.id, title: s.title || '', sub: s.sub || '', nr: s.nr || '', check: false, anim: s.anim || '', blocks: [] };
     for (const b of s.blocks || []) {
       if (b.hide) continue; // ausgeblendet: weder für Schüler noch in der Bewertung
