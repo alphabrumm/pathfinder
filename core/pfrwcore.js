@@ -39,7 +39,7 @@ export const mul = a => { const L = []; for (const x of a) { if (x.t === '*' && 
 export const qty = (n, u) => ({ t: '*', a: [n, u], q: 1 });
 const isQ = x => x.t === '*' && x.q;
 export const kids = x => (x.t === '+' || x.t === '*' ? x.a : x.t === 'neg' || x.t === 'sqrt' ? [x.x] : x.t === '/' ? [x.n, x.d] : x.t === '^' ? [x.b, x.e] : []);
-const withKids = (x, k) => (x.t === '+' ? add(k) : x.t === '*' ? (x.q && k.length === 2 && k[1].t === 'U' ? qty(k[0], k[1]) : mul(k)) : x.t === 'neg' ? neg(k[0]) : x.t === 'sqrt' ? sqrt(k[0]) : x.t === '/' ? frac(k[0], k[1], x.inl) : x.t === '^' ? pow(k[0], k[1]) : x);
+export const withKids = (x, k) => (x.t === '+' ? add(k) : x.t === '*' ? (x.q && k.length === 2 && k[1].t === 'U' ? qty(k[0], k[1]) : mul(k)) : x.t === 'neg' ? neg(k[0]) : x.t === 'sqrt' ? sqrt(k[0]) : x.t === '/' ? frac(k[0], k[1], x.inl) : x.t === '^' ? pow(k[0], k[1]) : x);
 export const clone = x => JSON.parse(JSON.stringify(x, (k, v) => (typeof v === 'bigint' ? { $b: v.toString() } : v)), (k, v) => (v && typeof v === 'object' && '$b' in v ? BigInt(v.$b) : v));
 /** Baum ↔ JSON (BigInt als Text) – für den gespeicherten Stand */
 export const pack = x => JSON.parse(JSON.stringify(x, (k, v) => (typeof v === 'bigint' ? v.toString() + 'n' : v)));
