@@ -5568,5 +5568,6 @@ ${SC}
   if (!PLAYER && opts.startDialog === 'import') setTimeout(() => openKIImport(opts.importPreset || {}), 250); // eingebettet (probe „Konvertieren“): gleich der Import-Dialog mit der Datei
   else if (!PLAYER && opts.startDialog === 'ki') setTimeout(() => openKI({ art: 'lernpfad', ...(opts.kiPreset || {}) }), 250); // eingebettet (probe, App-Lernpfad „Mit KI erstellen“): gleich der KI-Dialog, Art und Fach vorgewählt
   else if (!PLAYER && ((startHere && (formOk('pruefung') || FORMS_OK[0] === 'befragung')) || opts.startDialog)) setTimeout(() => examStart(), 250);
+  else if (!PLAYER && opts.startSolved) setMode('solved'); // eingebettet (probe „Lösungen“ an einer laufenden Einheit): gleich „Alles gelöst“
   return ctx;
 }
