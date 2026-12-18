@@ -42,6 +42,8 @@ export function cleanFiles(files) {
 
 const CSS = `
 .pfapp-ov{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;background:var(--bg,#fff);color:var(--ink,#222)}
+/* Symbol vom Home-Bildschirm mit durchsichtiger Statusleiste: 100 % ist dort um die Statusleiste zu niedrig – unten blieb ein Streifen */
+@media (display-mode: standalone){.pfapp-ov{bottom:min(0px,calc(100% - 100vh))}}
 .pfapp-ov[hidden]{display:none}
 .pfapp-bar{display:flex;align-items:center;gap:10px;padding:6px 10px;padding-top:max(6px,env(safe-area-inset-top));background:var(--surface-2,#f1f1f4);border-bottom:1px solid var(--line,#ddd);font:600 15px/1.3 -apple-system,system-ui,sans-serif}
 .pfapp-bar .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
