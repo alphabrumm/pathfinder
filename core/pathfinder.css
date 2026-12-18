@@ -592,8 +592,8 @@ details[data-lock] > summary { cursor: not-allowed; opacity: .75; }
 @keyframes pf-nudge { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .pf-tipwait { display: inline-block; }
 .pf-hid { font-size: .8em; font-weight: 600; color: var(--ink-2); background: var(--surface-2); border-radius: 6px; padding: 1px 6px; }
-.ed-form .list .pf-eye { flex: 0 0 auto; width: 38px; border: 1.5px solid #d9d2e4; background: #fff; border-radius: 8px; cursor: pointer; font-size: 16px; }
-.ed-form .list .pf-eye.off { background: #f1eef5; opacity: .8; }
+.ed-form .list .pf-tipeye { flex: 0 0 auto; width: 38px; border: 1.5px solid #d9d2e4; background: #fff; border-radius: 8px; cursor: pointer; font-size: 16px; }
+.ed-form .list .pf-tipeye.off { background: #f1eef5; opacity: .8; }
 
 /* „Fertig“ im Editor einer App (Lernpfad ins Projekt übernehmen) */
 .ed-btn.pf-done { background: #f6c434; color: #1f1b2e; font-weight: 700; border-color: #f6c434; }
@@ -633,7 +633,7 @@ details[data-lock] > summary { cursor: not-allowed; opacity: .75; }
   body:not(.pf-player) .ed-form legend { color: var(--dk-mute); }
   body:not(.pf-player) .ed-form fieldset, body:not(.pf-player) .ed-form .rule { border-color: var(--dk-line); }
   body:not(.pf-player) .ed-form input[type=text], body:not(.pf-player) .ed-form input[type=number], body:not(.pf-player) .ed-form select, body:not(.pf-player) .ed-form textarea { background: var(--dk-bg); color: var(--dk-ink); border-color: var(--dk-line); }
-  body:not(.pf-player) .ed-form .list button, body:not(.pf-player) .ed-form .add, body:not(.pf-player) .ed-pat button, body:not(.pf-player) .ed-figs button, body:not(.pf-player) .ed-pal button, body:not(.pf-player) .ed-form .list .pf-eye { background: var(--dk-surf2); color: var(--dk-ink); border-color: var(--dk-line); }
+  body:not(.pf-player) .ed-form .list button, body:not(.pf-player) .ed-form .add, body:not(.pf-player) .ed-pat button, body:not(.pf-player) .ed-figs button, body:not(.pf-player) .ed-pal button, body:not(.pf-player) .ed-form .list .pf-tipeye { background: var(--dk-surf2); color: var(--dk-ink); border-color: var(--dk-line); }
   body:not(.pf-player) .ed-pal button:hover, body:not(.pf-player) .ed-pal button.hi { background: #3a3157; border-color: #8a72e0; }
   body:not(.pf-player) .ed-pal button span { color: var(--dk-mute); }
   body:not(.pf-player) .ed-mlist .grp, body:not(.pf-player) .ed-mi .tx span { color: var(--dk-mute); }
