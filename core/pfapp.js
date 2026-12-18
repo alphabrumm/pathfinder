@@ -51,6 +51,7 @@ const CSS = `
 .pfapp-bar button{font:600 15px -apple-system,system-ui,sans-serif;border:0;border-radius:10px;padding:9px 14px;background:var(--a1,#3157f5);color:#fff;cursor:pointer;min-height:40px}
 .pfapp-bar .pf-clock{font:700 15px ui-monospace,Menlo,monospace;padding:3px 9px;border-radius:8px;background:var(--surface,#fff);color:var(--ink,#222);border:1px solid var(--line,#ddd);white-space:nowrap}
 .pfapp-bar .pf-clock.warn{background:#e8961e;color:#18203a;border-color:#e8961e}
+.pfapp-bar.pf-back [data-close]{order:-1}
 .pfapp-bar button.alt{background:transparent;color:var(--a1,#3157f5);border:1px solid currentColor}
 .pfapp-body{position:relative;flex:1;min-height:0}
 .pfapp-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
@@ -173,6 +174,7 @@ export function openApp({ app, url, task, title = '', files = [], readonly = fal
   const msg = OV.querySelector('[data-msg]');
   OV.querySelector('[data-t]').textContent = `${d.ic} ${d.n}${title ? ' · ' + title : ''}`;
   OV.querySelector('[data-close]').textContent = closeLabel || (readonly ? 'Schließen' : '✓ Fertig – zurück zur Prüfung');
+  OV.querySelector('.pfapp-bar').classList.toggle('pf-back', /^\s*‹/.test(closeLabel || '')); // „‹ Übersicht“ links wie im Lernpfad, „✓ Fertig“ bleibt rechts
   OV.classList.toggle('pf-compact', !!mode); // Unterricht: flache Kopfleiste – mehr Platz für die App
   status(null);
   // im Vollbild muss das Fenster im Vollbild-Element liegen, sonst ist es unsichtbar
