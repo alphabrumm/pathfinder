@@ -50,6 +50,22 @@ offene, schreibgeschützte App, die nur die geänderten Stellen ersetzt; `appSta
 Bearbeiten und Kommentieren: `setAppReadonly(on, text)` (→ `readonly`), `appComments(list)` (→ `comments`), `appCursor()` (→ `cursor`,
 liefert Datei, Zeile und Zeilentext), `appBar()` für eigene Knöpfe in der Kopfleiste.
 
+### Einstellungen der App merken (`&pfprefs=1`)
+
+Safari gibt einer App, die im Rahmen einer anderen Adresse läuft (jpad.pandapy.de in probe.pandapy.de – auch innerhalb
+von pandapy.de), nur **flüchtigen** Speicher: localStorage und IndexedDB sind nach dem Schließen von pathfinder leer.
+Außerhalb von Prüfungen hängt `pfapp.js` deshalb `&pfprefs=1` an die Adresse und hält die Einstellungen stellvertretend:
+
+| Richtung | Meldung |
+|---|---|
+| App → Seite | `{ type:'pf-app', action:'prefs-get', req }` beim Start, vor dem Aufbau der Oberfläche (höchstens 1,5 s warten) |
+| Seite → App | `{ type:'pf-app', action:'prefs', req, data:{ schlüssel: 'wert' } }` |
+| App → Seite | `{ type:'pf-app', action:'prefs-set', data:{…} }` vollständiger Stand bei jeder Änderung |
+
+Nur Strings, höchstens 300 Schlüssel und 64 KB, **keine Projekte** (die hält die Seite selbst). Gespeichert im App-Speicher
+des Players (IndexedDB `probe-app-speicher`, Schlüssel `<PF_STORE_PREFIX>prefs:<app>`), also auch bei Demo und Leih-iPads
+mit der Sitzung gelöscht. JPad: `src/jpad/PfPrefs.ts` (spiegelt `jpad.*`/`jpadblox.*` außer Projekten).
+
 ## Neue App anbinden
 
 QPad und FlowPad sind inzwischen **probe-Apps mit eigener Adresse** (`docs/PROBE-APPS.md`): In Prüfungen schreibt man sie als

@@ -11,6 +11,10 @@
 //   Prüfung → App   { type:'pf-app', action:'flush', req }  → App antwortet sofort mit „state“ (req zurück)
 //   Prüfung → App   { type:'pf-app', action:'stop' }        → laufendes Programm anhalten (Fenster geschlossen)
 //
+//   Außerhalb von Prüfungen (Unterricht, Autor) zusätzlich &pfprefs=1: die App lässt ihre Einstellungen von der Seite merken
+//   (Safari: Speicher im Rahmen einer anderen Adresse ist flüchtig). App → { action:'prefs-get', req } → { action:'prefs', req, data:{k:v} };
+//   App → { action:'prefs-set', data:{k:v} } (vollständiger Stand, nur Strings, ≤ 64 KB, keine Projekte). JPad: src/jpad/PfPrefs.ts.
+//
 // Neue App anbinden: Eintrag in APPS, App versteht ?pfapp=1 und die Meldungen oben. Bewertung: pfsplit.js (appParts).
 
 export const APP_PROTOCOL = 1;
@@ -85,17 +89,30 @@ function overlay() {
   addEventListener('message', onMessage);
   OV = el; return el;
 }
-function frameFor(url, mode) {
+/* Einstellungen der Apps (Theme, Schriftgröße …) stellvertretend merken: Safari gibt einer App im Rahmen einer anderen
+   Adresse nur flüchtigen Speicher (nach dem Schließen leer). Nur außerhalb von Prüfungen (mode gesetzt), Kennzeichen &pfprefs=1.
+   Liegt im App-Speicher des Players (IndexedDB probe-app-speicher, wie pfpapp.js) unter PF_STORE_PREFIX – Demo/Leih wird mit gelöscht. */
+const PREFS_MAX = 64000;
+const prefsDb = () => new Promise((ok, no) => { const r = indexedDB.open('probe-app-speicher', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+async function prefsTx(mode, fn) { const db = await prefsDb(); return new Promise((ok, no) => { const t = db.transaction('f', mode); let out; const r = fn(t.objectStore('f')); if (r) r.onsuccess = () => { out = r.result; }; t.oncomplete = () => { db.close(); ok(out); }; t.onerror = t.onabort = () => { db.close(); no(t.error); }; }); }
+const prefsKey = app => (globalThis.PF_STORE_PREFIX || '') + 'prefs:' + app;
+function cleanPrefs(d) {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+  const out = {}; let n = 0, size = 0;
+  for (const [k, v] of Object.entries(d)) { if (typeof v !== 'string' || k.length > 120 || ++n > 300) continue; size += k.length + v.length; if (size > PREFS_MAX) return null; out[k] = v; }
+  return out;
+}
+function frameFor(url, mode, app) {
   const key = url + (mode ? '#' + mode : '');
   let f = frames.get(key);
   if (f) return f;
   const ifr = document.createElement('iframe');
-  ifr.src = url + (url.includes('?') ? '&' : '?') + 'pfapp=' + (mode || APP_PROTOCOL); // mode 'unterricht': Lernmodus (probe, Modul Unterricht)
+  ifr.src = url + (url.includes('?') ? '&' : '?') + 'pfapp=' + (mode || APP_PROTOCOL) + (mode && app ? '&pfprefs=1' : ''); // mode 'unterricht': Lernmodus (probe, Modul Unterricht)
   ifr.allow = 'clipboard-read; clipboard-write; fullscreen';
   ifr.title = 'App';
   ifr.hidden = true;
   OV.querySelector('[data-body]').appendChild(ifr);
-  f = { url, key, origin: new URL(url, location.href).origin, ifr, ready: false, waiters: [], reqs: {} };
+  f = { url, key, app: mode && app ? String(app) : '', origin: new URL(url, location.href).origin, ifr, ready: false, waiters: [], reqs: {} };
   frames.set(key, f);
   return f;
 }
@@ -108,6 +125,12 @@ function onMessage(e) {
     if (cur?.frame === f && !cur.loaded) sendLoad();
     return;
   }
+  if (m.action === 'prefs-get' && f.app) {
+    const ans = data => post(f, { type: 'pf-app', action: 'prefs', req: String(m.req || ''), data: data || {} });
+    prefsTx('readonly', st => st.get(prefsKey(f.app))).then(ans, () => ans(null));
+    return;
+  }
+  if (m.action === 'prefs-set' && f.app) { const d = cleanPrefs(m.data); if (d) prefsTx('readwrite', st => st.put(d, prefsKey(f.app))).catch(() => { }); return; }
   if (m.action === 'cursor') { if (m.req && f.reqs[m.req]) { const w = f.reqs[m.req]; delete f.reqs[m.req]; w(m); } return; }
   if (m.action === 'state') {
     if (m.req && f.reqs[m.req]) { const w = f.reqs[m.req]; delete f.reqs[m.req]; w(m); }
@@ -182,7 +205,7 @@ export function openApp({ app, url, task, title = '', files = [], readonly = fal
   if (OV.parentElement !== host) host.appendChild(OV);
   OV.hidden = false;
   if (!d.url) { msg.hidden = false; msg.innerHTML = `<b>${esc(d.n)} ist ${mode ? 'hier' : 'für Prüfungen'} noch nicht eingerichtet.</b><span>Bitte gib deiner Lehrkraft Bescheid.</span>`; cur = null; return { close: closeApp }; }
-  const f = frameFor(d.url, mode);
+  const f = frameFor(d.url, mode, app);
   frames.forEach(x => { x.ifr.hidden = x !== f; });
   cur = { task, title, files: cleanFiles(files), readonly, onState, onClose, frame: f, loaded: false, extra: extra || null, flushMs: flushMs || 800, info: info && typeof info.html === 'string' && info.html.length < 4e6 ? { html: info.html } : null };
   if (f.ready) sendLoad();
