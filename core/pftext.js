@@ -1315,7 +1315,7 @@ ${info.ask ? '- Schreibe im Kopf die Zeile „Kopfzeile: <Fach> · <Jahrgangsstu
 ${ex || sv ? '' : `- KOPFBILD (Pflicht): Zeichne ein zum Thema passendes Titelbild als SVG und setze es im Kopf ein – im Anhang als „kopf: <svg …>“, im Kopf „Kopfbild: anhang:kopf“ und dazu entweder „Kopfbild-Art: klein“ (ein klares, quadratisches Motiv, viewBox="0 0 200 200", ohne Text) oder „Kopfbild-Art: Hintergrund“ (eine breite, ruhige Szene, viewBox="0 0 1200 400", gedeckte Farben und wenig Details, damit Titel und Untertitel darauf gut lesbar bleiben). Kein Logo, keine Schrift im Bild.
 `}- Innerhalb eines ###-Abschnitts (Aufgabe, Quiz, Lückentext, Zuordnen …) keine Bild-Zeilen und keine Infokästen: Sie beenden den Abschnitt. Bilder und Kästen gehören davor oder dahinter (bei Aufgaben stattdessen „Bild: anhang:name“). Normaler Text nach einem Abschnitt steht nach einer Leerzeile.
 - Im Lückentext ist JEDE [[Lücke]] eine Antwort, die Schüler einsetzen müssen – Arbeitsanweisungen ohne Lücken als normalen Text vor den Abschnitt schreiben.
-${info.plenum && !ch && !ex && !sv ? plenumExtraRules({ min: info.min, vorher: info.vorher, presi: !!info.presi, fmt: info.presiFmt, gebiet: info.gebiet, klasse: info.klasse }) : ''}${sv ? '' : '\n' + lookRules(info.look, env, info.art)}
+${info.plenum && !ch && !ex && !sv ? plenumExtraRules({ min: info.min, vorher: info.vorher, presi: !!info.presi, fmt: info.presiFmt, gebiet: info.gebiet, klasse: info.klasse, fach: info.fach }) : ''}${sv ? '' : '\n' + lookRules(info.look, env, info.art)}
 ${formatHelp({ ...env, appRules: '', withApp: !!appR, withJpad: !!info.jpad, fach: info.fach || '', appLook: info.look?.theme === 'app' && !!info.look?.app }, info.art || 'lernpfad')}`;
 }
 
@@ -1421,6 +1421,16 @@ export function recapOf(doc) {
   if (merk.length) t += `\nMerksätze daraus: ${merk.join(' | ')}`;
   return t.slice(0, 1800);
 }
+/** Folien und Tafel in einer modernen Fremdsprache: in der Zielsprache, Niveau nach Lernjahr (aus Fach und Jahrgangsstufe).
+ *  Latein und Griechisch nicht – dort bleibt es Deutsch (Unterrichtssprache), Zitate im Original. '' = kein Fremdsprachenfach */
+const FREMD = /englisch|franz(ö|oe|o)sisch|spanisch|italienisch|russisch|chinesisch|japanisch|polnisch|tschechisch|t(ü|ue|u)rkisch|portugiesisch|neugriechisch/i;
+export function folienSprache(fach = '', klasse = '') {
+  const f = String(fach || '').trim(); if (!f || !FREMD.test(f) || /latein|altgriechisch|^griechisch/i.test(f)) return '';
+  const jg = +(String(klasse || '').match(/(?:^|\D)(1[0-3]|[5-9])(?!\d)/) || [])[1] || 0;
+  return `- SPRACHE DER FOLIEN (${f}${jg ? `, Jahrgangsstufe ${jg}` : ''}): Alle Folien und die Tafel stehen in der Zielsprache, auch Überschriften, Schlagworte, Arbeitsauftrag, Merksätze, Fragen und Antworten – kein Deutsch, keine Übersetzungen daneben.
+  Niveau nach dem LERNJAHR, nicht nach dem Alter: Leite es aus Fach und Jahrgangsstufe ab (Gymnasium Bayern, LehrplanPLUS: Englisch ab Jgst. 5; zweite Fremdsprache wie Französisch oder Spanisch ab Jgst. 6; spät beginnende wie Italienisch, Russisch oder Spanisch ab Jgst. 10 – nennt die Lehrkraft es anders, gilt ihre Angabe). Richtwert: 1.–2. Lernjahr A1, 3.–4. A2, 5.–6. B1, danach B1+/B2.
+  Nur Wortschatz und Strukturen, die in diesem Lernjahr bekannt sind; kurze, einfache Sätze; für den Arbeitsauftrag die üblichen Classroom Phrases. Ein neues Schlüsselwort erklärst du mit einem Bild oder einem bekannten Wort in der Zielsprache, nicht auf Deutsch.`;
+}
 /** Regeln für die Plenumstafel (o: { min, vorher, challenge: Titel der Challenge für Schnellere | true = wird mit erzeugt }) */
 export function plenumRules(o = {}) {
   const min = +o.min || 45, pl = min >= 60 ? 10 : min >= 40 ? 7 : 5;
@@ -1442,7 +1452,7 @@ export function plenumRules(o = {}) {
 - „Das erwartet dich heute“: 2–4 Stichpunkte in Worten: Was lernen die Schüler heute, was können sie danach (z. B. „Du findest heraus, wovon die Geschwindigkeitsänderung abhängt“). NICHT die Stationen aufzählen und möglichst ohne Formeln.
 - „Ablauf“: Zeitfenster ${min} Minuten. Erste Zeile „${pl} | Plenum“, dann je Station des Lernpfads eine Zeile mit Minuten und kurzem Titel (z. B. „12 | Station 1: Stoß messen“), zum Schluss „3 | Hefteintrag sichern“. Die Minuten ergeben zusammen genau ${min}. Keine Uhrzeiten – die rechnet probe beim Öffnen aus.
 - „Schneller fertig?“: ${ch ? `eine Zeile mit ${ch}` : 'weglassen, wenn es keine Challenge gibt'}.
-- Kurze Stichpunkte (höchstens etwa 7 Wörter), keine ganzen Sätze, keine Bilder. Formeln wie im Lernpfad (Indizes mit _, Hochzahlen mit ^).`;
+- Kurze Stichpunkte (höchstens etwa 7 Wörter), keine ganzen Sätze, keine Bilder. Formeln wie im Lernpfad (Indizes mit _, Hochzahlen mit ^).${folienSprache(o.fach, o.klasse) ? '\n' + folienSprache(o.fach, o.klasse) : ''}`;
 }
 /** Regeln für die Presi: HTML-Präsentation, die probe in der Lernzeit zeigt (o: { min, vorher, klasse, challenge: true | Titel, fmt: '16:9' | '4:3', gebiet: übergeordnetes Themengebiet }) */
 export function presiRules(o = {}) {
@@ -1472,7 +1482,7 @@ export function presiRules(o = {}) {
 - ABSCHLUSS (2–3 Folien, die erste trägt zusätzlich data-teil="abschluss"):
   1. Sicherung: die wichtigsten Merksätze des Lernpfads als .karte merk, nacheinander als Schritte.
   2. 1–2 Fragen zum gemeinsamen Besprechen (.frage), die Antwort (.antwort) jeweils als eigener Schritt.
-  3. (optional) Ausblick auf die nächste Stunde in einem Satz.`;
+  3. (optional) Ausblick auf die nächste Stunde in einem Satz.${folienSprache(o.fach, o.klasse) ? '\n' + folienSprache(o.fach, o.klasse) : ''}`;
 }
 /** Zusatz zum Lernpfad-Prompt: Challenge für Schnellere und Plenumstafel (und in probe die Presi) im selben Codeblock (o: { min, vorher, presi, klasse }) */
 export function plenumExtraRules(o = {}) {
@@ -1498,7 +1508,7 @@ ${o.fach ? 'FACH: ' + o.fach + '\n' : ''}${o.klasse ? 'ZIELGRUPPE: ' + o.klasse 
 REGELN
 - Den Lernpfad NICHT ändern und keinen neuen erstellen – die Presi muss genau zu ihm passen (Thema, Begriffe, Merksätze).
 - Antworte nur mit dem HTML in EINEM Codeblock: beginne mit vier Backticks und „html“ (\`\`\`\`html), ende mit vier Backticks. Kein Text davor oder danach.
-- Sprache: Deutsch, Schüler werden mit „du“ angesprochen.
+- Sprache: ${folienSprache(o.fach, o.klasse) ? 'die Zielsprache (siehe SPRACHE DER FOLIEN), Schüler werden mit „du“ bzw. der üblichen Anrede der Sprache angesprochen.' : 'Deutsch, Schüler werden mit „du“ angesprochen.'}
 
 ${presiRules({ ...o, challenge: o.challenge })}
 
@@ -1514,7 +1524,7 @@ ${o.fach ? 'FACH: ' + o.fach + '\n' : ''}${o.klasse ? 'ZIELGRUPPE: ' + o.klasse 
 REGELN
 - Den Lernpfad NICHT ändern und keinen neuen erstellen – die Tafel muss genau zu ihm passen (Stationen, Begriffe).
 - Antworte nur mit der Tafel in EINEM Codeblock: beginne mit vier Backticks und „text“ (\`\`\`\`text), ende mit vier Backticks. Kein Text davor oder danach.
-- Sprache: Deutsch, Schüler werden mit „du“ angesprochen.
+- Sprache: ${folienSprache(o.fach, o.klasse) ? 'die Zielsprache (siehe SPRACHE DER FOLIEN), Schüler werden mit „du“ bzw. der üblichen Anrede der Sprache angesprochen.' : 'Deutsch, Schüler werden mit „du“ angesprochen.'}
 
 ${plenumRules(o)}
 
