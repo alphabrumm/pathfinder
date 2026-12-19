@@ -87,7 +87,34 @@ function overlay() {
   (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(el);
   el.querySelector('[data-close]').onclick = () => closeApp();
   addEventListener('message', onMessage);
-  OV = el; return el;
+  OV = el; kbWatch(); return el;
+}
+/* Bildschirmtastatur (iPad): Die App im Rahmen sieht die Tastatur nicht – ihr visualViewport bleibt gleich groß –, Safari schiebt aber
+   die ganze Seite nach oben (Kopfleiste weg, Hilfsleiste der App unter der Tastatur). Deshalb misst die Seite selbst: nach dem Einfahren
+   (0,45 s Ruhe) die Seite zurück nach oben schieben und der App melden, wie viel unten von der Tastatur verdeckt ist
+   ({ action:'keyboard', offset } in Pixeln des Rahmens, 0 = zu). JPad: src/jpad/KeyBar.ts setzt damit --keyboard-offset. */
+let kbLast = -1, kbSend = () => { };
+function kbWatch() {
+  const vv = window.visualViewport; if (!vv) return;
+  let t = null;
+  const send = () => {
+    if (!OV || OV.hidden || !cur?.frame?.ready) return;
+    const r = cur.frame.ifr.getBoundingClientRect(), raw = Math.round(r.bottom - (vv.offsetTop + vv.height));
+    const off = raw > 80 ? raw : 0; // darunter: Home-Bildschirm-Streifen, Kurzbefehlsleiste der Hardware-Tastatur – keine Tastatur
+    if (off === kbLast) return; kbLast = off;
+    post(cur.frame, { type: 'pf-app', action: 'keyboard', offset: off });
+  };
+  kbSend = send;
+  const settle = () => {
+    t = null; if (!OV || OV.hidden) return;
+    if (scrollY || scrollX || vv.offsetTop > 0.5 || document.documentElement.scrollTop || document.body.scrollTop || OV.scrollTop) {
+      scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; OV.scrollTop = 0;
+      const b = OV.querySelector('.pfapp-body'); if (b) b.scrollTop = 0;
+    }
+    requestAnimationFrame(send);
+  };
+  const change = () => { if (!OV || OV.hidden) return; send(); clearTimeout(t); t = setTimeout(settle, 450); };
+  vv.addEventListener('resize', change); vv.addEventListener('scroll', change);
 }
 /* Einstellungen der Apps (Theme, Schriftgröße …) stellvertretend merken: Safari gibt einer App im Rahmen einer anderen
    Adresse nur flüchtigen Speicher (nach dem Schließen leer). Nur außerhalb von Prüfungen (mode gesetzt), Kennzeichen &pfprefs=1.
@@ -151,6 +178,7 @@ function status(st) {
 function sendLoad() {
   if (!cur) return; cur.loaded = true;
   post(cur.frame, { type: 'pf-app', action: 'load', ...(cur.extra || {}), task: cur.task, title: cur.title, files: cur.files, readonly: !!cur.readonly, ...(cur.info ? { info: cur.info } : {}) });
+  kbLast = -1; kbSend(); // Stand der Tastatur gleich mitgeben (Rahmen bleibt offen – sonst gälte noch der alte Wert)
 }
 /** Live-Ansicht (Unterricht): neuen Stand in die offene, schreibgeschützte App schicken, ohne sie neu zu laden */
 export function updateApp(files) {
@@ -203,7 +231,7 @@ export function openApp({ app, url, task, title = '', files = [], readonly = fal
   // im Vollbild muss das Fenster im Vollbild-Element liegen, sonst ist es unsichtbar
   const host = document.fullscreenElement || document.webkitFullscreenElement || document.body;
   if (OV.parentElement !== host) host.appendChild(OV);
-  OV.hidden = false;
+  OV.hidden = false; kbLast = -1;
   if (!d.url) { msg.hidden = false; msg.innerHTML = `<b>${esc(d.n)} ist ${mode ? 'hier' : 'für Prüfungen'} noch nicht eingerichtet.</b><span>Bitte gib deiner Lehrkraft Bescheid.</span>`; cur = null; return { close: closeApp }; }
   const f = frameFor(d.url, mode, app);
   frames.forEach(x => { x.ifr.hidden = x !== f; });

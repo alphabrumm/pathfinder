@@ -50,6 +50,14 @@ offene, schreibgeschützte App, die nur die geänderten Stellen ersetzt; `appSta
 Bearbeiten und Kommentieren: `setAppReadonly(on, text)` (→ `readonly`), `appComments(list)` (→ `comments`), `appCursor()` (→ `cursor`,
 liefert Datei, Zeile und Zeilentext), `appBar()` für eigene Knöpfe in der Kopfleiste.
 
+### Bildschirmtastatur (`keyboard`)
+
+Im Rahmen sieht eine App die Bildschirmtastatur des iPads nicht: ihr `visualViewport` bleibt gleich groß, Safari schiebt
+stattdessen die ganze Seite hoch. `pfapp.js` misst deshalb selbst, schiebt die Seite 0,45 s nach dem Einfahren zurück nach oben
+und meldet `{ type:'pf-app', action:'keyboard', offset }` – so viele Pixel unten im Rahmen verdeckt die Tastatur (0 = zu,
+unter 80 px zählt nicht). Auch mit jedem `load`, weil der Rahmen offen bleibt. JPad: `src/jpad/KeyBar.ts` (setzt damit
+`--keyboard-offset` und `keyboard-open`).
+
 ### Einstellungen der App merken (`&pfprefs=1`)
 
 Safari gibt einer App, die im Rahmen einer anderen Adresse läuft (jpad.pandapy.de in probe.pandapy.de – auch innerhalb
