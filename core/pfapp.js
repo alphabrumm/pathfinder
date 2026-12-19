@@ -58,6 +58,12 @@ const CSS = `
 .pfapp-bar.pf-back [data-close]{order:-1}
 .pfapp-bar button.alt{background:transparent;color:var(--a1,#3157f5);border:1px solid currentColor}
 .pfapp-body{position:relative;flex:1;min-height:0}
+.pfapp-bar .pf-prog{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;white-space:nowrap;color:var(--ink-2,#666)}
+.pfapp-bar .pf-prog[hidden]{display:none}
+.pfapp-bar .pf-prog>span{position:relative;width:56px;height:6px;border-radius:3px;background:rgba(127,127,127,.28);overflow:hidden}
+.pfapp-bar .pf-prog>span>i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--a1,#3157f5);transition:width .3s}
+.pfapp-bar .s{overflow:hidden;text-overflow:ellipsis;max-width:38vw}
+@media (max-width:700px){.pfapp-bar .pf-prog>b{display:none}}
 .pfapp-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
 .pfapp-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:24px;text-align:center;background:var(--bg,#fff);font:16px/1.4 -apple-system,system-ui,sans-serif}
 .pfapp-msg[hidden]{display:none}
@@ -83,7 +89,7 @@ function overlay() {
   if (OV) return OV;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const el = document.createElement('div'); el.className = 'pfapp-ov'; el.hidden = true;
-  el.innerHTML = `<div class="pfapp-bar"><span class="t" data-t></span><span class="s" data-s></span><span class="pf-clock" data-pf-clock hidden></span><button data-close>✓ Fertig</button></div><div class="pfapp-body" data-body><div class="pfapp-msg" data-msg hidden></div></div>`;
+  el.innerHTML = `<div class="pfapp-bar"><span class="t" data-t></span><span class="pf-prog" data-prog hidden title="Dein Fortschritt"><span><i></i></span><b></b></span><span class="s" data-s></span><span class="pf-clock" data-pf-clock hidden></span><button data-close>✓ Fertig</button></div><div class="pfapp-body" data-body><div class="pfapp-msg" data-msg hidden></div></div>`;
   (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(el);
   el.querySelector('[data-close]').onclick = () => closeApp();
   addEventListener('message', onMessage);
@@ -173,6 +179,7 @@ function onMessage(e) {
 }
 function status(st) {
   const el = OV?.querySelector('[data-s]'); if (!el) return;
+  if (cur?.note) { el.textContent = cur.note; return; }
   el.textContent = st?.run ? `▶ zuletzt ausgeführt ${new Date(st.run.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}` : st ? '✓ gespeichert' : '';
 }
 function sendLoad() {
@@ -218,7 +225,7 @@ export function appStatus(text) { const el = OV?.querySelector('[data-s]'); if (
  *   extra     weitere Felder der load-Meldung (Unterricht: jcode, project, observe; Lernumgebung bauen: lernpfadDoc)
  *   flushMs   so lange wartet „Fertig“ auf den letzten Stand (Standard 800 ms)
  */
-export function openApp({ app, url, task, title = '', files = [], readonly = false, onState, onClose, closeLabel, info, mode, extra, flushMs } = {}) {
+export function openApp({ app, url, task, title = '', files = [], readonly = false, onState, onClose, closeLabel, info, mode, extra, flushMs, progress } = {}) {
   const d = appDef(app, url ? { [app]: url } : null);
   overlay();
   if (cur) closeApp(true);
@@ -227,7 +234,7 @@ export function openApp({ app, url, task, title = '', files = [], readonly = fal
   OV.querySelector('[data-close]').textContent = closeLabel || (readonly ? 'Schließen' : '✓ Fertig – zurück zur Prüfung');
   OV.querySelector('.pfapp-bar').classList.toggle('pf-back', /^\s*‹/.test(closeLabel || '')); // „‹ Übersicht“ links wie im Lernpfad, „✓ Fertig“ bleibt rechts
   OV.classList.toggle('pf-compact', !!mode); // Unterricht: flache Kopfleiste – mehr Platz für die App
-  status(null);
+  status(null); appProgress(progress);
   // im Vollbild muss das Fenster im Vollbild-Element liegen, sonst ist es unsichtbar
   const host = document.fullscreenElement || document.webkitFullscreenElement || document.body;
   if (OV.parentElement !== host) host.appendChild(OV);
@@ -266,6 +273,16 @@ export async function closeApp(silent = false) {
   if (!silent) c?.onClose?.();
 }
 export const appOpen = () => !!OV && !OV.hidden;
+/** Kleiner Fortschrittsbalken in der Kopfleiste ({ done, total }; null = aus) – z. B. Challenge mit JPad-Aufgaben */
+export function appProgress(p) {
+  const el = OV?.querySelector('[data-prog]'); if (!el) return;
+  const t = Math.max(0, Number(p?.total) || 0), d = Math.min(t, Math.max(0, Number(p?.done) || 0));
+  el.hidden = !t; if (!t) return;
+  el.querySelector('i').style.width = Math.round(100 * d / t) + '%'; el.querySelector('b').textContent = `${d}/${t}`;
+  el.title = `Dein Fortschritt: ${d} von ${t} Aufgaben gelöst`;
+}
+/** Kurze Meldung in der Kopfleiste statt „✓ gespeichert“ (z. B. „✓ gelöst“); '' = wieder normal */
+export function appNote(text) { if (!cur) return; cur.note = String(text || '').slice(0, 160); const el = OV?.querySelector('[data-s]'); if (el) { el.textContent = cur.note; el.title = cur.note; } }
 
 /**
  * Aufgabenstellung als eigenständige HTML-Seite für die App (läuft dort in einem abgeschotteten iframe).

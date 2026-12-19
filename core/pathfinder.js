@@ -660,7 +660,7 @@ export function startPathFinder(opts = {}) {
   const pageOfSid = (PG, sid) => PG.findIndex(p => p.some(sg => sg.s.id === sid));
   let aiEl = null, aiLog = [], aiDraft = '', aiSt = '', aiBk = ''; // KI-Assistent (schwebendes Fenster): gewählte Station ('*' = alles) und Baustein ('*' = ganze Station)
   let hist = [JSON.stringify(doc)], fut = [], pending = null;
-  const freshProg = () => ({ solved: {}, quiz: {}, tips: {}, sol: {}, visited: {}, tries: {}, ans: {}, w: {}, rw: {}, start: Date.now(), active: 0 }); // w: Eingaben in Widgets, rw: Rechenwege je Aufgabe
+  const freshProg = () => ({ solved: {}, quiz: {}, tips: {}, sol: {}, visited: {}, tries: {}, ans: {}, w: {}, rw: {}, app: {}, start: Date.now(), active: 0 }); // w: Eingaben in Widgets, rw: Rechenwege je Aufgabe, app: Code je JPad-Aufgabe (App-Fenster)
   let prog = freshProg();
   /* Aktive Bearbeitungszeit: zählt nur, solange die Seite sichtbar ist und in den letzten 2 Minuten benutzt wurde */
   let lastUse = Date.now();
@@ -692,9 +692,9 @@ export function startPathFinder(opts = {}) {
   function progSave() {
     if (!PLAYER || opts.readonly) return; // nur ansehen (z. B. beendete Einheit): nichts speichern, nichts melden
     const keep = { solved: prog.solved, tips: prog.tips, sol: prog.sol, visited: prog.visited, start: prog.start, active: prog.active, sent: prog.sent, quiz: prog.quiz, ...(EXAMF() ? { ans: prog.ans } : essAns()), ...(host.onProgress ? { here: curSid } : {}),
-      ...(prog.w && Object.keys(prog.w).length ? { w: prog.w } : {}), ...(prog.rw && Object.keys(prog.rw).length ? { rw: prog.rw } : {}) };
+      ...(prog.w && Object.keys(prog.w).length ? { w: prog.w } : {}), ...(prog.rw && Object.keys(prog.rw).length ? { rw: prog.rw } : {}), ...(prog.app && Object.keys(prog.app).length ? { app: prog.app } : {}) };
     let txt = JSON.stringify(keep);
-    if (scorm) { const k = { ...keep }; if (!EXAMF()) delete k.ans; let t = JSON.stringify(k); if (t.length > 4000) { delete k.rw; t = JSON.stringify(k); } if (t.length > 4000) { delete k.w; t = JSON.stringify(k); } if (t.length > 4000) { delete k.quiz; t = JSON.stringify(k); } scorm.report(t); } // SCORM 1.2: höchstens 4096 Zeichen
+    if (scorm) { const k = { ...keep }; delete k.app; if (!EXAMF()) delete k.ans; let t = JSON.stringify(k); if (t.length > 4000) { delete k.rw; t = JSON.stringify(k); } if (t.length > 4000) { delete k.w; t = JSON.stringify(k); } if (t.length > 4000) { delete k.quiz; t = JSON.stringify(k); } scorm.report(t); } // SCORM 1.2: höchstens 4096 Zeichen
     if (!LS.set(PROGKEY, txt) && keep.ans && !EXAMF()) { const k = { ...keep }; delete k.ans; LS.set(PROGKEY, JSON.stringify(k)); } // im Browser vollständig (auch Widget-Eingaben); zu voll (Fotos): ohne Fotos
     if (host.onProgress) try { host.onProgress(progSummary(), clone(keep)); } catch (e) { } // eingebettet (probe, Modul Unterricht): Stand an die Lehrkraft
   }
@@ -4584,6 +4584,19 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     }
     return { files: [] };
   }
+  /** App-Fenster (JPad) für eine Aufgabe in Lernpfad oder Challenge: Aufgabentext im Reiter „Aufgabe“, kleiner Fortschritt oben;
+   *  onState bekommt jeden Stand (files, run) – prüfen und speichern macht die Erweiterung. → Modul pfapp.js (appNote) */
+  async function openBlockApp({ b, app = 'jpad', files = [], onState }) {
+    let M; try { M = await loadAppMod(); } catch (e) { toast('Die App lässt sich nicht laden.'); return null; }
+    const sum = () => { const s = progSummary(); return { done: s.solved, total: s.total }; };
+    const info = { html: M.taskPage({ head: [plain(doc.kicker || ''), plain(doc.title || '')].filter(Boolean).join(' · '),
+      tasks: [{ title: plain(b.title) || 'Programmier-Aufgabe', html: b.html || '', img: b.img || '', current: true }] }) };
+    M.openApp({ app, url: opts.apps?.[app], mode: 'unterricht', task: 'lp-' + b.id, title: plain(b.title) || '', files, readonly: !!opts.readonly, info,
+      closeLabel: doc.form === 'challenge' ? '‹ Zurück zur Challenge' : '‹ Zurück zum Lernpfad', progress: sum(),
+      onState: st => { try { onState?.(st, M); } finally { M.appProgress(sum()); } },
+      onClose: () => { const y = scroller.scrollTop; render(); scroller.scrollTop = y; } });
+    return M;
+  }
   async function openAppTask(id) {
     const r = findBlock(id); if (!r) return; const b = r.b;
     let M; try { M = await loadAppMod(); } catch (e) { toast('Die App lässt sich nicht laden.'); return; }
@@ -5532,6 +5545,10 @@ ${SC}
     E, esc, plain, uid, ce, toast, imgHtml, xpTag, taskCard, shuffled, findBlock, blockLabel, host,
     get prog() { return prog; }, get doc() { return doc; }, get mode() { return mode; }, get solvedView() { return solvedView; }, // solvedView: Lösungsansicht im Editor (nur Lehrkraft)
     solve: id => solve(id), render: () => render(),
+    /** App-Fenster für eine Aufgabe im Lernpfad/in der Challenge (probe gibt die Adressen in opts.apps): JPad-Aufgaben */
+    canApp: app => PLAYER && !EXAMF() && !!opts.apps?.[app],
+    openApp: o => openBlockApp(o),
+    keepApp: (id, files) => { if (!PLAYER || opts.readonly) return; prog.app = prog.app || {}; prog.app[id] = { files, at: Date.now() }; progSave(); },
     /** Live-Ansicht (probe): Stand einer Schülerin, eines Schülers zeigen; follow = zur Station springen, in der sie gerade ist */
     refresh: () => { const s = scroller.scrollTop; render(); scroller.scrollTop = s; }, // Host hat etwas geändert (z. B. abgegeben)
     /** Player: korrigierte Fassung übernehmen, Fortschritt bleibt (er hängt an den Kennungen der Bausteine; gelöschte zählen nicht mehr) */
