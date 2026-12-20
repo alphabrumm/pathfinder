@@ -56,6 +56,7 @@ const CSS = `
 .pfapp-bar .pf-clock{font:700 15px ui-monospace,Menlo,monospace;padding:3px 9px;border-radius:8px;background:var(--surface,#fff);color:var(--ink,#222);border:1px solid var(--line,#ddd);white-space:nowrap}
 .pfapp-bar .pf-clock.warn{background:#e8961e;color:#18203a;border-color:#e8961e}
 .pfapp-bar.pf-back [data-close]{order:-1}
+html.pfapp-btn .pfapp-bar.pf-back [data-close]{background:var(--pfapp-btn-bg);color:var(--pfapp-btn-fg);border:var(--pfapp-btn-bw,1px) solid var(--pfapp-btn-bd,transparent);border-radius:var(--pfapp-btn-r,8px);font-family:var(--pfapp-btn-ff,inherit);font-weight:var(--pfapp-btn-fw,600)}
 .pfapp-bar button.alt{background:transparent;color:var(--a1,#3157f5);border:1px solid currentColor}
 .pfapp-body{position:relative;flex:1;min-height:0}
 .pfapp-ov.pf-inbar{padding-top:env(safe-area-inset-top,0px)}
@@ -184,7 +185,10 @@ function onMessage(e) {
   }
   if (m.action === 'chrome') { // Farbe der Kopfleiste der App → Statusleisten-Streifen und App-Leiste der Seite als ein Band
     const ok = c => typeof c === 'string' && c.length < 60 && /^(rgba?\([\d.,\s%/]+\)|#[0-9a-f]{3,8})$/i.test(c.trim());
-    f.chrome = ok(m.bg) ? { bg: m.bg.trim(), fg: ok(m.fg) ? m.fg.trim() : '' } : null;
+    const len = x => typeof x === 'string' && /^\d{1,2}(\.\d+)?px$/.test(x.trim()) ? x.trim() : '', font = x => typeof x === 'string' && x.length < 200 && /^[\w\s"',.-]+$/.test(x) ? x : '';
+    const b = m.btn && typeof m.btn === 'object' ? m.btn : null;
+    const btn = b && ok(b.bg) && ok(b.fg) ? { bg: b.bg.trim(), fg: b.fg.trim(), bd: ok(b.bd) ? b.bd.trim() : '', bw: len(b.bw), r: len(b.r), ff: font(b.ff), fw: /^[1-9]00$/.test(String(b.fw)) ? String(b.fw) : '' } : null;
+    f.chrome = ok(m.bg) ? { bg: m.bg.trim(), fg: ok(m.fg) ? m.fg.trim() : '', btn } : null;
     if (cur?.frame === f && OV && !OV.hidden) chromeApply(f.chrome);
     return;
   }
@@ -301,7 +305,7 @@ export const appOpen = () => !!OV && !OV.hidden;
 /* Farben der App (action 'chrome') auf <html>: --pfapp-bg, --pfapp-fg, --pfapp-fg2 (gedämpft), Klasse pfapp-light bei hellem Grund.
    Die Seite (probe play.html) färbt damit Streifen über der Statusleiste und App-Leiste; ohne Meldung gelten ihre eigenen Farben. */
 /* Im Unterricht (pf-compact) ohne eigene Zeile: Hat die App ihren freien Bereich gemeldet ('slots'), liegt die Kopfleiste der Seite
-   durchsichtig darüber – „‹ Übersicht“ links, Stand und Fortschritt rechts. Zu schmal → erst „gespeichert“ weg (pf-ib1), dann die Zahlen
+   durchsichtig darüber – „‹ zum Kurs“ links, Stand und Fortschritt rechts. Zu schmal → erst „gespeichert“ weg (pf-ib1), dann die Zahlen
    (pf-ib2, Seite markiert Weglassbares mit data-ib-drop), sonst wieder die eigene Zeile. Nie in Prüfungen, nicht im Fenster-Modus (pf-fenster). */
 let ibT = null;
 function inbarApply() {
@@ -317,7 +321,10 @@ function inbarApply() {
 const inbarSoon = () => { clearTimeout(ibT); ibT = setTimeout(inbarApply, 50); };
 function chromeApply(c) {
   const r = document.documentElement, st = r.style;
+  const BV = ['--pfapp-btn-bg', '--pfapp-btn-fg', '--pfapp-btn-bd', '--pfapp-btn-bw', '--pfapp-btn-r', '--pfapp-btn-ff', '--pfapp-btn-fw'];
+  BV.forEach(k => st.removeProperty(k)); r.classList.remove('pfapp-btn');
   if (!c) { ['--pfapp-bg', '--pfapp-fg', '--pfapp-fg2'].forEach(k => st.removeProperty(k)); r.classList.remove('pfapp-light', 'pfapp-chrome'); return; }
+  const b = c.btn; if (b) { [b.bg, b.fg, b.bd, b.bw, b.r, b.ff, b.fw].forEach((v, i) => { if (v) st.setProperty(BV.at(i), v); }); r.classList.add('pfapp-btn'); }
   const n = s => (s.match(/[\d.]+/g) || []).map(Number), hex = s => { let h = s.slice(1); if (h.length < 6) h = [...h.slice(0, 3)].map(x => x + x).join(''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
   const rgb = x => x.startsWith('#') ? hex(x) : n(x).slice(0, 3), [R, G, B] = rgb(c.bg), lum = (0.2126 * R + 0.7152 * G + 0.0722 * B) / 255, light = lum > 0.55;
   const fg = c.fg || (light ? 'rgb(24, 32, 58)' : 'rgb(255, 255, 255)'), [fr, fgc, fb] = rgb(fg);
