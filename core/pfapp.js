@@ -49,7 +49,7 @@ const CSS = `
 /* Symbol vom Home-Bildschirm mit durchsichtiger Statusleiste: 100 % ist dort um die Statusleiste zu niedrig – unten blieb ein Streifen */
 @media (display-mode: standalone){.pfapp-ov{bottom:min(0px,calc(100% - 100vh))}}
 .pfapp-ov[hidden]{display:none}
-.pfapp-bar{display:flex;align-items:center;gap:10px;padding:6px 10px;padding-top:max(6px,env(safe-area-inset-top));background:var(--surface-2,#f1f1f4);border-bottom:1px solid var(--line,#ddd);font:600 15px/1.3 -apple-system,system-ui,sans-serif}
+.pfapp-bar{display:flex;align-items:center;gap:10px;padding:6px 10px;padding-top:calc(6px + env(safe-area-inset-top,0px));background:var(--surface-2,#f1f1f4);border-bottom:1px solid var(--line,#ddd);font:600 15px/1.3 -apple-system,system-ui,sans-serif}
 .pfapp-bar .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pfapp-bar .s{font-weight:400;font-size:13px;color:var(--ink-2,#666);white-space:nowrap}
 .pfapp-bar button{font:600 15px -apple-system,system-ui,sans-serif;border:0;border-radius:10px;padding:9px 14px;background:var(--a1,#3157f5);color:#fff;cursor:pointer;min-height:40px}
@@ -67,7 +67,7 @@ const CSS = `
 .pfapp-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
 .pfapp-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:24px;text-align:center;background:var(--bg,#fff);font:16px/1.4 -apple-system,system-ui,sans-serif}
 .pfapp-msg[hidden]{display:none}
-.pfapp-ov.pf-compact .pfapp-bar{gap:8px;padding:2px 8px;padding-top:max(2px,env(safe-area-inset-top));font:600 13px/1.2 -apple-system,system-ui,sans-serif;min-height:26px}
+.pfapp-ov.pf-compact .pfapp-bar{gap:8px;padding:3px 8px;padding-top:calc(3px + env(safe-area-inset-top,0px));font:600 13px/1.2 -apple-system,system-ui,sans-serif;min-height:26px}
 .pfapp-ov.pf-compact .pfapp-bar .s{font-size:11.5px}
 .pfapp-ov.pf-compact .pfapp-bar button{font:600 12.5px -apple-system,system-ui,sans-serif;padding:3px 10px;min-height:22px;border-radius:7px}
 .pfapp-msg button{font:600 15px -apple-system,system-ui,sans-serif;border:0;border-radius:10px;padding:10px 16px;background:var(--a1,#3157f5);color:#fff}
