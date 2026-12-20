@@ -57,6 +57,14 @@ Wechsel von Theme oder Skin. `pfapp.js` setzt damit auf `<html>` `--pfapp-bg`, `
 die Klasse `pfapp-light`; beim Schließen wird alles zurückgesetzt. probe färbt damit den Streifen über der Statusleiste und die
 App-Leiste als ein Band. Apps ohne diese Meldung behalten die Farben der Seite. JPad: `src/jpad/PfChrome.ts`.
 
+### Leiste in der Kopfleiste der App (`slots`)
+
+Im Unterricht (mode gesetzt, nicht in Prüfungen, nicht im Fenster-Modus) meldet die App den freien Bereich ihrer Kopfleiste:
+`{ type:'pf-app', action:'slots', top, h, left, right, w }` (Pixel im Rahmen). `pfapp.js` legt dann seine Kopfleiste durchsichtig dort
+hinein (`pf-inbar`): „‹ Übersicht“ links, Stand und Fortschritt rechts; die eigene Zeile entfällt. Zu schmal → erst „gespeichert“ weg
+(`pf-ib1`; Meldungen wie „✓ gelöst“ bleiben, notfalls gekürzt), dann die Zahlen (`pf-ib2`, Weglassbares mit `data-ib-drop`), sonst
+wieder die eigene Zeile. JPad: `src/jpad/PfChrome.ts`.
+
 ### Bildschirmtastatur (`keyboard`)
 
 Im Rahmen sieht eine App die Bildschirmtastatur des iPads nicht: ihr `visualViewport` bleibt gleich groß, Safari schiebt

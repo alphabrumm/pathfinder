@@ -58,6 +58,16 @@ const CSS = `
 .pfapp-bar.pf-back [data-close]{order:-1}
 .pfapp-bar button.alt{background:transparent;color:var(--a1,#3157f5);border:1px solid currentColor}
 .pfapp-body{position:relative;flex:1;min-height:0}
+.pfapp-ov.pf-inbar{padding-top:env(safe-area-inset-top,0px)}
+.pfapp-ov.pf-inbar .pfapp-bar{position:absolute;z-index:2;top:calc(env(safe-area-inset-top,0px) + var(--pfib-top));left:var(--pfib-l);right:var(--pfib-r);height:var(--pfib-h);min-height:0;padding:0 8px;background:transparent;border:0;pointer-events:none;overflow:hidden}
+.pfapp-ov.pf-inbar .pfapp-bar>*{pointer-events:auto;flex-shrink:0;white-space:nowrap}
+.pfapp-ov.pf-inbar .pfapp-bar>.t{flex-shrink:1}
+.pfapp-ov.pf-inbar .pfapp-bar .s{max-width:none}
+.pfapp-ov.pf-inbar .pfapp-bar .t{visibility:hidden}
+.pfapp-ov.pf-inbar .pfapp-bar button{font-size:13px;padding:5px 12px;min-height:30px}
+.pfapp-ov.pf-ib1 .pfapp-bar .s:not([data-note]){display:none}
+.pfapp-ov.pf-ib1 .pfapp-bar .s[data-note]{flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pfapp-ov.pf-ib2 .pfapp-bar .pf-prog>b,.pfapp-ov.pf-ib2 .pfapp-bar [data-ib-drop]{display:none}
 .pfapp-bar .pf-prog{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;white-space:nowrap;color:var(--pfapp-fg2,var(--ink-2,#666))}
 .pfapp-bar .pf-prog[hidden]{display:none}
 .pfapp-bar .pf-prog>span{position:relative;width:56px;height:6px;border-radius:3px;background:rgba(127,127,127,.28);overflow:hidden}
@@ -93,7 +103,9 @@ function overlay() {
   (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(el);
   el.querySelector('[data-close]').onclick = () => closeApp();
   addEventListener('message', onMessage);
-  OV = el; kbWatch(); return el;
+  OV = el; kbWatch();
+  new MutationObserver(inbarSoon).observe(el.querySelector('.pfapp-bar'), { childList: true, subtree: true, characterData: true }); addEventListener('resize', inbarSoon);
+  return el;
 }
 /* Bildschirmtastatur (iPad): Die App im Rahmen sieht die Tastatur nicht – ihr visualViewport bleibt gleich groß –, Safari schiebt aber
    die ganze Seite nach oben (Kopfleiste weg, Hilfsleiste der App unter der Tastatur). Deshalb misst die Seite selbst: nach dem Einfahren
@@ -164,6 +176,12 @@ function onMessage(e) {
     return;
   }
   if (m.action === 'prefs-set' && f.app) { const d = cleanPrefs(m.data); if (d) prefsTx('readwrite', st => st.put(d, prefsKey(f.app))).catch(() => { }); return; }
+  if (m.action === 'slots') { // freier Bereich in der Kopfleiste der App (Pixel im Rahmen) → dort liegen „‹ Übersicht“ und Stand/Fortschritt
+    const n = x => Number.isFinite(+x) ? Math.round(+x) : NaN, sl = { top: n(m.top), h: n(m.h), left: n(m.left), right: n(m.right), w: n(m.w) };
+    f.slots = Object.values(sl).every(Number.isFinite) && sl.h >= 24 && sl.h <= 120 && sl.right > sl.left && sl.w >= sl.right ? sl : null;
+    if (cur?.frame === f) inbarApply();
+    return;
+  }
   if (m.action === 'chrome') { // Farbe der Kopfleiste der App → Statusleisten-Streifen und App-Leiste der Seite als ein Band
     const ok = c => typeof c === 'string' && c.length < 60 && /^(rgba?\([\d.,\s%/]+\)|#[0-9a-f]{3,8})$/i.test(c.trim());
     f.chrome = ok(m.bg) ? { bg: m.bg.trim(), fg: ok(m.fg) ? m.fg.trim() : '' } : null;
@@ -185,6 +203,7 @@ function onMessage(e) {
 }
 function status(st) {
   const el = OV?.querySelector('[data-s]'); if (!el) return;
+  el.toggleAttribute('data-note', !!cur?.note);
   if (cur?.note) { el.textContent = cur.note; return; }
   el.textContent = st?.run ? `▶ zuletzt ausgeführt ${new Date(st.run.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}` : st ? '✓ gespeichert' : '';
 }
@@ -247,7 +266,7 @@ export function openApp({ app, url, task, title = '', files = [], readonly = fal
   OV.hidden = false; kbLast = -1;
   if (!d.url) { msg.hidden = false; msg.innerHTML = `<b>${esc(d.n)} ist ${mode ? 'hier' : 'für Prüfungen'} noch nicht eingerichtet.</b><span>Bitte gib deiner Lehrkraft Bescheid.</span>`; cur = null; return { close: closeApp }; }
   const f = frameFor(d.url, mode, app);
-  frames.forEach(x => { x.ifr.hidden = x !== f; }); chromeApply(f.chrome);
+  frames.forEach(x => { x.ifr.hidden = x !== f; }); chromeApply(f.chrome); inbarApply();
   cur = { task, title, files: cleanFiles(files), readonly, onState, onClose, frame: f, loaded: false, extra: extra || null, flushMs: flushMs || 800, info: info && typeof info.html === 'string' && info.html.length < 4e6 ? { html: info.html } : null };
   if (f.ready) sendLoad();
   else {
@@ -275,12 +294,27 @@ export async function closeApp(silent = false) {
   if (c && !silent) await flushApp(c.flushMs || 800);
   if (c) post(c.frame, { type: 'pf-app', action: 'stop' });
   if (cur === c) cur = null;
-  OV.hidden = true; chromeApply(null);
+  OV.hidden = true; chromeApply(null); inbarApply();
   if (!silent) c?.onClose?.();
 }
 export const appOpen = () => !!OV && !OV.hidden;
 /* Farben der App (action 'chrome') auf <html>: --pfapp-bg, --pfapp-fg, --pfapp-fg2 (gedämpft), Klasse pfapp-light bei hellem Grund.
    Die Seite (probe play.html) färbt damit Streifen über der Statusleiste und App-Leiste; ohne Meldung gelten ihre eigenen Farben. */
+/* Im Unterricht (pf-compact) ohne eigene Zeile: Hat die App ihren freien Bereich gemeldet ('slots'), liegt die Kopfleiste der Seite
+   durchsichtig darüber – „‹ Übersicht“ links, Stand und Fortschritt rechts. Zu schmal → erst „gespeichert“ weg (pf-ib1), dann die Zahlen
+   (pf-ib2, Seite markiert Weglassbares mit data-ib-drop), sonst wieder die eigene Zeile. Nie in Prüfungen, nicht im Fenster-Modus (pf-fenster). */
+let ibT = null;
+function inbarApply() {
+  if (!OV) return;
+  const f = cur?.frame, sl = f?.slots, bar = OV.querySelector('.pfapp-bar'), off = () => OV.classList.remove('pf-inbar', 'pf-ib1', 'pf-ib2');
+  if (OV.hidden || !sl || !OV.classList.contains('pf-compact') || document.documentElement.classList.contains('pf-fenster')) return off();
+  const st = OV.style;
+  st.setProperty('--pfib-top', sl.top + 'px'); st.setProperty('--pfib-h', sl.h + 'px'); st.setProperty('--pfib-l', sl.left + 'px'); st.setProperty('--pfib-r', Math.max(0, sl.w - sl.right) + 'px');
+  OV.classList.add('pf-inbar'); OV.classList.remove('pf-ib1', 'pf-ib2');
+  const fits = () => bar.scrollWidth <= bar.clientWidth + 1;
+  if (fits()) return; OV.classList.add('pf-ib1'); if (fits()) return; OV.classList.add('pf-ib2'); if (fits()) return; off();
+}
+const inbarSoon = () => { clearTimeout(ibT); ibT = setTimeout(inbarApply, 50); };
 function chromeApply(c) {
   const r = document.documentElement, st = r.style;
   if (!c) { ['--pfapp-bg', '--pfapp-fg', '--pfapp-fg2'].forEach(k => st.removeProperty(k)); r.classList.remove('pfapp-light', 'pfapp-chrome'); return; }
@@ -299,7 +333,7 @@ export function appProgress(p) {
   el.title = `Dein Fortschritt: ${d} von ${t} Aufgaben gelöst`;
 }
 /** Kurze Meldung in der Kopfleiste statt „✓ gespeichert“ (z. B. „✓ gelöst“); '' = wieder normal */
-export function appNote(text) { if (!cur) return; cur.note = String(text || '').slice(0, 160); const el = OV?.querySelector('[data-s]'); if (el) { el.textContent = cur.note; el.title = cur.note; } }
+export function appNote(text) { if (!cur) return; cur.note = String(text || '').slice(0, 160); const el = OV?.querySelector('[data-s]'); if (el) { el.textContent = cur.note; el.title = cur.note; el.toggleAttribute('data-note', !!cur.note); } }
 
 /**
  * Aufgabenstellung als eigenständige HTML-Seite für die App (läuft dort in einem abgeschotteten iframe).
