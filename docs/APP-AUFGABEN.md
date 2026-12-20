@@ -50,6 +50,13 @@ offene, schreibgeschützte App, die nur die geänderten Stellen ersetzt; `appSta
 Bearbeiten und Kommentieren: `setAppReadonly(on, text)` (→ `readonly`), `appComments(list)` (→ `comments`), `appCursor()` (→ `cursor`,
 liefert Datei, Zeile und Zeilentext), `appBar()` für eigene Knöpfe in der Kopfleiste.
 
+### Farbe der Kopfleiste (`chrome`)
+
+Die App meldet `{ type:'pf-app', action:'chrome', bg, fg }` (CSS-Farben ihrer Kopfleiste) beim Start, nach jedem `load` und bei jedem
+Wechsel von Theme oder Skin. `pfapp.js` setzt damit auf `<html>` `--pfapp-bg`, `--pfapp-fg`, `--pfapp-fg2` (gedämpft) und bei hellem Grund
+die Klasse `pfapp-light`; beim Schließen wird alles zurückgesetzt. probe färbt damit den Streifen über der Statusleiste und die
+App-Leiste als ein Band. Apps ohne diese Meldung behalten die Farben der Seite. JPad: `src/jpad/PfChrome.ts`.
+
 ### Bildschirmtastatur (`keyboard`)
 
 Im Rahmen sieht eine App die Bildschirmtastatur des iPads nicht: ihr `visualViewport` bleibt gleich groß, Safari schiebt

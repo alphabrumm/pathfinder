@@ -49,16 +49,16 @@ const CSS = `
 /* Symbol vom Home-Bildschirm mit durchsichtiger Statusleiste: 100 % ist dort um die Statusleiste zu niedrig – unten blieb ein Streifen */
 @media (display-mode: standalone){.pfapp-ov{bottom:min(0px,calc(100% - 100vh))}}
 .pfapp-ov[hidden]{display:none}
-.pfapp-bar{display:flex;align-items:center;gap:10px;padding:6px 10px;padding-top:calc(6px + env(safe-area-inset-top,0px));background:var(--surface-2,#f1f1f4);border-bottom:1px solid var(--line,#ddd);font:600 15px/1.3 -apple-system,system-ui,sans-serif}
+.pfapp-bar{display:flex;align-items:center;gap:10px;padding:6px 10px;padding-top:calc(6px + env(safe-area-inset-top,0px));background:var(--pfapp-bg,var(--surface-2,#f1f1f4));color:var(--pfapp-fg,inherit);border-bottom:1px solid var(--line,#ddd);font:600 15px/1.3 -apple-system,system-ui,sans-serif}
 .pfapp-bar .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pfapp-bar .s{font-weight:400;font-size:13px;color:var(--ink-2,#666);white-space:nowrap}
+.pfapp-bar .s{font-weight:400;font-size:13px;color:var(--pfapp-fg2,var(--ink-2,#666));white-space:nowrap}
 .pfapp-bar button{font:600 15px -apple-system,system-ui,sans-serif;border:0;border-radius:10px;padding:9px 14px;background:var(--a1,#3157f5);color:#fff;cursor:pointer;min-height:40px}
 .pfapp-bar .pf-clock{font:700 15px ui-monospace,Menlo,monospace;padding:3px 9px;border-radius:8px;background:var(--surface,#fff);color:var(--ink,#222);border:1px solid var(--line,#ddd);white-space:nowrap}
 .pfapp-bar .pf-clock.warn{background:#e8961e;color:#18203a;border-color:#e8961e}
 .pfapp-bar.pf-back [data-close]{order:-1}
 .pfapp-bar button.alt{background:transparent;color:var(--a1,#3157f5);border:1px solid currentColor}
 .pfapp-body{position:relative;flex:1;min-height:0}
-.pfapp-bar .pf-prog{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;white-space:nowrap;color:var(--ink-2,#666)}
+.pfapp-bar .pf-prog{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;white-space:nowrap;color:var(--pfapp-fg2,var(--ink-2,#666))}
 .pfapp-bar .pf-prog[hidden]{display:none}
 .pfapp-bar .pf-prog>span{position:relative;width:56px;height:6px;border-radius:3px;background:rgba(127,127,127,.28);overflow:hidden}
 .pfapp-bar .pf-prog>span>i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--a1,#3157f5);transition:width .3s}
@@ -164,6 +164,12 @@ function onMessage(e) {
     return;
   }
   if (m.action === 'prefs-set' && f.app) { const d = cleanPrefs(m.data); if (d) prefsTx('readwrite', st => st.put(d, prefsKey(f.app))).catch(() => { }); return; }
+  if (m.action === 'chrome') { // Farbe der Kopfleiste der App → Statusleisten-Streifen und App-Leiste der Seite als ein Band
+    const ok = c => typeof c === 'string' && c.length < 60 && /^(rgba?\([\d.,\s%/]+\)|#[0-9a-f]{3,8})$/i.test(c.trim());
+    f.chrome = ok(m.bg) ? { bg: m.bg.trim(), fg: ok(m.fg) ? m.fg.trim() : '' } : null;
+    if (cur?.frame === f && OV && !OV.hidden) chromeApply(f.chrome);
+    return;
+  }
   if (m.action === 'cursor') { if (m.req && f.reqs[m.req]) { const w = f.reqs[m.req]; delete f.reqs[m.req]; w(m); } return; }
   if (m.action === 'state') {
     if (m.req && f.reqs[m.req]) { const w = f.reqs[m.req]; delete f.reqs[m.req]; w(m); }
@@ -241,7 +247,7 @@ export function openApp({ app, url, task, title = '', files = [], readonly = fal
   OV.hidden = false; kbLast = -1;
   if (!d.url) { msg.hidden = false; msg.innerHTML = `<b>${esc(d.n)} ist ${mode ? 'hier' : 'für Prüfungen'} noch nicht eingerichtet.</b><span>Bitte gib deiner Lehrkraft Bescheid.</span>`; cur = null; return { close: closeApp }; }
   const f = frameFor(d.url, mode, app);
-  frames.forEach(x => { x.ifr.hidden = x !== f; });
+  frames.forEach(x => { x.ifr.hidden = x !== f; }); chromeApply(f.chrome);
   cur = { task, title, files: cleanFiles(files), readonly, onState, onClose, frame: f, loaded: false, extra: extra || null, flushMs: flushMs || 800, info: info && typeof info.html === 'string' && info.html.length < 4e6 ? { html: info.html } : null };
   if (f.ready) sendLoad();
   else {
@@ -269,10 +275,21 @@ export async function closeApp(silent = false) {
   if (c && !silent) await flushApp(c.flushMs || 800);
   if (c) post(c.frame, { type: 'pf-app', action: 'stop' });
   if (cur === c) cur = null;
-  OV.hidden = true;
+  OV.hidden = true; chromeApply(null);
   if (!silent) c?.onClose?.();
 }
 export const appOpen = () => !!OV && !OV.hidden;
+/* Farben der App (action 'chrome') auf <html>: --pfapp-bg, --pfapp-fg, --pfapp-fg2 (gedämpft), Klasse pfapp-light bei hellem Grund.
+   Die Seite (probe play.html) färbt damit Streifen über der Statusleiste und App-Leiste; ohne Meldung gelten ihre eigenen Farben. */
+function chromeApply(c) {
+  const r = document.documentElement, st = r.style;
+  if (!c) { ['--pfapp-bg', '--pfapp-fg', '--pfapp-fg2'].forEach(k => st.removeProperty(k)); r.classList.remove('pfapp-light', 'pfapp-chrome'); return; }
+  const n = s => (s.match(/[\d.]+/g) || []).map(Number), hex = s => { let h = s.slice(1); if (h.length < 6) h = [...h.slice(0, 3)].map(x => x + x).join(''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
+  const rgb = x => x.startsWith('#') ? hex(x) : n(x).slice(0, 3), [R, G, B] = rgb(c.bg), lum = (0.2126 * R + 0.7152 * G + 0.0722 * B) / 255, light = lum > 0.55;
+  const fg = c.fg || (light ? 'rgb(24, 32, 58)' : 'rgb(255, 255, 255)'), [fr, fgc, fb] = rgb(fg);
+  st.setProperty('--pfapp-bg', c.bg); st.setProperty('--pfapp-fg', fg); st.setProperty('--pfapp-fg2', `rgba(${fr}, ${fgc}, ${fb}, .72)`);
+  r.classList.toggle('pfapp-light', light); r.classList.add('pfapp-chrome');
+}
 /** Kleiner Fortschrittsbalken in der Kopfleiste ({ done, total }; null = aus) – z. B. Challenge mit JPad-Aufgaben */
 export function appProgress(p) {
   const el = OV?.querySelector('[data-prog]'); if (!el) return;
