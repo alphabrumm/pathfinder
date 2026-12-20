@@ -59,12 +59,12 @@ const CSS = `
 .pfapp-bar button.alt{background:transparent;color:var(--a1,#3157f5);border:1px solid currentColor}
 .pfapp-body{position:relative;flex:1;min-height:0}
 .pfapp-ov.pf-inbar{padding-top:env(safe-area-inset-top,0px)}
-.pfapp-ov.pf-inbar .pfapp-bar{position:absolute;z-index:2;top:calc(env(safe-area-inset-top,0px) + var(--pfib-top));left:var(--pfib-l);right:var(--pfib-r);height:var(--pfib-h);min-height:0;padding:0 8px;background:transparent;border:0;pointer-events:none;overflow:hidden}
+.pfapp-ov.pf-compact.pf-inbar .pfapp-bar{position:absolute;z-index:2;top:calc(env(safe-area-inset-top,0px) + var(--pfib-top));left:var(--pfib-l);right:var(--pfib-r);height:var(--pfib-h);min-height:0;padding:0 8px;background:transparent;border:0;pointer-events:none;overflow:hidden}
 .pfapp-ov.pf-inbar .pfapp-bar>*{pointer-events:auto;flex-shrink:0;white-space:nowrap}
 .pfapp-ov.pf-inbar .pfapp-bar>.t{flex-shrink:1}
 .pfapp-ov.pf-inbar .pfapp-bar .s{max-width:none}
 .pfapp-ov.pf-inbar .pfapp-bar .t{visibility:hidden}
-.pfapp-ov.pf-inbar .pfapp-bar button{font-size:13px;padding:5px 12px;min-height:30px}
+.pfapp-ov.pf-compact.pf-inbar .pfapp-bar button{font-size:13px;padding:5px 12px;min-height:30px}
 .pfapp-ov.pf-ib1 .pfapp-bar .s:not([data-note]){display:none}
 .pfapp-ov.pf-ib1 .pfapp-bar .s[data-note]{flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .pfapp-ov.pf-ib2 .pfapp-bar .pf-prog>b,.pfapp-ov.pf-ib2 .pfapp-bar [data-ib-drop]{display:none}
