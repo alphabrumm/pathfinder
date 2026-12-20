@@ -66,6 +66,7 @@ html.pfapp-btn .pfapp-bar.pf-back [data-close]{background:var(--pfapp-btn-bg);co
 .pfapp-ov.pf-inbar .pfapp-bar .s{max-width:none}
 .pfapp-ov.pf-inbar .pfapp-bar .t{visibility:hidden}
 .pfapp-ov.pf-compact.pf-inbar .pfapp-bar button{font-size:13px;padding:5px 12px;min-height:30px}
+.pfapp-ov.pf-inbar.pf-ib-off .pfapp-bar{visibility:hidden}
 .pfapp-ov.pf-ib1 .pfapp-bar .s:not([data-note]){display:none}
 .pfapp-ov.pf-ib1 .pfapp-bar .s[data-note]{flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .pfapp-ov.pf-ib2 .pfapp-bar .pf-prog>b,.pfapp-ov.pf-ib2 .pfapp-bar [data-ib-drop]{display:none}
@@ -179,7 +180,7 @@ function onMessage(e) {
   if (m.action === 'prefs-set' && f.app) { const d = cleanPrefs(m.data); if (d) prefsTx('readwrite', st => st.put(d, prefsKey(f.app))).catch(() => { }); return; }
   if (m.action === 'slots') { // freier Bereich in der Kopfleiste der App (Pixel im Rahmen) → dort liegen „‹ Übersicht“ und Stand/Fortschritt
     const n = x => Number.isFinite(+x) ? Math.round(+x) : NaN, sl = { top: n(m.top), h: n(m.h), left: n(m.left), right: n(m.right), w: n(m.w) };
-    f.slots = Object.values(sl).every(Number.isFinite) && sl.h >= 24 && sl.h <= 120 && sl.right > sl.left && sl.w >= sl.right ? sl : null;
+    f.slots = Object.values(sl).every(Number.isFinite) && sl.h >= 24 && sl.h <= 120 && sl.right > sl.left && sl.w >= sl.right ? { ...sl, off: m.off === true } : null;
     if (cur?.frame === f) inbarApply();
     return;
   }
@@ -310,11 +311,11 @@ export const appOpen = () => !!OV && !OV.hidden;
 let ibT = null;
 function inbarApply() {
   if (!OV) return;
-  const f = cur?.frame, sl = f?.slots, bar = OV.querySelector('.pfapp-bar'), off = () => OV.classList.remove('pf-inbar', 'pf-ib1', 'pf-ib2');
+  const f = cur?.frame, sl = f?.slots, bar = OV.querySelector('.pfapp-bar'), off = () => OV.classList.remove('pf-inbar', 'pf-ib1', 'pf-ib2', 'pf-ib-off');
   if (OV.hidden || !sl || !OV.classList.contains('pf-compact') || document.documentElement.classList.contains('pf-fenster')) return off();
   const st = OV.style;
   st.setProperty('--pfib-top', sl.top + 'px'); st.setProperty('--pfib-h', sl.h + 'px'); st.setProperty('--pfib-l', sl.left + 'px'); st.setProperty('--pfib-r', Math.max(0, sl.w - sl.right) + 'px');
-  OV.classList.add('pf-inbar'); OV.classList.remove('pf-ib1', 'pf-ib2');
+  OV.classList.add('pf-inbar'); OV.classList.remove('pf-ib1', 'pf-ib2'); OV.classList.toggle('pf-ib-off', !!sl.off); // Menü der App offen: Leiste weg
   const fits = () => bar.scrollWidth <= bar.clientWidth + 1;
   if (fits()) return; OV.classList.add('pf-ib1'); if (fits()) return; OV.classList.add('pf-ib2'); if (fits()) return; off();
 }
