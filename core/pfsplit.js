@@ -64,7 +64,7 @@ export function gapOks(html, n, given, ok) {
 }
 /** Formel-Begriffe ($\Delta s$, $3x^{2}$) für den Vergleich mit Getipptem flach machen: „Δs“, „3x^2“ (wie texFlat in pathfinder.js) */
 const TEXF = { Delta: 'Δ', delta: 'δ', alpha: 'α', beta: 'β', gamma: 'γ', lambda: 'λ', mu: 'μ', pi: 'π', rho: 'ρ', sigma: 'σ', omega: 'ω', Omega: 'Ω', varphi: 'φ', phi: 'φ', theta: 'θ', eta: 'η', cdot: '·', times: '×', pm: '±', infty: '∞', le: '≤', leq: '≤', ge: '≥', geq: '≥', to: '→', sqrt: '√' };
-export const texFlat = s => { s = String(s ?? ''); return s.includes('$') ? s.replace(/\$/g, '').replace(/\\(left|right|displaystyle|,|;|:|!| )/g, '').replace(/\\([a-zA-Z]+)/g, (m, c) => TEXF[c] ?? c).replace(/[{}]/g, '') : s; };
+export const texFlat = s => { s = String(s ?? '').replace(/[\u2212\u2010\u2011\u2012\u2013\u2014\uFE63\uFF0D]/g, '-'); return s.includes('$') ? s.replace(/\$/g, '').replace(/\\(left|right|displaystyle|,|;|:|!| )/g, '').replace(/\\([a-zA-Z]+)/g, (m, c) => TEXF[c] ?? c).replace(/[{}]/g, '') : s; };
 export const normAns = s => texFlat(s).trim().toLowerCase().replace(/\s+/g, '').replace(',', '.');
 /** Antwort prüfen: Text ohne Groß/Klein und Leerzeichen, Zahlen auch mit Komma und kleinen Rundungsunterschieden (wie im Lernpfad) */
 export function isAnswer(expected, v) {
