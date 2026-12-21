@@ -2044,10 +2044,11 @@ export function startPathFinder(opts = {}) {
   const refreshTrail = () => $$('#stops a[data-sid]', lp).forEach(a => { const s = doc.stations.find(x => x.id === a.dataset.sid); if (!s) return; a.title = plain(s.title); const t = $('.stt', a); if (t) t.textContent = plain(s.title) || 'Station ' + stNr(s); });
 
   /* ---------- Klicks ---------- */
-  // iPad: Liegt eine App (iframe) neben dem Lernpfad, verschluckt Safari oft den ersten Tipp im Lernpfad – der Knopf reagiert erst beim zweiten.
+  // iPad: Liegt eine App (iframe) neben dem Lernpfad (auch ausgeblendet), verschluckt Safari oft den ersten Tipp im Lernpfad – der Knopf reagiert erst beim zweiten.
   // Dann lösen Knöpfe schon beim Loslassen des Fingers aus (gleicher Knopf, kaum bewegt), ein nachfolgender echter click zählt nicht doppelt.
   const TAP_SEL = 'button, [data-run], [data-appopen], [data-pappopen]'; let tapDown = null, tapSkip = null;
-  const sideFrame = () => [...document.querySelectorAll('iframe')].some(f => !lp.contains(f) && f.offsetParent); // eine App liegt neben dem Lernpfad
+  // Auch eine gerade ausgeblendete App zählt (Station ohne App, App-Fenster zu): ihr Rahmen kann den Fokus behalten – dann schluckt Safari den Tipp ebenso
+  const sideFrame = () => document.activeElement?.tagName === 'IFRAME' || [...document.querySelectorAll('iframe')].some(f => !lp.contains(f)); // eine App liegt (oder lag) neben dem Lernpfad
   lp.addEventListener('pointerdown', ev => { tapSkip = null; const el = ev.pointerType === 'mouse' || !ev.isPrimary ? null : ev.target.closest?.(TAP_SEL);
     tapDown = el && !el.disabled && sideFrame() ? { el, x: ev.clientX, y: ev.clientY, t: Date.now() } : null; }, { passive: true, capture: true });
   lp.addEventListener('pointerup', ev => { const d = tapDown; tapDown = null;
