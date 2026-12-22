@@ -214,3 +214,31 @@
 4|28|-
 4.1|10|
 4.2|18|
+@ 10/biologie
+1|-|Fragestellungen aus Phänomenen ableiten; Experimente planen und auswerten; Daten auf Gültigkeit prüfen; Modelle kritisch hinterfragen; Fachtexte von Alltagstexten unterscheiden
+2|16|Wechselwirkungen mit Mikroorganismen beschreiben; Infektionsverläufe und Therapiegrenzen beurteilen; Abwehrmechanismen des Körpers erklären; Impfprinzipien und Impfnotwendigkeit erläutern; Antibiotika-Eingriffe und Risiken bewerten
+3|33|-
+3.1|-|Lebensmittelinhalte nach Molekülbau vergleichen; Ausgewogene Ernährungskonzepte ableiten
+3.2|-|Enzymwirkung am Verdauungsbeispiel erklären; Enzymaktivität durch Umweltfaktoren erläutern; Abbau der Nährstoffe im Verdauungssystem erklären; Dünndarmaufbau mit Resorption verknüpfen
+3.3|-|Gasaustausch durch Diffusion erklären; Herz-Kreislauf als Transportsystem beschreiben; Vorsorge für Lunge und Herz begründen
+3.4|-|Glucoseabbau als Energiebereitstellung beschreiben; Aerobe und anaerobe Energiebilanzen vergleichen
+4|7|Lebensgeschichte als Erdgeschichte skizzieren; Menschen anhand von Merkmalen einordnen; Evolutionshypothesen aus Fossilfunden ableiten; Kulturelle Evolution für Gegenwart analysieren
+@ 8/chemie
+1|-|Sicherheitsmaßnahmen für Gefahrstoffe ableiten; einfache Experimente nach Anleitung durchführen; Fragestellungen aus Alltagsphänomenen entwickeln; Teilchenmodelle kritisch bewerten; Fach- und Formelsprache korrekt anwenden
+2|23|Stoffe nach Kenneigenschaften unterscheiden; Teilchenmodell zur Erklärung nutzen; Gemische mit Trennverfahren trennen; Sauerstoff, Kohlenstoffdioxid und Wasserstoff nachweisen; Reinstoffgehalt in Gemischen bestimmen
+3|36|Stoffumwandlung von physikalischen Vorgängen abgrenzen; Energieänderungen bei Reaktionen grafisch darstellen; Massenerhaltung mit Atommodell erklären; Periodensystem zur Elementzuordnung nutzen; Stoffumsätze mit Größengleichungen berechnen
+4|25|Experimentelle Befunde zum Stoffaufbau auswerten; Molekül- und Verhältnisformeln unterscheiden; Salzformeln aus Ionenladungen ableiten; Ionen experimentell nachweisen; Grenzen des Daltonschen Atommodells aufzeigen
+@ 9/chemie/ch
+1|-|Gefahrstoffe sicher handhaben und entsorgen; Experimente nach Anleitung dokumentieren und auswerten; Chemische Fragen mit Hypothesen untersuchen; Modelle kritisch bewerten und weiterentwickeln; Fachsprache und Nomenklatur anwenden
+2|10|Stoffe nach Eigenschaften einordnen; Teilchenmodell zur Erklärung anwenden; Stofftrennung über Eigenschaften umsetzen; Gase mit einfachen Reaktionen nachweisen; Reinstoffe durch Kenngrößen kennzeichnen
+3|20|Energieänderungen bei Reaktionen grafisch darstellen; Chemische Reaktionen von physikalischen Vorgängen abgrenzen; Daltonsches Modell zur Massenerhaltung anwenden; Periodensystem zur Elementklassifikation nutzen; Stoffumsätze mit Größengleichungen berechnen
+4|11|Versuchsergebnisse auf Aufbau zurückführen; Grenzen des Daltonmodells begründen; Molekül- und Verhältnisformeln unterscheiden; Salzformeln aus Ionenladungen ableiten; Salzeigenschaften mit Ionenaufbau erklären
+5|6|Energiestufenmodell mit Ionisierungsenergie beschreiben; Valenzelektronen und Protonenzahl aus Periodensystem entnehmen; Ionenladungen über Edelgaskonfiguration ermitteln
+6|9|Elektrolyse als erzwungene Redoxreaktion erläutern; Salzbildung als exotherme Reaktion begründen; Ionenbildung als Elektronenübergang beschreiben; Redoxreaktionen mit Teilgleichungen formulieren; Reversibilität von Redoxreaktionen ableiten
+@ 10/chemie/ch
+1|-|Sicherheitsregeln für Gefahrstoffe ableiten; Experimente planen und auswerten; Chemische Fragen aus Alltag formulieren; Datengültigkeit beurteilen und Trends finden; Modelle zur Erklärung nutzen
+2|15|Orbitalmodell zur Elektronenkonfiguration anwenden; Atombindung durch Orbitalüberlagerung erklären; Bindigkeit mit Edelgasregel vorhersagen; räumlichen Molekülbau nach Elektronenpaarabstoßung ableiten; Namen und Strukturformeln von Kohlenwasserstoffen zuordnen
+3|20|Bindungs- und Molekülpolarität ableiten; organische Verbindungsklassen einteilen; organische Verbindungen nach IUPAC benennen; Stoffeigenschaften durch Wechselwirkungen erklären; Erdölprodukte und Umweltfolgen bewerten
+4|18|Säuren, Basen und pH-Werte bestimmen; Protonenübergänge in Reaktionsgleichungen darstellen; Lösungen definierter Konzentration herstellen; Neutralisation auf Teilchenebene beschreiben; Säurestärke von Alkoholen und Carbonsäuren vergleichen
+5|18|Oxidationszahlen ermitteln und Redoxreaktionen erkennen; Redoxgleichungen aufstellen; Redoxreaktionen von Säure-Base-Reaktionen abgrenzen; Oxidierbarkeit von Alkoholen vergleichen; Aldehyde und Ketone nachweisen
+6|13|Bedeutung wichtiger Zucker bewerten; Zucker nach Molekülbau vergleichen; Esterbildung aus Alkoholen und Carbonsäuren ableiten; Reversibilität bei Estern anwenden; Ester in Alltagsprodukten erkennen

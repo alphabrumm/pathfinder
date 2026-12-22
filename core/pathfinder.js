@@ -3726,6 +3726,8 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       lehrplan: lb ? `${L.SOURCE}, ${fach} Jahrgangsstufe ${jg}, Lernbereich ${lb.nr !== '–' ? lb.nr + ' ' : ''}„${lb.t}“${lb.g ? ` (${lb.g})` : ''}` : '',
       inhalte: lb ? (info.inh || []).filter(k => lb.k.includes(k)) : [],
       alleInhalte: lb ? lb.k : [],
+      // LehrplanPLUS-Zusatz (pflpzusatz.js): Kompetenzen des Lernbereichs als Kurzfassung, prozessbezogene Kompetenzbereiche des Fachs, Stundenrichtwert – nur Lernpfad/Challenge
+      ...(lb && !['pruefung', 'befragung'].includes(info.art) ? { kompetenzen: lb.ko || [], kbereiche: L.kompetenzbereiche?.(fach)?.p || [], lbStd: lb.std ?? lb.stdLb?.std ?? null } : {}),
       extra: info.extra || '',
       look: lookFor(info.look, info),
       ...((info.art || 'lernpfad') === 'lernpfad' && !kiFrei(info) && info.lpTypes?.length ? { lpTypes: info.lpTypes.filter(k => !['essay', 'hand', 'jpad'].includes(k)) } : {}),
@@ -4257,7 +4259,17 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       if (!lb) { box.innerHTML = ''; return; }
       info.inh = info.inh.filter(k => lb.k.includes(k));
       box.innerHTML = `<div class="ki-inh-h"><b>Inhalte für ${info.art === 'pruefung' ? 'die Prüfung' : info.art === 'challenge' ? 'die Challenge' : 'den Lernpfad'}</b><span class="help">nichts angekreuzt = ganzer Lernbereich</span><button class="lp-btn alt sm" data-inh="all">${info.inh.length === lb.k.length ? 'keine' : 'alle'}</button></div>`
-        + lb.k.map(k => `<label class="chk"><input type="checkbox" data-kw="${esc(k)}"${info.inh.includes(k) ? ' checked' : ''}>${esc(k)}</label>`).join('');
+        + lb.k.map(k => `<label class="chk"><input type="checkbox" data-kw="${esc(k)}"${info.inh.includes(k) ? ' checked' : ''}>${esc(k)}</label>`).join('')
+        + lpZusatz(lb);
+    };
+    // Stundenrichtwert, Kompetenzen (Kurzfassung) und Kompetenzbereiche des Fachs – fließen bei Lernpfad und Challenge in den Prompt
+    const lpZusatz = lb => {
+      if (['pruefung', 'befragung'].includes(info.art)) return '';
+      const std = lb.std ?? lb.stdLb?.std, kb = L.kompetenzbereiche?.(info.fsel)?.p || [], ko = lb.ko || [];
+      if (!ko.length && !kb.length && std == null) return '';
+      return `<details class="ki-ko"><summary><b>Lehrplan: Stunden und Kompetenzen</b> <span class="help">${std != null ? `ca. ${esc(std)} Std.${lb.std == null ? ` für den ganzen Lernbereich ${esc(lb.stdLb.nr)}` : ''} · ` : ''}fließt in den KI-Text ein</span></summary>
+        ${ko.length ? `<p class="help">Kompetenzen als Kurzfassung von probe – bitte gegenlesen. <a href="${esc(L.URL(info.fsel, info.jg))}" target="_blank" rel="noopener">Im Fachlehrplan nachlesen ↗</a></p><ul>${ko.map(k => `<li>${esc(k)}</li>`).join('')}</ul>` : ''}
+        ${kb.length ? `<p class="help">Kompetenzbereiche des Fachs: ${kb.map(esc).join(' · ')}. Die KI setzt höchstens zwei als Schwerpunkt.</p>` : ''}</details>`;
     };
     drawLb(); plDraw(); if (PLP) { if (info.plLpHand && info.plLp && !info.vorher) plRecap(info.plLp); else plAuto(); }
     const NOPT = [['arten', 'gleiche Aufgabenarten in derselben Reihenfolge'], ['punkte', 'gleiche Punkte je Aufgabe, gleicher Umfang'], ['schwer', 'gleicher Schwierigkeitsgrad'], ['ops', 'gleiche Operatoren in den Arbeitsaufträgen'], ['neu', 'andere Zahlen, Beispiele und Kontexte – nichts abschreiben']];
