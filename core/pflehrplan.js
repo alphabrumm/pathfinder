@@ -4,6 +4,8 @@
 // Aufbau: LP[Fach][Jahrgangsstufe] = [[Nummer, Titel, [Schlagworte], Gruppe?], …]
 // Gruppe (optional) trennt Varianten, z. B. Anforderungsniveau oder Ausbildungsrichtung.
 
+import { ZUSATZ, BEREICHE } from './pflpzusatz.js';
+
 export const SOURCE = 'LehrplanPLUS Bayern, Gymnasium, Fachlehrpläne';
 /** Pfad auf lehrplanplus.bayern.de für die neu aufgenommenen Fächer (Standardvariante wie in LP hinterlegt) */
 const OB = j => j >= 12 ? '/grundlegend' : '';
@@ -1192,9 +1194,23 @@ export const FAECHER = Object.keys(LP).sort((a, b) => a.localeCompare(b, "de"));
 export const UMFANG = [5, 10, 20, 30, 45, 60, 90];
 
 /** Lernbereiche für Fach und Jahrgangsstufe, mit Schlüssel und Hinweis */
+/** std = Stundenrichtwert (oder null), stdLb = Richtwert des übergeordneten Lernbereichs, wenn nur er einen hat, ko = Kompetenzen (Kurzfassungen) */
 export function lernbereiche(fach, jgst) {
-  const list = LP[fach]?.[jgst] || [];
-  return list.map(([nr, t, k, g], i) => ({ id: `${fach}|${jgst}|${i}`, nr, t, k, g: g || '' }));
+  const list = LP[fach]?.[jgst] || [], z = ZUSATZ[`${fach}|${jgst}`] || {};
+  return list.map(([nr, t, k, g], i) => {
+    const a = z[nr] || [], top = nr.includes('.') ? z[nr.split('.')[0]] : null;
+    return { id: `${fach}|${jgst}|${i}`, nr, t, k, g: g || '', std: a[0] ?? null, stdLb: a[0] == null && top?.[0] != null ? { nr: nr.split('.')[0], std: top[0] } : null, ko: a[1] || [] };
+  });
+}
+/** Kompetenzbereiche des Fachs laut Fachprofil: { p: prozessbezogene Kompetenzen, g: Gegenstandsbereiche } – oder null, wenn noch nicht hinterlegt */
+export function kompetenzbereiche(fach) { return BEREICHE[fach] || null; }
+/** Summe der Stundenrichtwerte einer Jahrgangsstufe, getrennt nach Gruppe ('' = für alle, sonst z. B. Profilbereich NTG); jeder Lernbereich zählt einmal */
+export function stundenrichtwerte(fach, jgst) {
+  const z = ZUSATZ[`${fach}|${jgst}`] || {}, tops = new Map();
+  for (const x of lernbereiche(fach, jgst)) { const t = x.nr.split('.')[0]; if (!tops.has(t)) tops.set(t, { g: x.g, sub: 0 }); tops.get(t).sub += x.std || 0; }
+  const sum = {};
+  for (const [t, o] of tops) { const v = z[t]?.[0] ?? o.sub; if (v) sum[o.g] = (sum[o.g] || 0) + v; }
+  return sum;
 }
 export const HINWEIS = {
   'Physik|5': 'Physik ist in Jahrgangsstufe 5 Teil von Natur und Technik.',

@@ -1,0 +1,216 @@
+@ 8/biologie
+1|-|Biologische Fragen mit Hypothesen untersuchen; Versuche mit Protokoll dokumentieren; Lebewesen beobachten und auswerten; Arten mit Bestimmungshilfen bestimmen; Daten unter Fehlerquellen interpretieren; Quellen kritisch auswerten
+2|20|Nervenzellen und Reiz-Reaktions-Ketten erklären; Lichtwahrnehmung und Sehfehler erläutern; Maßnahmen gegen Hörschäden ableiten; Hormonwirkung mit Modellen beschreiben; Blutzuckerregulation und Diabetesrisiken erläutern; Stressreaktionen und Bewältigung erklären
+3|10|Sexualität und Medienbilder kritisch reflektieren; Pubertätsveränderungen als biologische Entwicklung einordnen; Menstruationszyklus und Hormonsteuerung erklären; Schwangerschaftsverhalten gesundheitlich bewerten; Verhütungsmethoden abwägen; Schutz vor sexuell übertragbaren Krankheiten begründen
+4|10|Verhalten aus Reizen und Faktoren erklären; Angeborene und erworbene Anteile beurteilen; Konditionierungsexperimente planen; Prägung und Lernfähigkeit abgrenzen
+5|6|Grenze zwischen Genuss und Sucht reflektieren; Suchtentstehung mit Modellen erklären; Lebenskompetenzen für Persönlichkeit begründen
+6|10|Veränderung eines Ökosystems über Zeit beschreiben; Menschliche Eingriffe nachhaltig bewerten; Stoffströme und Handlungsoptionen bewerten
+@ 9/biologie
+1|-|Fragestellungen ableiten und Experimente planen; Untersuchungen durchführen und Daten auswerten; Lebewesen beobachten und Präparate mikroskopieren; Daten interpretieren und Fehlerquellen benennen; Modelle kritisch betrachten; Pro- und Kontra-Argumente abwägen
+2|8|Nutzbarkeit von Mikroorganismen erklären; Lebensmittelverderb durch Mikroorganismen erklären; Hygieneverhalten bei Lebensmitteln ableiten; Konservierungsmethoden erklären und vergleichen
+3|18|-
+3.1|-|Proteinvielfalt durch Aminosäurekombinationen erklären; DNA-Modell als Informationsspeicher beschreiben; Proteinbiosynthese vom Gen zum Merkmal erklären
+3.2|-|Genetisches Material von Pro- und Eukaryoten vergleichen; Replikation der DNA erklären; Zellzyklus und seine Bedeutung beschreiben
+3.3|-|Meiose zur Keimzellbildung beschreiben; Bedeutung der Meiose für Vielfalt erklären; Meiosefehler als Genommutationen erklären; Phänotypänderung von Krankheit unterscheiden; Reproduktionsmedizinische Diagnostik ethisch bewerten; Gentechnische Neukombination von Erbinformation bewerten
+4|8|Stammesgeschichte als fortlaufenden Evolutionsprozess beschreiben; Artentstehung durch Evolutionsfaktoren erklären; Angepasstheit als Selektionsvorteil erklären; Bedeutung geografischer Isolation erklären
+5|16|-
+5.1|-|Gliederung des Insektenskeletts mit Wirbeltieren vergleichen; Angepasstheit der Insektenbewegung an Lebensräume vergleichen
+5.2|-|Atmungs- und Kreislaufsysteme von Insekten vergleichen; Mundwerkzeuge bei Nahrungsquellen vergleichen; Folgen für Menschen abschätzen
+5.3|-|Fortpflanzungsformen von Insekten vergleichen; Metamorphosen und Individualentwicklung vergleichen
+5.4|-|Nervensysteme von Insekten und Wirbeltieren vergleichen; Sinnesleistungen beider Gruppen vergleichen; Signale zur Insektenkommunikation erklären
+6|6|Bodenuntersuchung durchführen und protokollieren; Stoff- und Energiefluss im Boden darstellen; Kohlenstoffkreislauf vereinfacht darstellen; Bedeutung des Bodens für Lebensmittel beurteilen
+@ 8/physik
+1|14|Grundgrößen mit Stromkreismodell erklären; Versuchsaufbau für Kennlinien entwerfen; Widerstandsdefinition für Berechnungen anwenden; Haushaltsschaltungen recherchieren und darstellen; Stromstärken in Reihen- und Parallelschaltungen untersuchen; Schaltungen mit maximal drei Widerständen erklären
+2|14|Eigene Vermutungen zu Phänomenen formulieren; Spiegelbildentstehung mit Reflexionsgesetz begründen; Sammellinsen-Abbildung experimentell untersuchen; Lichtausbreitung an Linsen simulieren; Optische Risiken und Sicherheitshinweise bewerten; Totalreflexion-Anwendungen beschreiben
+3|28|-
+3.1|17|Geschwindigkeit berechnen und messen; Geschwindigkeitspfeile in Bewegungen einzeichnen; Geschwindigkeitsänderungen zeichnerisch bestimmen; Kraft über Impulsänderung begründen; Beschleunigung aus Messdaten bestimmen; Newton-Gesetz im eindimensionalen Fall anwenden
+3.2|11|Masse und Gewichtskraft unterscheiden; Kräfte addieren und zerlegen; Trägheitsgesetz und Kräftegleichgewicht argumentieren; Sicherheitssysteme im Auto physikalisch erklären; Alltagsvorstellungen mit Physik vergleichen; Kraft-Dehnungs-Zusammenhang experimentell untersuchen
+4|28|-
+4.1|10|Solarmodule in Schaltungen messen; Einflussgrößen auf Solarmodule variieren; Nutzungsempfehlungen für Solarmodule formulieren; Weitere Elektrizitätsquellen experimentell untersuchen
+4.2|18|Experimente weitgehend selbstständig durchführen; Daten mit digitalen Hilfsmitteln auswerten; Beobachtungen fachsprachlich interpretieren; Informationen aus mehreren Quellen zusammenführen; Arbeitsergebnisse fachgerecht präsentieren; Bewertungsstrukturen von Problemen untersuchen
+@ 9/englisch/1-fremdsprache
+1|-|-
+1.1|-|-
+1.2|-|-
+2|-|Grundwissen über englischsprachige Länder erwerben; eigene Werte und Verhalten kritisch hinterfragen; kulturell bedingte Erfahrungen einordnen; Alltagssituationen sozial angemessen meistern
+3|-|Inhalte informierender und argumentativer Texte erschließen; implizite Informationen und Absichten erfassen; literarische Kurztexte emotional deuten; eigene Stellungnahmen begründet verfassen; eigene Texte kreativ gestalten; Chancen und Risiken von Medien erkennen
+4|-|Lernprozess zunehmend selbstständig steuern; Wortschatz und Grammatik vernetzen; Lesestrategien zur Texterschließung anwenden; unbekannte Wörter selbst erschließen; digitale Medien gezielt recherchieren; Quellen kritisch überprüfen
+5|-|Australien und Neuseeland kennenlernen; Bildungssysteme in UK und USA verstehen; Anforderungen der Berufswelt kennenlernen; Konsum- und Medienverhalten reflektieren; aktuelle Ereignisse und Entwicklungen verfolgen; kurze literarische Texte lesen
+@ 10/physik
+1|20|Magnetfelder mit Feldlinien visualisieren; Stromrichtung mit Handregeln bestimmen; Elektromotor bauen und erklären; Induktionsspannungen experimentell erzeugen und untersuchen; Funktionsweise von Transformator und Generator erklären
+2|6|Impulserhaltung bei zweidimensionalen Bewegungen nachweisen; Stöße mit Impuls- und Energiesatz berechnen; Impuls von Energieerhaltung abgrenzen; Wechselwirkungsgesetz mit Impulserhaltung verknüpfen
+3|16|Bewegungsdiagramme erstellen und interpretieren; Waagrechten Wurf experimentell untersuchen; Geschwindigkeitsänderungen beim Wurf analysieren; Bewegungsfunktionen zur Beschreibung nutzen; Kritische Verkehrssituationen bewerten
+4|14|Radioaktive Quellen recherchieren und bewerten; Zerfallsgleichungen für Alpha- und Betazerfall aufstellen; Energiefreisetzung über Masse-Energie-Äquivalenz erklären; Halbwertszeiten aus Zerfallskurven bestimmen; Argumente in Medien prüfen
+5|28|-
+5.1|10|Diodenkennlinie experimentell aufnehmen und interpretieren; Transistor als Schalter und Verstärker untersuchen; Einfache Halbleiterschaltung aufbauen und untersuchen; Halbleitereigenschaften mit einfachen Modellen erklären
+5.2|18|Physikalische Fragestellungen aus Alltag entwickeln; Messergebnisse mit Theorie vergleichen; Arbeitsergebnisse dokumentieren und präsentieren; Grenzen physikalischer Erkenntnisgewinnung reflektieren
+@ 11/physik
+1|13|Kreisbewegungen über Analogien beschreiben; Zentripetal- und Zentrifugalkraft unterscheiden; Zentripetalkraft geometrisch herleiten; Experimente zur Zentripetalkraft planen; Kreisbewegungen im Alltag bewerten
+2|21|Schwingungsdiagramme deuten; Pendelabhängigkeiten experimentell prüfen; Wellenarten in Alltagsbeispielen erkennen; Interferenz mit Superposition erklären; Licht-Wellen- und Photonenmodell vergleichen
+3|20|-
+3.1|6|Historischen Wandel des Weltbilds reflektieren; Auswirkungen physikalischer Theorien bewerten; Quellen mit Internetrecherche vergleichen; Ergebnisse adressatengerecht präsentieren
+3.2|7|Gedankenexperimente zur Relativität nachvollziehen; Gültigkeitsgrenzen der klassischen Mechanik erläutern; Gesellschaftliche Einflüsse auf Physik diskutieren; Vorhersagen durch Experimente prüfen
+3.3|7|Reversible und irreversible Vorgänge unterscheiden; Energieentwertung und Wirkungsgrad erklären; Stellung zu Energiefragen nehmen; Energiedaten recherchieren und abwägen; Energieeinsparpotenziale im Alltag bewerten
+4|-|-
+4.1|9|Bewegungen mit Methode kleiner Schritte beschreiben; Simulationen mit Realexperimenten vergleichen; Simulationsergebnisse nach Parametern untersuchen; Relevanz in Forschung erläutern
+4.2|6|Solarzellen-Kennlinien experimentell untersuchen; Maximum-Power-Point ermitteln; Photovoltaik-Komponenten funktional erläutern; Nutzen von Photovoltaik bewerten
+4.3|4|Vorträge und Veröffentlichungen auswerten; Argumentationsmuster und Interessen erkennen; Stellungnahme zu kontroversen Themen formulieren; Physikalische Erkenntnisprozesse selbst durchführen
+4.4|8|Hypothesengeleitete Alltagsexperimente selbst durchführen; Modellvorstellungen mit Forschung vertiefen; Gesundheits- und Sicherheitsrisiken erörtern; Handlungsoptionen für Alltag entwickeln
+@ 12/physik/grundlegend
+1|42|Feldkonzept auf Alltagssituationen anwenden; Größengleichungen für Feldgrößen nutzen; Hypothesen zu Kondensatorladung formulieren; Bewegung geladener Teilchen berechnen; Potentialverläufe messen und vergleichen
+2|20|Induktionsfragen mit Induktionsgesetz bearbeiten; Selbstinduktion beim Schalten erklären; Technische Induktionsanwendungen funktional erklären; Schwingkreis analog zum Federpendel erklären; Schwingkreisversuche mit Messwerterfassung durchführen
+3|22|Dipolfeld und Wellenausbreitung beschreiben; Interferenz von Mikrowellen und Licht vergleichen; Wellenlängen von LEDs bestimmen; Röntgenbremsstrahlung mit Photonenmodell erklären; Medienargumente auf Vertrauenswürdigkeit beurteilen
+@ 13/physik/grundlegend
+1|15|-
+1.1|9|Elektronenbeugung qualitativ untersuchen; Doppelspaltexperiment per Simulation analysieren; Wellenlänge-Impuls-Zusammenhang experimentell bestimmen; Photon mit Elektron vergleichen; Planck-Konstante aus Röntgenspektrum ableiten
+1.2|6|Wellenfunktion als Nachweiswahrscheinlichkeit deuten; Superposition und Determiniertheit erläutern; Komplementarität an Welle-Teilchen erklären; Quantenmessung am Doppelspalt beschreiben; Nicht-Lokalität und Messprozess vergleichen
+2|16|Potentialtopf mit unendlich hohen Wänden modellieren; Potentialverläufe per Simulation erkunden; Orbitale und Quantenzahlen des Wasserstoffs beschreiben; Wasserstoffspektrum mit Energieschema verifizieren; Franck-Hertz-Versuch erläutern
+3|7|Methoden der Strukturuntersuchung erläutern; Grundaussagen des Standardmodells erarbeiten; Quellen recherchieren und präsentieren; Quellen kritisch analysieren; Nutzen der Grundlagenforschung bewerten
+4|25|-
+4.1|12|Bindungsenergie und Energiebilanzen berechnen; Potentialtopfmodell des Kerns bewerten; Kernmodell auf Zerfallsstrahlung anwenden; Energiespektren zur Modellbestätigung deuten; Impulsbetrachtungen qualitativ ergänzen
+4.2|13|Funktionsweise des Geiger-Müller-Zählers erläutern; Zerfallsgesetz mit Messdaten erklären; Größengleichungen für Zerfall auswählen; Strahlenschutzregeln bewerten und begründen; Kernreaktor und Kernenergie bewerten
+@ 7/nt_gym
+1|28|-
+1.1|10|Beobachtungen aus Modellversuchen festhalten; Magnetmodell zur Erklärung anwenden; Dichteexperiment planen und durchführen; Dichte und Masse berechnen; Dichte als Bewertungskriterium erkennen
+1.2|10|Farben und Schatten experimentell erkunden; Sehvorgang mit Lichtmodell erklären; Sicherheitsempfehlungen physikalisch begründen; Sachtexte zusammenfassen und skizzieren
+1.3|8|Alltagsphänomene mit Ladungsmodell erklären; Strom als Ladungsbewegung veranschaulichen; Wärme- und Leuchtwirkung fachlich beschreiben; Magnetwirkung des Stroms untersuchen; Schaltungen für Problemstellungen entwickeln
+2|28|-
+2.1|8|Hypertextstrukturen mit Objekten modellieren; Online-Quellen suchen und kritisch prüfen; Hypertext mit WYSIWYG-Editor erstellen; Dokumentübertragung im Internet beschreiben
+2.2|5|Chancen und Risiken digitaler Kommunikation bewerten; Persönlichkeitsrechte beim Kommunizieren beachten
+2.3|11|Problemstellungen in Algorithmen zerlegen; Algorithmen mit Kontrollstrukturen beschreiben; einfache Algorithmen programmiertechnisch umsetzen
+2.4|4|Projekt im Team entwickeln; Zwischenstände sichern und dokumentieren
+@ 5/nt_gym
+1|42|-
+1.1|-|einfache Methoden anwenden; Erkenntnisweg unterscheiden; Fragestellungen ableiten; Fehlerquellen erkennen; Modelle erstellen
+1.2|-|Licht, Luft, Boden und Gestein untersuchen; Eigenschaften von Stoffen ermitteln; Bedeutung für Umwelt darstellen; Stoffeigenschaften zum Trennen nutzen; Teilchenmodell zur Erklärung verwenden
+2|42|-
+2.1|-|Phasen des Erkenntnisweges beachten; einfache Untersuchungen durchführen; Mikroskop nach Anleitung nutzen; Modelle kritisch vergleichen; Gesundheitsfolgen abwägen
+2.2|5|Lebewesen von unbelebten Objekten vergleichen; Gewebe mikroskopisch untersuchen; Zellbau tierischer und pflanzlicher Zellen vergleichen
+2.3|26|Reizaufnahme bis Reaktion modellhaft darstellen; Skelett und Gelenke funktional erklären; Muskelzusammenspiel bei Bewegung erklären; Energiebedarf und Atmung erläutern; Geschlechtsorgane und Fortpflanzung beschreiben
+2.4|6|Blütenaufbau untersuchen; Blütendiagramme erstellen; Fortpflanzung mit Mensch vergleichen; Wind- und Tierbestäubung vergleichen; Samenpflanzen systematisch ordnen
+2.5|5|Grünlandpflanzen bestimmen; Umweltfaktoren im Freiland untersuchen; Bewirtschaftungsmethoden vergleichen; Grundbegriffe eines Ökosystems erklären
+@ 6/nt_gym
+1|56|-
+1.1|-|Forschungsweg-Phasen planen; Einfache Experimente mit Kontrollen durchführen; Lebewesen beobachtend dokumentieren; Präparate mikroskopisch betrachten; Fehlerquellen in Untersuchungen analysieren
+1.2|16|Ausbreitung von Früchten und Samen erklären; Samenpflanzen mit Technik vergleichen; Fortpflanzungsformen hinsichtlich Kosten vergleichen; Keimung durch Außenfaktoren testen; Pflanzenreaktionen auf Reize beschreiben
+1.3|26|Fortbewegung von Wirbeltieren vergleichen; Ernährung und Energiehaushalt vergleichen; Atmungsorgane mit Sauerstoffbedarf verknüpfen; Fortpflanzungsstrategien verschiedener Wirbeltiere vergleichen; Sinnesleistungen verschiedener Wirbeltiere vergleichen
+1.4|8|Wirbeltierklassen anhand Merkmalen zuordnen; Züchtung mit Evolution vergleichen; Vor- und Nachteile der Züchtung bewerten; Haltung von Nutz- und Heimtieren bewerten; Evolutionsmechanismen vereinfacht modellieren
+1.5|6|Umweltfaktoren in Gewässern untersuchen; Aquatische Lebewesen bestimmen; Ökosystemzusammenhänge beschreiben; Gefahren für Gewässer erkennen; Schutzmöglichkeiten für Biodiversität ableiten
+2|28|-
+2.1|18|Informationsdarstellungen bewerten und vergleichen; Dokumente objektorientiert analysieren; Objekte mit Punktnotation beschreiben; Objekt- und Klassendiagramme erstellen; Grafikformate für Zwecke beurteilen
+2.2|5|Multimediapräsentation nach Qualitätskriterien erstellen; Urheberrechtliche Vorgaben beachten
+2.3|5|Informationen hierarchisch ordnen; Baumdiagramme für Strukturen erstellen; Dateisystem hierarchisch analysieren; Dateien mit Dateimanager organisieren; Dateipfade angeben
+@ 9/informatik
+1|14|Datenverarbeitung als Funktionen abstrahieren; Datenflüsse mit Diagrammen modellieren; Funktionen durch Verkettung entwickeln; Tabellenkalkulation mit Formeln umsetzen; Praxisaufgaben mit Tabellenkalkulation lösen
+2|10|Objektorientierte Datenmodelle für Beispiele entwerfen; Modelle in Tabellenschemata überführen; Datenbanken mit Tabellen umsetzen; SQL-Abfragen gezielt konzipieren
+3|26|Objekte anhand Eigenschaften und Fähigkeiten analysieren; Klassen in Programmiersprache deklarieren; Attributwerte per Zuweisung ändern; Algorithmen mit Kontrollstrukturen formulieren; Methoden nach gegebenen Algorithmen implementieren
+4|6|Datenschutzregeln zwischen Interessen abwägen; Internetnutzung verantwortungsvoll gestalten; Risiken datenbankgestützter Dienste abwägen; Chancen des Data-Minings bewerten
+@ 10/informatik
+1|17|Datenbestände in Klassendiagrammen strukturieren; objektorientierte Datenmodelle in relationale Modelle überführen; SQL-Abfragen für Informationsgewinnung entwerfen; Redundanzen und Anomalien aufspüren und bewerten; Chancen und Risiken verknüpfter Datenanalysen abwägen
+2|27|eindimensionale Arrays für gleichartige Daten einsetzen; Objektbeziehungen eines Systems analysieren; Klassenbeziehungen per Referenzen umsetzen; Objektverwaltung mit Einfüge- und Entfernungsmethoden entwickeln; Polymorphismus für wechselnde Verhaltensweisen nutzen
+3|12|Projektpläne im Team erstellen; Szenarien durch Klassendiagramme modellieren; Datenbank oder Programm arbeitsteilig implementieren; Entwicklungsergebnisse gegen Anforderungen testen; Projektarbeit nachvollziehbar dokumentieren
+@ 12/informatik/grundlegend
+1|8|Rekursionsprinzip analysieren; Iterative und rekursive Verfahren vergleichen; Rekursive Lösungen programmieren; Tiefensuche in Graphen erklären; Tiefensuche anpassen und implementieren
+2|21|Verkettete Listen modellieren; Einfügen, Löschen und Durchlaufen entwerfen; Sequenzdiagramme zur Objektkommunikation erläutern; Verkettete Listen objektorientiert implementieren; Stapel und Warteschlangen umsetzen
+3|14|Geordnete Binärbäume modellieren; Rekursive Traversierung, Einfügen und Suchen entwickeln; Binärbäume objektorientiert implementieren; Suchaufwand von Bäumen und Listen bewerten; Vorhandene Baumimplementierung anpassen
+4|9|Parallele Abläufe und Synchronisation begründen; Verklemmungen analysieren und vermeiden; Threads mit Sequenzdiagrammen modellieren; Monitorkonzept erklären; Nebenläufige Programme implementieren und synchronisieren
+5|6|Schutzziele an Systemen bewerten; Gefährdungen und Angriffsszenarien analysieren; Sicherheitsmaßnahmen und ihre Grenzen erläutern; Perspektiven zu Sicherheitsfragen erörtern
+6|26|Bibliotheksklassen mit Dokumentation nutzen; Einfache grafische Oberflächen implementieren; Model-View-Controller-Prinzip erläutern; Software testen und refaktorieren; Projekte im Team durchführen
+@ 13/informatik/grundlegend
+1|16|Regeln für Alltagssprachen formulieren; Grammatiken mit EBNF und Syntaxdiagrammen notieren; Endliche Automaten für reguläre Sprachen entwerfen; Deterministische Automaten zur Wortprüfung implementieren; Grenzen endlicher Automaten an Beispielen begründen
+2|16|Von-Neumann-Architektur mit Rechnerkomponenten vergleichen; Aufbau und Funktion einer Registermaschine erläutern; Programmabarbeitung auf Registermaschine beschreiben; Algorithmen in Assembler umsetzen und testen
+3|13|Laufzeit von Algorithmen messen und bewerten; Sicherheitsrisiko hoher Laufzeiten begründen; Nicht automatisierbare Probleme am Halteproblem erläutern
+4|18|Neuronale Netze erklären; Vorwärtsberechnung an Beispielen durchführen; Einfluss von Trainingsdaten und Hyperparametern analysieren; k-Means-Algorithmus beschreiben und implementieren; Chancen und Risiken von KI bewerten
+@ 5/mathematik
+1|30|-
+1.1|12|Unendlichkeit der natürlichen Zahlen begründen; Zehnersystem als Stellenwertsystem beschreiben; Natürliche Zahlen sinnvoll runden; Negative Zahlen in Sachsituationen deuten; Aussagen mit Gegenbeispielen prüfen
+1.2|18|Schriftliche Verfahren auf große Zahlen anwenden; Summen und Differenzen ganzer Zahlen berechnen; Gleichungen der Form a+x=b lösen; Rechenvorteile durch Gesetze nutzen; Terme mit Klammern strukturiert auswerten
+2|14|-
+3|34|-
+3.1|20|Große Zahlen schriftlich multiplizieren und dividieren; Primfaktorzerlegung eindeutig durchführen; Anzahlen mit Zählprinzip systematisch bestimmen; Vorzeichenregeln für Produkte begründen; Potenzen mit natürlichen Exponenten berechnen
+3.2|14|Terme mit Grundrechenarten strukturieren; Punkt vor Strich anwenden; Distributivgesetz für Rechenvorteile nutzen; Vorwärts- und Rückwärtsarbeiten gezielt einsetzen; Anwendungsaufgaben mit ganzen Zahlen lösen
+4|34|-
+4.1|18|Geld, Länge, Masse, Zeit umrechnen; Größen addieren, subtrahieren, dividieren; Größen in Sachsituationen schätzen; Dreisatz strukturiert anwenden; Maßstabsaufgaben mit Einheiten lösen
+4.2|16|Rechteckformel plausibel begründen; Flächeneinheiten umrechnen und begründen; Umfang und Flächeninhalt unterscheiden; Flächen durch Zerlegen und Ergänzen bestimmen; Oberflächeninhalte von Quadern bestimmen
+@ 6/mathematik
+1|68|-
+1.1|13|Anteile in Diagrammen deuten und darstellen; Brüche mittels Erweitern und Kürzen vergleichen; Prozentangaben als Bruchschreibweise anwenden; Bruchzahlen auf Zahlengerade ordnen; Zusammenhänge zwischen Zahlenmengen beschreiben
+1.2|11|Stellenwerttafel um Zehntel erweitern; Dezimalbrüche wie ganze Zahlen runden; Brüche und Dezimalbrüche ineinander umwandeln; Endlichkeit über Nennerprimfaktoren prüfen; Digitale Rechenergebnisse kritisch deuten
+1.3|15|Rechenregeln für Brüche begründen; Brüche und Dezimalbrüche addieren und subtrahieren; Rechenvorteile durch Gesetze nutzen; Terme mit Klammern schrittweise berechnen; Ergebnisse durch Überschlag prüfen
+1.4|14|Produkte und Quotienten rationaler Zahlen berechnen; Potenzen mit rationalen Basen berechnen; Negative Exponenten als Brüche deuten; Darstellungsformen für Rechenvorteile wählen; Alltagsgrößen mit Zehnerpotenzen interpretieren
+1.5|15|Struktur von Termen beschreiben; Überschaubare Terme im Kopf berechnen; Rechengesetze gezielt zur Vereinfachung nutzen; Sachprobleme mit Rechenarten und Anteilen lösen; Lösungen durch Überschlag kritisch überprüfen
+2|24|-
+2.1|12|Flächenformeln durch Zerlegen herleiten; Flächenformeln flexibel auf Figuren anwenden; Flächeninhalte mithilfe von Hilfslinien vergleichen; Oberflächen einfacher Körper berechnen; Lösungswege strukturiert präsentieren
+2.2|12|Quaderformel durch Messen begründen; Volumeneinheiten ineinander umrechnen und begründen; Quadervolumen flexibel anwenden; Volumen von Alltagskörpern schätzen; Volumen durch Zerlegen bestimmen
+3|20|Alltagsprozentaufgaben mit Verfahren lösen; Prozentangaben in Texten prüfen; Häufigkeiten in verschiedenen Darstellungen angeben; Daten in Kreis- und Säulendiagrammen darstellen; Diagramme auf Manipulation kritisch prüfen
+@ 7/mathematik
+1|37|-
+1.1|13|Terme aus Sachzusammenhängen aufstellen; Termwerte mit Tabellenkalkulation berechnen; Termstrukturen fachsprachlich beschreiben
+1.2|24|Potenzen mit gleicher Basis zusammenfassen; Distributivgesetz zum Faktorisieren nutzen; binomische Formeln begründen und anwenden; Terme fortlaufend umformen und begründen
+2|21|-
+2.1|12|Achsen- und punktsymmetrische Figuren konstruieren; Mittelsenkrechte, Lote und Winkelhalbierende konstruieren; Symmetrische Vierecke nach Eigenschaften ordnen
+2.2|9|Scheitel-, Neben-, Stufen- und Wechselwinkel beschreiben; Winkelsumme im Dreieck beweisen; Winkelsumme im Vieleck herleiten; Winkel bei Geradenkreuzungen berechnen
+3|17|Gleichungen zu Sachfragen aufstellen; lineare Gleichungen durch Äquivalenzumformungen lösen; Lösungen in Sachkontexten deuten; komplexe Prozentaufgaben lösen
+4|8|Median als Mittelwert einsetzen; Spannweite und Quartile bestimmen; Boxplots erstellen und deuten; Datensätze vergleichend beurteilen
+5|29|Kongruenz anschaulich erläutern; Dreiecke aus Angaben konstruieren; Satz des Thales beweisen; Tangenten an Kreise konstruieren
+@ 8/mathematik
+1|8|Funktionale Zusammenhänge mit Tabellen darstellen; Funktion als eindeutige Zuordnung verstehen; Funktionsgraphen mit Software zeichnen; Achsenschnittpunkte und Punktlagen bestimmen; Funktionswertänderungen beschreiben
+2|16|Geradengleichungen und Parameter interpretieren; Nullstellen und Schnittpunkte berechnen; Lineare Funktionen in Sachkontexten anwenden; Lineare Ungleichungen lösen; Direkte Proportionalität an Geraden erläutern
+3|13|Definitionsmenge und Achsenschnittpunkte bestimmen; Einfluss von Parametern beschreiben; Graphen mit Asymptoten zeichnen; Indirekte Proportionalität erkennen und erläutern; Parameter aus Graphen ermitteln
+4|13|Bruchterme erweitern und kürzen; Bruchterme addieren, multiplizieren, dividieren; Potenzgesetze mit ganzen Exponenten begründen; Bruchgleichungen rechnerisch lösen; Formeln nach Variablen umstellen
+5|14|Zufallsexperimente von Deterministik abgrenzen; Relative Häufigkeiten bestimmen und simulieren; Gesetz der großen Zahlen erläutern; Laplace-Wahrscheinlichkeiten berechnen; Zählprinzip und Baumdiagramme nutzen
+6|10|Sachverhalte mit linearen Gleichungssystemen modellieren; Gleichungssysteme graphisch und rechnerisch lösen; Lösungsverfahren hinsichtlich Effektivität vergleichen; Lösbarkeit und Lösungsvielfalt begründen
+7|10|Umfang und Flächeninhalt des Kreises herleiten; Kreiszahl näherungsweise bestimmen; Prismen und Zylinder skizzieren und zeichnen; Zylinderoberfläche und Volumen berechnen; Körperformeln in Sachaufgaben anwenden
+@ 9/mathematik
+1|17|Wurzelwerte im Kopf schätzen; Irrationalität indirekt beweisen; Zahlbereich um irrationale Zahlen erweitern; Heron-Verfahren per Tabellenkalkulation umsetzen; Wurzelterme umformen und vereinfachen
+2|36|-
+2.1|18|Auswirkungen der Parameter deuten; Nullstellen quadratischer Funktionen zählen; Scheitel mit binomischen Formeln berechnen; Funktionseigenschaften am Graphen ablesen; Lösungsformel gezielt auswählen und anwenden
+2.2|18|Gleichungssysteme mit drei Unbekannten lösen; Parabelkoeffizienten aus Punkten bestimmen; Bruchgleichungen auf quadratische zurückführen; Extremwertprobleme mit Funktionen modellieren; Lösungswege im Sachkontext validieren
+3|8|Verknüpfte Ereignisse als Mengen darstellen; Vierfeldertafeln für Wahrscheinlichkeiten nutzen; Ereignisse zwischen Sprache und Formel übersetzen; Additionssatz für Wahrscheinlichkeiten begründen; Wahrscheinlichkeiten bei zwei Ereignissen bestimmen
+4|14|Ähnlichkeit anschaulich erklären und prüfen; Strahlensätze flexibel anwenden; Bruchgleichungen aus Strahlensätzen lösen; Flächen- und Volumenänderung beim Skalieren begründen
+5|9|Graphen von a·x^n beschreiben; Symmetrie von Potenzfunktionen erkennen; Gleichungen x^n = c lösen; Potenz- und Wurzelschreibweise ineinander umwandeln; Terme mit rationalen Exponenten vereinfachen
+6|11|Satz des Pythagoras beweisen; Satz von seiner Umkehrung unterscheiden; Seitenlängen im rechtwinkligen Dreieck berechnen; Aufgaben mit Pythagoras und Umkehrung lösen; Lösungswege mit Skizzen erläutern
+7|17|-
+7.1|9|Seitenverhältnisse als Winkelfunktionen deuten; Sinus, Kosinus, Tangens rechnerisch anwenden; Trigonometrische Grundbeziehungen begründen; Sinus-Kosinus-Beziehungen zum Komplementwinkel begründen; Anwendungsaufgaben rechnerisch lösen
+7.2|8|Winkel am Einheitskreis mit Vorzeichen bestimmen; Winkel aus Sinus- oder Kosinuswert ermitteln; Negative Rechnerwinkel korrekt interpretieren; Sinussatz beweisen und nachvollziehen; Pythagoras als Kosinussatz-Spezialfall deuten
+@ 10/mathematik
+1|18|Exponentielles und lineares Wachstum unterscheiden; Graphen von b·aˣ deuten; Logarithmen definieren und berechnen; einfache Exponentialgleichungen lösen; Wachstums- und Abklingprozesse modellieren
+2|15|Zufallsexperimente mit Baumdiagrammen darstellen; Pfadregeln begründen und anwenden; Wahrscheinlichkeiten per Simulation schätzen; Kreiszahl mit Monte-Carlo-Methode annähern; Verfahren zur π-Näherung vergleichen
+3|17|Bogenmaß und Gradmaß umrechnen; Sinus- und Kosinuswerte am Einheitskreis bestimmen; Winkel außerhalb 0 bis 2π zurückführen; Periodizität der Sinus- und Kosinusfunktion begründen; Parameter der Sinusfunktion deuten
+4|12|Ganzrationale Funktionen als Potenzsummen verstehen; Nullstellen und Vielfachheiten bestimmen; Graphen aus Nullstellen skizzieren; Grad aus Graphen ableiten; Achsen- und Punktsymmetrie prüfen
+5|22|Pyramiden und Kegel skizzieren und benennen; Rotationskörper als Zylinder, Kegel, Kugel deuten; Kegel-Oberflächenformel begründen; Volumenformeln für Prismen und Pyramiden plausibilisieren; Raumgeometrie in Sachaufgaben anwenden
+@ 11/mathematik
+1|14|Beispiele für Funktionstypen nennen; Grenzverhalten für x gegen ±∞ beschreiben; Achsen- und Punktsymmetrie rechnerisch prüfen; Graphentransformationen anhand Termänderungen erklären; Stetigkeit anhand abschnittsweiser Funktionen unterscheiden
+2|15|Definitionsmenge und Nullstellen ermitteln; Grenzverhalten und waagrechte Asymptoten bestimmen; Polstellen mit senkrechten Asymptoten untersuchen; Graphen gebrochen-rationaler Funktionen skizzieren; Schnittpunkte mit Funktionsgraphen berechnen
+3|15|bedingte Wahrscheinlichkeiten mit Baumdiagrammen bestimmen; Wahrscheinlichkeitsarten in Sachkontexten unterscheiden; stochastische Unabhängigkeit rechnerisch prüfen; Daten kritisch hinterfragen; Korrelation und Kausalität unterscheiden
+4|37|-
+4.1|19|Differenzenquotienten als Sekantensteigungen deuten; Differentialquotienten als Tangentensteigungen deuten; lokale Differenzierbarkeit an Graphen erläutern; Ableitungsfunktion aus Graphen skizzieren; Tangentengleichungen und Steigungswinkel berechnen
+4.2|18|Monotonie und Extremstellen mit Ableitung untersuchen; Wendestellen mit zweiter Ableitung bestimmen; notwendige und hinreichende Bedingungen unterscheiden; ganzrationale Funktionen umfassend analysieren; Nullstellen mit Newton-Verfahren annähern
+@ 12/mathematik/regulaer
+1|33|-
+1.1|8|Funktionen mit Parametern untersuchen; Funktionenscharen mit Software untersuchen; Stammfunktionen aus Graphen ableiten; Stammfunktionen aus Termen bestimmen
+1.2|20|Exponentialfunktion als Sonderfall verstehen; Wachstum von Exponential- und Potenzfunktionen vergleichen; Exponentialgleichungen mit Logarithmus lösen; Verknüpfungen mit ganzrationalen Funktionen untersuchen; Wachstums- und Abklingprozesse modellieren
+1.3|5|Ableitungen von Sinus und Kosinus begründen; Verknüpfungen mit linearen Funktionen untersuchen
+2|22|Axiomatische Wahrscheinlichkeit definieren; Wahrscheinlichkeitsbegriffe vergleichen; Erwartungswert, Varianz und Standardabweichung interpretieren; Urnenmodelle mit Binomialkoeffizienten anwenden; Bernoulli-Ketten mit Binomialverteilung modellieren
+3|8|Einseitige Signifikanztests beschreiben; Fehlerwahrscheinlichkeiten erster und zweiter Art berechnen; Ablehnungsbereich bei Signifikanzniveau bestimmen; Testergebnisse sachlich interpretieren; Fehlinterpretationen von Signifikanz widerlegen
+4|29|-
+4.1|12|Einfache gebrochen-rationale Funktionen ableiten; Gebrochen-rationale Funktionen mit Ableitungen untersuchen; Verknüpfungen bekannter Funktionen mit Quotientenregel untersuchen
+4.2|9|Umkehrbarkeit über Monotonie begründen; Graphen von Funktion und Umkehrfunktion vergleichen; Umkehrfunktionen rechnerisch bestimmen; Potenzfunktionen mit rationalen Exponenten ableiten; Verknüpfungen der Wurzelfunktion untersuchen
+4.3|8|Logarithmusfunktion als Umkehrfunktion verstehen; Ableitung der Logarithmusfunktion herleiten; Logarithmusverknüpfungen mit Differentialrechnung untersuchen; Logarithmenregeln und Grenzwerte anwenden
+5|20|Punkte und Körper im Raum darstellen; Lage von Figuren anhand Koordinaten begründen; Vektoren addieren, subtrahieren und skalieren; Längen und Winkel mit Skalarprodukt bestimmen; Flächen und Volumina mit Vektorprodukt berechnen
+@ 13/mathematik
+1|26|Flächenbilanzen des bestimmten Integrals deuten; Integrand und Integralfunktion vergleichen; Stammfunktionen mit Integrationsregeln bestimmen; Flächen und Rotationsvolumen berechnen; Integral als Gesamtänderung anwenden
+2|14|Diskrete und stetige Zufallsgrößen unterscheiden; Glockenförmige Histogramme als Anlass deuten; Dichte- und Verteilungsfunktionen beschreiben; Erwartungswert und Standardabweichung ablesen; Wahrscheinlichkeiten für Intervalle berechnen
+3|24|Geraden und Ebenen in Parameterform aufstellen; Lage von Geraden und Ebenen bestimmen; Abstände von Punkten, Geraden, Ebenen berechnen; Kugelgleichungen aufstellen und interpretieren; Geometrische Probleme modellieren und lösen
+4|20|Verknüpfte Funktionen mit Parametern untersuchen; Parameterwerte aus Bedingungen bestimmen; Extremwertprobleme in Anwendungen lösen; Differential- und Integralrechnung situationsgerecht anwenden; Ergebnisse interpretieren und validieren
+@ 9/physik
+1|26|-
+1.1|15|
+1.2|11|
+2|8|
+3|22|-
+3.1|10|
+3.2|12|
+4|28|-
+4.1|10|
+4.2|18|
