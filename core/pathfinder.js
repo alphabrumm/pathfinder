@@ -2847,7 +2847,7 @@ export function startPathFinder(opts = {}) {
     const kb = LPL?.kompetenzbereiche?.(m.fach); if (!kb) return '';
     const on = m.ko?.length ? m.ko : LPL.koIds(m.fach, m.kon);
     return `<div class="meta-ko" role="group" aria-label="Kompetenz-Schwerpunkte"><span class="help">Kompetenz-Schwerpunkte (höchstens 2)</span>
-      <div>${kb.pid.map((id, i) => `<button type="button" class="lp-btn alt sm" data-meta-ko="${esc(id)}" aria-pressed="${on.includes(id)}">${esc(kb.p[i])}</button>`).join('')}</div></div>`;
+      <div>${kb.pid.map((id, i) => `<button type="button" class="ed-ko" data-meta-ko="${esc(id)}" aria-pressed="${on.includes(id)}">${on.includes(id) ? '✓ ' : ''}${esc(kb.p[i])}</button>`).join('')}</div></div>`;
   }
   /** Schwerpunkt an- oder abwählen; ein dritter verdrängt den ältesten */
   function metaKoSet(id) {
