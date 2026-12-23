@@ -242,9 +242,6 @@
 4|28|-
 4.1|10|Physikalische Beiträge zur Klimaforschung zusammenfassen und präsentieren; Alternative Erklärungen der Erderwärmung kritisch prüfen; Quellen auf Stimmigkeit und Korrektheit bewerten
 4.2|18|Experimente und Quellen sauber dokumentieren; Ergebnisse adressatengerecht präsentieren und diskutieren; Nutzen und Risiken technischer Anwendungen abwägen
-@ 11/informatik/ntg
-2|11|Codierung und Prüfsummen im Alltag bewerten; Zahlen binär und hexadezimal umwandeln; Prinzipien symmetrischer und asymmetrischer Verfahren erklären; Einfache Chiffren anwenden und programmieren; Sicherheit gegenüber Brute-Force-Angriffen bewerten
-4|16|KI-Definitionen diskutieren und Einsatzfelder beschreiben; Lernverfahren an Beispielen erklären; Einfluss von Trainingsdaten auf Ergebnisse analysieren; Künstliches Neuron und neuronale Netze beschreiben; Chancen und Risiken von KI bewerten
 @ 11/chemie
 1|-|Gefahrstoffe recherchieren und Schutzmaßnahmen ableiten; Analysemethoden sicher im Labor einsetzen; Hypothesen aufstellen und Experimente planen; Datenqualität prüfen und Messfehler benennen; Modelle zur Darstellung von Molekülen nutzen
 2|34|Lebensmittel nach Inhaltsstoffen kategorisieren; Nährstoffe experimentell nachweisen, Gehalte bestimmen; Chromatographie zur Identifikation von Inhaltsstoffen nutzen; Chirale Moleküle und Kohlenhydrate strukturell einordnen; Ernährungsoptionen nach Ausgewogenheit und Nachhaltigkeit bewerten

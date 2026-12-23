@@ -1197,8 +1197,11 @@ export const UMFANG = [5, 10, 20, 30, 45, 60, 90];
 /** std = Stundenrichtwert (oder null), stdLb = Richtwert des übergeordneten Lernbereichs, wenn nur er einen hat, ko = Kompetenzen (Kurzfassungen) */
 export function lernbereiche(fach, jgst) {
   const list = LP[fach]?.[jgst] || [], z = ZUSATZ[`${fach}|${jgst}`] || {};
+  // Gibt es mehrere Fassungen mit denselben Nummern (grundlegend/erhöht, Chemie NTG/andere Zweige), gehört der Zusatz nur zur ersten –
+  // von ihr stammt die Seite (URL()). Die anderen bleiben leer, statt fremde Stunden und Kompetenzen zu zeigen.
+  const erste = {}; const fremd = new Set(list.filter(([nr, , , g]) => { const n = nr.split('.')[0]; if (!(n in erste)) erste[n] = g || ''; return /\d/.test(n) && erste[n] !== (g || ''); }).map(x => x[3] || ''));
   return list.map(([nr, t, k, g], i) => {
-    const a = z[nr] || [], top = nr.includes('.') ? z[nr.split('.')[0]] : null;
+    const f = fremd.has(g || ''), a = f ? [] : z[nr] || [], top = !f && nr.includes('.') ? z[nr.split('.')[0]] : null;
     return { id: `${fach}|${jgst}|${i}`, nr, t, k, g: g || '', std: a[0] ?? null, stdLb: a[0] == null && top?.[0] != null ? { nr: nr.split('.')[0], std: top[0] } : null, ko: a[1] || [] };
   });
 }
