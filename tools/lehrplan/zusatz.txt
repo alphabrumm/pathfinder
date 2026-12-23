@@ -203,17 +203,6 @@
 2|14|Diskrete und stetige Zufallsgrößen unterscheiden; Glockenförmige Histogramme als Anlass deuten; Dichte- und Verteilungsfunktionen beschreiben; Erwartungswert und Standardabweichung ablesen; Wahrscheinlichkeiten für Intervalle berechnen
 3|24|Geraden und Ebenen in Parameterform aufstellen; Lage von Geraden und Ebenen bestimmen; Abstände von Punkten, Geraden, Ebenen berechnen; Kugelgleichungen aufstellen und interpretieren; Geometrische Probleme modellieren und lösen
 4|20|Verknüpfte Funktionen mit Parametern untersuchen; Parameterwerte aus Bedingungen bestimmen; Extremwertprobleme in Anwendungen lösen; Differential- und Integralrechnung situationsgerecht anwenden; Ergebnisse interpretieren und validieren
-@ 9/physik
-1|26|-
-1.1|15|
-1.2|11|
-2|8|
-3|22|-
-3.1|10|
-3.2|12|
-4|28|-
-4.1|10|
-4.2|18|
 @ 10/biologie
 1|-|Fragestellungen aus Phänomenen ableiten; Experimente planen und auswerten; Daten auf Gültigkeit prüfen; Modelle kritisch hinterfragen; Fachtexte von Alltagstexten unterscheiden
 2|16|Wechselwirkungen mit Mikroorganismen beschreiben; Infektionsverläufe und Therapiegrenzen beurteilen; Abwehrmechanismen des Körpers erklären; Impfprinzipien und Impfnotwendigkeit erläutern; Antibiotika-Eingriffe und Risiken bewerten
@@ -242,3 +231,121 @@
 4|18|Säuren, Basen und pH-Werte bestimmen; Protonenübergänge in Reaktionsgleichungen darstellen; Lösungen definierter Konzentration herstellen; Neutralisation auf Teilchenebene beschreiben; Säurestärke von Alkoholen und Carbonsäuren vergleichen
 5|18|Oxidationszahlen ermitteln und Redoxreaktionen erkennen; Redoxgleichungen aufstellen; Redoxreaktionen von Säure-Base-Reaktionen abgrenzen; Oxidierbarkeit von Alkoholen vergleichen; Aldehyde und Ketone nachweisen
 6|13|Bedeutung wichtiger Zucker bewerten; Zucker nach Molekülbau vergleichen; Esterbildung aus Alkoholen und Carbonsäuren ableiten; Reversibilität bei Estern anwenden; Ester in Alltagsprodukten erkennen
+@ 9/physik
+1|26|-
+1.1|15|Energieformen qualitativ bei Vorgängen beschreiben; Energiebilanz mechanischer Vorgänge quantitativ berechnen; Arbeit und Energie in Alltagsbeispielen berechnen; Kraft, Energie, Arbeit, Leistung sauber trennen; Leistungsexperiment eigenständig planen und dokumentieren
+1.2|11|Ladung als Vielfaches der Elementarladung beschreiben; Potentialdifferenz mit Stromkreismodell veranschaulichen; Leistungsbilanz bei Schaltungen mit Widerständen erstellen; Wirkungsgrad eines Alltagsgeräts vergleichen und bewerten; Umweltverträglichkeit eines Geräts adressatengerecht bewerten
+2|8|Photonenmodell zur Erklärung von Beobachtungen nutzen; Spektren mit Energiestufenmodell erklären und berechnen; Absorptionsdiagramm der Atmosphäre als Überlagerung deuten; Strahlungsrisiken je Spektralbereich beurteilen
+3|22|-
+3.1|10|Temperatur über mittlere Teilchenenergie deuten; Innere Energie mit Teilchenmodell beschreiben; Phasenwechsel über potentielle Energie erklären; Gasdruck mit Temperatur und Volumen beschreiben; Druckunterschiede als Grund für Teilchenströme erklären
+3.2|12|Temperaturanstieg bei Stoffen experimentell untersuchen; Wärme von Arbeit im Energieprinzip abgrenzen; Wärmeleitung, Konvektion, Strahlung mit Beispielen beschreiben; Treibhauseffekt im Modellversuch untersuchen; Klimaschutzmaßnahmen auf Alltags- und Gesellschaftsebene sammeln
+4|28|-
+4.1|10|Physikalische Beiträge zur Klimaforschung zusammenfassen und präsentieren; Alternative Erklärungen der Erderwärmung kritisch prüfen; Quellen auf Stimmigkeit und Korrektheit bewerten
+4.2|18|Experimente und Quellen sauber dokumentieren; Ergebnisse adressatengerecht präsentieren und diskutieren; Nutzen und Risiken technischer Anwendungen abwägen
+@ 11/informatik/ntg
+2|11|Codierung und Prüfsummen im Alltag bewerten; Zahlen binär und hexadezimal umwandeln; Prinzipien symmetrischer und asymmetrischer Verfahren erklären; Einfache Chiffren anwenden und programmieren; Sicherheit gegenüber Brute-Force-Angriffen bewerten
+4|16|KI-Definitionen diskutieren und Einsatzfelder beschreiben; Lernverfahren an Beispielen erklären; Einfluss von Trainingsdaten auf Ergebnisse analysieren; Künstliches Neuron und neuronale Netze beschreiben; Chancen und Risiken von KI bewerten
+@ 11/chemie
+1|-|Gefahrstoffe recherchieren und Schutzmaßnahmen ableiten; Analysemethoden sicher im Labor einsetzen; Hypothesen aufstellen und Experimente planen; Datenqualität prüfen und Messfehler benennen; Modelle zur Darstellung von Molekülen nutzen
+2|34|Lebensmittel nach Inhaltsstoffen kategorisieren; Nährstoffe experimentell nachweisen, Gehalte bestimmen; Chromatographie zur Identifikation von Inhaltsstoffen nutzen; Chirale Moleküle und Kohlenhydrate strukturell einordnen; Ernährungsoptionen nach Ausgewogenheit und Nachhaltigkeit bewerten
+3|20|Arzneimittel gegen Sodbrennen vergleichend bewerten; Schmerzmittel-Zusammensetzung recherchieren und bewerten; Kondensationsreaktionen für Ester und Amide beschreiben; Acetylsalicylsäure extrahieren, Wirkstoffe qualitativ nachweisen; Schmerzentstehung und Cyclooxygenase-Hemmung vereinfacht erläutern
+@ 12/chemie/grundlegend
+1|-|Ordnungsprinzipien für Stoffe anwenden; Hypothesen ableiten und Untersuchungen sicher durchführen; Modelle auswählen und ihre Grenzen diskutieren; Quellen gezielt recherchieren und prüfen; Chancen und Risiken von Technologien abwägen
+2|7|Energiestufen aus Spektren und Ionisierungsenergien ableiten; Quantenzahlen aus Natrium-Doppellinie begründen; Periodensystem mit Besetzungsregeln erklären
+3|8|Ionen in Salzen und Lösungen experimentell nachweisen; Funktionelle Gruppen organischer Verbindungen nachweisen; Validität naturwissenschaftlicher Untersuchungen beurteilen
+4|13|Aufenthaltswahrscheinlichkeit von Elektronen begründen; Orbitale als Wellenfunktionen beschreiben; Molekülbildung aus Atomorbitalen erklären; Hybridisierung für organische Bindungen nutzen; Stoffeigenschaften über Bindungstypen begründen
+5|17|Bedeutung fossiler und nachwachsender Rohstoffe recherchieren; Einsparung und alternative Energiequellen ableiten; Thermodynamische Systeme und Energieänderungen unterscheiden; Reaktionsenthalpien über Bindungsverhältnisse begründen; Reaktionsenthalpien mit Tabellenwerten berechnen
+6|7|Reaktionsgeschwindigkeit aus Diagrammen bestimmen; Einfluss von Bedingungen experimentell untersuchen; Geschwindigkeit mit Stoßtheorie begründen; Katalysatorwirkung auf Stoff- und Teilchenebene erläutern
+7|14|Gleichgewicht als dynamischen Zustand abgrenzen; Le-Chatelier-Prinzip auf Prozesse anwenden; Massenwirkungsgesetz für Gleichgewichte nutzen; Gleichgewichtslage mit Rechnungen begründen; Bedeutung von Gleichgewichten gesellschaftlich erläutern
+8|18|Energiekonzept auf Redoxreaktionen anwenden; Galvanische Zellen als Energiequelle erklären; Redoxverläufe mit Spannungsreihe vorhersagen; Batterietypen fachlich und gesellschaftlich bewerten; Entropie als Verteilungsmaß abschätzen
+@ 12/biologie/grundlegend
+1|-|Hypothesen theoriegeleitet formulieren; Experimente planen und protokollieren; Daten auswerten, auch digital; Quellen auf Herkunft und Vertrauen prüfen; Bewertungskriterien aufstellen und begründen
+2|51|Proteinbiosynthese beschreiben und deren Bedeutung erklären; Mechanismen der Genregulation beschreiben; Replikation und PCR vergleichen; Gentechnik-Verfahren und gesellschaftliche Folgen bewerten; Erbgänge an Stammbäumen analysieren
+3|18|Stammbäume aus molekularen Merkmalen erstellen; Systematik-Ansätze vergleichen und beurteilen; Erklärungsansätze von Evolution beurteilen; Synthetische Evolutionstheorie auf Artbildung anwenden; Koevolution wechselseitiger Angepasstheiten erklären
+4|15|Verhaltensweisen über Gesamtfitness beurteilen; Verhaltensökologische Methoden zur Analyse anwenden; Kooperation, Aggression, Fortpflanzung erklären; Bedeutung für Weitergabe der Gene erklären
+@ 13/biologie/grundlegend
+1|-|Hypothesen zu Phänomenen theoriegeleitet formulieren; Versuche planen, durchführen und protokollieren; Ergebnisse auf Gültigkeit und Grenzen prüfen; Informationen strukturieren und verständlich aufbereiten; Folgen eigener und gesellschaftlicher Entscheidungen abwägen
+2|15|Aufbau und Besonderheiten der Nervenzelle erklären; Membranaufbau und Transportvorgänge erläutern; Ruhepotenzial und Energiebedarf der Zelle begründen; Aktionspotenzial und Informationscodierung darlegen; Erregungsleitung bei verschiedenen Nervensystemen vergleichen
+3|27|Außenfaktoren und deren Folgen für Pflanzen beurteilen; Chromatographie zur Trennung von Blattfarbstoffen nutzen; Lichtabhängige Reaktionen und Calvin-Zyklus erklären; Aeroben Abbau von Glucose überblicksartig beschreiben; Anaerobe und aerobe Bedingungen anhand Bilanzen begründen
+4|21|Biotop über abiotische Faktoren messen und analysieren; Nahrungsbeziehungen und Energiefluss im Ökosystem beschreiben; Populationsentwicklung und Selbstregulation erläutern; Nutzung von Ökosystemleistungen durch Menschen erklären; Dilemmata zwischen Ökonomie und Ökologie analysieren
+@ 5/geographie
+1|-|Infos aus Atlas und Karten ziehen; Orientierung mit Globus und Karten; Himmelsrichtungen, Gradnetz und Maßstab bestimmen; Kartentypen unterscheiden; Messungen, Tabellen und Diagramme erstellen
+2|-|Infos aus Texten und Modellen ziehen; Stellung der Erde im Sonnensystem beschreiben; Erde als einzigartigen Lebensraum erkennen; Schutzbedarf der Erde begründen; Orientierung auf der Erde üben
+3|-|Gliederung Bayerns und Deutschlands grob beschreiben; Bilder und Karten für Ordnungsmuster auswerten; Endogene und exogene Prozesse erklären; Nutzungspotenzial und Eingriffe diskutieren; Naturgefahren und einfache Schutzmaßnahmen darstellen
+4|-|Strukturen und Wandel ländlicher Räume beschreiben; Messungen durchführen und in Diagramme übertragen; Einflussfaktoren der Landwirtschaft benennen und verorten; Konventionelle und ökologische Landwirtschaft vergleichen
+5|-|Merkmale städtischer Räume und Umland vergleichen; Verdichtungsräume und politische Gliederung verorten; Sich in Städten mit Karten orientieren; Stadtfunktionen kartieren und bewerten; Ideen für nachhaltige Lebensqualität präsentieren
+@ 7/geographie
+1|-|Karten und Skizzen auswerten und anfertigen; Bilder und Satellitenbilder beschreiben und skizzieren; Klimadiagramme zeichnen und Diagramme auswerten; Statistiken deuten, einfache Diagramme erstellen; Quellen kritisch prüfen, digitale Medien nutzen
+2|-|Europäische Staaten und Regionen zuordnen; Europäische Idee und ihre Auswirkungen beurteilen; Politische, wirtschaftliche, kulturelle Zusammenarbeit erläutern; Kulturen und Lebensweisen in Europa vergleichen
+3|-|Europa naturräumlich gliedern und Großlandschaften zuordnen; Klimatabellen in Diagramme umsetzen und beschreiben; Klima, Vegetation und Boden zusammenhängend erklären; Plattengrenzen mit Vulkanismus und Erdbeben verbinden; Chancen und Risiken gefährdeter Räume abwägen
+4|-|Naturfaktoren und Wirtschaft für Landnutzung erläutern; Entwicklungen ausgewählter ländlicher Räume erklären; Agrarpotenzial von Regionen begründet bewerten; Folgen umstrittener Landwirtschaft beschreiben, Lösungen suchen; Regionale und importierte Lebensmittel vergleichen und bewerten
+5|-|Merkmale und Probleme von Metropolen erläutern; Standortfaktoren verschiedener Branchen vergleichen; Grenzübergreifende Infrastrukturprojekte kritisch abwägen; Aktuelle Metropolenentwicklungen und Umweltfolgen diskutieren
+6|-|Lage und Merkmale europäischer Meere charakterisieren; Küstenformung durch Natur und Mensch beschreiben; Nutzung und Konflikte der Meere erläutern; Meeresschutz begründen und Maßnahmen entwickeln
+@ 10/geographie
+1|-|Karten und Diagramme analysieren; Klimakarten und Satellitenbilder auswerten; Klimadiagramme Zonen zuordnen; Hypothesen mit Experimenten prüfen; Stadtmodelle anhand Luftbildern prüfen
+2|6|Lebensrealitäten in Ländern vergleichen; Entwicklungsregionen mit Karten charakterisieren; Kritik an Entwicklungsindikatoren üben; Merkmale armer Länder darstellen; Notwendigkeit von Entwicklungszusammenarbeit erkennen
+3|8|Anordnung der Klimazonen überblicken; Tropische Zonen und Besonderheiten erklären; Natur- und Humanfaktoren in Ökosystemen verbinden; Verwundbarkeit tropischer Ökosysteme diskutieren; Regenwald, Savanne, Wüste nutzungsbezogen vergleichen
+4|9|Ursachen des Treibhauseffekts erschließen; Positionen zum Klimawandel kritisch prüfen; Klimafolgen und Anpassungsstrategien bewerten
+5|10|Lebensweisen in Trockenräumen charakterisieren; Raumwirkung regionaler Konflikte erörtern; Geopolitik von Ressourcen bewerten; Begriff „Orient“ kritisch hinterfragen
+6|12|Vegetationszonen anhand Karten erläutern; Desertifikation als Ökosystemfragilität darstellen; Endogene Entwicklungshemmnisse an Beispiel erläutern; Geopolitik globalisierter Wirtschaft erörtern; Nachhaltige Entwicklungsoptionen bewerten
+7|11|Zonenausdehnung in Südamerika und Afrika vergleichen; Karibische Verwundbarkeit durch Extremwetter begründen; Eingriffe in Naturräume analysieren; Chancen aktueller Stadtentwicklung aufzeigen; Wirtschaftliche Integration Lateinamerikas prüfen
+@ 11/geographie
+1|-|Karten, Bilder und Satellitenaufnahmen zur Strukturanalyse nutzen; Komplexe Diagramme für geographische Fakten auswerten; Mehrschichtige Kausal- und Klimaprofile erstellen; Mehrere Quellen kritisch vergleichen und prüfen; Geographische Modelle auf Gültigkeit überprüfen
+2|6|Alltägliche Globalisierungsfolgen in mehreren Dimensionen analysieren; Globale Vernetzung kartographisch an Beispiel darstellen; Folgen globalisierter Wirtschaft nachhaltig beurteilen; Differenzierte Sicht auf Globalisierungsprozesse entwickeln
+3|14|Lage und Relief als Klimafaktoren erklären; Gunst- und Ungunstfaktoren ausgewählter Räume untersuchen; Wirtschaftssektoren in ihrer Entwicklung bewerten; Globale Wirtschaftsverflechtung und deren Folgen beurteilen; Stadtmodell der nordamerikanischen Stadt hinterfragen
+4|10|Lage und Ressourcen Russlands mit USA vergleichen; Kontinentales Klima und Folgen für Nutzung erklären; Herausforderungen peripherer Räume diskutieren; Geopolitische Bedeutung Russlands bewerten; Ökologische Veränderungen anhand Satellitenbildern beschreiben
+5|12|Naturräumliches Potenzial Chinas analysieren; Bevölkerungsentwicklung digital darstellen und bewerten; Chinas Rolle in der Weltwirtschaft erläutern; Umweltprobleme und Lösungsansätze in China bewerten; Chancen und Konflikte von Wasserbauprojekten abwägen
+6|12|Verwundbarkeit Australiens und Ozeaniens an Beispielen erläutern; Probleme und Schutz sensibler Ökosysteme darstellen; Lebensweise Indigener im Wandel beurteilen; Nachhaltigkeit des Ferntourismus in Ozeanien analysieren; Reiseformen junger Erwachsener auf Nachhaltigkeit bewerten
+@ 12/geographie/grundlegend
+1|-|Karten, Diagramme, Satellitenbilder differenziert deuten; Klimadiagramme zur Erklärung regionaler Klimate nutzen; Strukturskizzen vernetzter Inhalte auswerten; Daten und Indizes auswerten und grafisch darstellen; Fachstrategien für komplexe Fragen anwenden
+2|12|Atmosphärenaufbau und Strahlungshaushalt grundlegend beschreiben; Natürliche und menschengemachte Klimaschwankungen erklären; Atmosphärische Zirkulation mit Satellitenbildern erläutern; Ozeanzirkulation, Monsun und ENSO-Wechselwirkungen darstellen; Klimawandelfolgen bewerten und Handlungsoptionen ableiten
+3|12|Tropische Ökozonen durch Geofaktoren differenzieren; Bedeutung der Tropen für Klima und Artenvielfalt erklären; Empfindlichkeit tropischer Ökosysteme gegenüber Nutzung beschreiben; Nachhaltige Nutzungsformen der immerfeuchten Tropen vorstellen; Folgen unangepasster Nutzung und Desertifikation aufzeigen
+4|8|Naturgeographische Besonderheiten polarer Zonen erläutern; Chancen und Probleme der Rohstoffgewinnung erörtern; Geopolitische Bedeutung angesichts des Klimawandels erklären; Eigenen Standpunkt zu Nutzung und Schutz vertreten
+5|10|Klimatische Merkmale der mittleren Breiten erläutern; Wasser als Ressource und nachhaltiges Management ableiten; Hochwasser aus Natur und Eingriffen erklären; Raumplanung und Risikomanagement vorstellen; Waldnutzung und nachhaltiges Waldmanagement diskutieren
+6|10|Gebirgsbildung durch endogene und exogene Prozesse erklären; Gefahren geomorphologischer Naturgefahren bewerten; Schutzstrategien gegen gravitative Massenbewegungen ermitteln; Chancen und Risiken menschlicher Eingriffe beurteilen
+7|4|Gefährdungspotenzial eines tektonischen Ereignisses analysieren; Möglichkeiten und Grenzen des Risikomanagements erörtern
+@ 13/geographie/grundlegend
+1|-|Karten, Diagramme und Satellitenbilder differenziert deuten; Klimadiagramme zur Erklärung regionaler Klimate nutzen; Strukturskizzen vernetzter Inhalte auswerten; Statistiken und Indizes auswerten und grafisch aufbereiten; Modelle kritisch auf Aussagekraft prüfen
+2|14|Aussagekraft von Entwicklungsindikatoren beurteilen; Abhängigkeiten und Risiken globaler Vernetzung erfassen; Entwicklungsunterschiede mit fragmentierender Entwicklung begründen; Entwicklungsstrategien an Beispiel darstellen und bewerten; Folgen des Ferntourismus kritisch hinterfragen
+3|10|Missverhältnis von Rohstoffpotenzial und Verbrauch aufzeigen; Rohstoff- und Energieströme sowie Transportwege untersuchen; Bedeutung regenerativer Energien für Klimaziele beurteilen; Nachhaltiges Energiemanagement erörtern und Handlungsoptionen ableiten
+4|10|Demografische Strukturen verschiedener Länder vergleichen; Ökologische und anthropogene Migrationsursachen analysieren; Folgen von Flucht und Vertreibung erläutern; Demografische Entwicklungen in Deutschland beurteilen
+5|8|Städtische Räume im Wandel analysieren und Modelle prüfen; Probleme von Megastädten erörtern; Rolle von Global Cities erläutern; Chancen nachhaltiger Stadtentwicklung abwägen
+@ 6/geschichte
+1|6|Zeitdimensionen als Orientierungsmuster verstehen; Schulbuch-Quellen von Darstellungen trennen; Einfluss früher Überlebenstechniken auf Kultur erläutern; Übergang Alt- zu Jungsteinzeit erläutern
+2|6|Merkmale einer Hochkultur an Ägypten zeigen; Karte zur Verortung Ägyptens nutzen; Aus Bauwerken auf Gesellschaft schließen; Pharaonenherrschaft als Monarchie einordnen; Monarchie mit eigenen Werten beurteilen
+3|10|Grundlagen europäischer Kultur in der Antike erkennen; Vasen und Bauwerke als Quellen untersuchen; Entstehung der Poleis aus Landschaft erklären; Kolonisation mit heutiger Migration vergleichen; Attische Demokratie mit Perserkriegen in Verbindung bringen
+4|6|Grenzen und Möglichkeiten antiker Herrschaft erkennen; Herrscherbildnisse und Textquellen auswerten; Einfluss einzelner Persönlichkeiten bewerten; Historische Personen zeitlich und politisch einordnen
+5|12|Kulturelle Grundlagen Europas auf Rom zurückführen; Mythos und Geschichtsschreibung zur Gründung trennen; Ausdehnung des Reichs anhand von Karten beschreiben; Umbrüche von Republik zu Prinzipat beschreiben; Leben in den Provinzen, auch in Bayern, schildern
+6|8|Veränderungen und Kontinuitäten im Epochenübergang erkennen; Epochengrenzen an mehreren Ereignissen festmachen; Völkerwanderung und Islam anhand von Karten beschreiben; Antikes und mittelalterliches Kaisertum vergleichen
+7|6|Gesellschaft und Familienleben miteinander verknüpfen; Familienquellen erschließen und kreativ präsentieren; Rollenbilder in Athen und Rom beschreiben; Heutige Familienrollen mit der Antike vergleichen
+@ 7/geschichte
+1|7|Mittelalterliche Herrschaftsstrukturen erkennen; Ottonisches Reich und Herrschaftsrechtfertigung untersuchen; Machtverteilung zwischen König und Kirche beurteilen; Karten und Schaubilder zur Herrschaft nutzen; Grundlegende Daten und Begriffe sicher anwenden
+2|10|Grundmerkmale mittelalterlichen Lebens erfassen; Quellen zu Lebens- und Wirtschaftsformen erschließen; Architektur und höfische Kultur untersuchen; Bedrohungen und ihren Umgang beurteilen; Begriffe zu Ständen und Stadtrecht anwenden
+3|11|Folgen der Kulturbegegnung für Gesellschaft einschätzen; Quellen zu den Kreuzzügen auswerten; Bewertung der Eroberung Konstantinopels reflektieren; Renaissance-Menschenbild und Kunst beurteilen; Entdeckungsfahrten und Kolonialisierung beschreiben
+4|6|Zusammenhang von Wirtschaft, Politik und Gesellschaft erkennen; Handelsbeziehungen am Limes untersuchen; Europa und China im Mittelalter vergleichen; Karten und Statistiken zum Handel erschließen; Begriffe zu Handelsbeziehungen anwenden
+5|8|Folgen konfessioneller Konflikte für Herrschaft beschreiben; Reformation und Rolle Luthers beurteilen; Verhältnis von Politik und Religion hinterfragen; Quellengattungen und Buchdruck untersuchen; Zeitabschnitte und Kernbegriffe richtig anwenden
+6|8|Absolutismus als Staats- und Gesellschaftswandel erfassen; Versailles als Herrschaftsidee analysieren; Rezeption in Deutschland an Regionalbeispiel untersuchen; Balance of Power und Hegemonie beurteilen; Kernbegriffe zum Absolutismus sicher anwenden
+7|6|Bauwerke als Spiegel politischen Selbstverständnisses deuten; Bauwerke als historische Quellen analysieren; Herrschaftsverständnis in Bauwerken beurteilen; Bauwerke Epochen und Herrschaftsformen zuordnen
+@ 8/wirtschaft-und-recht
+1.1|16|Konsumentscheidungen mit Anreizen und Nachhaltigkeit treffen; Werbe- und Verkaufstricks auf Konsum prüfen
+1.2|12|Bedeutung stabiler Geldwerte einschätzen; Passende Zahlungsmittel situationsgerecht wählen; Ausgaben nach Einnahmen und Sparzielen planen; Überschuldungsrisiko durch Konsum bewerten
+2.1|18|Arbeitsteilung zur Ablaufverbesserung im Alltag nutzen; Kernprozesse von Unternehmen untersuchen; Grundaufbau von Betrieben darstellen; Produktionsabläufe analysieren, IT-Nutzen erkennen
+2.2|20|Präsentationswirkung auf Zielgruppen untersuchen; Marketing-Bedeutung an Alltagsprodukten beurteilen; Marketingmaßnahmen nach Zielen bewerten; Abgestimmtes Marketingkonzept für Produkte erstellen
+3|18|Notwendigkeit von Rechtsregeln begründen; Normen bei unerlaubten Handlungen anwenden; Folgen rechtswidrigen Handelns abwägen; Rechtssicher im Internet agieren; Geistiges Eigentum und Persönlichkeitsrechte reflektieren
+@ 9/wirtschaft-und-recht
+1|14|Rechtsfolgen von Verträgen einschätzen; Beschränkte Geschäftsfähigkeit im Alltag nutzen; Verbraucherrechte beim Kauf erkennen und ansprechen; Rechtsnormen auf Fälle anwenden; Rechtsrahmen hinsichtlich Rechtsfunktionen untersuchen
+2|42|Geschäftsmodell mit Kernprozess strukturiert darstellen; Projektmethoden im Team zielorientiert einsetzen; Vereinfachte Bilanz aufstellen; Unternehmenserfolg per GuV berechnen; Bilanz und GuV mit Kennzahlen auswerten
+@ 11/wirtschaft-und-recht/andere
+1|24|Preisfunktionen auf Märkten erklären; Nutzen dezentraler Ordnung abwägen; Staatseingriffe am Marktversagen beurteilen; Soziale Marktwirtschaft an Effizienz messen; Wirtschaftskreislauf mit Fachsprache erklären
+2|12|Aktuelle Rechtsregeln auf Funktionen prüfen; Eigentum als Ordnungselement untersuchen
+3|12|Freihandel gegen Protektionismus bewerten; Außenhandel im Kreislauf analysieren; Folgen von Wechselkursen für Haushalte prüfen; Europäische Integration bewerten; Medientexte und Karikaturen deuten
+4|6|Aktuelle Wirtschafts- und Rechtsentwicklungen analysieren; Zukunftsszenarien entwerfen und beurteilen; Verantwortlich an Zukunftsgestaltung mitwirken
+@ 9/wirtschaftsinformatik
+1|10|Hardware-Bausteine und ihre Funktionen kennen; Netzwerktopologien anhand von Kriterien beurteilen; Bedeutung von Rechnern in Alltag und Betrieb erkennen; Eigene Dateien übersichtlich strukturiert ordnen
+2.1|6|Online-Informationen gezielt suchen und aufbereiten; Entscheidungen mit Tabellenkalkulation unterstützen
+2.2|12|Außenauftritte und Zielgruppen von Firmen analysieren; Unternehmensauftritt computergestützt gestalten; Moderne IT für Kundenkommunikation nutzen
+@ 10/wirtschaftsinformatik
+1.1|6|Organigramme zur Unternehmensstruktur lesen; EPK-Abläufe einfacher Prozesse nachvollziehen; Ablauf- und Aufbauorganisation verschränkt erkennen; IT-Mehrwert im Unternehmen erkennen
+1.2|6|Logistikprozess an einfachen Beispielen nachvollziehen; Bedeutung der Logistik einordnen; Arbeitsteilung, Standardisierung und Nachhaltigkeit diskutieren
+1.3|24|Beschaffungsentscheidungen nach Qualität, Zeit, Kosten treffen; Produktionsabläufe mit erweiterten EPKs nachvollziehen; E-Commerce aus Kundensicht beurteilen; Vertriebssystem und Absatzweg abwägen; IT-Entwicklungen für alle Bereiche abschätzen
+3|6|IT-Entwicklungen ethisch aus mehreren Sichten bewerten; Konsequenzen für eigenes Lebensumfeld ableiten; Folgen für berufliche Orientierung ziehen
