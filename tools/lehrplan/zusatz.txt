@@ -30,8 +30,8 @@
 4.2|18|Experimente weitgehend selbstständig durchführen; Daten mit digitalen Hilfsmitteln auswerten; Beobachtungen fachsprachlich interpretieren; Informationen aus mehreren Quellen zusammenführen; Arbeitsergebnisse fachgerecht präsentieren; Bewertungsstrukturen von Problemen untersuchen
 @ 9/englisch/1-fremdsprache
 1|-|-
-1.1|-|-
-1.2|-|-
+1.1|-|Gespräche und Medientexte inhaltlich erfassen; Sachtexte und Artikel selbstständig erschließen; Sich klar und strukturiert äußern; Texte korrekt und adressatengerecht verfassen; Inhalte sinngemäß übertragen
+1.2|-|Erweiterten Grundwortschatz mit Wendungen nutzen; Relativsätze, Modalverben und Zeitenfolge anwenden; Indirekte Rede verwenden; Flüssig mit passender Betonung sprechen
 2|-|Grundwissen über englischsprachige Länder erwerben; eigene Werte und Verhalten kritisch hinterfragen; kulturell bedingte Erfahrungen einordnen; Alltagssituationen sozial angemessen meistern
 3|-|Inhalte informierender und argumentativer Texte erschließen; implizite Informationen und Absichten erfassen; literarische Kurztexte emotional deuten; eigene Stellungnahmen begründet verfassen; eigene Texte kreativ gestalten; Chancen und Risiken von Medien erkennen
 4|-|Lernprozess zunehmend selbstständig steuern; Wortschatz und Grammatik vernetzen; Lesestrategien zur Texterschließung anwenden; unbekannte Wörter selbst erschließen; digitale Medien gezielt recherchieren; Quellen kritisch überprüfen
@@ -955,3 +955,63 @@
 1|18|Verbraucherentscheidungen bewusst und nachhaltig treffen; Zahlungsarten situationsgerecht auswählen; Geldanlagen überlegt vergleichen; Marktmodell anwenden und mit der Realität abgleichen
 2|18|Zustandekommen und Folgen von Verträgen beurteilen; Handlungsspielraum als beschränkt Geschäftsfähige kennen; Folgen widerrechtlichen Handelns einschätzen
 3|20|Eigenes Geschäftsmodell im Projekt entwickeln; Kernprozess und unternehmerische Entscheidungen nachvollziehen; Vereinfachte Bilanz erstellen; Projektmanagement im Team anwenden
+@ 12/physik/erhoeht
+1|46|Feldkonzept auf Alltagssituationen anwenden; Coulombkraft und Feldstärken berechnen; Kondensator und Dielektrikum untersuchen; Teilchenbewegung in Feldern beschreiben; Grenzen der Newton-Mechanik bei hohen Geschwindigkeiten erläutern
+2|33|Induktion mit Induktionsgesetz und Energie erklären; Ein- und Ausschaltvorgänge mit Differentialgleichungen beschreiben; Schwingkreis mit Federpendel vergleichen; Gedämpfte und erzwungene Schwingungen verstehen; Wechselstromkreise mit Zeigern darstellen
+3|37|Dipolfeld und Wellenausbreitung beschreiben; Interferenz und Beugung mit Zeigern auswerten; Wellenlängen am Gitter bestimmen; Bragg-Reflexion und Röntgenbremsstrahlung erklären; Medienaussagen zum Mobilfunk bewerten
+4|20|Kondensatorentladung experimentell prüfen; Potentialverläufe messen und mit Simulationen vergleichen; Elektronenmasse mit dem Fadenstrahlrohr bestimmen; Schwingkreise mit Messwerterfassung untersuchen; Messunsicherheiten auswerten
+@ 13/physik/erhoeht
+1|27|-
+1.1|14|Elektronenbeugung erklären und auswerten; Interferenz einzelner Photonen in der Simulation untersuchen; Photoeffekt aus Quellen erschließen; Photonenimpuls relativistisch herleiten
+1.2|13|Wellenfunktion als Nachweiswahrscheinlichkeit deuten; Komplementarität und Unbestimmtheit erläutern; Quantenmessung mit klassischer Messung vergleichen; Quantenradierer mit Zeigern erklären; Texte zur Quantenphysik kritisch prüfen
+2|22|Energieniveaus im Potentialtopf berechnen; Orbitale und Quantenzahlen des Wasserstoffs beschreiben; Spektren mit Energieschema vergleichen; Pauli-Prinzip auf Mehrelektronensysteme anwenden; Franck-Hertz-Versuch erläutern
+3|9|Methoden der Strukturuntersuchung und Standardmodell erläutern; Eignung von Röntgen- und Synchrotronstrahlung begründen; Nutzen der Teilchenphysik diskutieren
+4|33|-
+4.1|19|Bindungsenergie und Energiebilanzen berechnen; Potentialtopfmodell des Kerns bewerten; Strahlungsarten mit dem Kernmodell erklären; Nuklidkarte auswerten
+4.2|14|Geiger-Müller-Zähler erläutern; Zerfallsgesetz aus Differentialgleichung herleiten; Strahlenschutz mit Berechnungen bewerten; Standpunkt zur Kernenergie begründen
+5|14|Polarisation und Lichtübertragung untersuchen; Planck-Konstante mit zwei Methoden bestimmen; Spektrometer kalibrieren und Wellenlängen messen; Strahlung von Alltagsmaterialien messen und bewerten
+@ 12/informatik/erhoeht
+1|8|Rekursive und iterative Verfahren vergleichen; Rekursive Algorithmen umsetzen; Tiefensuche in Graphen erklären; Tiefensuche für Teilfragen anpassen
+2|21|Verkettete Listen für Alltagsdaten modellieren; Einfügen, Löschen und Durchlaufen rekursiv entwerfen; Objektkommunikation in Sequenzdiagrammen erläutern; Listen objektorientiert programmieren; Stapel und Warteschlange einsetzen
+3|16|Geordnete Binärbäume modellieren; Traversieren, Einfügen und Suchen umsetzen; Binärbäume objektorientiert implementieren; Suchaufwand von Baum und Liste vergleichen
+4|26|Rechneraufbau mit dem Von-Neumann-Modell vergleichen; Zweierkomplement und Überlauf berechnen; Logikgatter als Bausteine erklären; Halb- und Volladdierer entwerfen; Assemblerprogramme auf der Registermaschine testen
+5|23|Aufgaben und Aufbau eines Betriebssystems erläutern; Rechteverwaltung und Sicherheitsfunktionen bewerten; Schedulingverfahren beurteilen; Verklemmungen modellieren und vermeiden; Nebenläufige Threads synchronisieren
+6|6|Schutzziele eines Systems bewerten; Gefährdungen und Angriffe beschreiben; Sicherheitsmaßnahmen und Grenzen erläutern; Sichtweisen auf Sicherheitsfragen abwägen
+7|40|Softwarequalität nach Kriterien beurteilen; Gebrauchstauglichkeit prüfen; Grafische Oberflächen entwerfen und umsetzen; Wasserfall- und agile Modelle bewerten; Teamprojekt mit Versionsverwaltung durchführen
+@ 13/informatik/erhoeht
+1|15|Einsatzfelder des Internets der Dinge beschreiben; Anwendungen für Physical Computing entwickeln; Client-Server-Anwendung im Team umsetzen; Systeme auf Angriffsmöglichkeiten untersuchen
+2|34|Wissensbasis aus Fakten und Regeln aufbauen; Neuronale Netze aufbauen und durchrechnen; k-Means-Algorithmus umsetzen und auswerten; Lernarten voneinander abgrenzen
+3|24|Regeln für Alltagssprachen formulieren; Grammatiken definieren; Endliche Automaten entwerfen und implementieren; Grenzen endlicher Automaten erkennen
+4|32|Turing-Berechenbarkeit an Beispielen zeigen; Laufzeitaufwand mit Landau-Notation beschreiben; Passende Algorithmenstrategien wählen; P, NP und Halteproblem erläutern
+@ 12/latein/erhoeht
+1|-|Philosophische und satirische Originaltexte übersetzen und deuten; Verse metrisch analysieren und vortragen; Stoa und Epikureismus vergleichen; Römische Satire als Gesellschaftsbild verstehen; Übersetzungen kritisch vergleichen
+2|-|Neue Wörter und Wendungen sicher wiedergeben; Auch vulgärlateinische Besonderheiten deuten; Grammatik wiederholen und anwenden; Satzperioden gegliedert aufschlüsseln; Lateinischen und deutschen Stil vergleichen
+@ 9/chemie/ch-ntg
+1|-|Gefahrstoffe recherchieren und sicher handhaben; Experimente planen und auswerten; Hypothesen zu Alltagsphänomenen prüfen; Modelle nutzen und ihre Grenzen erkennen; Chemische Sachverhalte bewerten
+2|9|Energiestufenmodell mit Ionisierungsenergien verknüpfen; Atombau aus dem Periodensystem ableiten; Ionenladungen über Edelgaskonfiguration bestimmen; Atommodelle vergleichen
+3|18|Elektrolyse und Metallgewinnung erklären; Salzbildung energetisch deuten; Ionenbildung als Elektronenübergang beschreiben; Metalle in Salzlösungen als Redoxreaktion formulieren; Umkehrbarkeit von Redoxreaktionen ableiten
+4|21|Elektronenkonfiguration mit Orbitalen und Valenzstrichen darstellen; Zusammenhalt durch Orbitalüberlappung erklären; Molekülformeln mit der Edelgasregel aufstellen; Molekülgeometrie ableiten; Kohlenwasserstoffe benennen und zeichnen
+5|36|Polarität über Elektronegativität erklären; Organische Stoffklassen nach funktionellen Gruppen ordnen; Stoffeigenschaften durch zwischenmolekulare Kräfte erklären; Besonderheiten des Wassers begründen; Lösen von Salzen auf Teilchenebene beschreiben
+@ 10/chemie/ch-ntg
+1|-|Gefahrstoffe recherchieren und sicher handhaben; Experimente planen und auswerten; Grenzen von Modellen reflektieren; Fachsprache und Alltagssprache unterscheiden; Ethische Fragen begründet abwägen
+2|28|Lösungen über pH-Werte einordnen; Säuren und Basen nach Brönsted beschreiben; Protonenübergänge und Umkehrbarkeit darstellen; Acidität von Alkoholen und Carbonsäuren vergleichen; Titrationen berechnen
+3|28|Metallreaktionen als Redoxreaktionen deuten; Oxidationszahlen und Redoxgleichungen aufstellen; Redox- von Säure-Base-Reaktionen abgrenzen; Oxidierbarkeit von Alkoholen vergleichen; Bedeutung von Redoxreaktionen erörtern
+4|28|Esterbildung ableiten und erklären; Umkehrbarkeit an Alltagsbeispielen anwenden; Fette als Ester beschreiben; Seifen und Tenside vergleichen; Zucker und ihre Reaktionen erläutern
+@ 6/latein/2-fremdsprache
+1|-|Lehrbuchtexte übersetzen; Aufbau und Inhalt herausarbeiten; Zum Inhalt Stellung nehmen; Texte sinnbetont vortragen
+2.1|-|Grundwortschatz sicher wiedergeben; Bedeutungen aus dem Kontext erschließen; Wörter nach Feldern ordnen; Lehnwörter erkennen
+2.2|-|Grammatische Grundbegriffe einordnen; Wortformen bestimmen und bilden; Endungen und Wortbestandteile deuten
+2.3|-|Satzglieder und Kasusfunktionen erkennen; Satzarten und Nebensätze unterscheiden; Lateinischen und deutschen Satzbau vergleichen
+3|-|Orte in Rom und Italien beschreiben; Gründungsmythos und Frühzeit überblicken; Religion und Alltag der Römer erklären; Fortleben der Antike nachweisen
+@ 7/latein/2-fremdsprache
+1|-|Lehrbuchtexte in gutes Deutsch übertragen; Inhalte kritisch untersuchen; Sprachliche Strukturen herausarbeiten; Texte ausdrucksvoll vortragen
+2.1|-|Grundwortschatz mit Bedeutungen kennen; Bedeutungen aus Kontext und Wortbildung erschließen; Wörter begründet ordnen
+2.2|-|Wortformen bestimmen und zuordnen; Verb- und Nominalformen bilden; Endungen und Wortbestandteile deuten
+2.3|-|Satzglieder und Nebensätze benennen; Komplexe Satzkonstruktionen analysieren; Lateinischen und deutschen Satzbau vergleichen
+3|-|Regionen des Römischen Reiches verorten; Epochen der römischen Geschichte einordnen; Griechische Mythen deuten; Römische Werte mit eigenen vergleichen
+@ 8/latein/2-fremdsprache
+1|-|Lehrbuchtexte zu Geschichte, Politik und Mythos übertragen; Textgliederung herausarbeiten; Persönlich Stellung nehmen; Texte sinngemäß vortragen
+2.1|-|Grundwortschatz sicher beherrschen; Kontextbedeutungen selbst erschließen; Wörter nach Feldern ordnen; Bezüge zu Fremdsprachen herstellen
+2.2|-|Grammatische Fachbegriffe richtig verwenden; Neue Wortformen bestimmen und bilden; Formen ins Gesamtsystem einordnen
+2.3|-|Komplexe Sätze und Nebensätze erkennen; Kasus- und Modusfunktionen bestimmen; Satzbau beider Sprachen vergleichen; Sprachgefühl im Deutschen schärfen
+3|-|Kaiserzeit und frühes Christentum beschreiben; Römisches Recht und Werte erläutern; Griechische Einflüsse erkennen; Nachwirkung der Antike einordnen

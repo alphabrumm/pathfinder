@@ -17,11 +17,11 @@ const Z = {}, fehlt = { seite: [], std: 0, ko: 0, n: 0 };
 for (const f of FAECHER) for (const j of Object.keys(LP[f])) {
   // Fassungen mit eigener Lehrplanseite (z. B. Informatik 11: NTG / spät beginnend) bekommen einen eigenen Eintrag „Fach|Jgst|Gruppe“
   const eig = [...new Set(LP[f][j].map(x => x[3]))].filter(g => eigeneSeite(f, j, g));
-  for (const g of eig.length ? eig : [null]) {
+  for (const g of LP[f][j].some(x => !eigeneSeite(f, j, x[3])) ? [null, ...eig] : eig) {
   const p = pages[URL(f, +j, g || '').split('/gymnasium/')[1]]; if (!p) { fehlt.seite.push(f + ' ' + j + (g ? ` (${g})` : '')); continue; }
   const o = {};
   for (const [nr, , , gr] of LP[f][j]) {
-    if (g && gr !== g) continue;
+    if (g ? gr !== g : eig.includes(gr)) continue;
     fehlt.n++; let a = p[nr]; const top = p[nr.split('.')[0]];
     // Steht der Lernbereich bei uns ohne Unterpunkte, auf der Seite aber mit (3.1, 3.2 …): je Unterpunkt die ersten Kompetenzen übernehmen
     if (a && !a[1].length && !LP[f][j].some(x => x[0].startsWith(nr + '.'))) { const u = Object.keys(p).filter(k => k.startsWith(nr + '.')); a = [a[0], u.flatMap(k => p[k][1].slice(0, u.length > 3 ? 1 : 2))]; }

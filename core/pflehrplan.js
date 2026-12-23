@@ -30,7 +30,14 @@ const SLUG = {
   Wirtschaftsinformatik: () => 'wirtschaftsinformatik',
 };
 /** Hat eine Fassung (Gruppe) eine eigene Lehrplanseite, steht ihr Pfad hier; Stunden und Kompetenzen werden dann je Fassung geführt (ZUSATZ['Fach|Jgst|Gruppe']) */
-const FASSUNG = { 'Informatik|11': g => g === NTG ? 'informatik/ntg' : g === SPB ? 'informatik/mug_swg_sg' : null };
+const FASSUNG = {
+  'Informatik|11': g => g === NTG ? 'informatik/ntg' : g === SPB ? 'informatik/mug_swg_sg' : null,
+  'Physik|12': g => g === EA ? 'physik/erhoeht' : null, 'Physik|13': g => g === EA ? 'physik/erhoeht' : null,
+  'Informatik|12': g => g === EA ? 'informatik/erhoeht' : null, 'Informatik|13': g => g === EA ? 'informatik/erhoeht' : null,
+  'Latein|12': g => g === EA ? 'latein/erhoeht' : null,
+  'Latein|6': g => g === L2 ? 'latein/2-fremdsprache' : null, 'Latein|7': g => g === L2 ? 'latein/2-fremdsprache' : null, 'Latein|8': g => g === L2 ? 'latein/2-fremdsprache' : null,
+  'Chemie|9': g => g === NTG ? 'chemie/ch-ntg' : null, 'Chemie|10': g => g === NTG ? 'chemie/ch-ntg' : null,
+};
 export const eigeneSeite = (fach, jgst, g) => (g && FASSUNG[`${fach}|${jgst}`]?.(g)) || null;
 export const URL = (fach, jgst, g = '') => {
   jgst = +jgst;
