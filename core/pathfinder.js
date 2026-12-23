@@ -2813,6 +2813,7 @@ export function startPathFinder(opts = {}) {
     el.onclick = e => {
       const t = e.target.closest('button'); if (!t) return;
       if (t.dataset.x) { closeDlg(true); return; }
+      if (t.dataset.metaKo) { if (metaKoSet(t.dataset.metaKo)) { skinDesignUI(el, live); if (live) softCommit(); else commit(); } return; }
       const k = t.dataset.sked; if (!k) return;
       const box = SK.shrinkData(doc.skin[k] || ''), { el: d, bd } = dialog(); bd.onclick = () => closeDlg(false);
       const prev = dlg; dlg = { el: d, bd, apply: () => { } };
@@ -2838,7 +2839,24 @@ export function startPathFinder(opts = {}) {
       <datalist id="metaFaecher">${(LPL?.FAECHER || []).map(f => `<option value="${esc(f)}">`).join('')}</datalist>
       ${lbs.length ? `<label>Lernbereich im LehrplanPLUS<select id="metaLb"><option value="">– keiner –</option>${lbs.map(x => `<option value="${esc(x.id)}"${m.lb === x.id ? ' selected' : ''}>${esc((x.nr !== '–' ? x.nr + ' ' : '') + x.t)}</option>`).join('')}</select></label>`
         : m.lbt ? `<span class="help">Lernbereich: ${esc(m.lbt)}</span>` : m.fach && m.jg ? '<span class="help">Für dieses Fach und diese Jahrgangsstufe ist kein Lehrplan hinterlegt.</span>' : ''}
+      ${metaKoUI(m)}
       <span class="help">Wird im Lernpfad gespeichert, aber den Schülern nicht angezeigt – z. B. damit probe deine Lernpfade nach Fach und Jahrgangsstufe ordnet und die geplante Dauer zeigt. Der KI-Dialog trägt die Angaben selbst ein (Dauer = Umfang).</span></fieldset>`;
+  }
+  /** Schwerpunkte (Kompetenzbereiche des Fachs, höchstens 2) zum Antippen – nur wenn sie für das Fach hinterlegt sind */
+  function metaKoUI(m) {
+    const kb = LPL?.kompetenzbereiche?.(m.fach); if (!kb) return '';
+    const on = m.ko?.length ? m.ko : LPL.koIds(m.fach, m.kon);
+    return `<div class="meta-ko" role="group" aria-label="Kompetenz-Schwerpunkte"><span class="help">Kompetenz-Schwerpunkte (höchstens 2)</span>
+      <div>${kb.pid.map((id, i) => `<button type="button" class="lp-btn alt sm" data-meta-ko="${esc(id)}" aria-pressed="${on.includes(id)}">${esc(kb.p[i])}</button>`).join('')}</div></div>`;
+  }
+  /** Schwerpunkt an- oder abwählen; ein dritter verdrängt den ältesten */
+  function metaKoSet(id) {
+    const m = { ...(doc.meta || {}) }, kb = LPL?.kompetenzbereiche?.(m.fach); if (!kb || !kb.pid.includes(id)) return false;
+    let ko = (m.ko?.length ? m.ko : LPL.koIds(m.fach, m.kon)).filter(x => kb.pid.includes(x));
+    ko = ko.includes(id) ? ko.filter(x => x !== id) : [...ko, id].slice(-2);
+    if (ko.length) { m.ko = ko; m.kon = LPL.koNamen(m.fach, ko); } else { delete m.ko; delete m.kon; }
+    if (Object.keys(m).length) doc.meta = m; else delete doc.meta;
+    return true;
   }
   /** Einordnung ändern; true, wenn die Auswahl der Lernbereiche neu gezeichnet werden muss */
   function metaSet(id, v) {
@@ -2846,6 +2864,7 @@ export function startPathFinder(opts = {}) {
     if (id === 'metaFach') m.fach = v.trim(); else if (id === 'metaJg') m.jg = v ? +v : ''; else if (id === 'metaMin') { const n = Math.round(+v); m.min = n > 0 ? Math.min(600, n) : ''; } else if (id === 'metaLb') { m.lb = v; const x = v && LPL ? LPL.lernbereiche(m.fach, +m.jg).find(y => y.id === v) : null; m.lbt = x ? (x.nr !== '–' ? x.nr + ' ' : '') + x.t : ''; }
     else return false;
     if (id !== 'metaLb' && m.lb && !m.lb.startsWith(`${m.fach}|${m.jg}|`)) { delete m.lb; delete m.lbt; } // Lernbereich passt nicht mehr
+    if (id === 'metaFach' && (m.ko || m.kon)) { delete m.ko; delete m.kon; } // Schwerpunkte gehören zum Fach
     for (const k of Object.keys(m)) if (m[k] === '' || m[k] == null) delete m[k];
     if (Object.keys(m).length) doc.meta = m; else delete doc.meta;
     return id !== 'metaLb' && id !== 'metaMin';
@@ -2952,6 +2971,7 @@ ${SIDE_HELP[d.theme] ? `<span class="help">${SIDE_HELP[d.theme]} Ist der Lernpfa
       if (e.target.id === 'heroFile' && e.target.files[0]) { doc.design.heroImg = await loadImage(e.target.files[0]); draw(); render(); if (live) softCommit(); }
       if (/^meta/.test(e.target.id)) { if (metaSet(e.target.id, e.target.value)) draw(); if (live) softCommit(); else commit(); }
     });
+    if (!el._metaKo) { el._metaKo = 1; el.addEventListener('click', e => { const t = e.target.closest('[data-meta-ko]'); if (t && metaKoSet(t.dataset.metaKo)) { draw(); if (live) softCommit(); else commit(); } }); }
   }
 
   /* ---------- Seitenleiste rechts (wie am iPad): Design und Einstellungen des gewählten Bausteins ---------- */
@@ -4445,7 +4465,8 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         if (app0 && info.art === 'pruefung') d.stations.forEach(s => s.blocks.forEach(b => { if (b.type === 'apptask') { b.app = app0.id; delete b.event; delete b.xp; } })); // Prüfung mit App-Aufgaben
         if (d.form !== 'pruefung' && d.form !== 'befragung' && (pi.fach || info.jg)) { // Einordnung aus dem KI-Dialog übernehmen
           const lb = L.lernbereiche(info.fsel, +info.jg || 0).find(x => x.id === info.lb);
-          d.meta = { ...(pi.fach ? { fach: pi.fach } : {}), ...(info.jg ? { jg: +info.jg } : {}), ...(lb ? { lb: lb.id, lbt: (lb.nr !== '–' ? lb.nr + ' ' : '') + lb.t } : {}) };
+          const ko = L.koIds?.(pi.fach, d.meta?.kon) || []; // Schwerpunkte aus der Zeile „Kompetenzen: …“ der KI → feste Kennungen
+          d.meta = { ...(pi.fach ? { fach: pi.fach } : {}), ...(info.jg ? { jg: +info.jg } : {}), ...(lb ? { lb: lb.id, lbt: (lb.nr !== '–' ? lb.nr + ' ' : '') + lb.t } : {}), ...(ko.length ? { ko, kon: L.koNamen(pi.fach, ko) } : {}) };
           // Inhalte und Thema aus dem KI-Dialog im (verschlüsselten) Dokument – damit kann probe eine spätere Prüfung des Kurses vorbelegen
           const kc = { ...(lb && info.inh?.length ? { inh: info.inh.slice() } : {}), ...(String(info.thema || '').trim() ? { thema: String(info.thema).trim().slice(0, 300) } : {}) }; if (Object.keys(kc).length) d.kiCtx = kc;
         }

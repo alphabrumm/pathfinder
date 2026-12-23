@@ -1,7 +1,7 @@
 // ERZEUGT von tools/lehrplan-zusatz.mjs – nicht von Hand ändern (Quelle: tools/lehrplan/*.txt).
 // LehrplanPLUS Bayern, Gymnasium: Stundenrichtwerte, Kompetenzerwartungen als eigene Kurzfassungen (keine wörtlichen Zitate) und
-// Kompetenzbereiche je Fach (Namen laut Fachprofil). Stand der Übernahme: 2026-12-22.
-// ZUSATZ['Fach|Jgst'][Nummer] = [Stundenrichtwert oder null, [Kompetenzen]];  BEREICHE[Fach] = { p: prozessbezogen, g: Gegenstandsbereiche }
+// Kompetenzbereiche je Fach (Namen laut Fachprofil). Stand der Übernahme: 2026-12-23.
+// ZUSATZ['Fach|Jgst'][Nummer] = [Stundenrichtwert oder null, [Kompetenzen]];  BEREICHE[Fach] = { p: prozessbezogen (Namen), pid: ihre festen Kennungen, g: Gegenstandsbereiche }
 export const ZUSATZ = {
   "Biologie|8":{"1":[null,["Biologische Fragen mit Hypothesen untersuchen","Versuche mit Protokoll dokumentieren","Lebewesen beobachten und auswerten","Arten mit Bestimmungshilfen bestimmen","Daten unter Fehlerquellen interpretieren","Quellen kritisch auswerten"]],"2":[20,["Nervenzellen und Reiz-Reaktions-Ketten erklären","Lichtwahrnehmung und Sehfehler erläutern","Maßnahmen gegen Hörschäden ableiten","Hormonwirkung mit Modellen beschreiben","Blutzuckerregulation und Diabetesrisiken erläutern","Stressreaktionen und Bewältigung erklären"]],"3":[10,["Sexualität und Medienbilder kritisch reflektieren","Pubertätsveränderungen als biologische Entwicklung einordnen","Menstruationszyklus und Hormonsteuerung erklären","Schwangerschaftsverhalten gesundheitlich bewerten","Verhütungsmethoden abwägen","Schutz vor sexuell übertragbaren Krankheiten begründen"]],"4":[10,["Verhalten aus Reizen und Faktoren erklären","Angeborene und erworbene Anteile beurteilen","Konditionierungsexperimente planen","Prägung und Lernfähigkeit abgrenzen"]],"5":[6,["Grenze zwischen Genuss und Sucht reflektieren","Suchtentstehung mit Modellen erklären","Lebenskompetenzen für Persönlichkeit begründen"]],"6":[10,["Veränderung eines Ökosystems über Zeit beschreiben","Menschliche Eingriffe nachhaltig bewerten","Stoffströme und Handlungsoptionen bewerten"]]},
   "Biologie|9":{"1":[null,["Fragestellungen ableiten und Experimente planen","Untersuchungen durchführen und Daten auswerten","Lebewesen beobachten und Präparate mikroskopieren","Daten interpretieren und Fehlerquellen benennen","Modelle kritisch betrachten","Pro- und Kontra-Argumente abwägen"]],"2":[8,["Nutzbarkeit von Mikroorganismen erklären","Lebensmittelverderb durch Mikroorganismen erklären","Hygieneverhalten bei Lebensmitteln ableiten","Konservierungsmethoden erklären und vergleichen"]],"3":[18],"4":[8,["Stammesgeschichte als fortlaufenden Evolutionsprozess beschreiben","Artentstehung durch Evolutionsfaktoren erklären","Angepasstheit als Selektionsvorteil erklären","Bedeutung geografischer Isolation erklären"]],"5":[16],"6":[6,["Bodenuntersuchung durchführen und protokollieren","Stoff- und Energiefluss im Boden darstellen","Kohlenstoffkreislauf vereinfacht darstellen","Bedeutung des Bodens für Lebensmittel beurteilen"]]},
@@ -44,6 +44,12 @@ export const BEREICHE = {
    "Kommunizieren",
    "Bewerten"
   ],
+  "pid": [
+   "mod",
+   "erk",
+   "kom",
+   "bew"
+  ],
   "g": [
    "Energie",
    "Materie",
@@ -64,6 +70,14 @@ export const BEREICHE = {
    "Mit symbolischen, formalen und technischen Elementen der Mathematik umgehen",
    "Kommunizieren"
   ],
+  "pid": [
+   "arg",
+   "prob",
+   "modl",
+   "darst",
+   "symb",
+   "kom"
+  ],
   "g": [
    "Zahlen und Operationen",
    "Größen und Messen",
@@ -82,6 +96,15 @@ export const BEREICHE = {
    "Anwenden",
    "Vernetzen"
   ],
+  "pid": [
+   "ana",
+   "modl",
+   "impl",
+   "koop",
+   "begr",
+   "anw",
+   "vern"
+  ],
   "g": [
    "Informatik und Gesellschaft",
    "Information und ihre Repräsentationen",
@@ -99,6 +122,12 @@ export const BEREICHE = {
    "Kommunikationskompetenz",
    "Bewertungskompetenz"
   ],
+  "pid": [
+   "sach",
+   "erk",
+   "kom",
+   "bew"
+  ],
   "g": [
    "Struktur und Funktion",
    "Stoff- und Energieumwandlung",
@@ -113,6 +142,12 @@ export const BEREICHE = {
    "Erkenntnisgewinnungskompetenz",
    "Kommunikationskompetenz",
    "Bewertungskompetenz"
+  ],
+  "pid": [
+   "sach",
+   "erk",
+   "kom",
+   "bew"
   ],
   "g": [
    "Aufbau und Eigenschaften der Stoffe und ihrer Teilchen",

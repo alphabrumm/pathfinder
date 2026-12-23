@@ -543,6 +543,10 @@ body.pf-player { background: var(--bg, #fdf8f3); }
 .ki-ko summary { cursor: pointer; min-height: 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
 .ki-ko ul { margin: 4px 0 6px; padding-left: 20px; }
 .ki-ko p { margin: 6px 0 2px; }
+.meta-ko { display: grid; gap: 6px; }
+.meta-ko > div { display: flex; flex-wrap: wrap; gap: 6px; }
+body:not(.pf-player) .meta-ko .lp-btn.alt[aria-pressed="true"] { background: #4b3bb5; color: #fff; border-color: #4b3bb5; }
+.meta-ko .lp-btn[aria-pressed="true"]::before { content: "✓ "; }
 .ed-form .ki-inh .chk { font-size: 14px; align-items: flex-start; }
 .ed-form .ki-inh .chk input { width: 20px; height: 20px; flex: none; margin-top: 1px; }
 /* Prüfung: Schieberegler mit zwei Griffen (Basis | Mittel | Anspruchsvoll) */

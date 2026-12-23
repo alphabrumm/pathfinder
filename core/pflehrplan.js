@@ -1202,7 +1202,17 @@ export function lernbereiche(fach, jgst) {
     return { id: `${fach}|${jgst}|${i}`, nr, t, k, g: g || '', std: a[0] ?? null, stdLb: a[0] == null && top?.[0] != null ? { nr: nr.split('.')[0], std: top[0] } : null, ko: a[1] || [] };
   });
 }
-/** Kompetenzbereiche des Fachs laut Fachprofil: { p: prozessbezogene Kompetenzen, g: Gegenstandsbereiche } – oder null, wenn noch nicht hinterlegt */
+/** Schwerpunkte eines Lernpfads (doc.meta.ko = feste Kennungen, höchstens 2): Namen aus Text („Kompetenzen: …“) den Kennungen zuordnen */
+export function koIds(fach, namen) {
+  const b = BEREICHE[fach]; if (!b) return [];
+  const n = s => String(s).toLowerCase().replace(/kompetenz$/, '').replace(/[^a-zäöüß]/g, '');
+  const out = [];
+  for (const x of namen || []) { const i = b.p.findIndex(p => n(p) === n(x) || (n(x).length > 5 && (n(p).startsWith(n(x)) || n(x).startsWith(n(p))))); if (i >= 0 && !out.includes(b.pid[i])) out.push(b.pid[i]); }
+  return out.slice(0, 2);
+}
+/** Namen zu Kennungen (unbekannte Kennungen fallen weg) */
+export function koNamen(fach, ids) { const b = BEREICHE[fach]; return b ? (ids || []).map(i => b.p[b.pid.indexOf(i)]).filter(Boolean) : []; }
+/** Kompetenzbereiche des Fachs laut Fachprofil: { p: prozessbezogene Kompetenzen, pid: ihre festen Kennungen, g: Gegenstandsbereiche } – oder null, wenn noch nicht hinterlegt */
 export function kompetenzbereiche(fach) { return BEREICHE[fach] || null; }
 /** Summe der Stundenrichtwerte einer Jahrgangsstufe, getrennt nach Gruppe ('' = für alle, sonst z. B. Profilbereich NTG); jeder Lernbereich zählt einmal */
 export function stundenrichtwerte(fach, jgst) {

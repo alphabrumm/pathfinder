@@ -2,7 +2,7 @@
 // zusatz.txt: je Lehrplanseite ein Block „@ <Pfad wie in URL()>“, darunter Zeilen NUMMER|STUNDEN|KOMPETENZEN
 //   STUNDEN = Stundenrichtwert („ca. X Std.“) oder „-“; KOMPETENZEN = eigene Kurzfassungen der Kompetenzerwartungen, mit „; “ getrennt
 //   (keine wörtlichen Zitate aus dem LehrplanPLUS; „-“ oder leer = noch nicht hinterlegt).
-// kompetenzbereiche.txt: Fach|P: prozessbezogene Kompetenzen|G: Gegenstandsbereiche bzw. Basiskonzepte (Namen laut Fachprofil).
+// kompetenzbereiche.txt: Fach|P: kennung=Name; … (prozessbezogene Kompetenzen; die Kennung steht in gespeicherten Lernpfaden – nie ändern, nur den Namen)|G: Gegenstandsbereiche bzw. Basiskonzepte (Namen laut Fachprofil).
 // Aufruf: node tools/lehrplan-zusatz.mjs   (meldet, was noch fehlt)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { LP, URL, FAECHER } from '../core/pflehrplan.js';
@@ -29,13 +29,14 @@ const B = {};
 for (const l of readFileSync(new globalThis.URL('kompetenzbereiche.txt', dir), 'utf8').split('\n')) {
   const [f, p, g] = l.split('|'); if (!g) continue;
   const li = s => s.replace(/^[PG]:\s*/, '').split(';').map(x => x.trim()).filter(Boolean);
-  B[f.trim()] = { p: li(p), g: li(g) };
+  const ps = li(p).map(x => { const i = x.indexOf('='); if (i < 1) throw new Error(`kompetenzbereiche.txt: „${x}“ braucht eine feste Kennung (kennung=Name)`); return [x.slice(0, i).trim(), x.slice(i + 1).trim()]; });
+  B[f.trim()] = { p: ps.map(x => x[1]), pid: ps.map(x => x[0]), g: li(g) };
 }
 writeFileSync(new globalThis.URL('../core/pflpzusatz.js', import.meta.url),
 `// ERZEUGT von tools/lehrplan-zusatz.mjs – nicht von Hand ändern (Quelle: tools/lehrplan/*.txt).
 // LehrplanPLUS Bayern, Gymnasium: Stundenrichtwerte, Kompetenzerwartungen als eigene Kurzfassungen (keine wörtlichen Zitate) und
 // Kompetenzbereiche je Fach (Namen laut Fachprofil). Stand der Übernahme: ${new Date().toISOString().slice(0, 10)}.
-// ZUSATZ['Fach|Jgst'][Nummer] = [Stundenrichtwert oder null, [Kompetenzen]];  BEREICHE[Fach] = { p: prozessbezogen, g: Gegenstandsbereiche }
+// ZUSATZ['Fach|Jgst'][Nummer] = [Stundenrichtwert oder null, [Kompetenzen]];  BEREICHE[Fach] = { p: prozessbezogen (Namen), pid: ihre festen Kennungen, g: Gegenstandsbereiche }
 export const ZUSATZ = ${JSON.stringify(Z).replace(/"([^"]+\|\d+)":\{/g, '\n  "$1":{').replace(/\}$/, '\n}')};
 export const BEREICHE = ${JSON.stringify(B, null, 1)};
 `);
