@@ -4288,7 +4288,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
       const std = lb.std ?? lb.stdLb?.std, kb = L.kompetenzbereiche?.(info.fsel)?.p || [], ko = lb.ko || [];
       if (!ko.length && !kb.length && std == null) return '';
       return `<details class="ki-ko"><summary><b>Lehrplan: Stunden und Kompetenzen</b> <span class="help">${std != null ? `ca. ${esc(std)} Std.${lb.std == null ? ` für den ganzen Lernbereich ${esc(lb.stdLb.nr)}` : ''} · ` : ''}fließt in den KI-Text ein</span></summary>
-        ${ko.length ? `<p class="help">Kompetenzen als Kurzfassung von probe – bitte gegenlesen. <a href="${esc(L.URL(info.fsel, info.jg))}" target="_blank" rel="noopener">Im Fachlehrplan nachlesen ↗</a></p><ul>${ko.map(k => `<li>${esc(k)}</li>`).join('')}</ul>` : ''}
+        ${ko.length ? `<p class="help">Kompetenzen als Kurzfassung von probe – bitte gegenlesen. <a href="${esc(L.URL(info.fsel, info.jg, lb.g))}" target="_blank" rel="noopener">Im Fachlehrplan nachlesen ↗</a></p><ul>${ko.map(k => `<li>${esc(k)}</li>`).join('')}</ul>` : ''}
         ${kb.length ? `<p class="help">Kompetenzbereiche des Fachs: ${kb.map(esc).join(' · ')}. Die KI setzt höchstens zwei als Schwerpunkt.</p>` : ''}</details>`;
     };
     drawLb(); plDraw(); if (PLP) { if (info.plLpHand && info.plLp && !info.vorher) plRecap(info.plLp); else plAuto(); }

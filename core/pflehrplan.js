@@ -29,8 +29,12 @@ const SLUG = {
   Kunst: j => 'kunst' + OB(j),
   Wirtschaftsinformatik: () => 'wirtschaftsinformatik',
 };
-export const URL = (fach, jgst) => {
+/** Hat eine Fassung (Gruppe) eine eigene Lehrplanseite, steht ihr Pfad hier; Stunden und Kompetenzen werden dann je Fassung geführt (ZUSATZ['Fach|Jgst|Gruppe']) */
+const FASSUNG = { 'Informatik|11': g => g === NTG ? 'informatik/ntg' : g === SPB ? 'informatik/mug_swg_sg' : null };
+export const eigeneSeite = (fach, jgst, g) => (g && FASSUNG[`${fach}|${jgst}`]?.(g)) || null;
+export const URL = (fach, jgst, g = '') => {
   jgst = +jgst;
+  const eig = eigeneSeite(fach, jgst, g); if (eig) return `https://www.lehrplanplus.bayern.de/fachlehrplan/gymnasium/${jgst}/${eig}`;
   if (SLUG[fach]) return `https://www.lehrplanplus.bayern.de/fachlehrplan/gymnasium/${jgst}/${SLUG[fach](jgst)}`;
   let f = ({ Mathematik: 'mathematik', Physik: 'physik', Informatik: 'informatik', Deutsch: 'deutsch', Geschichte: 'geschichte', Latein: 'latein' })[fach] || '';
   if ((fach === 'Physik' && (jgst === 5 || jgst === 7)) || (fach === 'Informatik' && jgst < 8)) f = 'nt_gym';
@@ -45,6 +49,7 @@ const NT = 'Natur und Technik';
 const GA = 'grundlegendes Anforderungsniveau', EA = 'erhöhtes Anforderungsniveau';
 const L1 = 'Latein als 1. Fremdsprache', L2 = 'Latein als 2. Fremdsprache';
 const NTG = 'Naturwissenschaftlich-technologisches Gymnasium (NTG)', CHA = 'HG, SG, MuG, WWG, SWG';
+const SPB = 'HG, SG, MuG, SWG (spät beginnende Informatik)';
 const WWG = 'Wirtschaftswissenschaftliches Gymnasium (WWG)';
 const F2 = 'Französisch als 2. Fremdsprache', S3 = '3. Fremdsprache', G3 = '3. Fremdsprache';
 
@@ -233,12 +238,16 @@ export const LP = {
       ['3', 'Projekt', ['Datenbank- oder Softwareprojekt']]
     ],
     11: [
-      ['1', 'Algorithmik', ['Variablen, Datentypen, Zuweisung', 'Sequenz, Verzweigung, Wiederholung', 'Funktionen: Parameter, Rückgabewert'], 'MuG, SWG, SG'],
-      ['2', 'Codierung und Verschlüsselung', ['Binär- und Hexadezimalcodierung', 'Symmetrische und asymmetrische Verschlüsselung', 'Brute-Force', 'Digitale Signatur, Zertifikat'], 'MuG, SWG, SG'],
-      ['3', 'Kommunikation in Netzwerken, Internet', ['Aufbau des Internets', 'Schichtenmodell', 'Protokolle', 'WWW, HTML, Cookies', 'Datenschutz'], 'MuG, SWG, SG'],
-      ['4', 'Künstliche Intelligenz', ['Trainings- und Testdaten', 'Perzeptron, Delta-Lernregel'], 'MuG, SWG, SG'],
-      ['–', 'Graphen', ['Knoten und Kanten', 'Gerichtete und gewichtete Graphen', 'Adjazenzmatrix', 'Graphen durchlaufen'], 'NTG'],
-      ['–', 'Kommunikation in Netzwerken, Internet', ['Schichtenmodell', 'Protokolle', 'Aufbau des Internets'], 'NTG']
+      ['1', 'Algorithmik', ['Variablen, Datentypen, Zuweisung', 'Sequenz, Verzweigung, Wiederholung', 'Funktionen: Parameter, Rückgabewert'], SPB],
+      ['2', 'Codierung und Verschlüsselung', ['Binär- und Hexadezimalcodierung', 'Symmetrische und asymmetrische Verschlüsselung', 'Brute-Force', 'Digitale Signatur, Zertifikat'], SPB],
+      ['3', 'Kommunikation in Netzwerken, Internet', ['Aufbau des Internets', 'Schichtenmodell', 'Protokolle', 'WWW, HTML, Cookies', 'Datenschutz'], SPB],
+      ['4', 'Künstliche Intelligenz', ['Trainings- und Testdaten', 'Perzeptron, Delta-Lernregel'], SPB],
+      // NTG: fünfter Eintrag = feste Position in der Kennung (id) – Graphen und Netzwerke standen früher allein hier, ihre Kennungen bleiben gültig
+      ['1', 'Graphen', ['Knoten und Kanten', 'Gerichtete und gewichtete Graphen', 'Adjazenzmatrix', 'Breitensuche', 'Dijkstra-Algorithmus'], NTG, 4],
+      ['2', 'Codierung und Verschlüsselung', ['Binär- und Hexadezimalcodierung', 'Symmetrische und asymmetrische Verschlüsselung', 'Brute-Force', 'Digitale Signatur, Zertifikat'], NTG, 6],
+      ['3', 'Kommunikation in Netzwerken, Internet', ['Aufbau des Internets, Adressierung', 'Schichtenmodell', 'Protokolle', 'Client und Server', 'Cookies, Datenschutz'], NTG, 5],
+      ['4', 'Künstliche Intelligenz', ['Trainings- und Testdaten', 'Entscheidungsbaum', 'Perzeptron, Delta-Lernregel'], NTG, 7],
+      ['5', 'Vertiefung', ['Weiterführende Problemstellung aus den Lernbereichen 1 bis 4'], NTG, 8]
     ],
     12: [
       ['1', 'Rekursion', ['Rekursiver Aufruf, Abbruchbedingung', 'Lineare und verzweigte Rekursion', 'Tiefensuche'], GA],
@@ -1200,9 +1209,10 @@ export function lernbereiche(fach, jgst) {
   // Gibt es mehrere Fassungen mit denselben Nummern (grundlegend/erhöht, Chemie NTG/andere Zweige), gehört der Zusatz nur zur ersten –
   // von ihr stammt die Seite (URL()). Die anderen bleiben leer, statt fremde Stunden und Kompetenzen zu zeigen.
   const erste = {}; const fremd = new Set(list.filter(([nr, , , g]) => { const n = nr.split('.')[0]; if (!(n in erste)) erste[n] = g || ''; return /\d/.test(n) && erste[n] !== (g || ''); }).map(x => x[3] || ''));
-  return list.map(([nr, t, k, g], i) => {
-    const f = fremd.has(g || ''), a = f ? [] : z[nr] || [], top = !f && nr.includes('.') ? z[nr.split('.')[0]] : null;
-    return { id: `${fach}|${jgst}|${i}`, nr, t, k, g: g || '', std: a[0] ?? null, stdLb: a[0] == null && top?.[0] != null ? { nr: nr.split('.')[0], std: top[0] } : null, ko: a[1] || [] };
+  return list.map(([nr, t, k, g, fix], i) => {
+    const eig = eigeneSeite(fach, jgst, g), zz = eig ? ZUSATZ[`${fach}|${jgst}|${g}`] || {} : fremd.has(g || '') ? {} : z;
+    const a = zz[nr] || [], top = nr.includes('.') ? zz[nr.split('.')[0]] : null;
+    return { id: `${fach}|${jgst}|${fix ?? i}`, nr, t, k, g: g || '', std: a[0] ?? null, stdLb: a[0] == null && top?.[0] != null ? { nr: nr.split('.')[0], std: top[0] } : null, ko: a[1] || [] };
   });
 }
 /** Schwerpunkte eines Lernpfads (doc.meta.ko = feste Kennungen, höchstens 2): Namen aus Text („Kompetenzen: …“) den Kennungen zuordnen */
@@ -1220,9 +1230,9 @@ export function kompetenzbereiche(fach) { return BEREICHE[fach] || null; }
 /** Summe der Stundenrichtwerte einer Jahrgangsstufe, getrennt nach Gruppe ('' = für alle, sonst z. B. Profilbereich NTG); jeder Lernbereich zählt einmal */
 export function stundenrichtwerte(fach, jgst) {
   const z = ZUSATZ[`${fach}|${jgst}`] || {}, tops = new Map();
-  for (const x of lernbereiche(fach, jgst)) { const t = x.nr.split('.')[0]; if (!tops.has(t)) tops.set(t, { g: x.g, sub: 0 }); tops.get(t).sub += x.std || 0; }
+  for (const x of lernbereiche(fach, jgst)) { const n = x.nr.split('.')[0], eig = eigeneSeite(fach, jgst, x.g), t = eig ? x.g + '|' + n : n; if (!tops.has(t)) tops.set(t, { g: x.g, sub: 0, v: eig ? null : z[n]?.[0] }); tops.get(t).sub += x.std || 0; }
   const sum = {};
-  for (const [t, o] of tops) { const v = z[t]?.[0] ?? o.sub; if (v) sum[o.g] = (sum[o.g] || 0) + v; }
+  for (const o of tops.values()) { const v = o.v ?? o.sub; if (v) sum[o.g] = (sum[o.g] || 0) + v; }
   return sum;
 }
 export const HINWEIS = {
@@ -1230,6 +1240,7 @@ export const HINWEIS = {
   'Physik|7': 'Physik ist in Jahrgangsstufe 7 Teil von Natur und Technik.',
   'Informatik|6': 'Informatik ist in Jahrgangsstufe 6 Teil von Natur und Technik.',
   'Informatik|7': 'Informatik ist in Jahrgangsstufe 7 Teil von Natur und Technik.',
+  'Informatik|11': 'Hinterlegt sind beide Fassungen: NTG und spät beginnende Informatik (HG, SG, MuG, SWG).',
   'Deutsch|12': 'Der Fachlehrplan Deutsch gilt für 12 und 13 gemeinsam.',
   'Deutsch|13': 'Der Fachlehrplan Deutsch gilt für 12 und 13 gemeinsam.',
   'Latein|9': 'Ab Jahrgangsstufe 9 gilt ein gemeinsamer Lehrplan für Latein als 1. und 2. Fremdsprache.',

@@ -109,6 +109,17 @@
 1|17|Datenbestände in Klassendiagrammen strukturieren; objektorientierte Datenmodelle in relationale Modelle überführen; SQL-Abfragen für Informationsgewinnung entwerfen; Redundanzen und Anomalien aufspüren und bewerten; Chancen und Risiken verknüpfter Datenanalysen abwägen
 2|27|eindimensionale Arrays für gleichartige Daten einsetzen; Objektbeziehungen eines Systems analysieren; Klassenbeziehungen per Referenzen umsetzen; Objektverwaltung mit Einfüge- und Entfernungsmethoden entwickeln; Polymorphismus für wechselnde Verhaltensweisen nutzen
 3|12|Projektpläne im Team erstellen; Szenarien durch Klassendiagramme modellieren; Datenbank oder Programm arbeitsteilig implementieren; Entwicklungsergebnisse gegen Anforderungen testen; Projektarbeit nachvollziehbar dokumentieren
+@ 11/informatik/ntg
+1|10|Vernetzte Strukturen als Graphen modellieren und einordnen; Graph mit Adjazenzmatrix objektorientiert umsetzen; Breitensuche erklären und anwenden; Breitensuche für Teilfragen anpassen; Dijkstra-Algorithmus analysieren und durchführen
+2|11|Codierungen und Prüfsummen an Beispielen beurteilen; Zahlen binär und hexadezimal darstellen; Symmetrische und asymmetrische Verschlüsselung unterscheiden; Einfache Chiffren programmieren; Sicherheit gegen Brute-Force einschätzen
+3|10|Aufbau und Adressierung des Internets darlegen; Kommunikation in Schichten gliedern; Einfachen Client programmieren; Zusammenspiel von Client und Server beschreiben; Chancen, Risiken und Datenschutz abwägen
+4|16|KI-Begriff und Anwendungen diskutieren; Lernverfahren in seiner Funktionsweise erläutern; Einfluss der Trainingsdaten untersuchen; Künstliches Neuron erklären und implementieren; Folgen des KI-Einsatzes bewerten
+5|7|Weiterführende Problemstellung aus einem früheren Lernbereich lösen
+@ 11/informatik/mug_swg_sg
+1|22|Einfache Algorithmen mit Variablen und Kontrollstrukturen programmieren; Programme durch eigene Funktionen gliedern; Listen oder Felder zur Problemlösung nutzen; Alltagsalgorithmen erklären und anwenden; Programme planvoll testen
+2|11|Codierungen im Alltag und Prüfsummen erklären; Zahlen binär und hexadezimal umwandeln; Verschlüsselungsprinzipien unterscheiden; Sicherheit gegen Brute-Force einschätzen
+3|9|Aufbau und Adressierung des Internets erläutern; Datenübertragung in Schichten darstellen; Anfragen zwischen Browser und Server nachvollziehen; Chancen, Risiken und Datenschutz abwägen
+4|12|KI-Begriffe diskutieren und Verfahren beschreiben; Lernverfahren an Beispielen erklären; Einfluss der Trainingsdaten untersuchen; Künstliches Neuron verstehen und simulieren
 @ 12/informatik/grundlegend
 1|8|Rekursionsprinzip analysieren; Iterative und rekursive Verfahren vergleichen; Rekursive Lösungen programmieren; Tiefensuche in Graphen erklären; Tiefensuche anpassen und implementieren
 2|21|Verkettete Listen modellieren; Einfügen, Löschen und Durchlaufen entwerfen; Sequenzdiagramme zur Objektkommunikation erläutern; Verkettete Listen objektorientiert implementieren; Stapel und Warteschlangen umsetzen
