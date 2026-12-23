@@ -136,7 +136,7 @@
 1|30|-
 1.1|12|Unendlichkeit der natürlichen Zahlen begründen; Zehnersystem als Stellenwertsystem beschreiben; Natürliche Zahlen sinnvoll runden; Negative Zahlen in Sachsituationen deuten; Aussagen mit Gegenbeispielen prüfen
 1.2|18|Schriftliche Verfahren auf große Zahlen anwenden; Summen und Differenzen ganzer Zahlen berechnen; Gleichungen der Form a+x=b lösen; Rechenvorteile durch Gesetze nutzen; Terme mit Klammern strukturiert auswerten
-2|14|-
+2|14|Figuren im Koordinatensystem zeichnen und beschreiben; Lage von Punkten, Geraden und Kreisen angeben; Punktmengen mit Abstandsbedingungen finden; Winkel bis 360° messen und zeichnen; Vierecke anhand ihrer Seiten begründet einordnen
 3|34|-
 3.1|20|Große Zahlen schriftlich multiplizieren und dividieren; Primfaktorzerlegung eindeutig durchführen; Anzahlen mit Zählprinzip systematisch bestimmen; Vorzeichenregeln für Produkte begründen; Potenzen mit natürlichen Exponenten berechnen
 3.2|14|Terme mit Grundrechenarten strukturieren; Punkt vor Strich anwenden; Distributivgesetz für Rechenvorteile nutzen; Vorwärts- und Rückwärtsarbeiten gezielt einsetzen; Anwendungsaufgaben mit ganzen Zahlen lösen
@@ -350,12 +350,17 @@
 4|6|Aktuelle Wirtschafts- und Rechtsentwicklungen analysieren; Zukunftsszenarien entwerfen und beurteilen; Verantwortlich an Zukunftsgestaltung mitwirken
 @ 9/wirtschaftsinformatik
 1|10|Hardware-Bausteine und ihre Funktionen kennen; Netzwerktopologien anhand von Kriterien beurteilen; Bedeutung von Rechnern in Alltag und Betrieb erkennen; Eigene Dateien übersichtlich strukturiert ordnen
-2.1|6|Online-Informationen gezielt suchen und aufbereiten; Entscheidungen mit Tabellenkalkulation unterstützen
+2|24|-
+2.1|12|Online-Informationen gezielt suchen und aufbereiten; Entscheidungen mit Tabellenkalkulation unterstützen
 2.2|12|Außenauftritte und Zielgruppen von Firmen analysieren; Unternehmensauftritt computergestützt gestalten; Moderne IT für Kundenkommunikation nutzen
+3|8|Eigene Daten bewusst und vorausschauend behandeln; Wert personenbezogener Daten für Unternehmen einschätzen; Datenschutzregeln und ihre Grenzen untersuchen
+4|14|Bedrohungen erkennen und Risiken abwägen; Passende Schutzmaßnahmen erörtern; Daten gegen Angriffe absichern; Übertragungswege nach Kriterien auswählen; Rechtsfolgen von Internetkriminalität einschätzen
 @ 10/wirtschaftsinformatik
+1|28|-
 1.1|6|Organigramme zur Unternehmensstruktur lesen; EPK-Abläufe einfacher Prozesse nachvollziehen; Ablauf- und Aufbauorganisation verschränkt erkennen; IT-Mehrwert im Unternehmen erkennen
 1.2|6|Logistikprozess an einfachen Beispielen nachvollziehen; Bedeutung der Logistik einordnen; Arbeitsteilung, Standardisierung und Nachhaltigkeit diskutieren
-1.3|24|Beschaffungsentscheidungen nach Qualität, Zeit, Kosten treffen; Produktionsabläufe mit erweiterten EPKs nachvollziehen; E-Commerce aus Kundensicht beurteilen; Vertriebssystem und Absatzweg abwägen; IT-Entwicklungen für alle Bereiche abschätzen
+1.3|16|Beschaffungsentscheidungen nach Qualität, Zeit, Kosten treffen; Produktionsabläufe mit erweiterten EPKs nachvollziehen; E-Commerce aus Kundensicht beurteilen; Vertriebssystem und Absatzweg abwägen; IT-Entwicklungen für alle Bereiche abschätzen
+2|22|Algorithmen entwerfen und strukturiert umsetzen; Lösungen für betriebliche Aufgaben entwickeln; Programme planvoll testen; Anspruchsvollere Algorithmen erläutern; Verantwortung beim Algorithmeneinsatz bedenken
 3|6|IT-Entwicklungen ethisch aus mehreren Sichten bewerten; Konsequenzen für eigenes Lebensumfeld ableiten; Folgen für berufliche Orientierung ziehen
 @ 8/geschichte
 1|10|Grundlagen freiheitlicher Werte erkennen; Ursachen der Revolution multikausal erklären; Verfassungsschaubild auswerten; Napoleons Kaiserverständnis beschreiben
@@ -723,21 +728,6 @@
 4.1|-|Sprachwandel im Digitalen betrachten; Manipulative Mechanismen öffentlicher Kommunikation bewerten; Textaufbau medienübergreifend untersuchen
 4.2|-|Satzbau und Verweismittel analysieren; Verdichtung und Abstraktion reflektieren; Wortschatz aktiv erweitern
 4.3|-|Rechtschreibregeln wiederholen; Fehleranalyse gezielt anwenden; Sprachliche Normen sicher anwenden
-@ 13/deutsch
-1.1|-|Gesprächsbeiträge aufmerksam verfolgen; Eigenes Gesprächsverhalten bewerten; Gesprochene Texte sicher erfassen
-1.2|-|Texte sinngerecht vortragen; Vorträge medial unterstützen; Rhetorische Mittel gezielt einsetzen
-1.3|-|Kommunikationsverhalten auf Fairness prüfen; Diskussionen selbstständig planen und moderieren; Meinungsbildung im digitalen Raum hinterfragen
-1.4|-|Literarische Werke szenisch deuten; Handlungsorientierte Verfahren zur Deutung nutzen
-2.1|-|Lesetechniken je nach Absicht wählen; Deutungshypothesen im Lesen prüfen; Informationsgehalt kritisch prüfen
-2.2|-|Literatur epochenübergreifend interpretieren; Kanon und Epocheneinteilung hinterfragen; Ganzschriften verschiedener Gattungen lesen
-2.3|-|Pragmatische Texte nach Intention analysieren; Textqualität kritisch beurteilen; Eigene Standpunkte entwickeln
-2.4|-|Informationsquellen kriteriengeleitet bewerten; Mediengesellschaft kritisch diskutieren; Multimediale Texte interpretieren
-3.1|-|Schreibformen sicher kombinieren; Kohärente Texte verfassen; Belege methodisch korrekt einbinden
-3.2|-|Texte adressatengerecht planen und gliedern; Argumente logisch aufbauen und abwägen; Literarische Texte begründet interpretieren
-3.3|-|Texte kriteriengeleitet überarbeiten; Überarbeitungsprozesse reflektiert auswerten; Sprachliche Korrektheit sorgfältig prüfen
-4.1|-|Sprachvarietäten und Mehrsprachigkeit untersuchen; Manipulative Sprachstrategien kritisch bewerten; Sprachphilosophische Positionen zur Analyse nutzen
-4.2|-|Sprache als dynamisches System beschreiben; Komplexe Bedeutungsnuancen grammatisch erläutern; Wortschatz durch Nachschlagewerke erweitern
-4.3|-|Orthografische Schwierigkeiten gezielt beheben; Normen für die Studierfähigkeit reflektieren
 @ 5/englisch
 1.1|-|Einfache Alltagsgespräche und kurze Hörtexte verstehen; Einfache Texte lesen und Informationen finden; Kurze Postkarten oder E-Mails schreiben; Einfache Dialoge im Alltag führen
 1.2|-|Grundwortschatz zu Alltagsthemen nutzen; Einfache Satzstrukturen und Fragen bilden; Nach britischem oder amerikanischem Muster aussprechen; Einfache Verneinung und Mengenangaben anwenden
@@ -929,3 +919,39 @@
 1.2|-|Erweiterten Wortschatz situationsgerecht nutzen; Konjunktiv in Nebensätzen bilden; Alle Vergangenheitszeiten gegenüberstellen
 2|-|Jugendleben in Spanien und Lateinamerika vergleichen; Andere Wertesysteme verstehen, Stereotype hinterfragen; Bei Begegnungen situationsangemessen handeln
 5|-|Geschichte des spanischsprachigen Raums; Städte, Andalusien, Peru als Beispiele; Medien und aktuelle gesellschaftspolitische Themen
+@ 12/deutsch/regulaer
+1.1|-|Gesprächsbeiträgen folgen und Kernaussagen erfassen; Eigene Aufzeichnungen anfertigen; Gesprächsverhalten einschätzen; Gesprochene Texte sicher verstehen
+1.2|-|Texte sinn- und formgerecht vortragen; Vortrag als Zugang zur Literatur nutzen; Themen strukturiert und mediengestützt präsentieren; Rhetorische Mittel überzeugend einsetzen
+1.3|-|Gespräche auf Fairness und Störungen untersuchen; Diskussionen planen und moderieren; Digitale Meinungsbildung reflektieren
+1.4|-|Literarische Werke durch szenische Deutung vertiefen
+2.1|-|Lesetechnik passend zu Text und Ziel wählen; Verstehenshypothesen mit Kontextwissen prüfen
+2.2|-|Werke verschiedener Epochen exemplarisch lesen; Literatur zur eigenen Orientierung nutzen; Anspruchsvolle Texte begründet interpretieren; Epochen von Klassik bis Gegenwart einordnen; Themen über Epochen hinweg vergleichen
+2.3|-|Sachtexte nach Absicht und Wirkung analysieren; Texte vergleichen und Standpunkt entwickeln; Geltungsansprüche und Deutungsmuster hinterfragen
+2.4|-|Medien kritisch zur Information nutzen; Chancen und Probleme der Mediengesellschaft erörtern; Audiovisuelle Texte deuten und bewerten
+3.1|-|Schriftliche Darstellungsformen sicher verbinden; Zusammenhängend und wortschatzreich schreiben; Mitschriften anfertigen und Quellen belegen
+3.2|-|Texte adressatengerecht planen und gliedern; Informierende Texte eigenständig verfassen; Sachtexte und Literatur schriftlich analysieren; Argumentierende Texte mit Gegenpositionen schreiben
+3.3|-|Eigene und fremde Texte nach Kriterien überarbeiten; Überarbeitung digital oder im Team reflektieren
+4.1|-|Sprachvarietäten und Mehrsprachigkeit untersuchen; Sprachphilosophische Positionen heranziehen; Gelingen von Verständigung beurteilen; Manipulative Sprachstrategien aufdecken
+4.2|-|Sprache als veränderliches System beschreiben; Grammatik und Semantik zur Textanalyse nutzen; Wortschatz an anspruchsvollen Texten erweitern
+4.3|-|Grammatik und Rechtschreibung sicher anwenden; Bedeutung sprachlicher Normen reflektieren
+@ 11/pug/zweistuendig
+1|11|Folgen des demografischen Wandels für den Zusammenhalt erfassen; Bevölkerungsdaten aus Grafiken erschließen; Solidarität als gesellschaftlichen Wert erkennen
+2|12|Medieneinfluss auf die Willensbildung untersuchen; Entwicklungen der Medienlandschaft recherchieren; Medien verantwortungsvoll nutzen
+3|12|Herausforderungen des Rechtsstaats beschreiben; Schutzstrategien der Demokratie beurteilen; Notwendigkeit und Grenzen staatlichen Handelns abwägen; Eigenes Engagement reflektieren
+4|8|Mitwirkung in Gemeinde und Land erkunden; Föderalismus als Gewaltenteilung und Vielfalt verstehen; Politisches Handeln an einem Politikfeld diskutieren
+5|11|Folgen der Globalisierung für Politik und Gesellschaft erkennen; Auswirkungen in verschiedenen Weltregionen diskutieren; Zusammenarbeit der Staaten am Beispiel der Vereinten Nationen einordnen
+@ 7/evangelische-religionslehre
+1|12|Symbole für den Heiligen Geist deuten; Aussagen des dritten Glaubensartikels auf eigene Fragen beziehen
+2|12|Pfingstgeschichte biblisch einordnen; Bedeutung von Pfingsten für den Glauben erklären; Leben und Wirken des Paulus darstellen
+3|12|Grundlagen islamischen Glaubens und Lebens erläutern; Nähe und Distanz zum christlichen Glauben benennen; Musliminnen und Muslimen respektvoll begegnen
+4|10|Eigene Wünsche und Sehnsüchte reflektieren; Einfluss von Vorbildern und Medien diskutieren; Glaubensimpulse für den Umgang mit Wünschen aufzeigen
+5|10|Erfahrungen mit Hilfe und Hilfsbedürftigkeit reflektieren; Nächstenliebe biblisch begründen; Diakonisches Handeln an Beispielen beschreiben; Handlungsmöglichkeiten im Umfeld erörtern
+@ 11/musik
+1|-|Politische Lieder auf ihre Botschaft untersuchen; Manipulative Musikstrukturen erkennen; Musik in politischen Systemen vergleichen; Politische Wirkung von Instrumentalmusik diskutieren
+2|-|Hintergründe literarisch inspirierter Werke vorstellen; Zusammenspiel von Wort und Ton analysieren; Proportionen in Musik und Architektur erklären; Musik und bildende Kunst zeitlich verknüpfen
+3|-|Eigenes Arrangement, Klangcollage oder Lied gestalten; Kreativen Prozess rückblickend bewerten
+4|-|Großes Werk analysieren und historisch einordnen; Interpretationen begründet vergleichen; Partitur fürs Dirigieren einrichten; Dirigiertechniken in der Gruppe anwenden
+@ 10/wirtschaft-und-recht/andere
+1|18|Verbraucherentscheidungen bewusst und nachhaltig treffen; Zahlungsarten situationsgerecht auswählen; Geldanlagen überlegt vergleichen; Marktmodell anwenden und mit der Realität abgleichen
+2|18|Zustandekommen und Folgen von Verträgen beurteilen; Handlungsspielraum als beschränkt Geschäftsfähige kennen; Folgen widerrechtlichen Handelns einschätzen
+3|20|Eigenes Geschäftsmodell im Projekt entwickeln; Kernprozess und unternehmerische Entscheidungen nachvollziehen; Vereinfachte Bilanz erstellen; Projektmanagement im Team anwenden

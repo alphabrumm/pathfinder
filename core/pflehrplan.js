@@ -35,6 +35,7 @@ export const eigeneSeite = (fach, jgst, g) => (g && FASSUNG[`${fach}|${jgst}`]?.
 export const URL = (fach, jgst, g = '') => {
   jgst = +jgst;
   const eig = eigeneSeite(fach, jgst, g); if (eig) return `https://www.lehrplanplus.bayern.de/fachlehrplan/gymnasium/${jgst}/${eig}`;
+  if (fach === 'Deutsch' && jgst >= 12) return 'https://www.lehrplanplus.bayern.de/fachlehrplan/gymnasium/12/deutsch/regulaer'; // ein Lehrplan für 12 und 13; ohne /regulaer kommt die alte G8-Seite
   if (SLUG[fach]) return `https://www.lehrplanplus.bayern.de/fachlehrplan/gymnasium/${jgst}/${SLUG[fach](jgst)}`;
   let f = ({ Mathematik: 'mathematik', Physik: 'physik', Informatik: 'informatik', Deutsch: 'deutsch', Geschichte: 'geschichte', Latein: 'latein' })[fach] || '';
   if ((fach === 'Physik' && (jgst === 5 || jgst === 7)) || (fach === 'Informatik' && jgst < 8)) f = 'nt_gym';

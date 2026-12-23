@@ -22,7 +22,9 @@ for (const f of FAECHER) for (const j of Object.keys(LP[f])) {
   const o = {};
   for (const [nr, , , gr] of LP[f][j]) {
     if (g && gr !== g) continue;
-    fehlt.n++; const a = p[nr], top = p[nr.split('.')[0]];
+    fehlt.n++; let a = p[nr]; const top = p[nr.split('.')[0]];
+    // Steht der Lernbereich bei uns ohne Unterpunkte, auf der Seite aber mit (3.1, 3.2 …): je Unterpunkt die ersten Kompetenzen übernehmen
+    if (a && !a[1].length && !LP[f][j].some(x => x[0].startsWith(nr + '.'))) { const u = Object.keys(p).filter(k => k.startsWith(nr + '.')); a = [a[0], u.flatMap(k => p[k][1].slice(0, u.length > 3 ? 1 : 2))]; }
     if (a) o[nr] = a[1].length ? a : [a[0]];
     if (!a || a[0] == null) { if (top && top[0] != null && nr.includes('.')) o[nr.split('.')[0]] = [top[0]]; else if (!a || a[0] == null) fehlt.std++; }
     if (!a || !a[1].length) fehlt.ko++;
