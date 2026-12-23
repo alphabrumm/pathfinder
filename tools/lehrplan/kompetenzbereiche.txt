@@ -3,3 +3,20 @@ Mathematik|P: arg=Argumentieren; prob=Probleme lösen; modl=Modellieren; darst=D
 Informatik|P: ana=Analysieren; modl=Modellieren; impl=Implementieren; koop=Kooperieren und kommunizieren; begr=Begründen und bewerten; anw=Anwenden; vern=Vernetzen|G: Informatik und Gesellschaft; Information und ihre Repräsentationen; Modelle; Daten und Datenstrukturen; Abläufe und Algorithmen; Softwareprojekte; Informatiksysteme
 Biologie|P: sach=Sachkompetenz; erk=Erkenntnisgewinnungskompetenz; kom=Kommunikationskompetenz; bew=Bewertungskompetenz|G: Struktur und Funktion; Stoff- und Energieumwandlung; Information und Kommunikation; Steuerung und Regelung; Individuelle und evolutive Entwicklung
 Chemie|P: sach=Sachkompetenz; erk=Erkenntnisgewinnungskompetenz; kom=Kommunikationskompetenz; bew=Bewertungskompetenz|G: Aufbau und Eigenschaften der Stoffe und ihrer Teilchen; Konzept der chemischen Reaktion; Energiekonzept
+Deutsch|P: sz=Sprechen und Zuhören; les=Lesen – mit Texten und weiteren Medien umgehen; schr=Schreiben; spr=Sprachgebrauch und Sprache untersuchen und reflektieren|G: 
+Geschichte|P: sach=Sachkompetenz; meth=Methodenkompetenz; urt=Urteilskompetenz; narr=Narrative Kompetenz; ori=Orientierungskompetenz|G: Zeit; Raum; Zugänge
+Geographie|P: fach=In Fachkonzepten denken; ori=Sich räumlich orientieren; erk=Methoden anwenden und Erkenntnisse gewinnen; kom=Kommunizieren; bew=Beurteilen und bewerten; hand=Raumgerecht handeln|G: 
+Politik und Gesellschaft|P: urt=Urteilskompetenz; part=Partizipationskompetenz; wert=Wertekompetenz|G: Lebenswelt und Mitgestaltung; Zusammenleben in der Gesellschaft; Politische Strukturen; Herausforderungen der internationalen Politik
+Wirtschaft und Recht|P: ana=Analysieren; bew=Beurteilen; kom=Kommunizieren; hand=Handeln|G: Volkswirtschaft; Betriebswirtschaft; Recht
+Ethik|P: erk=Erkennen und verstehen; urt=Überlegen und urteilen; einf=Einfühlen und Anteil nehmen; hand=Ethisch handeln und kommunizieren|G: Menschsein; Zusammenleben; Religion und Kultur; Die moderne Welt
+Evangelische Religionslehre|P: wied=Wiedergeben und beschreiben; wahr=Wahrnehmen und deuten; urt=Reflektieren und urteilen; kom=Sich ausdrücken und kommunizieren|G: Christlicher Glaube evangelischer Prägung; Identität und Gemeinschaft; Religion in einer pluralen Welt
+Katholische Religionslehre|P: wahr=Wahrnehmen; vers=Verstehen; urt=Urteilen; gest=Gestalten; kom=Kommunizieren; teil=Teilhaben|G: Mensch und Welt; Die Frage nach Gott; Bibel und Tradition; Jesus Christus; Kirche und Gemeinde; Religionen und Weltanschauungen
+Musik|P: wahr=Wahrnehmen und erleben; ana=Analysieren und einordnen; gest=Gestalten und präsentieren; refl=Reflektieren und kommunizieren|G: 
+Kunst|P: wahr=Wahrnehmen; imag=Imaginieren; entw=Entwerfen; gest=Gestalten; wert=Werten; ana=Analysieren und deuten; kom=Durch Bilder kommunizieren|G: Bildende Kunst; Architektur und Produktdesign; Kommunikation und Interaktion
+Latein|P: ana=Analysierender Umgang; refl=Reflektierender Umgang; synt=Synthetisierender Umgang|G: Lateinische Texte; Sprachliche Basis; Kultureller Kontext
+Griechisch|P: ana=Analysierender Umgang; refl=Reflektierender Umgang; synt=Synthetisierender Umgang|G: Griechische Texte; Sprachliche Basis; Kultureller Kontext
+Englisch|P: kk=Kommunikative Kompetenzen; ik=Interkulturelle Kompetenzen; tm=Text- und Medienkompetenzen; meth=Methodische Kompetenzen|G: 
+Französisch|P: kk=Kommunikative Kompetenzen; ik=Interkulturelle Kompetenzen; tm=Text- und Medienkompetenzen; meth=Methodische Kompetenzen|G: 
+Italienisch|P: kk=Kommunikative Kompetenzen; ik=Interkulturelle Kompetenzen; tm=Text- und Medienkompetenzen; meth=Methodische Kompetenzen|G: 
+Spanisch|P: kk=Kommunikative Kompetenzen; ik=Interkulturelle Kompetenzen; tm=Text- und Medienkompetenzen; meth=Methodische Kompetenzen|G: 
+Russisch|P: kk=Kommunikative Kompetenzen; ik=Interkulturelle Kompetenzen; tm=Text- und Medienkompetenzen; meth=Methodische Kompetenzen|G: 
