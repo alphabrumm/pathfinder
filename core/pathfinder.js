@@ -4140,6 +4140,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const kiVon = pre.von ? String(pre.von) : '';
     if (+pre.min > 0) info.min = Math.round(+pre.min); // genau übernehmen (z. B. 15 Minuten Bearbeitungszeit aus probe) – die Auswahl bekommt den Wert dazu
     if (pre.thema) info.thema = pre.thema;
+    if (ctx?.extra && pre.fresh) info.extra = String(ctx.extra); // probe: Prüfung mit Bezug zum Jahresplan – Lernbereiche und Kompetenzen stehen sichtbar in den Bemerkungen
     kiBasis = preset.basis || null; // Lernpfad als Grundlage für eine Prüfung (nicht gespeichert)
     // Nachholprüfung (probe): die bisherige Prüfung kommt als Text in den Prompt, die Lehrkraft sieht das und wählt, was gleich bleiben soll
     kiNach = preset.nach ? { title: String(preset.nach.title || 'Prüfung'), text: preset.nach.text || (preset.nach.doc ? T.docToText(migrate(JSON.parse(JSON.stringify(preset.nach.doc))), env, { refs: true }) : ''), opt: { arten: true, punkte: true, schwer: true, ops: true, neu: true }, old: !!(preset.info && Object.keys(preset.info).length) } : null;
@@ -4203,7 +4204,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
         <div class="row"><label>Jahrgangsstufe<select data-k="jg">${opt('', '– wählen –', info.jg || '')}${[5, 6, 7, 8, 9, 10, 11, 12, 13].map(j => opt(j, j + '. Jahrgangsstufe', info.jg)).join('')}</select></label>
           <label>Fach<select data-k="fsel">${opt('', '– wählen –', info.fsel || '')}${L.FAECHER.map(f => opt(f, f, info.fsel)).join('')}${opt('*', 'anderes Fach …', info.fsel)}</select></label></div>
         <label id="kiFrei" hidden>Fach<input type="text" data-k="ffrei" value="${esc(info.ffrei || '')}" placeholder="z. B. Chemie"></label>
-        ${kiVon ? `<div class="ed-hint ki-von">📚 Vorbelegt aus dem zuletzt gelaufenen Lernpaket ${esc(kiVon)} – Lernbereich und Thema bitte prüfen.</div>` : ''}
+        ${kiVon ? `<div class="ed-hint ki-von">📚 ${pre.vonPlan ? `Vorbelegt aus deinem Jahresplan: ${esc(kiVon)}. Lernbereiche und Kompetenzen stehen in Schritt 3 bei den Bemerkungen.` : `Vorbelegt aus dem zuletzt gelaufenen Lernpaket ${esc(kiVon)} – Lernbereich und Thema bitte prüfen.`}</div>` : ''}
         <label>Lernbereich im LehrplanPLUS<select data-k="lb" id="kiLb"></select></label>
         <div id="kiLpHint" class="help"></div>
         <div id="kiInh" class="ki-inh"></div>
