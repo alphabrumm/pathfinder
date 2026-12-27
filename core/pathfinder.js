@@ -543,6 +543,28 @@ const BLK_IC = {
 };
 const blkIcon = (k, t) => BLK_IC[k] ? LI(BLK_IC[k], 18) : (t.g === 'App' || t.g === 'JPad' || /widget/.test(k)) ? LI(BLK_IC[t.g === 'JPad' ? 'app' : '_app'], 18)
   : /^[\x20-⯿]{1,3}$/.test(t.ic || '') ? `<b class="t">${esc(t.ic)}</b>` : LI(BLK_IC._x, 18); // kurze Zeichen wie „H“ oder „{ }“ bleiben, Emoji nicht
+/** leeres Dokument (auch ohne Editor: probe liest damit KI-Antworten für einen ganzen Lernbereich ein) */
+export function newDoc(form = 'lernpfad') {
+  const d = {
+    v: 2, id: uid(), form, design: { pal: 0, font: 'pixel', shape: 'eckig', hero: 'keins', heroImg: '' },
+    kicker: '', title: '', subtitle: '', goals: [], rank: '', anim: {}, typeLines: [],
+    stations: [{ id: uid(), title: '', sub: '', check: false, blocks: [{ id: uid(), type: 'text', html: '' }] }],
+    cert: { on: true, need: 'immer', pct: 80, text: 'hat den Lernpfad mit folgendem Ergebnis bearbeitet:', show: { zeit: true, tipps: true, quiz: true, xp: true } },
+  };
+  if (form === 'pruefung') { d.pointsOn = true; d.cert.on = false; d.design.font = 'schlicht'; d.design.shape = 'rund'; }
+  if (form === 'befragung') { d.pointsOn = false; d.cert.on = false; d.design.font = 'schlicht'; d.design.shape = 'eckig'; d.design.theme = 'lumi'; } // Befragung: Stil „Lumi“
+  return d;
+}
+/** Umgebung zum Einlesen von pathfinder-Text ohne Editor (parseText, serienPrompt): Farben, Figuren und Bausteine wie im KI-Dialog */
+export const textEnvOf = ({ plugins = [], appName = 'pathfinder', isCheck = b => !b.hide } = {}) => ({ emptyDoc: newDoc, palettes: PALETTES, figures: FIGURES, uid, plugins, isCheck, appName, attachments: {}, files: {} });
+/** gewähltes Aussehen (Design oder Farbe, Schrift) auf ein Dokument übertragen – wie im KI-Dialog */
+export function lookTo(d, look = {}) {
+  if (look.theme === 'grid' || look.theme === 'lumi' || SIDE_THEMES[look.theme]) { d.design.theme = look.theme; if (SIDE_THEMES[look.theme] && !look.font) d.design.font = SIDE_THEMES[look.theme].font; }
+  else if (look.theme) { const i = PALETTES.findIndex(p => p.n === look.theme); if (i >= 0) { d.design.pal = i; delete d.design.theme; } }
+  if (look.font) d.design.font = look.font;
+  return d;
+}
+
 export function startPathFinder(opts = {}) {
   import(modUrl('pfki.js')).then(K => K.kiCss()).catch(() => { }); // KI-Baustein: Stil früh laden
   const plugins = opts.plugins || [], host = opts.host || {};
@@ -562,14 +584,7 @@ export function startPathFinder(opts = {}) {
 
   /* ---------- Beispiel und Umwandlung ---------- */
   const emptyDoc = (form = 'lernpfad') => {
-    const d = {
-      v: 2, id: uid(), form, design: { pal: 0, font: 'pixel', shape: 'eckig', hero: 'keins', heroImg: '' },
-      kicker: '', title: '', subtitle: '', goals: [], rank: '', anim: {}, typeLines: [],
-      stations: [{ id: uid(), title: '', sub: '', check: false, blocks: [{ id: uid(), type: 'text', html: '' }] }],
-      cert: { on: true, need: 'immer', pct: 80, text: 'hat den Lernpfad mit folgendem Ergebnis bearbeitet:', show: { zeit: true, tipps: true, quiz: true, xp: true } },
-    };
-    if (form === 'pruefung') { d.pointsOn = true; d.cert.on = false; d.design.font = 'schlicht'; d.design.shape = 'rund'; }
-    if (form === 'befragung') { d.pointsOn = false; d.cert.on = false; d.design.font = 'schlicht'; d.design.shape = 'eckig'; d.design.theme = 'lumi'; } // Befragung: Stil „Lumi“
+    const d = newDoc(form);
     if (APP_DESIGN && (form === 'lernpfad' || form === 'challenge')) appDesignTo(d); // Lernpfad zu einer App (probe): startet im Design der App
     return d;
   };
@@ -3715,9 +3730,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   /** gewähltes Theme und Schrift fest übernehmen (die KI schreibt sie zwar in den Kopf – sicher ist sicher) */
   function applyLook(d, look = {}, info = null) {
     if (look.theme === 'app') { const A = appLook(info); if (A) { appDesignTo(d, A.d); if (look.font) d.design.font = look.font; } return; }
-    if (look.theme === 'grid' || look.theme === 'lumi' || SIDE_THEMES[look.theme]) { d.design.theme = look.theme; if (SIDE_THEMES[look.theme] && !look.font) d.design.font = SIDE_THEMES[look.theme].font; }
-    else if (look.theme) { const i = PALETTES.findIndex(p => p.n === look.theme); if (i >= 0) { d.design.pal = i; delete d.design.theme; } }
-    if (look.font) d.design.font = look.font;
+    lookTo(d, look);
   }
   function kiPromptInfo(info, L) {
     const fach = info.fsel === '*' ? (info.ffrei || '').trim() : (info.fsel || '');
