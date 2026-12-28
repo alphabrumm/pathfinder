@@ -257,11 +257,41 @@ export function sandboxHtml(html) {
     + `<script>(function(){var r=function(m){try{parent.postMessage({type:'probe-app',action:'error',msg:String(m)},'*')}catch(x){}};`
     + `addEventListener('error',function(e){r(e.message||e)});addEventListener('unhandledrejection',function(e){r('Unbehandelter Fehler: '+((e.reason&&e.reason.message)||e.reason))});`
     + `addEventListener('securitypolicyviolation',function(e){r('Gesperrt (nicht erlaubt in probe-Apps): '+(e.blockedURI||e.violatedDirective))});`
-    + `window.alert=window.confirm=window.prompt=function(){r('alert/confirm/prompt sind in probe-Apps nicht erlaubt');return null}})();</script>`;
+    + `window.alert=window.confirm=window.prompt=function(){r('alert/confirm/prompt sind in probe-Apps nicht erlaubt');return null};`
+    // Tastatur (iPad): Rahmen wird kleiner → Eingabefeld sichtbar halten; hat Safari eine nicht scrollbare App in sich verschoben, zurücksetzen
+    + `var kt,kb=function(){clearTimeout(kt);kt=setTimeout(function(){ks();setTimeout(ks,350)},120)},ks=function(){try{var a=document.activeElement,d=document.documentElement,b=document.body;`
+    + `if(a&&(a.isContentEditable||/^(INPUT|TEXTAREA)$/.test(a.tagName))&&!/^(checkbox|radio|range|button|color|file)$/.test(a.type||'')){var q=a.getBoundingClientRect();if(q.top<0||q.bottom>innerHeight)a.scrollIntoView({block:'nearest'})}`
+    + `if(b&&(getComputedStyle(b).overflowY==='hidden'||getComputedStyle(d).overflowY==='hidden')){d.scrollTop=0;b.scrollTop=0}}catch(x){}};`
+    + `addEventListener('resize',kb);addEventListener('focusin',function(){setTimeout(kb,450)})})();</script>`;
   const h = String(html || '');
   if (/<head[^>]*>/i.test(h)) return h.replace(/<head[^>]*>/i, m => m + head);
   if (/<html[^>]*>/i.test(h)) return h.replace(/<html[^>]*>/i, m => m + '<head>' + head + '</head>');
   return '<!doctype html><html><head>' + head + '</head><body>' + h + '</body></html>';
+}
+
+/* ---------- Tastatur am iPad: Seite bleibt stehen (wie kbWatch in pfapp.js für JPad) ----------
+ * Tippt man in einer App in ein Textfeld, schiebt Safari die ganze Seite nach oben – auch ein festes Fenster (Demo, App neben dem Lernpfad);
+ * unten kommt dann die Seite dahinter zum Vorschein. Sobald Safari fertig ist, wird sie zurückgeschoben. Verdeckt eine Bildschirmtastatur
+ * den unteren Teil (über 80 px; die Leiste einer Hardware-Tastatur ist niedriger), wird das Fenster so lange kleiner, damit das Feld sichtbar
+ * bleibt. Gilt nur für Rahmen aus mountApp in einem festen Fenster bzw. einer Seite, die selbst nicht scrollt. */
+const kbFrames = new Set(); let kbOn = false;
+function kbGuard(ifr) {
+  kbFrames.add(ifr); const vv = globalThis.visualViewport; if (kbOn || !vv) return; kbOn = true;
+  const base = { x: scrollX, y: scrollY }; let t = null, small = null, n = 0;
+  const focused = () => { const a = document.activeElement; for (const f of kbFrames) if (!f.isConnected) kbFrames.delete(f); return a && kbFrames.has(a) ? a : null; };
+  const rootOf = el => { for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).position === 'fixed') return e;
+    return document.body.scrollHeight <= innerHeight + 2 ? document.body : null; };
+  const restore = () => { if (small) { small.el.style.height = small.h; small.el.style.bottom = small.b; small = null; dispatchEvent(new Event('resize')); } };
+  const settle = () => {
+    const f = focused(), el = small?.el || (f && rootOf(f)); if (!f || !el || vv.scale > 1.02) { restore(); return; }
+    const hidden = innerHeight - vv.height, h = hidden > 80 ? Math.round(vv.height - Math.max(0, el.getBoundingClientRect().top)) : 0;
+    if ((scrollX !== base.x || scrollY !== base.y || vv.offsetTop > 0.5) && n++ < 8) { scrollTo(base.x, base.y + (scrollY === base.y ? 1 : 0)); scrollTo(base.x, base.y); }
+    if (h > 120) { if (!small) small = { el, h: el.style.height, b: el.style.bottom }; const v = h + 'px'; if (el.style.height !== v) { el.style.height = v; el.style.bottom = 'auto'; dispatchEvent(new Event('resize')); } } else restore();
+  };
+  const change = () => { if (!focused()) { if (small) restore(); else if (vv.offsetTop < 0.5) { base.x = scrollX; base.y = scrollY; } n = 0; return; } clearTimeout(t); t = setTimeout(() => { settle(); setTimeout(settle, 350); }, 260); };
+  vv.addEventListener('resize', change); vv.addEventListener('scroll', change); addEventListener('scroll', change, { passive: true });
+  addEventListener('blur', () => { n = 0; if (!small && vv.offsetTop < 0.5) { base.x = scrollX; base.y = scrollY; } }); // Fokus wandert in die App: Safari schiebt erst danach
+  addEventListener('focus', () => setTimeout(change, 60));
 }
 
 /**
@@ -383,7 +413,7 @@ export function mountApp(el, { html, state = null, readonly = false, exam = fals
   if (url) { if (local) ifr.setAttribute('sandbox', 'allow-scripts allow-modals allow-downloads'); ifr.setAttribute('allow', 'clipboard-read; clipboard-write; fullscreen'); ifr.src = url + (url.includes('?') ? '&' : '?') + 'probeapp=1'; } // App mit eigener Adresse
   else if (appFileOf(html)) { ifr.setAttribute('sandbox', 'allow-scripts'); appFullHtml(html).then(h => { ifr.srcdoc = sandboxHtml(h); }).catch(e => onError?.(e.message + ' Prüfe die Internetverbindung.')); } // große eingebaute App: Datei holen
   else { ifr.setAttribute('sandbox', 'allow-scripts'); ifr.srcdoc = sandboxHtml(html); }
-  el.appendChild(ifr);
+  el.appendChild(ifr); kbGuard(ifr);
   let cur = { state, readonly }, loaded = false, reqs = {}, solMode = false, solWait = null; // solMode: Lösungsansicht – die App zeigt die Musterlösung, ihr Stand zählt nicht
   const post = m => { try { ifr.contentWindow?.postMessage({ type: 'probe-app', ...m }, origin); } catch (e) { } };
   let man = null; try { man = readManifest(html).m; } catch (e) { }
