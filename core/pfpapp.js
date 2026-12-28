@@ -544,9 +544,11 @@ export async function checkApp(html, { timeout = 7000 } = {}) {
 
 /** flaches, graues Puzzle-Symbol (App ohne eigenes Symbol) – färbt sich mit der Schrift (currentColor) */
 export const PUZZLE_SVG = '<svg class="pa-puz" viewBox="0 0 24 24" width="1.05em" height="1.05em" aria-hidden="true"><path fill="currentColor" d="M10 2.5a2.5 2.5 0 0 1 2.5 2.5v1H16a1 1 0 0 1 1 1v3.5h1a2.5 2.5 0 0 1 0 5h-1V19a1 1 0 0 1-1 1h-3.5v-1a2.5 2.5 0 0 0-5 0v1H4a1 1 0 0 1-1-1v-3.5h1a2.5 2.5 0 0 0 0-5H3V7a1 1 0 0 1 1-1h3.5V5A2.5 2.5 0 0 1 10 2.5z"/></svg>';
+/** stilisiertes Klassendiagramm für Apps mit dem Symbol 🗂 (probe-App „Diagramme“) – gleiche Form wie „klassen“ in probe app/icons.js */
+export const KLASSEN_SVG = '<svg class="pa-puz" viewBox="0 0 24 24" width="1.15em" height="1.15em" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M5.5 2h13v7h-13zM5.5 5.2h13M12 9l-3 3.8h6zM12 12.8v2.4M6 18v-2.8h12v2.8M2.8 18h6.4v4H2.8zM14.8 18h6.4v4h-6.4z"/></svg>';
 /** Kennzeichen einer App-Aufgabe: Symbol und Name der App, sonst Puzzle und „App“ (lange Namen gekürzt, bleibt einzeilig) */
 export const appTag = (icon, name) => { const n = String(name || '').trim() || 'App';
-  return `${icon && !/^🧩$/u.test(String(icon).trim()) ? `<span class="pa-ic">${esc(String(icon).trim().slice(0, 8))}</span>` : PUZZLE_SVG} <span class="pa-nm" title="${esc(n)}">${esc(n.length > 22 ? n.slice(0, 21) + '…' : n)}</span>`; };
+  return `${/^🗂/u.test(String(icon || '').trim()) ? KLASSEN_SVG : icon && !/^🧩$/u.test(String(icon).trim()) ? `<span class="pa-ic">${esc(String(icon).trim().slice(0, 8))}</span>` : PUZZLE_SVG} <span class="pa-nm" title="${esc(n)}">${esc(n.length > 22 ? n.slice(0, 21) + '…' : n)}</span>`; };
 
 /** (v4) Musterlösung in einer verbundenen App zeigen; meldet, wenn die App das nicht kann oder nicht antwortet */
 export async function showLoesung(app, t, say = () => { }) {
