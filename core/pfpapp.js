@@ -13,6 +13,10 @@
 //   App → Player  { type:'probe-app', action:'error', msg }                   (vom Player eingesetzter Fehlermelder)
 //   Player → App  { type:'probe-app', action:'task', task:{ id, title, vorlage, pruefung } }   (v2) eine App-Aufgabe wird geöffnet:
 //                                                                             Vorlage laden (Text oder data:-URL), Prüfung merken
+//                                                                             (v6) task.bild: Bild der Aufgabe („Bild: …“) als data:-URL, für Apps, die
+//                                                                             ein Bild der Lehrkraft zeigen (z. B. „Diagramme“, Vorlage „typ: bild“)
+//   Player → App  { type:'probe-app', action:'bilder', bilder:{ id: data:-URL } }   (v6) Bilder aller Aufgaben beim Ansehen eines Standes (dann kommt
+//                                                                             kein „task“) – Bilder gehören nie in den Stand
 //   App → Player  { type:'probe-app', action:'solved', task: id }             (v2) die geöffnete Aufgabe ist gelöst (Prüfung erfüllt)
 //   Player → App  load mit exam: true                                         (v3, Prüfungsmodus) in einer Prüfung: KEINE Rückmeldung, ob etwas
 //                                                                             richtig ist; „task“ kommt ohne Prüfung (Lösungen nie auf Schüler-Geräten)
@@ -162,18 +166,22 @@ export function readManifest(html) {
   let raw; try { raw = JSON.parse(g[1]); } catch (e) { return { m: null, errors: ['Der Steckbrief ist kein gültiges JSON: ' + e.message], warnings }; }
   return normManifest(raw, errors, warnings);
 }
+/** Höchstlängen im Steckbrief (Zeichen). Was darüber liegt, käme nicht bei der KI an – der probe-Check warnt davor. */
+const LIM = { beschreibung: 1000, fach: 80, regeln: 16000, vorlagen: 9000, pruefung: 5000, loesung: 3000, ereignis: 300 };
 export function normManifest(raw, errors = [], warnings = []) {
   const s = (v, n) => String(v ?? '').trim().slice(0, n);
+  for (const k of Object.keys(LIM)) { const n = k === 'ereignis' ? Math.max(0, ...(Array.isArray(raw?.events) ? raw.events : []).map(e => String(e?.text ?? '').trim().length)) : String(raw?.[k] ?? '').trim().length;
+    if (n > LIM[k]) warnings.push(`Steckbrief: „${k}“ ist zu lang (${n} Zeichen, höchstens ${LIM[k]}) – das Ende wird abgeschnitten und kommt bei der KI nicht an.`); }
   const m = {
-    name: s(raw?.name, 60), icon: s(raw?.icon, 8) || '🧩', beschreibung: s(raw?.beschreibung, 600), fach: s(raw?.fach, 40), jg: s(raw?.jg, 12),
-    version: s(raw?.version, 20) || '1', summary: s(raw?.summary, 200), layout: raw?.layout === 'nur-app' ? 'nur-app' : 'geteilt', regeln: s(raw?.regeln, 4000),
-    events: (Array.isArray(raw?.events) ? raw.events : []).slice(0, 40).map(e => ({ name: s(e?.name, 40).replace(/[^a-z0-9_-]/gi, '-').toLowerCase(), text: s(e?.text, 160) })).filter(e => e.name),
+    name: s(raw?.name, 60), icon: s(raw?.icon, 8) || '🧩', beschreibung: s(raw?.beschreibung, LIM.beschreibung), fach: s(raw?.fach, LIM.fach), jg: s(raw?.jg, 12),
+    version: s(raw?.version, 20) || '1', summary: s(raw?.summary, 200), layout: raw?.layout === 'nur-app' ? 'nur-app' : 'geteilt', regeln: s(raw?.regeln, LIM.regeln),
+    events: (Array.isArray(raw?.events) ? raw.events : []).slice(0, 40).map(e => ({ name: s(e?.name, 40).replace(/[^a-z0-9_-]/gi, '-').toLowerCase(), text: s(e?.text, LIM.ereignis) })).filter(e => e.name),
     ...(raw?.lernpfad && typeof raw.lernpfad === 'object' && Array.isArray(raw.lernpfad.stations) ? { lernpfad: raw.lernpfad } : {}),
     ...(typeof (raw?.demo ?? raw?.lernpfadText) === 'string' && (raw.demo ?? raw.lernpfadText).trim() ? { lernpfadText: (raw.demo ?? raw.lernpfadText).slice(0, 60000) } : {}), // Demo-Lernpfad im pathfinder-Textformat („demo“, früher „lernpfadText“)
-    vorlagen: s(raw?.vorlagen, 2000), pruefung: s(raw?.pruefung, 2000), vorlageBeispiel: s(raw?.vorlageBeispiel, 4000), pruefungBeispiel: s(raw?.pruefungBeispiel, 400),
+    vorlagen: s(raw?.vorlagen, LIM.vorlagen), pruefung: s(raw?.pruefung, LIM.pruefung), vorlageBeispiel: s(raw?.vorlageBeispiel, 4000), pruefungBeispiel: s(raw?.pruefungBeispiel, 400),
     pruefungsmodus: raw?.pruefungsmodus === true, mikrofon: raw?.mikrofon === true, speicher: raw?.speicher === true,
     korrekturtext: typeof raw?.korrekturtext === 'boolean' ? raw.korrekturtext : undefined, // (v5) Stand als Text für die Korrektur (fehlt: unbekannt, dann fragen)
-    loesungsansicht: raw?.loesungsansicht === true, loesung: s(raw?.loesung, 2000), loesungBeispiel: s(raw?.loesungBeispiel, 4000), // (v4) Musterlösung in der App zeigen
+    loesungsansicht: raw?.loesungsansicht === true, loesung: s(raw?.loesung, LIM.loesung), loesungBeispiel: s(raw?.loesungBeispiel, 4000), // (v4) Musterlösung in der App zeigen
   };
   if (m.pruefungsmodus && !m.pruefung) errors.push('„pruefungsmodus“: true braucht „pruefung“ (das Format der Bedingung, die die App bei der Bewertung auswertet).');
   { const th = normTheme(raw?.theme, errors, warnings); if (th) m.theme = th; }
@@ -402,7 +410,7 @@ function appServices(el, post, allowMic, store = null) {
   return { tts, mic, file, link, store: stor, destroy() { stopRec(false); sheet?.remove(); if (cur) { cur = null; try { speechSynthesis.cancel(); } catch (e) { } } } };
 }
 
-export function mountApp(el, { html, state = null, readonly = false, exam = false, maxState = 0, onState, onEvent, onSolved, onError, onReady, onRoState } = {}) {
+export function mountApp(el, { html, state = null, readonly = false, exam = false, maxState = 0, bilder = null, onState, onEvent, onSolved, onError, onReady, onRoState } = {}) {
   const maxSt = Math.max(MAX_STATE, +maxState || 0); // größerer Stand nur für Werkzeuge der Lehrkraft (z. B. Präsentation fürs Plenum mit Bildern)
   const ifr = document.createElement('iframe'), url = appUrlOf(html);
   // Kopie der App beim Host selbst (z. B. probe.pandapy.de/flowpad/ – nur diese Domain gibt das MDM frei): gleicher Ursprung wie der Host, daher abgeschottet
@@ -425,7 +433,7 @@ export function mountApp(el, { html, state = null, readonly = false, exam = fals
     if (ev.source !== ifr.contentWindow) return; // der Rahmen hat keinen eigenen Ursprung („null“) – erkannt wird er am Fenster
     if (url && !local && ev.origin !== origin) return; // App mit eigener Adresse: nur Meldungen von ihrem Ursprung
     const m = ev.data; if (!m || m.type !== 'probe-app') return;
-    if (m.action === 'ready') { if (!loaded) { loaded = true; onReady?.(); } post({ action: 'load', state: cur.state, readonly: !!cur.readonly, caps: caps(), ...(exam ? { exam: true } : {}), ...(maxSt > MAX_STATE ? { maxState: maxSt } : {}) }); return; }
+    if (m.action === 'ready') { if (!loaded) { loaded = true; onReady?.(); } if (bilder && Object.keys(bilder).length) post({ action: 'bilder', bilder }); post({ action: 'load', state: cur.state, readonly: !!cur.readonly, caps: caps(), ...(exam ? { exam: true } : {}), ...(maxSt > MAX_STATE ? { maxState: maxSt } : {}) }); return; }
     if (m.action === 'tts') { svc.tts(m); return; }
     if (m.action === 'mic') { svc.mic(m); return; }
     if (m.action === 'store') { svc.store(m); return; }
@@ -461,10 +469,10 @@ export function mountApp(el, { html, state = null, readonly = false, exam = fals
     loesung(t, ms = 4000) {
       if (!loaded) return Promise.resolve(null); solMode = true;
       return new Promise(ok => { const tm = setTimeout(() => { if (solWait) { solWait = null; ok(null); } }, ms); solWait = v => { clearTimeout(tm); ok(v); };
-        post({ action: 'loesung', task: { id: String(t.id), title: String(t.title || ''), vorlage: String(t.vorlage || ''), pruefung: String(t.pruefung || ''), loesung: String(t.loesung || '') } }); });
+        post({ action: 'loesung', task: { id: String(t.id), title: String(t.title || ''), vorlage: String(t.vorlage || ''), pruefung: String(t.pruefung || ''), loesung: String(t.loesung || ''), ...bildOf(t.bild) } }); });
     },
     /** App-Aufgabe öffnen (v2): Vorlage laden, Prüfung merken */
-    task(t) { solMode = false; if (loaded && !cur.readonly) post({ action: 'task', task: { id: String(t.id), title: String(t.title || ''), vorlage: String(t.vorlage || ''), pruefung: String(t.pruefung || ''),
+    task(t) { solMode = false; if (loaded && !cur.readonly) post({ action: 'task', task: { id: String(t.id), title: String(t.title || ''), vorlage: String(t.vorlage || ''), pruefung: String(t.pruefung || ''), ...bildOf(t.bild),
       // Werkzeuge der Lehrkraft (z. B. Präsentation fürs Plenum in „Texte & Folien“): Bilder aus dem Lernpfad, gleich präsentieren, Punkte nacheinander
       ...(Array.isArray(t.bilder) && t.bilder.length ? { bilder: t.bilder.filter(b => b && /^data:image\//.test(String(b.src || ''))).slice(0, 60).map(b => ({ name: String(b.name || '').slice(0, 60), label: String(b.label || b.name || '').slice(0, 80), src: String(b.src) })) } : {}),
       ...(t.praesentieren ? { praesentieren: true } : {}), ...(t.animiert ? { animiert: true } : {}),
@@ -604,7 +612,7 @@ export function createAppHost({ events = [], name = 'App', vorlagen = '', icon =
     link(a) { app = a; },
     /** App-Aufgabe in der App öffnen: Vorlage laden, Prüfung mitgeben */
     task(b, o = {}) { if (!app) { api?.toast('Die App ist hier nicht verbunden.'); return; }
-      const t = { id: b.id, title: b.title || '', vorlage: b.vorlage || '', pruefung: b.pruefung || '', ...(o.loesung ? { loesung: b.appsol || '' } : {}) };
+      const t = { id: b.id, title: b.title || '', vorlage: b.vorlage || '', pruefung: b.pruefung || '', ...(o.loesung ? { loesung: b.appsol || '' } : {}), ...(b.img ? { bild: b.img } : {}) };
       if (typeof app === 'function') return app(t, o);
       if (o.loesung) return showLoesung(app, t, m => api?.toast(m, 6000));
       app.task(t); },
@@ -668,7 +676,7 @@ export const pappPlugin = {
         { k: 'appsol', l: 'Musterlösung für die App (optional – die App zeigt sie in der Lösungsansicht; leer = aus der Prüfung)', t: 'pa-loesung', rows: 4 },
         { k: 'app2', l: 'Zweite App daneben (optional – beide Apps öffnen sich nebeneinander, z. B. ein Messprotokoll; gelöst wird die Aufgabe über die erste App)', t: 'pa-lpapp2' },
         { k: 'vorlage2', l: 'Vorlage für die zweite App (optional)', t: 'pa-vorlage', of: 'app2', rows: 4, show: b => !!b.app2 },
-        { k: 'img', l: 'Bild oder GIF zur Aufgabe (optional)', t: 'image' }, { k: 'imgSize', l: 'Größe des Bildes', t: 'select', o: [['', 'klein'], ['gross', 'groß – ganze Breite des Bausteins']], show: b => !!b.img },
+        { k: 'img', l: 'Bild oder GIF zur Aufgabe (optional)', t: 'image' }, { k: 'imgSize', l: 'Größe des Bildes', t: 'select', o: [['', 'klein'], ['gross', 'groß – ganze Breite des Bausteins'], ['app', 'nur in der App (für Apps, die Bilder zeigen, z. B. „Diagramme“)']], show: b => !!b.img },
         { k: 'tips', l: 'Tipps (werden nacheinander aufgedeckt)', t: 'list', ph: 'Tipp', vis: 'tipsHide' },
         { k: 'solution', l: 'Lösung zum Aufdecken (leer = keine)', t: 'text' },
         { k: 'solHide', l: 'Lösung für Schüler sichtbar', t: 'shown', show: b => !!b.solution },
@@ -682,7 +690,7 @@ export const pappPlugin = {
         { k: 'pruefung', l: 'Prüfung – Bedingung, mit der die App nach der Abgabe bewertet (Schüler sehen sie nie)', t: 'text' },
         { k: 'appsol', l: 'Musterlösung für die App (optional – die App zeigt sie in der Lösungsansicht und der Korrektur; leer = aus der Prüfung; Schüler sehen sie nie)', t: 'pa-loesung', rows: 4 },
         { k: 'rubric', l: 'Erwartungshorizont (optional – dann bewertest du selbst, die Prüfung der App ist ein Vorschlag)', t: 'rubric' },
-        { k: 'img', l: 'Bild oder GIF zur Aufgabe (optional – steht auch neben der App bei der Aufgabenstellung)', t: 'image' }, { k: 'imgSize', l: 'Größe des Bildes', t: 'select', o: [['', 'klein'], ['gross', 'groß – ganze Breite des Bausteins']], show: b => !!b.img },
+        { k: 'img', l: 'Bild oder GIF zur Aufgabe (optional – steht auch neben der App bei der Aufgabenstellung)', t: 'image' }, { k: 'imgSize', l: 'Größe des Bildes', t: 'select', o: [['', 'klein'], ['gross', 'groß – ganze Breite des Bausteins'], ['app', 'nur in der App (für Apps, die Bilder zeigen, z. B. „Diagramme“)']], show: b => !!b.img },
       ],
     },
   },
@@ -744,7 +752,7 @@ export const pappPlugin = {
       helpIf: env => env.withApp !== false, // im KI-Prompt nur, wenn der Lernpfad zu einer App gehört
       help: `### App-Aufgabe: Titel
 Arbeitsauftrag: was die Schüler in der App tun sollen (ein, zwei Sätze).
-Bild: anhang:name               (optional: Bild zur Aufgabe aus dem Anhang, „| groß“ für die ganze Breite – erscheint in der Aufgabe und in Prüfungen neben der App)
+Bild: anhang:name               (optional: Bild zur Aufgabe aus dem Anhang, „| groß“ für die ganze Breite – erscheint in der Aufgabe und in Prüfungen neben der App; „| app“ = nur in der App, wenn deren Vorlage ein Bild zeigen kann)
 Ereignis: name-des-ereignisses  (ein Ereignis aus der Liste der App oben – genau so geschrieben)
 Anzahl: 1                       (optional: wie oft das Ereignis kommen muss)
 Tipp: …
@@ -773,13 +781,13 @@ Daneben: kennung-der-zweiten-app (öffnet sich neben der ersten App; die Schüle
         if (rub.length) { b.rubric = rub; b.pts = rub.reduce((a, r) => a + r.p, 0); }
         const aid = (S.one('app') || '').trim(); if (aid) b.app = aid; // Prüfung: welche probe-App (Kennung oder Name)
         const a2 = (S.one('daneben') || '').trim(); if (a2) { b.app2 = a2; if (v2?.code.trim()) b.vorlage2 = v2.code; } // zweite App neben der ersten (Lernpfad, Challenge)
-        { const v = S.one('bild'); if (v && H.img) { const m = String(v).match(/^(.*?)\s*\|\s*(gro(?:ß|ss)|klein)\s*$/i), src = H.img(m ? m[1] : v, S.line); if (src) { b.img = src; if (m && /^gro/i.test(m[2])) b.imgSize = 'gross'; } } } // Bild zur Aufgabe
+        { const v = S.one('bild'); if (v && H.img) { const m = String(v).match(/^(.*?)\s*\|\s*(gro(?:ß|ss)|klein|(?:nur )?(?:in der )?app)\s*$/i), src = H.img(m ? m[1] : v, S.line); if (src) { b.img = src; if (m && /^gro/i.test(m[2])) b.imgSize = 'gross'; else if (m && /app$/i.test(m[2])) b.imgSize = 'app'; } } } // Bild zur Aufgabe
         if (lf && lf.code.trim()) b.appsol = lf.code.replace(/\s+$/, ''); // (v4) Musterlösung für die Lösungsansicht der App
         if (!b.event && !b.pruefung && !rub.length) H.warn(S.line, `App-Aufgabe „${S.title}“: Es fehlt „Ereignis:“ oder „Prüfung:“ – sonst kann die App sie nicht lösen.`);
         return H.hideDefaults ? H.hideDefaults(b, S) : b;
       },
       toText(b, { md, ref }) {
-        return [`### App-Aufgabe: ${md(b.title || '')}`, md(b.html || ''), b.img && ref ? `Bild: ${ref(b.img, 'bild')}${b.imgSize === 'gross' ? ' | groß' : ''}` : '', b.app ? `App: ${b.app}` : '', b.event ? `Ereignis: ${b.event}` : '', +b.count > 1 ? `Anzahl: ${+b.count}` : '',
+        return [`### App-Aufgabe: ${md(b.title || '')}`, md(b.html || ''), b.img && ref ? `Bild: ${ref(b.img, 'bild')}${b.imgSize === 'gross' ? ' | groß' : b.imgSize === 'app' ? ' | app' : ''}` : '', b.app ? `App: ${b.app}` : '', b.event ? `Ereignis: ${b.event}` : '', +b.count > 1 ? `Anzahl: ${+b.count}` : '',
           b.vorlage ? '```vorlage\n' + b.vorlage + '\n```' : '', b.pruefung ? `Prüfung: ${b.pruefung}` : '', b.appsol ? '```loesung\n' + b.appsol + '\n```' : '',
           b.app2 ? `Daneben: ${b.app2}` : '', b.app2 && b.vorlage2 ? '```vorlage daneben\n' + b.vorlage2 + '\n```' : '',
           ...(b.rubric || []).map(r => `Erwartung: ${r.t} (${String(r.p).replace('.', ',')})`),
@@ -788,6 +796,11 @@ Daneben: kennung-der-zweiten-app (öffnet sich neben der ersten App; die Schüle
     },
   },
 };
+
+/** Bild der Aufgabe für die App (v6): nur eingebettete Bilder */
+const bildOf = src => /^data:image\//.test(String(src || '')) ? { bild: String(src) } : {};
+/** Bilder aller App-Aufgaben einer App im Lernpfad → { Aufgaben-Kennung: data:-URL } (appId leer: alle) */
+export const bilderOf = (doc, appId = '') => Object.fromEntries((doc?.stations || []).flatMap(s => s.blocks || []).filter(b => b.type === 'apptask' && b.img && (!appId || !b.app || b.app === appId)).map(b => [b.id, b.img]));
 
 /** Regeln für die KI, die zu einer App den Lernpfad schreibt (kommt in den Prompt) */
 export function appPromptRules(m, { block = false, id = '' } = {}) {

@@ -1224,7 +1224,7 @@ export function startPathFinder(opts = {}) {
   function taskCard(b, { buttons = '', hint = '', where = '', whereHtml = '' } = {}) {
     const ok = !!prog.solved[b.id], wh = whereHtml || (where ? esc(where) : '');
     let h = `<div class="lp-card lp-task${ok ? ' ok' : ''}"><div class="hd">${ce('title', b.title, 'Aufgabe 1', { tag: 'b', cls: 'lp-ctitle' })}<span class="hd-tags">${xpTag(b)}${wh ? `<span class="where">${wh}</span>` : ''}<span class="lp-state">${ok ? '✓ geschafft' : ''}</span></span></div>`;
-    h += imgHtml(b.img, '', b.imgSize === 'gross' ? 'gross' : 'klein') + ce('html', b.html, 'Arbeitsauftrag …', { rich: true });
+    h += (b.imgSize === 'app' && !E() ? '' : imgHtml(b.img, '', b.imgSize === 'gross' ? 'gross' : 'klein')) + ce('html', b.html, 'Arbeitsauftrag …', { rich: true });
     if (E() && EXAMF() && b.solution) h += `<div class="lp-hand-sol"><b>Musterlösung</b> <span>(nur für dich bei der Korrektur – rechts im Seitenfeld bearbeiten)</span><div class="lp-sol-tx">${solHtml(b.solution)}</div></div>`;
     h += `<div>${buttons}</div>` + (E() && hint ? `<div class="ed-hint">${hint}</div>` : '');
     let k = 0;
@@ -1810,7 +1810,7 @@ export function startPathFinder(opts = {}) {
     }
     if (b.type === 'apptask') { // probe-App in der Prüfung: bildschirmfüllend öffnen, „Zurück zur Prüfung“
       const P = pappOf(b), done = EXAM_DONE();
-      return wrap(b, `<div class="lp-card lp-task lp-exam lp-app"><div class="hd"><b class="lp-ctitle">${esc(plain(b.title)) || 'App-Aufgabe'}</b><span class="hd-tags"><span class="where">${appTag(P?.icon, P?.name)}</span>${examState(b)}</span></div>${imgHtml(b.img, '', b.imgSize === 'gross' ? 'gross' : 'klein')}<div>${safeHtml(b.html, b.type === 'html' || !!doc?.skin)}</div>`
+      return wrap(b, `<div class="lp-card lp-task lp-exam lp-app"><div class="hd"><b class="lp-ctitle">${esc(plain(b.title)) || 'App-Aufgabe'}</b><span class="hd-tags"><span class="where">${appTag(P?.icon, P?.name)}</span>${examState(b)}</span></div>${b.imgSize === 'app' ? '' : imgHtml(b.img, '', b.imgSize === 'gross' ? 'gross' : 'klein')}<div>${safeHtml(b.html, b.type === 'html' || !!doc?.skin)}</div>`
         + (P ? `<div><button class="lp-btn${a ? ' alt' : ''}" data-pappopen="1">${esc(P.icon || '🧩')} ${done ? 'In der App ansehen' : a ? 'In der App weiterarbeiten' : 'In der App bearbeiten'}</button></div>` : '<div class="help">⚠ Die App zu dieser Aufgabe fehlt.</div>')
         + `<div class="help lp-app-st">${a ? '✎ ' + esc(a.summary?.text || 'in der App bearbeitet') + (a.at ? ` · ${new Date(a.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr` : '') : 'Noch nicht begonnen.'}</div></div>`);
     }
@@ -3692,7 +3692,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   }
   /** gewählte probe-Apps (Lernpfad/Challenge, mehrere möglich): App-Aufgaben öffnen ihre App neben dem Lernpfad; die Wahl gilt auch, wenn Fach/Jahrgang später anders sind */
   /** „App: …“ aus der KI-Antwort: Kennung oder Name einer App → Kennung */
-  function appIdOf(v) { v = String(v || '').trim().toLowerCase(); if (!v) return ''; const a = (opts.kiApps || []).find(x => x.id.toLowerCase() === v || String(x.name || '').toLowerCase() === v); return a ? a.id : ''; }
+  function appIdOf(v) { const roh = String(v || '').trim(); v = roh.toLowerCase(); if (!v) return ''; const L = opts.kiApps || [], a = L.find(x => x.name === roh) || L.find(x => x.id.toLowerCase() === v) || L.find(x => String(x.name || '').toLowerCase() === v); return a ? a.id : ''; } // genauer Name zuerst: „Diagramme“ (Kennung diagrammlesen) ist nicht die Kennung „diagramme“ (Informatik-Diagramme)
   /** Lernpfad: „KI wählt die Aufgabentypen aus“ (Standard) – dann ohne Pflicht-Arten und ohne Apps (außer der festen App eines App-Lernpfads) */
   const kiFrei = info => (info.art || 'lernpfad') === 'lernpfad' && !opts.kiApp && info.kiFrei !== false;
   /** „App dauerhaft einblenden“: nur bei genau einer App (nicht JPad – dort stehen Lernpfad und Code ohnehin nebeneinander); sonst sichtbar gesperrt */
@@ -4670,7 +4670,7 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
   /* ---------- probe-App in einer Prüfung ----------
      Die App steckt in der Schülerfassung (doc.papps, von probe eingesetzt) bzw. kommt vom Host (opts.examApps: Editor, Vorschau).
      Sie läuft im Prüfungsmodus (keine Rückmeldung richtig/falsch); „task“ bringt nur die Vorlage – die Prüfung (Lösung) bleibt bei der Lehrkraft. */
-  const pappOf = b => doc.papps?.[b.app] || (opts.examApps || host.examApps || []).find(x => x.id === b.app || (x.name || '').toLowerCase() === String(b.app || '').trim().toLowerCase()) || null;
+  const pappOf = b => { if (doc.papps?.[b.app]) return doc.papps[b.app]; const L = opts.examApps || host.examApps || [], v = String(b.app || '').trim(); return L.find(x => x.name === v) || L.find(x => x.id === v) || L.find(x => (x.name || '').toLowerCase() === v.toLowerCase()) || null; };
   const PAPPX = { left: true, off: false }; // Aufgabenstellung neben der App: Seite und ein-/ausgeblendet (nur für diese Sitzung)
   async function openPappExam(id) {
     const r = findBlock(id); if (!r) return; const b = r.b, P = pappOf(b); if (!P?.html) { toast('Die App zu dieser Aufgabe fehlt.'); return; }
@@ -4680,15 +4680,15 @@ ${codeOnly ? '- Hier geht es nur um Code (HTML/SVG): Verwende ausschließlich Ä
     const own = prog.ans?.[id];
     const w = document.createElement('div'); w.className = 'pf-pappx'; for (const k of lp.style) if (k.startsWith('--')) w.style.setProperty(k, lp.style.getPropertyValue(k)); // Farben und Schrift wie die Prüfung (auch dunkle Gestaltungen)
     w.innerHTML = `<div class="pf-pappx-bar"><button class="lp-btn" data-x>‹ Zurück zur Prüfung</button><span class="pf-clock" data-pf-clock hidden></span><b>${esc(P.icon || '🧩')} ${esc(plain(b.title) || P.name || 'App')}</b>${teacher && b.pruefung && !sol ? '<button class="lp-btn alt" data-chk>Prüfung testen</button>' : ''}${solOk && !sol ? '<button class="lp-btn alt" data-sol>✓ Lösung zeigen</button>' : ''}${sol ? '<span class="pf-pappx-sol">✓ Musterlösung</span>' : ''}<span class="pf-pappx-st"></span><button class="lp-btn alt" data-tside title="Aufgabe und App tauschen" aria-label="Aufgabe und App tauschen">⇄</button><button class="lp-btn alt" data-tfold aria-pressed="true">Aufgabe ausblenden</button></div>`
-      + `<div class="pf-pappx-main"><div class="pf-pappx-app"></div><aside class="pf-pappx-task" aria-label="Aufgabenstellung"><div class="pf-pappx-tin"><div class="pf-pappx-th"><b>${esc(plain(b.title) || 'Aufgabe')}</b>${doc.pointsOn ? `<span>${fmtPts(ptsOf(b))} P.</span>` : ''}</div>${imgHtml(b.img, '', b.imgSize === 'gross' ? 'gross' : '')}<div class="lp-rich">${safeHtml(b.html, b.type === 'html' || !!doc?.skin) || '<p class="help">Bearbeite die Aufgabe in der App.</p>'}</div></div></aside></div>`;
+      + `<div class="pf-pappx-main"><div class="pf-pappx-app"></div><aside class="pf-pappx-task" aria-label="Aufgabenstellung"><div class="pf-pappx-tin"><div class="pf-pappx-th"><b>${esc(plain(b.title) || 'Aufgabe')}</b>${doc.pointsOn ? `<span>${fmtPts(ptsOf(b))} P.</span>` : ''}</div>${b.imgSize === 'app' ? '' : imgHtml(b.img, '', b.imgSize === 'gross' ? 'gross' : '')}<div class="lp-rich">${safeHtml(b.html, b.type === 'html' || !!doc?.skin) || '<p class="help">Bearbeite die Aufgabe in der App.</p>'}</div></div></aside></div>`;
     // Aufgabenstellung dort, wo sonst der Lernpfad neben der App steht: Standard Aufgabe links, App rechts (für Rechtshänder) (⇄ tauscht, gilt bis zum Neuladen)
     w.classList.toggle('t-left', PAPPX.left); w.classList.toggle('t-off', PAPPX.off);
     const fold = $('[data-tfold]', w), fl = () => { fold.textContent = w.classList.contains('t-off') ? 'Aufgabe einblenden' : 'Aufgabe ausblenden'; fold.setAttribute('aria-pressed', String(!w.classList.contains('t-off'))); }; fl();
     document.body.appendChild(w); document.documentElement.style.overflow = 'hidden';
     const st = $('.pf-pappx-st', w), show = s => { st.textContent = s ? '✎ ' + s : ''; };
-    const solT = () => ({ id: b.id, title: plain(b.title), vorlage: b.vorlage || '', pruefung: b.pruefung || '', loesung: b.appsol || '' });
-    const A = M.mountApp($('.pf-pappx-app', w), { html: P.html, state: sol ? null : own?.state ?? null, readonly: sol || !exam || done, exam: true,
-      onReady: () => setTimeout(() => sol ? M.showLoesung(A, solT(), m => toast(m, 6000)) : A.task({ id: b.id, title: plain(b.title), vorlage: b.vorlage || '', pruefung: '' }), 60),
+    const solT = () => ({ id: b.id, title: plain(b.title), vorlage: b.vorlage || '', pruefung: b.pruefung || '', loesung: b.appsol || '', ...(b.img ? { bild: b.img } : {}) });
+    const A = M.mountApp($('.pf-pappx-app', w), { html: P.html, state: sol ? null : own?.state ?? null, readonly: sol || !exam || done, exam: true, ...(b.img ? { bilder: { [b.id]: b.img } } : {}),
+      onReady: () => setTimeout(() => sol ? M.showLoesung(A, solT(), m => toast(m, 6000)) : A.task({ id: b.id, title: plain(b.title), vorlage: b.vorlage || '', pruefung: '', ...(b.img ? { bild: b.img } : {}) }), 60),
       onState: (s, sum) => { if (!exam || EXAM_DONE()) return; prog.ans[id] = { state: s, summary: sum || null, at: Date.now() }; show(sum?.text); examChanged(id); },
       onError: m => toast('⚠ App: ' + esc(m), 5000) });
     show(own?.summary?.text);
