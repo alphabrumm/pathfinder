@@ -39,7 +39,8 @@ const ST = m => m >= 80 ? '6–7 Stationen' : m >= 55 ? 'etwa 5 Stationen' : m >
  *       faden: [Zeilen des ganzen Lernbereichs in der Reihenfolge des Plans],
  *       teile: [{ id, kind: 'lz', nr, art: 'lernpfad' | 'challenge', t, min, z, k, a } | { id, kind: 'pr', art: 'Kurzarbeit', t, min, stoff: [Zeilen], lb: [Kompetenzen der Lernbereiche] }],
  *       verlauf: Text (gehaltene Lernzeiten des Kurses), schon: Text (fertige Lernpakete des Lernbereichs), extra, material: true,
- *       presi, fahrplan, schnell (Standard: alle an), presiFmt, look, appRules, mix }
+ *       presi, fahrplan, schnell (Standard: alle an), presiFmt, look, appRules, mix,
+ *       folien: { id, app, name } = genau eine Schülerpräsentation (Speed-Präsentation) in der Lernzeit mit dieser Kennung | 'keine' = ausdrücklich keine | leer = nichts dazu sagen }
  */
 export function serienPrompt(o, env) {
   const T = o.teile, LZ = T.filter(x => x.kind === 'lz'), PR = T.filter(x => x.kind === 'pr'), KERN = LZ.some(x => x.art !== 'challenge'), UEB = LZ.some(x => x.art === 'challenge');
@@ -49,6 +50,17 @@ export function serienPrompt(o, env) {
   const R = art => promptFor({ ...base, art, ...(art !== 'pruefung' && o.appRules ? { appRules: o.appRules } : {}) }, env);
   const RL = KERN ? R('lernpfad') : null, RC = UEB || (schnell && LZ.length) ? R('challenge') : null, RP = PR.length ? R('pruefung') : null, RA = RL || RC || RP;
   const mark = x => `=== ${x.kind === 'pr' ? 'PRÜFUNG' : 'LERNZEIT'} ${x.id} ===`, ende = x => `=== ENDE ${x.id} ===`;
+  const FO = o.folien && o.folien !== 'keine' && LZ.some(x => x.id === o.folien.id) ? o.folien : null;
+  // Die Lernzeit steht fest (nicht „such dir eine aus“): Die KI liefert Teil für Teil und verliert sonst den Überblick, ob es schon eine gab
+  const folien = FO ? `
+SCHÜLERPRÄSENTATION – GENAU EINE (Speed-Präsentation)
+- Die Schüler erstellen in diesem Lernbereich genau einmal eigene Folien: in LERNZEIT ${FO.id}, ${LZ.find(x => x.id === FO.id).art === 'challenge' ? 'in der Haupt-Challenge' : 'im Lernpfad'}${schnell ? ', nicht in der Challenge für Schnellere' : ''}. In allen anderen Aufträgen gibt es keine Aufgabe, in der sie Folien erstellen oder eine Präsentation halten.
+- Form: eine einzige „### App-Aufgabe“ mit „${FO.name}“ (Zeile „App: ${FO.app}“), Vorlage „art: präsentation“ nur mit der Titelfolie, dazu „Prüfung: folien: n“ mit der verlangten Zahl der Folien (2 bis 4, Titelfolie mitgezählt); höchstens zwei Fachbegriffe mit „enthält:“.
+- Klein halten: 2–4 Folien, zusammen etwa 15 Minuten, allein oder zu zweit. Thema ist ein eng umrissenes Stück aus dem Stoff dieser Lernzeit (z. B. ein Versuch, ein Begriff, ein Beispiel aus dem Alltag). Sag im Arbeitsauftrag, was auf welche Folie gehört: Stichpunkte statt Sätze, höchstens ein Bild (eigenes Foto vom Versuch oder von einer Skizze, keine Personen).
+- Zum Schluss stellen sie ihre Folien in einer Minute der Nachbarbank vor. Plane die Zeit ein und lass dafür eine andere Aufgabe dieser Lernzeit weg.
+` : o.folien === 'keine' && LZ.length ? `
+KEINE SCHÜLERPRÄSENTATIONEN: In keiner Aufgabe erstellen die Schüler Folien oder halten eine Präsentation. Die Presi der Lehrkraft ist davon nicht betroffen.
+` : '';
   const haupt = x => x.art === 'challenge' ? 'die Haupt-Challenge' : 'der Lernpfad';
   const auftrag = (x, i) => x.kind === 'pr' ? `AUFTRAG ${i + 1} – PRÜFUNG (Kennung ${x.id})
 Art: ${x.art}${x.t ? `\nThema: ${x.t}` : ''}
@@ -59,7 +71,7 @@ Prüfe nichts, was erst nach der Prüfung drankommt. Neue Aufgaben, Zahlen und B
     : `AUFTRAG ${i + 1} – LERNZEIT ${x.nr} (Kennung ${x.id})
 Thema: ${x.t}
 Art: ${x.art === 'challenge' ? 'ÜBUNGSZEIT – Challenge (kein neuer Stoff: übt und vertieft, was in den Lernzeiten davor erarbeitet wurde)' : 'KERNZEIT – Lernpfad (neuer Stoff)'}
-Dauer: ${x.min} Minuten – ${haupt(x)} mit passend vielen Stationen (${ST(x.min)})${x.z ? `\nZiel: ${x.z}` : ''}${x.k ? `\nKern (Aufgabe oder Experiment): ${x.k}` : ''}${x.a ? `\nAnschluss an die nächste Lernzeit: ${x.a}` : ''}`;
+Dauer: ${x.min} Minuten – ${haupt(x)} mit passend vielen Stationen (${ST(x.min)})${x.z ? `\nZiel: ${x.z}` : ''}${x.k ? `\nKern (Aufgabe oder Experiment): ${x.k}` : ''}${x.a ? `\nAnschluss an die nächste Lernzeit: ${x.a}` : ''}${FO?.id === x.id ? '\nPflicht in dieser Lernzeit: die eine Speed-Präsentation der Schüler (siehe SCHÜLERPRÄSENTATION)' : ''}`;
   const teilForm = x => [mark(x), ...(x.kind === 'pr' ? ['<die Prüfung im pathfinder-Textformat, mit Anhang>'] : [`<${KERN && UEB ? 'der Lernpfad bzw. in einer Übungszeit die Haupt-Challenge' : haupt(x)} im pathfinder-Textformat, mit Anhang>`, ...(schnell ? ['=== CHALLENGE ===', '<Challenge für Schnellere>'] : []), ...(plan ? ['=== PLENUM ===', '<Fahrplan der Stunde>'] : []), ...(presi ? ['=== PRESI ===', '<das ganze HTML der Presi>'] : [])]), ende(x)].join('\n');
   const was = [LZ.length ? `${LZ.length === 1 ? 'eine Lernzeit' : LZ.length + ' Lernzeiten'}` : '', PR.length ? `${PR.length === 1 ? 'eine Prüfung' : PR.length + ' Prüfungen'}` : ''].filter(Boolean).join(' und ');
   const X = LZ.length ? [schnell ? `- === CHALLENGE === – CHALLENGE FÜR SCHNELLERE: für alle, die früher fertig sind. Etwa 15 Minuten, 2–3 Stationen, abwechslungsreich, mit Tipps und Lösungen, eigener Kopf („# Titel“, „Art: Challenge“, „Kopfzeile: …“), wenn nötig eigener „## Anhang“, kein Kopfbild. In einer KERNZEIT übt sie nur, was der Lernpfad dieser Lernzeit beibringt. In einer ÜBUNGSZEIT ist sie anspruchsvoller als die Haupt-Challenge (Transfer, Knobeln, neue Zusammenhänge) und wiederholt keine ihrer Aufgaben.` : '',
@@ -104,7 +116,7 @@ ${RL ? `
 REGELN FÜR DEN LERNPFAD (Kernzeit)
 ${RL.artRules}` : ''}${RC ? `
 REGELN FÜR JEDE CHALLENGE${UEB ? ' (Haupt-Challenge einer Übungszeit' + (schnell ? ' und Challenge für Schnellere)' : ')') : ' (hier: Challenge für Schnellere)'}
-${RC.artRules}` : ''}${RP ? `
+${RC.artRules}` : ''}${folien}${RP ? `
 REGELN FÜR DIE PRÜFUNG
 ${RP.artRules}- Aufgabenarten abwechslungsreich und zum Stoff passend; die Punkte passen zur Bearbeitungszeit (Richtwert: etwa ein Punkt je Minute).
 ` : ''}${X.length ? `
